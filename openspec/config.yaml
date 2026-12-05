@@ -1,0 +1,23 @@
+schema: spec-driven
+
+context: |
+  This repository is a research-only notebook for physics-guided sugarcane growth-anomaly
+  methodology. The scientific claim ceiling is L2 (sensitivity to controlled synthetic
+  deviations on the real archive); no water or salinity stress diagnosis is supported.
+  Development strategy: sequential. Model paradigm: adaptive; no model family is approved
+  before identifiability diagnostics. Implementation policy: strict; production code,
+  detectors, checkpoints, cycle tables, splits and canonical data are out of scope for
+  research gates. Exact crop-cycle extraction is not a prerequisite for M0.
+  Research documents 05-08 live in Research/ (moved from thesis_research/PINN) and are cited by path.
+
+rules:
+  proposal:
+    - State the claim ceiling and the implementation authorization boundary explicitly.
+    - Keep production implementation and detector changes in Non-Goals.
+  design:
+    - Separate identifiable combinations from unidentifiable physiological parameters.
+    - Distinguish daily latent propagation from sparse acquisition likelihoods.
+    - Do not select a neural architecture before feasibility diagnostics.
+  tasks:
+    - Record diagnostics and authorizations, never production implementation steps.
+    - Record numeric pre-registration items as owner decisions, not agent defaults.

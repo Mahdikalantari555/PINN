@@ -1,0 +1,97 @@
+# PINN — Physics-Guided Growth Anomaly Detection (Research Notebook)
+
+**Subject status:** EXPLORATORY — opened 2026-12-05 at the owner's request. No experiment
+defined in this package has been run. Nothing in this package is a decision.
+**Relationship to other subjects:** `CropStress/` stays the active primary subject and
+`SSL_Proposal/` the frozen historical record. This package holds (a) a review of an external
+"physics-informed self-supervised" proposal, (b) full-text notes on two papers, and (c) the
+basis for a small set of controlled experiments that would test the proposal's one untested
+claim. It does not edit `CropStress/01_Open_Questions_Register.md`.
+**Companion implementation:** `../../thesis_implementation/` (`src/ssl_anomaly/physics_hybrid/`,
+`docs/findings/29_physics_hybrid_v2_fixed.md`).
+
+---
+
+## Why the folder is called PINN and the documents say "physics-guided"
+
+The folder name is the owner's choice. The documents call the method family **physics-guided**
+or **process-constrained**, for two reasons. First, nothing here solves or penalises a
+differential equation: the relations involved are an empirical crop-coefficient curve
+(FAO-56) and a light-use-efficiency canopy model, which Willard et al. (2022) class as
+hybrid / residual modelling rather than physics-informed learning in the PINN sense.
+Second, the evapotranspiration products that would drive an ET constraint are themselves
+model outputs of METRIC, so a claim of "physical consistency" must be worded as agreement
+with a process-based proxy.
+
+## Documents
+
+| File | Purpose | Status |
+|---|---|---|
+| `01_Review_of_Physics_Informed_SSL_Proposal.md` | What the external proposal says, the reviewer's verdict, the project evidence that bears on it, and the data facts checked on 2026-12-05 | Written 2026-12-05; owner has not decided |
+| `02_Paper_Notes_AgriPINN.md` | Full-text note on Shi et al. (2026), *Smart Agricultural Technology* 15:102539 | Peer-reviewed; supervised biomass regression; limited transfer |
+| `03_Paper_Notes_DatePalm_Preprint.md` | Full-text note on Mujeeb (2026), SSRN 6889918, with a verification log of what was checked in the PDF | Unreviewed preprint; **do not cite as evidence** |
+| `04_Experiment_Basis.md` | Question, hypotheses, arms, readouts, statistics, decision rules and compute for the experiments that would settle the open claims | Design only; nothing implemented |
+| `05_Design_Spec_Soft_Phenology_Residual_Anomaly.md` | First full design specification; retained as the v1 review record | **Superseded 2026-12-05** by reviewer critique; nothing implemented |
+| `06_Design_Spec_v2_Identifiable_Physics_Guided_Baseline.md` | Revised specification: segment-based HSMM, prior/posterior phenology split, latent biomass state, spatial context as readout only, daily dynamics with sparse observations, two calibration outputs, and a small identifiable M0 baseline first | Written 2026-12-05; OPEN, design only, nothing implemented |
+| `07_Technical_Review_v2.md` | Independent adversarial review of v2 on identifiability, probabilistic correctness and archive estimability; findings F1–F5, C1–C5, D1–D8 | Written 2026-12-05; review only, **v2 not approved for implementation** |
+| `08_Phenology_Module_Acceptance_Gate.md` | Records the owner's proposal that exact cycle extraction is not a prerequisite; AC-01–AC-20, a repaired Causality Invariance Test, three capability levels, phased plan, and seven review corrections R1–R7 | Written 2026-12-05; design record only, gate not passed, no implementation |
+
+*Table 1. Contents of the package. Source: this repository.*
+
+## Evidence at a glance
+
+Every number below is an **L2** result: synthetic perturbations on the real archive, no stress
+ground truth. "AUPRC" is mean average precision over four perturbation families; "lift" is
+that mean minus the chance level (mean positive rate 0.0751).
+
+| # | Statement | Value | Source |
+|---|---|---|---|
+| E1 | Hybrid arm beats the pure causal GRU | AUPRC 0.0927 vs 0.0794; Δ +0.0133, 95 % t-interval over 3 seeds [+0.0038, +0.0228] | `summary.json` of run `8e99f51c`; finding 29 |
+| E2 | Hybrid arm against the strongest simple baseline | 0.0927 vs 0.0914 (`E1_gdd_phase`); Δ +0.0013, larger in 2 of 3 seeds | `summary.json`, computed 2026-12-05 |
+| E3 | Early-warning family (gradual growth stall, 216 events) | event detection 0.116 (hybrid, delay 65 d) vs 0.565 (`E1_gdd_phase`, delay 39 d) | `summary.json`, computed 2026-12-05 |
+| E4 | Soft physics loss | hybrid − no-loss ablation = 0.0000; physics terms ≤ 0.2 % of the training loss | `summary.json`, computed 2026-12-05 |
+| E5 | Offline (bidirectional) protocol | hybrid 0.1017 vs pure GRU 0.1036; tied | `summary.json` |
+| E6 | Detection floor in the severity protocol | MDM80 above S6 for every deep arm; best detection 0.456 at S6/SAVI (≈ 6.1 × MAD) | findings 25 and 18 |
+| E7 | Phenological delay | every causal arm at or below chance (lift −0.013 to −0.028) | `summary.json`, computed 2026-12-05 |
+
+*Table 2. Evidence this package rests on. Sources: `../../thesis_implementation/data/studies/physics_hybrid_growth/real_v1/summary.json` (git `8e99f51c`), `../../thesis_implementation/docs/findings/25_patch_full_v2_fixed_protocol.md`, `../../thesis_implementation/docs/findings/18_severity_reanchor_results.md`.*
+
+## Binding rules for this package
+
+1. **No number without an artifact.** Each value names the file it came from. Numbers that
+   exist only in a session record are labelled as such.
+2. **Claim ceiling L2.** Synthetic sensitivity is not stress detection. The word "stress" is
+   not used for any output of these experiments.
+3. **ET-family variables are a design decision, not a feature.** `LST`, `ETa` and `CWSI` are
+   excluded from every arm of the existing study on purpose
+   (`thermal_and_eta_inputs: excluded_by_design_anti_circularity`). Putting them into a model
+   removes them as quasi-independent evidence. Experiment X0 in `04_` must pass before any
+   arm does that.
+4. **One openspec change per experiment**, in `../../thesis_implementation/openspec/`, before any
+   code. Long runs are handed to the owner as exact commands after unit tests and `--smoke`.
+5. **OPEN stays OPEN.** Naming an experiment here is not a decision to run it or to make
+   this line the thesis core.
+
+## Open decisions for the owner
+
+None of these is recorded anywhere else yet.
+
+- **D1 — Scope.** Is the physics-guided line the thesis core, or one chapter beside the
+  CropStress multi-method benchmark? `CropStress/` has been the active primary subject since
+  2026-12-04.
+- **D2 — Register.** Three questions belong in `CropStress/01_Open_Questions_Register.md` if
+  the line is kept: (F1) does a soft process constraint add detection value without a
+  structural anchor; (F2) is the hybrid's gain due to process physics or to cycle-phase
+  conditioning; (F3) does the ET-consistency residual carry information not recoverable from
+  vegetation indices and phase. They are **not** written to the register.
+- **D3 — Minimum effect sizes** in `04_Experiment_Basis.md` §6 are proposals and must be fixed
+  by the owner before any run.
+- **D4 — Report corrections** in `thesis_implementation` that follow from this package
+  (finding 29's headline and contrasts; the stale wall-time estimate in the runbook; the
+  unchecked task 3.5 in the archived change). Listed in `01_` §11; not applied.
+
+## Not in this package
+
+- The original proposal text (pasted into chat on 2026-12-05, in Persian); only a summary is kept in `01_`.
+- The two PDFs, which stay in `/home/mahdi/RS/Thesis/new_papers/` (PDFs are never committed here).
+- Any result of Experiments X0–X3.

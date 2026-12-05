@@ -1,0 +1,23 @@
+# Research artifacts: never commit binaries or PDFs
+*.pdf
+*.png
+*.parquet
+
+# Python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+
+# Local scratch and editor state
+.tmp/
+.scratch/
+.DS_Store
+.idea/
+.vscode/
+
+# Agent sandboxes / local tooling
+.opencode/
+.agents/
+.kilo/
+.kilocode/

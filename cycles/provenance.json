@@ -1,0 +1,262 @@
+{
+  "artifact": "PINN/cycles — HLS L30/S30 32-field growth cycles (SAVI-led)",
+  "created_utc": "2026-12-05T16:53:21.808992+00:00",
+  "wall_seconds": 43.25,
+  "python": "/home/mahdi/micromamba/envs/geo/bin/python",
+  "git_sha_implementation": "1227582",
+  "method": {
+    "name": "savi_led_v1",
+    "entry_point": "PINN/cycles/detect_savi.py",
+    "source_design": "ssl_anomaly.phenology.mini (NDVI+SAVI oriented z-score, greenup rest rule, S1-S4 states)",
+    "params": {
+      "weak_prominence": 0.1,
+      "prominence": 0.3,
+      "min_gap_days": 120,
+      "bare_tol": 0.06,
+      "rise_tol": 0.04,
+      "min_rest_days": 45,
+      "min_rise_days": 20,
+      "min_cycle_days": 180,
+      "max_cycle_days": 540,
+      "phase_bounds": [
+        0.0,
+        0.25,
+        0.6,
+        0.85,
+        1.0
+      ],
+      "score": "mean(-z(NDVI_smooth), -z(SAVI_smooth))"
+    },
+    "time_origin": "2020-01-01",
+    "parity_with_deployed_v2": false,
+    "parity_note": "subset-specific detector; NOT segment_cycles_fused / cycles_490_v2.parquet; no v1-subset assertion applies",
+    "states": {
+      "definition": "within-cycle VI progress, not validated phenology",
+      "bounds": [
+        0.0,
+        0.25,
+        0.6,
+        0.85,
+        1.0
+      ],
+      "labels": [
+        "S1_establishment_growth",
+        "S2_peak_growth",
+        "S3_maturity_senescence",
+        "S4_harvest_dormancy"
+      ]
+    },
+    "not_used": [
+      "thermal and SWIR: audited but not used in detection",
+      "phenofit / TIMESAT / R-rpy2: not installed; annual SOS/EOS models are a different task"
+    ]
+  },
+  "data": {
+    "zarr": "/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr",
+    "zarr_sha256": "646cb5bf09d30aab28ab9bc1a23dbc6faba81029bf2443f423a39d19d7a22583",
+    "zarr_attrs": {
+      "title": "HLS L30/S30 clipped to farms subset extent",
+      "config": {
+        "source_root": "/home/mahdi/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025",
+        "roi": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+        "roi_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+        "manifest": "/home/mahdi/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025/manifest.csv",
+        "canonical_res_m": 30.0,
+        "grid_origin": [
+          237618.54041693156,
+          3436015.7293585395
+        ],
+        "clip_rule": "single bounding box of all farm polygons (gaps between boundaries included), buffered outward by N pixels, snapped outwards to grid",
+        "value_rule": "verbatim from GeoTIFF; no scaling; NaN preserved",
+        "resampling": "nearest neighbour only where source grid differs from canonical",
+        "built_at_utc": "2026-12-05T14:29:39.553747+00:00",
+        "git_sha": "75f4a86",
+        "date_range": [
+          "2020-01-05",
+          "2025-12-30"
+        ],
+        "n_scenes": {
+          "L30": 315,
+          "S30": 317
+        }
+      },
+      "grid": {
+        "roi": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+        "crs": "EPSG:32639",
+        "farm_bbox": [
+          237915.7463713022,
+          3433129.2634687135,
+          242385.09789110857,
+          3435660.5898091686
+        ],
+        "buffer_px": 7,
+        "buffer_m": 210.0,
+        "buffered_bbox": [
+          237705.7463713022,
+          3432919.2634687135,
+          242595.09789110857,
+          3435870.5898091686
+        ],
+        "window": {
+          "row0": 4,
+          "row1": 104,
+          "col0": 2,
+          "col1": 166
+        },
+        "shape": [
+          100,
+          164
+        ],
+        "transform": [
+          30.0,
+          0.0,
+          237678.54041693156,
+          0.0,
+          -30.0,
+          3435895.7293585395
+        ],
+        "out_bounds": [
+          237678.54041693156,
+          3432895.7293585395,
+          242598.54041693156,
+          3435895.7293585395
+        ],
+        "margins_px": {
+          "left_px": 7.906865145688061,
+          "bottom_px": 7.784470339134956,
+          "right_px": 7.114750860766313,
+          "top_px": 7.837984979028503
+        }
+      }
+    },
+    "scenes": {
+      "L30": 315,
+      "S30": 317
+    },
+    "smoke_limit_per_product": null,
+    "qa_convention": "hls_fmask_v2",
+    "qa_filter_mode": "strict_cloud",
+    "qa_invalid": "nodata(255), cloud(bit1), cloud_adjacent(bit2), cloud_shadow(bit3); snow never masked",
+    "index_formulas": {
+      "ndvi": "clip((nir08-red)/(nir08+red+1e-8), -1, 1)",
+      "savi": "clip(1.5*(nir08-red)/(nir08+red+0.5+1e-8), -1.5, 1.5)",
+      "swir1": "swir16 median",
+      "bt_k": "(lwir11_raw / 0.0001) * 0.01 + 273.15, TOA brightness temperature (NOT LST)"
+    },
+    "thermal_calibration": {
+      "L30": {
+        "scenes": 10080,
+        "quarantined": 0,
+        "raw_min": 0.11209999769926071,
+        "raw_max": 0.5631999969482422,
+        "bt_min": 284.35999976992605,
+        "bt_max": 329.4699996948242,
+        "n_out_of_range": 0,
+        "methods": {
+          "hls_l30_b10_sr_scale_recovery": 10080
+        }
+      }
+    },
+    "n_merged_observations": 18400,
+    "n_dual_sensor_dates": 1824,
+    "valid_frac_min": 0.010050251256281407,
+    "date_range": [
+      "2020-01-05",
+      "2025-12-30"
+    ],
+    "roi": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+    "roi_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+    "n_fields": 32,
+    "grid_shape": [
+      100,
+      164
+    ],
+    "transform": [
+      30.0,
+      0.0,
+      237678.54041693156,
+      0.0,
+      -30.0,
+      3435895.7293585395
+    ],
+    "erosion": "one 3x3 iteration; fields with zero eroded pixels fall back to full polygon",
+    "fields_with_zero_eroded_pixels": [],
+    "field_pixel_counts": {
+      "184": 193,
+      "185": 192,
+      "186": 190,
+      "187": 202,
+      "188": 199,
+      "189": 199,
+      "190": 200,
+      "191": 205,
+      "192": 200,
+      "193": 201,
+      "194": 205,
+      "195": 203,
+      "196": 196,
+      "197": 204,
+      "198": 202,
+      "199": 172,
+      "227": 191,
+      "228": 185,
+      "229": 184,
+      "230": 197,
+      "231": 193,
+      "232": 193,
+      "233": 195,
+      "234": 199,
+      "235": 193,
+      "236": 196,
+      "237": 203,
+      "238": 199,
+      "239": 192,
+      "240": 191,
+      "241": 199,
+      "242": 176
+    }
+  },
+  "lwir11_audit": {
+    "finding": "raw values 0.10-0.80 are NOT Kelvin and NOT unscaled HLS DN; the archive applied sr_scale=0.0001 across all float32 bands",
+    "calibration": "(raw / 0.0001) * 0.01 + 273.15 [K]",
+    "calibration_source": "cropstress_agent/backend/app/science/calibration.py:237-263 (tested in backend/tests/test_mpc_benchmark_and_radiometry.py:37-52)",
+    "physical_quantity": "top-of-atmosphere brightness temperature",
+    "is_land_surface_temperature": false,
+    "lst_conversion": "absent — requires emissivity + atmospheric correction; no such product in this archive",
+    "used_in_detection": false,
+    "stats": {
+      "L30": {
+        "scenes": 10080,
+        "quarantined": 0,
+        "raw_min": 0.11209999769926071,
+        "raw_max": 0.5631999969482422,
+        "bt_min": 284.35999976992605,
+        "bt_max": 329.4699996948242,
+        "n_out_of_range": 0,
+        "methods": {
+          "hls_l30_b10_sr_scale_recovery": 10080
+        }
+      }
+    }
+  },
+  "outputs": {
+    "cycles": "/home/mahdi/RS/Thesis/PINN/cycles/cycles_hls_32.parquet",
+    "cycles_sha256": "27d49a609ad5c913e5b399d091394b11ba1985113f686165df2e2605e8bd9e7a",
+    "field_summary": "/home/mahdi/RS/Thesis/PINN/cycles/field_summary.parquet",
+    "field_summary_sha256": "1d674f5e869461e40a8f8fd78c6e82d67b9179dc20e6d6dc1921a1d763733e1a",
+    "weak_candidates": "/home/mahdi/RS/Thesis/PINN/cycles/weak_candidates_hls_32.parquet",
+    "weak_candidates_sha256": "5589189cba9c52597191b0f9cb5af979846180c59f2286f77959f296ce29bf1f",
+    "unresolved": "/home/mahdi/RS/Thesis/PINN/cycles/unresolved_intervals_hls_32.parquet",
+    "unresolved_sha256": "7bc222a1c67c98d5b69394183e3963fe08e9c777a6627baa11a27d91e43f175d",
+    "png_dir": "/home/mahdi/RS/Thesis/PINN/cycles/pngs",
+    "png_count": 32
+  },
+  "limits": [
+    "Candidate boundaries are unvalidated against harvest records (L4 absent).",
+    "S1-S4 states are VI-progress derivations, not field-observed phenology or stress labels.",
+    "Rest is claimed only from a paired NDVI+SAVI bare-soil plateau; short post-harvest V-shapes are treated as no rest.",
+    "Intervals failing the 180-540 d bound are retained as unresolved_intervals_hls_32.parquet (shown dotted on panels); they are NOT promoted to cycles.",
+    "Field medians hide asynchronous within-field harvest; patch/pixel analysis is out of scope here.",
+    "This detector is not the deployed v2 detector; cross-archive comparison is not claimed."
+  ]
+}

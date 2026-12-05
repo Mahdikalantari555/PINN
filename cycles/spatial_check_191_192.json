@@ -1,0 +1,54 @@
+{
+  "zones": {
+    "191": {
+      "farm": "R11-18",
+      "n_field_pixels": 205,
+      "n_gap_pixels": 235,
+      "neighbor_fids": [
+        190,
+        192,
+        233,
+        234,
+        235
+      ],
+      "n_regional_pixels": 5057
+    },
+    "192": {
+      "farm": "R11-16",
+      "n_field_pixels": 200,
+      "n_gap_pixels": 233,
+      "neighbor_fids": [
+        191,
+        193,
+        234,
+        235,
+        236
+      ],
+      "n_regional_pixels": 5055
+    }
+  },
+  "events": {
+    "191": [
+      "2021-03-19",
+      "2022-03-11",
+      "2022-11-01",
+      "2023-05-02",
+      "2024-05-05"
+    ],
+    "192": [
+      "2021-05-09",
+      "2021-11-12",
+      "2022-04-10",
+      "2023-02-18",
+      "2023-10-30",
+      "2024-07-17",
+      "2025-03-08"
+    ]
+  },
+  "qa_filter_mode": "strict_cloud",
+  "zarr_sha256": "646cb5bf09d30aab28ab9bc1a23dbc6faba81029bf2443f423a39d19d7a22583",
+  "cycles_sha256": "27d49a609ad5c913e5b399d091394b11ba1985113f686165df2e2605e8bd9e7a",
+  "roi_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+  "n_scene_rows": 192,
+  "n_window_rows": 96
+}

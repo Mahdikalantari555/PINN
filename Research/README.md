@@ -35,6 +35,10 @@ with a process-based proxy.
 | `06_Design_Spec_v2_Identifiable_Physics_Guided_Baseline.md` | Revised specification: segment-based HSMM, prior/posterior phenology split, latent biomass state, spatial context as readout only, daily dynamics with sparse observations, two calibration outputs, and a small identifiable M0 baseline first | Written 2026-12-05; OPEN, design only, nothing implemented |
 | `07_Technical_Review_v2.md` | Independent adversarial review of v2 on identifiability, probabilistic correctness and archive estimability; findings F1–F5, C1–C5, D1–D8 | Written 2026-12-05; review only, **v2 not approved for implementation** |
 | `08_Phenology_Module_Acceptance_Gate.md` | Records the owner's proposal that exact cycle extraction is not a prerequisite; AC-01–AC-20, a repaired Causality Invariance Test, three capability levels, phased plan, and seven review corrections R1–R7 | Written 2026-12-05; design record only, gate not passed, no implementation |
+| `00_Knowledge_Source_PI_SSL_GRU_Vision.md` | Owner PI-SSL-GRU vision captured as knowledge source, reconciled with current data availability | Captured 2026-12-05; background only, not an approved spec |
+| `09_Research_Question_Prompt.md` | Handover prompt for data-constrained M0 design plus external LLM answer | Written 2026-12-05; answer recorded, not validated |
+| `10_LLM_Handover_Prompt_PINN_M0.md` | Handover prompt requiring non-deferred PINN M0 with S1 + scaled `lwir11`; includes external LLM answer | Written 2026-12-05; answer recorded, not validated |
+| `11_Synthesis_M0_Review_And_Decision.md` | Critical synthesis of answers against review/gates/data reality; M0 candidate accepted with revisions, not execution-approved | Written 2026-12-05; research-only decision record |
 
 *Table 1. Contents of the package. Source: this repository.*
 

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>همفکری با استاد راهنما — مدل فضای‌حالت فیزیک‌آگاه برای پایش تنش نیشکر</title>
+  <title> مدل فضای‌حالت فیزیک‌آگاه برای پایش تنش نیشکر</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
@@ -313,7 +313,6 @@
 
       <!-- ==================== ۱. جلد ==================== -->
       <section id="title" class="cover">
-        <p style="color:#E2C16E;font-weight:700;font-size:15px;margin:0 0 10px 0;">جلسهٔ همفکری با استاد راهنما · ۱۴۰۵ / ۲۰۲۶</p>
         <h1>با مدل‌های فیزیک‌مبنا برای کشف تنش نیشکر چه کارهایی می‌شود کرد؟</h1>
         <p class="sub">چکیدهٔ سریع منابع مرتبط (<span class="ltr">PINN</span> و فضای‌حالت)، معرفی رویکرد پیشنهادی <strong>«فضای‌حالت فیزیک‌آگاه»</strong> و هشدار زودهنگام، و ۶ پرسش کوتاه برای تصمیم‌گیری</p>
         <div class="meta">
@@ -326,7 +325,7 @@
       <!-- ==================== ۲. نمای کلی ۳۰ ثانیه‌ای ==================== -->
       <section id="overview">
         <p class="kicker-top">تصویر کلی در یک نگاه</p>
-        <h2>دستور جلسه — ۳ محور کوتاه</h2>
+        <h2>دستور جلسه در ۳ محور </h2>
         <div class="content" style="justify-content:center;">
           <div class="grid3">
             <div class="card accent-right">
@@ -525,7 +524,7 @@
         <h2>چه چیزی این مدل را «فیزیک‌آگاه» (<span class="ltr">Physics-Informed</span>) می‌کند؟</h2>
         <div class="content">
           <div class="soft">
-            <p class="small">تفاوت اصلی با شبکه‌های عصبیِ جعبه‌سیاه این است که به‌جای افزودن یک جریمهٔ نرم و شکننده به انتهای تابع زیان، <strong>قوانین بیوفیزیکی مستقیماً در معادلات گذار و نگاشت مشاهدات</strong> نشانده شده‌اند — هم سبک روی <span class="ltr">CPU</span> و هم تفسیرپذیر.</p>
+            <p class="small">تفاوت اصلی با شبکه‌های عصبیِ جعبه‌سیاه این است که به‌جای افزودن یک جریمهٔ نرم و شکننده به انتهای تابع زیان، <strong>قوانین بیوفیزیکی مستقیماً در معادلات گذار و نگاشت مشاهدات</strong> نشانده شده‌اند. هم سبک <span class="ltr"></span> و هم تفسیرپذیر.</p>
           </div>
           <div class="grid4">
             <div class="card accent-right">
@@ -555,7 +554,7 @@
         <div class="content">
           <div class="grid2">
             <div class="card accent-right">
-              <h3>ستون‌های اصلی <span class="ltr">PISSM</span> (روی <span class="ltr">CPU</span>)</h3>
+              <h3>ستون‌های اصلی <span class="ltr">PISSM</span><span class="ltr"></span></h3>
               <ul class="small">
                 <li><strong>مدل‌سازی پیکسلی + خروجی دوسطحی:</strong> تخمین در هر پیکسل، تجمیع برای مزرعه (میانه، صدک بالا، درصد سطح درگیر) کنار تایم‌لاین.</li>
                 <li><strong>تکمیل مرحله‌ای با داده:</strong> شروع با تصاویر نامنظم اپتیکال/حرارتی <span class="ltr">←</span> افزودن ساعت حرارتی <span class="ltr">AGDD</span> و <span class="ltr">VPD/ET0</span> هواشناسی <span class="ltr">←</span> آمادگی برای رادار <span class="ltr">S1</span> و دادهٔ مزرعه.</li>
@@ -631,7 +630,7 @@
           <div class="card">
             <ul>
               <li>تجربهٔ ادبیات نشان می‌دهد صرفِ اضافه‌کردن یک جریمهٔ فیزیکیِ نرم به شبکهٔ عصبی یا اتکای تنها به مدل‌های زراعی پرپارامتر، در مزارع با دادهٔ محدود و نامنظم ناپایدار است.</li>
-              <li>ما جایگاه فیزیک را مستقیماً درون <strong>معادلات فضای‌حالت</strong> (رشد حرارتی، واکنش روزنه/حرارت و جداسازی برداشت با <span class="ltr">SWIR</span>) قرار داده‌ایم که هم <span class="ltr">CPU</span>-پسند است و هم قابل‌تفسیر.</li>
+              <li>ما جایگاه فیزیک را مستقیماً درون <strong>معادلات فضای‌حالت</strong> (رشد حرارتی، واکنش روزنه/حرارت و جداسازی برداشت با <span class="ltr">SWIR</span>) قرار داده‌ایم که هم بهینه  است و هم قابل‌تفسیر.</li>
             </ul>
           </div>
           <div class="q-ask">پرسش: آیا انتخاب «مدل فضای‌حالت فیزیک‌آگاه» به‌عنوان معماری اصلی پایان‌نامه (در کنار مقایسه با خط مبناهای سادهٔ هم‌تراز) مورد تأیید جناب‌عالی است، یا افزودن بخش عصبی دیگری هم مدنظر دارید؟</div>
@@ -652,7 +651,7 @@
           <div class="card">
             <ul>
               <li><strong>پاسخ به فاصلهٔ نامنظم تصاویر (<span class="ltr">Δt</span>):</strong> شرط خشک «حداقل ۲ گذر متوالی» می‌تواند تنش‌های کوتاه آبی بین شکاف‌های ابری را جا بیندازد؛ در طرح جدید، تنش ۱-تاریخی با شواهد هم‌زمان (<span class="ltr">SWIR</span> + تاج گرم + همدوسی همسایه) قابل‌تشخیص است.</li>
-              <li><strong>همسایگی دوسطحی و هشدار زودهنگام:</strong> ارزیابی اولیه با مسیرِ خود پیکسل انجام می‌شود تا تنش کل مزرعه پاک نشود؛ خروجی نیز شامل <span class="ltr">anomaly_score</span> و ریسک زودهنگام کنار تایم‌لاین خواهد بود.</li>
+              <li><strong>همسایگی دوسطحی و هشدار زودهنگام:</strong> ارزیابی اولیه با مسیرِ خود پیکسل انجام می‌شود تا تنش کل مزرعه پاک نشود؛ خروجی نیز شامل <span class="ltr">anomaly_score</span> و ریسک زودهنگام کنار سری‌زمانی شاخص‌های طیفی خواهد بود.</li>
             </ul>
           </div>
           <div class="q-ask">پرسش: آیا منطق پذیرش تنش گذرای ۱-تاریخی (با فیلتر ابر سرد)، مقایسهٔ مکانی دوسطحی و افزودن ماژول هشدار زودهنگام در هستهٔ مدل مورد تأیید است؟</div>
@@ -672,8 +671,8 @@
         <div class="content" style="justify-content:center;gap:16px;">
           <div class="card">
             <ul>
-              <li>باند حرارتی <span class="ltr">HLS</span> فقط دمای روشنایی بالای اتمسفر (<span class="ltr">TOA BT</span>، تفکیک ۱۰۰ متر) است؛ بدون محصول آماده، دو راه سبک داریم:</li>
-              <li><strong>(الف) مسیر پایه:</strong> اختلاف دمای نسبی با مزارع هم‌زمان (<span class="ltr">ΔT</span>) که اثر جو را خنثی می‌کند؛ <strong>(ب) گزینهٔ فرعی:</strong> محاسبهٔ <span class="ltr">LST</span> با الگوریتم تک‌پنجره (<span class="ltr">IMW</span> با گسیلندگی <span class="ltr">NDVI</span> و بخار آب/دمای هواشناسی) برای شاخص <span class="ltr">CWSI</span>، با پذیرش خطای <span class="ltr">1–3 K</span> در تابستان مرطوب.</li>
+              <li>باند حرارتی <span class="ltr">HLS</span> فقط دمای روشنایی بالای اتمسفر (<span class="ltr">TOA BT</span>، تفکیک ۱۰۰ متر) است؛ بدون محصول آماده، دو راه داریم:</li>
+              <li><strong>(الف) مسیر پایه:</strong> اختلاف دمای نسبی با مزارع هم‌زمان از طریق باند ۱۰ لندست(<span class="ltr">ΔT</span>) که اثر جو را خنثی می‌کند؛ <strong>(ب) گزینهٔ فرعی:</strong> محاسبهٔ <span class="ltr">LST</span> با الگوریتم تک‌پنجره (<span class="ltr">IMW</span> با گسیلندگی <span class="ltr">NDVI</span> و بخار آب/دمای هواشناسی) برای شاخص <span class="ltr">CWSI</span>، با پذیرش خطای <span class="ltr">1–3 K</span> در تابستان مرطوب.</li>
             </ul>
           </div>
           <div class="q-ask">پرسش: آیا تمرکز اصلی روی <span class="ltr">ΔT</span> نسبی و نگه‌داشتن <span class="ltr">IMW LST → CWSI</span> فقط به‌عنوان یک آزمایش فرعیِ اختیاری، انتخاب منطقی‌تری است؟</div>

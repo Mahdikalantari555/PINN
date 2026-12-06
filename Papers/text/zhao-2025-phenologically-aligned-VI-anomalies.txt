@@ -1,0 +1,814 @@
+International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+                                                                    Contents lists available at ScienceDirect
+
+                                                  International Journal of Applied Earth
+                                                     Observation and Geoinformation
+                                                            journal homepage: www.elsevier.com/locate/jag
+
+
+Improving crop condition monitoring using phenologically aligned
+vegetation index anomalies – A case study in central Iowa☆
+Haoteng Zhao * , Feng Gao , Martha Anderson , Richard Cirone , Geba Jisung Chang
+U.S. Department of Agriculture, Agricultural Research Service, Hydrology and Remote Sensing Laboratory, Beltsville, MD 20705, USA
+
+
+A R T I C L E I N F O                                     A B S T R A C T
+
+Keywords:                                                 Timely monitoring of crop conditions is essential for optimizing and assessing agricultural management. Vege
+Crop condition                                            tation indices (VIs) derived from remote sensing data can be useful for assessing crop conditions on a large spatial
+Enhanced Vegetation Index                                 scale. Traditional crop condition assessments compare a VI in the current year to a baseline VI, averaged over
+Crop phenology
+                                                          multiple years. However, comparing VIs across years by calendar day may not capture the general crop condition
+Remote sensing
+Crop progress
+                                                          at the same development stage due to interannual variability in planting date and weather. This study proposes a
+Harmonized Landsat and Sentinel-2                         phenological alignment approach for assessing differences in corn and soybean crop condition at commensurate
+                                                          growth stages rather than by day of year. The analysis was conducted in central Iowa, U.S. from 2018 to 2023,
+                                                          which included periods of drought and excess rainfall, providing a high interannual variability in crop phenology
+                                                          and condition. Weekly crop condition and seasonal yield data reported by the USDA National Agricultural
+                                                          Statistics Service (NASS) were compared with aggregated Enhanced Vegetation Index (EVI2) anomalies to
+                                                          evaluate relationships both spatially and temporally. Three EVI2 anomaly time series were computed with
+                                                          temporal alignment based on: day of the year (DOY), days after emergence (DAE), and accumulated growing
+                                                          degree day (AGDD), with a scaled time axis aligned at the emergence date. For the DAE- and AGDD-aligned EVI2
+                                                          time series, emergence date was determined using a within-season emergence detection approach based on
+                                                          remote sensing. Results showed that EVI2 anomalies perform well in crop condition assessment at 30-m reso
+                                                          lution, and correlations improved with DAE and AGDD corrections to the EVI2 time series, reducing the effects of
+                                                          yearly differences in crop phenology. The proposed method has potential for improving within-season crop
+                                                          condition monitoring and yield prediction.
+
+
+1. Introduction                                                                                 optimize resource utilization (Tucker et al., 1979). Given the growing
+                                                                                                global population and the challenges brought on by climate change
+     Crop condition refers to the overall health and status of crops during                     (Zhao et al., 2022, Malhi et al., 2021), the significance of efficient and
+the growing season, reflecting various factors that affect the produc                          sustainable crop condition monitoring is more apparent than ever.
+tivity and quality of crops, such as weather condition, growth stage, and                           Traditionally, crop condition monitoring has been done through vi
+plant stress (Reddy et al., 2003). Monitoring crop condition helps                              sual observations and manual measurements in sampled fields, which
+farmers and researchers track crop health (Zhao et al., 2021), detect                           are recorded and reported by farmers or agricultural experts. This
+stress factors such as drought or pest infestations (Yang et al., 2018), and                    survey-based method usually provides comprehensive information
+assess the effectiveness of agricultural practices like irrigation and fer                     about the crop growth status; however, the traditional method used to
+tilizer application (Zhao et al., 2023). The ability to map crop condition                      monitor crop conditions is time-consuming and labor-intensive, and
+spatially, especially at the field scale, is valuable for predicting yields,                    based on subjective observations with limited ground samples, further
+managing agricultural practices, and making decisions about harvesting                          restricting utility in data analysis for large-area monitoring. The advent
+and marketing so that farmers can maximize yields and economic                                  of digital technologies, such as precision agriculture, remote sensing,
+returns, while policymakers can track food security concerns and                                and the IoT (Internet of Things), has revolutionized crop condition
+
+
+ ☆
+    This article is part of a special issue entitled: ‘Smart Ag with GeoInfo’ published in International Journal of Applied Earth Observation and Geoinformation.
+  * Corresponding author.
+    E-mail addresses: Haoteng.Zhao@usda.gov (H. Zhao), Feng.Gao@usda.gov (F. Gao), Martha.Anderson@usda.gov (M. Anderson), Richard.Cirone@usda.gov
+(R. Cirone), Jisung.Chang@usda.gov (G.J. Chang).
+
+https://doi.org/10.1016/j.jag.2025.104526
+Received 17 December 2024; Received in revised form 4 April 2025; Accepted 5 April 2025
+Available online 11 April 2025
+1569-8432/© 2025 The Authors. Published by Elsevier B.V. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+H. Zhao et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+monitoring, enabling more accurate, efficient, and data-driven decision-          computation.
+making.                                                                               Moreover, since the rate of crop growth depends on the daily tem
+    Vegetation indices (VIs) derived from remote sensing data are good            perature, using a heating unit like Growing Degree Days (GDD) to
+indicators for evaluating the condition, density, and overall health of           represent growth stages in time series can significantly enhance VI
+vegetation (Zhao et al., 2021) and thus are valuable tools in agriculture,        alignment within season for crop condition assessments. Unlike the
+forestry, ecology, and environmental monitoring on a large scale (Qian            calendar day timescale, accumulated GDD (AGDD) accounts for the
+et al., 2019, Ennouri and Kallel, 2019, Wiegand et al., 1991). The three-         cumulative temperature exposure that directly influences plant devel
+band (blue, red, and NIR) Enhanced Vegetation Index (EVI) and its                 opment. By incorporating AGDD into the analysis, it is possible to more
+simplified two-band (red and NIR) version, EVI2, are designed to                  precisely align crop growth stages across different years. Such an
+improve upon the limitations of the traditional Normalized Difference             approach has been adopted in prior studies aimed at reducing the impact
+Vegetation Index (NDVI), particularly in areas with dense vegetation or           of interannual variability in crop phenology on crop condition and yield
+high biomass (Jiang et al., 2008). By offering better sensitivity to              assessment (Qian et al., 2019, Yang et al., 2021, Diao et al., 2021,
+vegetation changes, EVI2 is effective in detecting early signs of crop            Sakamoto et al., 2010, Duan et al., 2024, Zhao et al., 2015). For
+stress and provides a more accurate assessment of crop condition in               example, Qian et al. (2019) explored the use of AGDD in assessing crop
+dense crop areas relative to NDVI (Shen et al., 2023).                            conditions at the county scale using moderate resolution (250 m) MODIS
+    When assessing crop condition using a VI, the metric used is often            NDVI data aligned annually on NASS-reported planting dates. Here, we
+expressed as a vegetation index anomaly, which measures the deviation             expand on this work by using remotely sensed VI and crop emergence
+of VI values from their expected or long-term average values at com              derived from 30-m HLS data to provide improved, crop-specific detail
+parable periods during the year. Traditionally, this long-term average is         down to field scales.
+calculated at the pixel scale based on the same calendar day, or period of            In this study, we aim to demonstrate the value added by integrating
+days, across multiple years. The underlying assumption is that the crops          crop phenology information into EVI2 anomaly calculations for crop
+are at the same growth stage each year on the same calendar day.                  condition assessments, supporting general agricultural management
+However, this assumption often fails, as crop development phenology               decision-making and yielding rapid response to drought or other
+may vary yearly due to varying planting and emergence dates and                   extreme weather events. Specifically, we evaluated the impact of
+weather conditions (Qian et al., 2019). As a result, VI anomalies based           phonologically aligning 30-m daily EVI2 time series using remote
+on same-day averages might reflect variations in crop phenology rather            sensing-derived green-up dates and an AGDD-based growth model, to
+than crop stress, thus providing a misleading interpretation of crop              ward an improved method for mapping field-scale crop conditions in
+condition. To address this issue, this paper proposes phenological cor           near real-time. The EVI2 anomaly-based crop conditions are first
+rections that align VI time series based on emergence dates rather than           assessed over two fields using in-situ PhenoCam time series of photo
+calendar days, and further replaces the time axis with growing degree             graphs; then they are evaluated over a larger area within central Iowa in
+days (GDD) instead of the calendar date, allowing the long-term average           comparison with NASS crop condition data gridded at a 9-km resolution
+VI to be more accurately represent the same crop growth stages across             and yield anomalies at county levels.
+years.
+    Crop emergence date is a key time metric for modeling crop devel             2. Study domain
+opment (Yang et al., 2018). A related but slightly lagged time metric that
+can be mapped using satellite imagery is the crop green-up date – the             2.1. Study area
+date at which the emerging crop has a notable VI signal (Gao et al.,
+2017). Most remote sensing algorithms are typically capable of detect                The study area focuses on central Iowa, USA, located in the Corn Belt
+ing early crop stages only when 2–4 leaves appear, generally 2–4 weeks            region, which has long been a major producer of corn and soybeans.
+after emergence (Gao and Zhang, 2021, Gao et al., 2017). Various crop             Fig. 1 illustrates the study area bounded by a specific tile (15TVG) of
+green-up date products are generated using algorithms to detect changes           Harmonized Landsat and Sentinel-2 (HLS) data. This region encom
+in vegetation cover, providing broad coverage for monitoring large                passes approximately 3,000,000 acres, spanning 14 counties. According
+agricultural areas at field and sub-field levels (Zhang et al., 2003, Zhang       to the 30-m National Agriculture Statistics Service (NASS) Cropland
+et al., 2018, Zeng et al., 2016, Bolton et al., 2020). The Terra and Aqua         Data Layer (CDL) (Zhang et al., 2022b), corn and soybean crops make up
+combined Moderate Resolution Imaging Spectroradiometer (MODIS)                    70 % of the land cover in this tile. Field sizes in central Iowa vary be
+Land Cover Dynamics (MCD12Q2) (Friedl, 2022) data product provides                tween 250 m and 1 km in dimension (Yan and Roy, 2016). Within this
+global land surface phenology metrics, including green-up date, at                tile, we also looked closely at two adjacent fields equipped with Phe
+yearly intervals from 2001 to current (Bolton et al., 2020) with a spatial        noCam cameras (demarcated in Fig. 1d).
+resolution of 500 m. The VIIRS global land surface phenology (GLSP) has
+provided phenology metrics at 500 m spatial resolution since 2013                 2.2. Climate conditions over the study period
+(Zhang et al., 2003). While both products are derived from EVI2, their
+coarse resolution hinders field-level application to individual crop types.           Central Iowa is characterized by a severe mid-latitude continental
+In addition, they require 0.5–1 years of observations bracketing the year         climate, known for hot, humid summers and cold, snowy winters. Over
+of interest for producing phenology metrics, which prohibits within-              the study period, from 2018 to 2023, central Iowa experienced a range
+season detection of crop green up.                                                of climate conditions that influenced agricultural production (Glisan,
+    Recently, Gao et al. (2020) proposed the within-season emergence              2023), as exemplified in the monthly temperature and precipitation
+(WISE) algorithm for detecting green-up dates from remote sensing time            values and departures from normal (1991 to 2020) shown in Fig. 2
+series. The WISE approach only requires observations during the early             (NOAA/NWS, 2024). The dynamic climate conditions had a prominent
+growth stages to detect crop emergence within 1–2 weeks after it occurs.          impact on corn and soybean green-up dates detected using the WISE
+Previous studies show that the mean differences and the mean absolute             technique as described in Sec. 4.1 (Fig. 3).
+differences between WISE-detected green-up dates and ground-observed                  The year 2018 featured a cold, dry spring with snowfalls in April,
+crop emergence dates are within one week (Gao et al., 2021, 2024). In             followed by a warm and favorable May for planting. 2019 was marked
+addition, no other priori information about seasonal phenology evolu             by historic flooding due to heavy snowmelt and spring rains, leading to
+tion or crop type is required in WISE. In this study, we use green-up dates       delayed planting. Many fields remained unplanted until June, as shown
+from the WISE approach as a close and well-correlated proxy for                   in Fig. 3, which is far later than the optimal window for corn and soy
+emergence dates to align annual EVI2 time series prior to anomaly                 bean crops. The persistent wet conditions and cooler-than-average
+
+                                                                              2
+H. Zhao et al.                                                                         International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 1. The study area intersects 14 counties in central Iowa, USA. The background map is from the NASS 2020 Cropland Data Layer (CDL) map, showing corn and
+soybean fields for (a) the contiguous U.S., (b) Iowa, (c) study area, and (d) zoom-in on the sub-section of study area with two PhenoCam sites located in two adjacent
+fields, providing in situ observations of the crop growth conditions.
+
+
+temperatures during the growing season slowed crop development and                    floods, droughts, and the 2020 derecho. These fluctuations posed chal
+maturation, making it even harder for late-planted crops to catch up.                 lenges for agricultural management, leading to variable yields and
+    2020 was a year of significant weather extremes, including a severe               highlighting the need for timely monitoring of the crop condition. While
+drought and a rare and destructive derecho (straight-line wind event).                some years were marked by favorable growing conditions, others,
+The favorable climate conditions allowed most crops to be planted                     particularly 2019, 2020, and 2022, as shown in Figs. 2 & 3, tested the
+within the optimal window, but the following hot and dry summer                       resilience of crops and farming operations in the region.
+initiated a severe drought. The situation worsened on August 10, when a
+powerful derecho swept across central Iowa. The storm caused wide                    3. Data used in the study
+spread damage to crops – particularly corn, which was flattened in many
+fields.                                                                               3.1. HLS data
+    In 2021, central Iowa generally experienced a precipitation deficit
+and warmer-than-average temperatures for nine months. A warmer and                        NASA’s Harmonized Landsat and Sentinel-2 (HLS) version 2.0
+drier spring was followed by a hot and dry summer with timely rains in                dataset provides unified and high-quality multi-band surface reflectance
+late July and August, alleviating some of the drought stress.                         data at a 30-m resolution (Claverie et al., 2018). HLS data benefit from
+    2022 was dominated by drought and heat stress. The warmer-than-                   the combined orbit patterns of Landsat and Sentinel-2, which results in a
+average temperatures in the spring allowed for an early start to the                  high temporal resolution, with data availability every 2–4 days,
+planting season. However, below-average rainfall in the spring slowed                 depending on location. This frequent revisit capability is crucial for
+the crop development rate. Significantly, scarce rainfall and several heat            tracking changes over time.
+waves created severe drought conditions across much of the region in                      The HLS dataset incorporates imagery from the Sentinel-2A
+the summer. This hot and dry weather persisted to the harvest season.                 (launched June 2015), Sentinel-2B (March 2017), Landsat-8 (February
+The drought continued in 2023, when Iowa experienced once again                       2013), and Landsat-9 (September 2021) satellites, providing historical
+notably warm temperatures and below-average precipitation, leading to                 coverage starting from their respective launch dates. EVI2 computed on
+one of the driest years on record.                                                    Landsat and Sentinel-2 overpass dates was interpolated to daily time
+    Overall, central Iowa experienced significant climate variability                 steps using the method described in Section 4. Only pixels flagged as
+from 2018 to 2023, with a mix of extreme weather events, including                    cloud- and snow-free in the HLS data products were used to compute the
+
+
+                                                                                  3
+H. Zhao et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 2. Monthly precipitation (a) and temperature (b) in central Iowa from 2018 to 2023, along with departures from normal with respect to a 30-year baseline
+(1991–2020). In panel (b), lines are temperatures, and bars are anomalies.
+
+
+EVI2 time series.                                                                 results in a numeric index with values ranging from one to five for each
+                                                                                  week in each county, where one corresponds to 100 % of crops in that
+                                                                                  grid cell being in “Very Poor” condition, and five corresponds to 100 %
+3.2. NASS data                                                                    “Excellent” crop condition. In this study, we compared a crop condition
+                                                                                  indicator derived from EVI2 anomalies to the gridded CCI data for corn
+   The USDA NASS publishes weekly Crop Progress and Condition                     and soybeans.
+(CPC) Reports (USDA-NASS, 2024b), providing a crop condition                          The 30-m Cropland Data Layers (CDL) (Boryan et al., 2011) from
+assessment at the state level for major crops grown in each state                 2018 to 2023 were used to separate crop types for producing crop-
+(Rosales, 2021). NASS also provides crop condition data (five categories:         specific EVI2 anomalies. NASS also records county-level yields for
+“Excellent”, “Good”, “Fair”, “Poor”, “Very Poor”) for corn, soybean,              each crop type, which can be queried using the Quick Stats interface
+wheat, and cotton in gridded format, rescaled from the county-level               (USDA-NASS, 2024c). In this study, county-level corn and soybean
+reports to a 9-km grid (2015 to present) (USDA-NASS, 2024a). In the               yields for counties intersecting the study area were queried and down
+NASS gridded layers, the categorical crop conditions from the reports             loaded for 2018 to 2023.
+are expressed as a Crop Condition Index (CCI), which is calculated for
+any given week as (Rosales, 2021):                                                3.3. Daymet data
+CCI = (5*excellent + 4*good + 3*fair + 2*poor + very poor)/100          (1)
+                                                                                     Daymet (Daily Meteorological) provides comprehensive temperature
+where excellent, good, fair, poor, very poor denote the areal percentages         and precipitation information for North America (Thornton et al., 2022),
+of crops reported to be in that quality category (summing to 100). This           which is available at a 1-km spatial resolution and a daily frequency
+
+                                                                              4
+H. Zhao et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 3. Cumulative histograms of corn (a) and soybean (b) green-up dates from 2018 to 2023, obtained over the study area using the HLS time series and the WISE
+approach. (For interpretation of the references to color in this figure legend, the reader is referred to the web version of this article.)
+
+
+through the ORNL Distributed Active Archive Center (DAAC) (ORNL/                   resolution HLS surface reflectance dataset. The EVI2 samples from
+DAAC, 2024). We used the daily maximum and minimum temperature                     HLS are interpolated to daily timesteps using the modified Savitz
+data from 2018 to 2023 to compute the daily and accumulated GDD for                ky–Golay filter (Gao et al., 2020) to facilitate green-up detection and
+corn and soybeans. While the Daymet dataset is updated annually and                near-real-time monitoring applications.
+cannot currently support real-time crop condition monitoring, we use                  Mitigation of varying crop phenology impacts on EVI2 anomalies
+the data here retrospectively to demonstrate the improvement in crop               occurred in two stages. First, we aligned the pixel-based EVI2 time series
+condition assessment by integrating crop phenology adjustments.                    based on annual green-up dates derived for each 30-m HLS pixel using
+                                                                                   WISE. Secondly, we replaced the calendar date time axis with an AGDD
+                                                                                   axis before calculating a baseline of annual EVI2 curve. Fig. 4 outlines
+3.4. PhenoCam data                                                                 the complete workflow for generating green-up date maps, calculating
+                                                                                   GDD, constructing phenologically aligned EVI2 baselines, estimating
+    The PhenoCam Network is a cooperative continental-scale pheno                 EVI2 anomalies, and assessing crop conditions. The subsequent sub
+logical observatory that uses imagery from networked digital cameras to            sections provide a detailed explanation of each data processing step.
+track vegetation phenology in a diverse range of ecosystems across
+North America and around the world (Richardson et al., 2018). Two
+PhenoCam sites located in our study area were used, namely “ars                   4.1. Detection of green-up date
+brooks10” and “arsbrooks11”, monitoring two adjacent fields. Imagery
+from these two sites is available starting from July 10, 2019, and is used            Green-up date detection was performed using the WISE algorithm
+for a site-based evaluation of our crop condition assessment results.              applied to HLS imagery acquired during the early growing season based
+                                                                                   on the EVI2 (Jiang et al., 2008):
+4. Methods                                                                                             (NIR − Red)
+                                                                                   EVI2 = 2.5 ×                                                                        (2)
+                                                                                                   (NIR + 2.4*Red + 1)
+   The EVI2 time series used in this study for both green-up date
+detection and crop condition assessment were derived from the 30-m                 where NIR and Red are surface reflectance in the near-infrared and red
+
+                                                                               5
+H. Zhao et al.                                                                          International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 4. The crop condition assessment method based on phenological alignment is presented in an overall flowchart, where blue and purple rounded rectangles refer
+to input data and results; green ellipses and yellow rectangles represent processing steps and processed data. More schematic detail on the averaging, aggregation,
+and anomaly computations steps is provided in Fig. A1 in Appendix A. (For interpretation of the references to color in this figure legend, the reader is referred to the
+web version of this article.)
+
+
+                                                                                   6
+H. Zhao et al.                                                                    International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+bands.                                                                           selected a 9-km grid for baseline computation consistent with the scale
+    The WISE approach requires a daily time series of VI. Therefore, the         of the gridded NASS CCI data.
+first step is to gap-fill and smooth the EVI2 time series points available           We introduce a broad definition of the time index, t, which may
+from the clear HLS observations (2–4 days revisit) (Zhao et al., 2024). A        include a potential temporal shift in alignment of EVI2 curves from year
+flexible fitting strategy that uses a fixed number of samples from sur          to year to accommodate variability in phenology, or may represent a
+rounding observations is adopted to fill large gaps using a long-time            unit of GGD time. Thus, the EVI2 baseline calculation can be expressed
+window and smaller gaps using a short-time window. A local moving                as:
+Savitzky-Golay (SG) filter identifies and removes spikes and noise and                            ∑n
+                                                                                                       〈EVI2(t, yk , c, u)〉
+also smooths the time series (Savitzky and Golay, 1964, Chen et al.,             EVI2b (t, c, u) = k=1                                                (5)
+                                                                                                           n
+2011). The WISE algorithm then uses the MACD (Moving Average
+Convergence Divergence) approach to detect changing trends and re               where EVI2b (t, c, u) is the EVI2 baseline for crop c and time index t in
+fines emergence dates using the daily EVI2 time series. Details of the           spatial aggregation unit u, and n is the total number of years. For each
+WISE algorithm can be found in Gao et al. (2020). A recent study (Gao                                                                        (   )
+                                                                                 year yk in the study (here, 2018–2023), EVI2 t, yk , c, u is aggregated
+et al., 2024) shows that most emergence events could be detected when
+                                                                                 from the 30-m grids at time t following Eq. (6):
+the frequency of usable observations reached ten days or less. In our                                 ∑
+study area, most pixels can satisfy this requirement, especially after                                 C(i,j)==c 〈EVI2(t, yk , i, j)〉
+                                                                                 EVI2(t, yk , c, u) =     ∑                           (i, j) ∈ u       (6)
+2021, when data from two Landsat and two Sentinel-2 platforms are                                             [C(i, j) == c ]
+available.
+                                                                                 where (i, j) is the 30-m pixel location, C(i, j) denotes the crop type of
+                                                                                 pixel (i, j) in CDL, and [C(i, j) == c ] is defined to be 1 if C(i, j) == c is
+4.2. GDD calculations
+                                                                                 true, and 0 if it is false.
+                                                                                     Here, we evaluated three definitions of time index t: day of the year
+   The rate of crop development and progress through phenological
+                                                                                 (DOY), days after emergence (DAE), and accumulated growing degree
+stages during the growing season depends mainly on heat accumulation.
+                                                                                 days (AGDD) after emergence. Regarding the calendar date alignment, t
+The Growing Degree Day, or GDD, is a thermal time metric calculated to
+                                                                                 was defined as DOY, starting from January 1st. The baseline can be
+quantify heat accumulation for crop development. Daily GDD values are
+                                                                                 simply expressed as EVI2b (DOY).
+derived using Eq. (3):
+                                                                                     In the case of DAE alignment, t was counted from the remote sensing
+         Tmax + Tmin                                                             detected emergence date (VE), thus only time series after the green-up
+GDD =                − Tbase                                          (3)
+              2                                                                  date are counted in DAE baseline construction. The baseline is
+                                                                                 EVI2b (DOY − VE).
+where Tmax and Tmin are daily maximum and minimum air temperatures                   In the case of AGDD alignment, t reflects growing degree days
+respectively, and Tbase = 10 C is set for corn and soybeans as the base
+                            ◦
+                                                                                 accumulated from the emergence date, and thus the time axis is replaced
+temperature under which no significant crop development is expected.             by the AGDD. The baseline is the function of VE and AGDD and can be
+GDD is set to 0 on days with temperatures exceeding an upper threshold           simplified as EVI2b (DOY − VE, AGDD).
+(30 ◦ C for corn and soybean) or lower than the base temperature, as                 Baseline time averaging intervals were weekly for DOY and DAE
+these conditions do not support crop growth. While the same GDD                  alignments, and 10 deg-C bins for AGDD alignments. Theoretically,
+equation was used for both corn and soybean in this study, information           daily assessments of crop condition are possible with these methods for
+from the CDL could be used to facilitate the application of crop-specific        real-time monitoring applications.
+thermal accumulation models.                                                         Fig. 5 showcases EVI2 time series from several years under the three
+   Accumulated GDD on the day i (AGDDi ) is derived by summing daily             definitions of t in a hypothetical situation, including both variability in
+GDD from a specific starting date as:                                            planting date and GDD accumulation rates. In the DOY case, the EVI2
+            k=i
+            ∑                                                                    time series shows significant inconsistencies as crops were planted on
+AGDDi =            GDDk                                               (4)        different dates and grew at different rates each year. The baseline
+            k=ve                                                                 averaged under this case poorly represents the actual situation under
+                                                                                 standard crop growing conditions. In the DAE case, the disparity in
+where ve is the index for the green-up date of corn or soybean detected          planting date is corrected using the green-up date by aligning all annual
+with the WISE algorithm.                                                         time series at their corresponding green-up date, which ensures that the
+                                                                                 EVI2 from each year are in the same week after emergence when
+4.3. Crop-specific, phenology-aligned EVI2 baseline                              calculating the baseline. However, this still cannot account for inter
+                                                                                 annual inconsistencies in crop development rate post-emergence,
+   A long-term (multi-year) average EVI2 baseline dataset is needed to           resulting in a baseline that is averaged over EVI2 from different crop
+compute EVI2 anomalies for a given year. Here, we used EVI2 averaged             stages. Thus, in the case of AGDD alignment, we replaced the time axis
+over five years, from 2018 to 2022, for a specific crop as the EVI2              (in days) with AGDD. We calculated and compared baselines and cor
+baseline for that crop. Creating the EVI2 baseline at the HLS native 30-m        responding anomalies in the three cases, hypothesizing that the base
+pixel level, however, can be challenging as the samples for a given crop         lines and anomalies in DAE and AGDD are more useful.
+could be insufficient due to limited time span and crop rotation. To
+mitigate this issue, we adopted a crop-specific spatial aggregation              4.4. EVI2 anomaly construction
+method for computing baselines. For each sampled time interval, t,
+during the growing season, pixels associated with a specific crop were               Weekly EVI2 anomaly maps were computed (in DOY space) by dif
+identified within a spatial aggregation unit (e.g., a 9-km grid or at the        ferencing each 30-m pixel in the weekly EVI2 composite with the time-
+county scale), masking out all other land cover types. These pixels are          adjusted baseline value associated with that pixel’s location (i, j) and
+then averaged in space and time to represent the normal condition of the         crop:
+specific crop within this unit and time interval. This approach helps to
+eliminate noise caused by small sample sizes, ensuring an adequate               EVI2(t, yk , c, i, j)ʹ = 〈EVI2(t, yk , i, j)〉 − 〈EVI2b (tb, c, u9km )〉(i, j)
+representation of corn or soybean pixels within the aggregation unit,                                 ∈ u9km &C(i, j) == c                                           (7)
+thereby producing a more representative and reliable baseline. We
+
+                                                                             7
+H. Zhao et al.                                                                           International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+                                                                                                                      ∑
+                                                                                            (                  )      u9km ∈ucounty EVI2(t, yk , c, u9km )
+                                                                                                                                                         ʹ
+                                                                                        EVI2 t, yk , c, ucounty ʹ =       ∑[               ]                                (9)
+                                                                                                                            u9km ∈ ucounty
+
+                                                                                        The 9-km and county scale anomalies are computed as a spatial aggre
+                                                                                        gation of the 30-m anomalies, as expressed in Eqs. (8) & (9), rather than
+                                                                                        aggregating EVI2 prior to anomaly computation. We do this to fully
+                                                                                        exploit the pixel-level crop emergence information afforded by WISE,
+                                                                                        and to potentially accommodate crop-specific GDD functions if war
+                                                                                        ranted. In this way, anomalies are time-aligned at the field/crop level
+                                                                                        prior to aggregation.
+                                                                                           Subsequent assessments are conducted using weekly (in DOY space)
+                                                                                        EVI2 anomalies computed with three baseline time alignments.
+
+
+                                                                                        4.5. Assessment of crop conditions
+
+                                                                                            To demonstrate the utility of the phenologically aligned EVI2
+                                                                                        anomalies for crop condition and yield assessment, we conducted
+                                                                                        evaluations of all three alignments (DOY, DAE, and AGDD) at local, 30-
+                                                                                        m pixel, 9-km, and county levels. We first did a local evaluation by
+                                                                                        comparing EVI2 anomaly time series with photos of the crop stage
+                                                                                        collected at two PhenoCam sites. Next, we visually assessed the impact
+                                                                                        of alignment on maps of crop-specific 30-m EVI2 anomalies over the
+                                                                                        entire study domain, targeting a few dates with unique climatic and
+                                                                                        environmental conditions.
+                                                                                            Comparison with the gridded NASS CCI layers was conducted at the
+                                                                                        9-km scale, analyzing the Pearson correlation coefficient between EVI2
+                                                                                        anomalies and anomalies in the CCI condition index. For three defini
+                                                                                        tions of t, the weekly CCI anomalies were processed with the same
+                                                                                        alignments based on the WISE-derived green-up dates and Daymet-
+                                                                                        derived AGDD.
+                                                                                            We also assessed the impact of phenological alignment on the use of
+                                                                                        EVI2 anomalies for yield prediction, using NASS county-level estimates
+Fig. 5. A conceptual illustration of EVI2 time series and baseline computation          of annual corn and soybean yield. To remove long-term trends due to the
+from multiple years (indicated by different colors) aligned and scaled with three       advances in cultivars and cultivation, and focus on weather-induced
+different time indices (t): day of the year (DOY), days after emergence (DAE),          anomalous crop conditions, the annual yields of corn and soybeans
+and accumulated growing degree days (AGDD). VE represents the emer                     have been detrended. We compute the yield anomaly as a deviation from
+gence day.
+                                                                                        a linear regression in the period from 2018 to 2023:
+
+                                                                                        Yieldʹ(y) = Yield(y) − Yieldlin (y)                                               (10)
+where EVI2ʹ is the EVI2 anomaly for crop c, time index t (in DOY), and
+year yk for pixel (i, j).
+                                                                                        where y is the year, and Yieldlin is a linear fit of five-year yield data for a
+    In Eq. (7), tb represents the phenologically shifted time index for that
+                                                                                        specific county and crop. Pearson correlation coefficients between yield
+week and year. For DOY alignment, there is no shift, and the anomaly
+                                                                                        anomalies and EVI2 anomalies were computed for each composite week,
+can be simplified as EVI2(t) − EVI2b (t).
+                                                                                        and the week of peak correlation was identified. These peaks should
+    For DAE, we select the corresponding week after the emergence date
+                                                                                        occur around the period when crop conditions are most impactful on
+(ve) as the week we want to compare in the DOY case. This can be
+                                                                                        yield. After the phenological alignment, our hypothesis is that the crop
+thought of as .EVI2(t) − EVI2b (t − ve)
+                                                                                        condition should show a higher correlation with yield anomalies, and
+    In the AGDD case, the baseline is calculated per unit of GDD accu
+                                                                                        the peak week should converge to a certain growth stage.
+mulated post-emergence. In this case, we find the GDD accumulated
+during the period from VE to DOY (agdd), and identify the baseline bin
+                                                                                        5. Results
+associated with that VE and aggd. The EVI2 anomaly can be expressed as
+EVI2(t, agdd) − EVI2b (t − ve, agdd).
+                                                                                        5.1. Crop condition evaluation at PhenoCam sites
+    In this study, we compute a simple difference from the baseline as an
+anomaly because a standardized anomaly cannot be reliably generated
+                                                                                            Within the study domain, there are two PhenoCam sites installed in
+from only five years of data.
+                                                                                        fields managed in a strict (but opposite) corn-soybean rotation. For a
+    We construct weekly EVI2 anomalies at three scales: the 30-m res
+                                                                                        visual demonstration of our crop condition assessment method, Pheno
+olution of the HLS data, the 9-km NASS CCI gridded layer, and the
+                                                                                        Cam photos were collected at these sites during the early and late
+county-level NASS yield reports. In each aggregation case, the 30-m CDL
+                                                                                        growing season, tagged to around June 27 and September 11, 2022 in
+crop mask (C(i,j)) is applied to the 30-m EVI2 data prior to aggregation
+                                                                                        calendar day (DOY) space. EVI2 time series were extracted at the two
+to isolate specific crops. The aggregated anomalies are calculated as:
+                                                                                        PhenoCam sites, and are shown in Fig. 6, with DOY, DAE, and AGDD
+                          ∑
+                            (i,j)∈u9km EVI2(t, yk , c, i, j)ʹ                           alignments, along with associated EVI2 anomalies. The baseline, aver
+EVI2(t, yk , c, u9km )ʹ =        ∑                                       (8)
+                                     [(i, j) ∈ u9km ]                                   aged from 9-km spatial resolution data, is also shown for reference.
+                                                                                            In the field “arsbrook10” (Fig. 6a), soybeans were planted in 2018,
+                                                                                        2020, and 2022. We compared paired PhenoCam images from 2020 and
+                                                                                        2022 for the selected early and late season time markers in each
+
+                                                                                    8
+H. Zhao et al.                                                                        International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 6. Annual EVI2 time series (curves) and anomalies (shaded bars) associated with years 2018, 2020, and 2022 for fields: (a) arsbrook10, soybeans in these years;
+(b) arsbrook11, corn. Time series for each field are shown for DOY (top), DAE (middle), and AGGD (bottom) temporal alignments. Also shown are 9-km baseline
+curves with one standard deviation shading. Phenocam images for early and late season time markers (green and orange vertical shaded lines, respectively) selected
+for each alignment are also shown to demonstrate the improvement in comparability in growth conditions afforded by the DAE and AGDD alignments. (For
+interpretation of the references to color in this figure legend, the reader is referred to the web version of this article.)
+
+
+alignment. In DOY alignment, the 2022 EVI time series shows a negative               giving an indicator of poor condition in 2022. After aligning the green-
+anomaly in the early season and a significantly delayed emergence                    up dates of different years, we can assess the crop condition for the same
+compared to the other two years. Clearly, from the PhenoCam photos                   week after emergence. In the DAE case, soybean on June 27, 2022,
+during this period, taken around June 26, the crops are in different                 should be compared with that on June 3, 2020 – both in the first week
+growing stages on the early date, but the negative EVI2 anomaly is                   after the detected green-up day. The soybean condition assessment in
+
+
+                                                                                 9
+H. Zhao et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+the AGDD case is the same as that in the DAE case on the first week after          the early and late seasons when corn EVI2 in 2020 is very close to the
+emergence. With these alignments, the soybeans are in a similar                    baseline value. A delayed green-up day is detected in this field in 2022,
+development stage, leading to a more reasonable and reliable condition             as in arsbrook10. The PhenoCam photos show a clear difference in crop
+assessment via EVI2 anomalies. Similarly, images on September 11,                  stages between 2020 and 2022 for both early and late seasons in the
+2022, and September 10, 2020 are selected for the late season evalua              DOY case. After aligning by emergence day (DAE), the crop stage is more
+tion. Because soybeans were planted much later in 2022, they were still            similar between years at both the tagged early and late season dates.
+in peak green at this point, while in 2020, the crop had already reached           However, the crop growth in 2020 is much slower post-emergence than
+senescence and appeared yellow. Again, alignment by DAE and AGDD                   in 2022 in DAE. This is corrected in the AGDD alignment. Due to the
+allows EVI comparisons at similar growth stages, and both years are near           relatively early green-up in 2020, during a period of cooler temperature,
+normal.                                                                            the GDD accumulation is slower. After AGDD adjustment, Fig. 6(b)
+    In the field “arsbrook11”, corn was planted in 2018, 2020, and 2022            shows that the EVI2 time series for 2020 and 2022 are very similar to
+(Fig. 6b). June 22 and September 13 in 2022 are selected to represent              each other as well as the baseline, and anomalies are reduced. This case
+
+
+Fig. 7. 2019 EVI2 anomaly maps for week 26 (from June 24 to June 30) at 30 m resolution for corn (left) and soybean (right) using DOY (top), DAE (middle), and
+AGDD (bottom) alignments.
+
+                                                                              10
+H. Zhao et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+motivates the need for AGDD adjustment in crop condition assessment                 5.3. Crop condition assessment in comparison with 9-km NASS CCI
+with the DAE alignments.
+                                                                                        EVI2-anomalies were also compared with crop condition data from
+5.2. Crop-specific EVI2 anomalies at 30-m resolution                                NASS conveyed by the gridded CCI layers, available at 9-km resolution
+                                                                                    with weekly reporting. We hypothesize that EVI2 phenological align
+    Crop-specific maps of EVI2 anomalies were generated over the study              ments should, in general, improve correlation between EVI2 and CCI
+domain at 30-m resolution and weekly frequency for corn and soybeans.               anomalies.
+In this section, we inspect anomalies by alignment for three years (2019,               Fig. 10 shows scatter plots and Pearson correlation coefficients be
+2020, and 2023), motivated by the anomalous weather patterns and                    tween weekly EVI2 and CCI anomalies from 2018 to 2023. Each dot
+planting conditions observed during these years in central Iowa. In                 represents a 9-km grid cell for a specific week of the year (indicated by
+2019, planting was delayed due to a cold and wet spring, while extreme              color and limited to the nominal growing season, week 18–40).
+weather events occurred in 2020. Conversely, the 2023 growing season                    In 2020, correlations for both crops show significant improvement
+was characterized by unusually early planting, facilitated by a wet                 with alignment. The planting season was relatively favorable, with crops
+winter and a favorable spring. The inclusion of 2023 in the analysis also           planted as planned, resulting in crop conditions in the DOY, DAE, and
+allowed for an evaluation of the robustness of the proposed method,                 AGDD analyses appearing close to or better than normal early in the
+given that the baseline for anomaly computation used data from 2018 to              season. However, as the hot and dry summer progressed, crops suffered
+2022.                                                                               significantly due to the drought and derecho. This rapid decay was best
+    Fig. 7 shows the anomaly map for the 26th week (from June 24 to                 captured in the AGDD alignment. The poorer condition of corn
+June 30) of 2019, where negative values are denoted as red and positive             compared to soybeans in the late season indicates that corn was more
+values as blue. In late June 2019, many crops had just been planted, and            affected by the powerful derecho, mainly due to its larger planted area in
+EVI was low compared to the same period in previous years when crops                the study area.
+had already been growing for about a month. Therefore, in the DOY                       Early planting in 2018 resulted in positive early-season EVI2
+analysis, a large area of corn and soybeans displays a negative EVI2                anomalies in the DOY alignment that were inconsistent with CCI
+anomaly, suggesting poor conditions compared to the multi-year                      anomalies, yielding an overall negative relationship for both corn and
+average. However, in the DAE and AGDD analysis, the EVI2 anomaly                    soybeans. Once this shift was adjusted for in the DAE analysis, a more
+was corrected to positive in most areas, indicating that crops in the early         consistent relationship with crop condition was obtained throughout the
+2019 season were actually in good crop condition across the study                   entire growing season, leading to a positive correlation. Similar patterns
+domain, just delayed. Corn yields were normal in 2019 at 193.95 bu/                 can be observed in 2021 and 2023 for corn.
+acre, which is slightly below the average of 197.32 bu/acre from 2018 to                In 2019, both DOY-aligned EVI2 anomalies and the crop condition
+2022 over the study area. The diagnosed soybean condition improved                  reports appear to agree on poor conditions in early season and good
+after DAE and AGDD alignments, but remained somewhat worse than                     conditions in late season for both crops. However, due to cold and wet
+for corn, indicating that late planting had a more significant impact on            conditions in 2019, many farmers had to delay their planting or switch
+soybean growth. The lower soybean yields in 2019 (53.56 bu/acre,                    to different crops, resulting in a shorter growing period. Cooler tem
+below the multi-year average yield of 56.64 bu/acre) corroborates this.             peratures reduced the degree day accumulation through the season, and
+    In the EVI2 anomaly maps for late August (week 35) of 2020 shown                partial floods further hindered crop growth and development and
+in Fig. 8, it is evident that while some late-planted corn fields show              diminished peak greenness. Therefore, from the perspective of DAE and
+improvement in the DAE analysis, the crop conditions for those planted              AGDD, the crop condition in early season is not poor but just delayed,
+on time remain consistently poor across all three analyses. Although the            while in late season conditions for corn appear normal and soybean is
+DAE analysis suggests good conditions for corn and soybean fields in the            poor. This is more in alignment with yield differentials discussed in Sec.
+central part of the study area, the subsequent AGDD analysis, which                 5.2, with slightly higher corn yield and slightly lower soybean yield in
+compares crops at the same growth stages, reveals generally worse                   2019. The time alignments decreased the correlation with the NASS CCI
+conditions. This is reasonable given that 2020 experienced severe                   (reporting poor conditions in early season and good condition in late
+drought and high temperatures, which accelerated crop development                   season), but this does not necessarily mean that phenological alignment
+while lacking soil moisture reduced crop quality. Notably, the streak of            is ineffective, as they are supported by the yield data. Rather, it may
+especially poor crop conditions for both corn and soybeans in the                   highlight that the shifts and misalignments in phenology also affect the
+northern and mid-western regions (red boxes in the top right image of               NASS crop condition reports – i.e., the observers themselves may be
+Fig. 8) of the study area clearly aligns with the path of the powerful              using a DOY framework in their subjective estimation about whether
+derecho that struck on August 10 (NOAA/NWS, 2021).                                  crops are better or worse than usual at a given time of year.
+    Assessing crop conditions in late August of 2023 (Fig. 9), the DOY                  In summary, correlations between EVI2 and NASS CCI for individual
+analysis indicates generally normal crop conditions. Although many                  years show a range of behaviors with phenological alignment. In some
+fields were planted quite early that year (Fig. 3), these fields were in a          years like 2018 and 2021–2023, limited variability in the NASS-reported
+growth stage typical of late August because the hot and dry climate                 crop condition, categorized predominantly as “Fair” or “Good,” limits
+hindered early-season crop development. After DAE alignment, the                    the range of values and reduces correlation strength. In 2020, however,
+earlier-planted crops, which took longer to reach their EVI2 peak and               severe drought and extreme weather events resulted in a wide range of
+began declining later than later-planted crops, display higher greenness            crop condition, and the proposed alignment method demonstrated a
+in the late season. Consequently, the DAE analysis indicates significantly          significant improvement in agreement with NASS CCI. The sharp decline
+better conditions for these late-planted fields, but this may be                    of correlation in the DAE and AGDD alignments for 2019, when planting
+misleading. The AGDD within-season alignment helps to correct this                  activities were delayed, may reflect some limitations in subjective con
+overestimation in the late season. The final AGDD results suggest that              dition classification. Analyzing data from all years combined (rightmost
+earlier-planted soybeans are more resilient to early-season drought                 column in Fig. 10) demonstrates general improvement in the correlation
+compared to corn, which tends to be more affected by water stress,                  coefficient following phenological alignments.
+especially during its early vegetative stages (Grassini et al., 2021, Lauer,
+2003).                                                                              5.4. Correlation of EVI2 anomaly with yield at county level
+
+                                                                                       Because crop conditions can impact crop productivity and quality,
+                                                                                    we also examine the correlation between EVI2 anomalies and crop yield,
+
+                                                                               11
+H. Zhao et al.                                                                         International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 8. 2020 EVI2 anomaly maps averaged during week 35 (August 24–30) at 30 m resolution for corn and soybean using DOY, DAE, and AGDD alignments. Red
+boxes indicate the derecho paths on August 10, 2020. (For interpretation of the references to color in this figure legend, the reader is referred to the web version of
+this article.)
+
+
+                                                                                  12
+H. Zhao et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+  Fig. 9. 2023 EVI2 anomaly maps averaged during week 35 (August 20–26) at 30-m resolution for corn and soybean using DOY, DAE, and AGDD alignments.
+
+
+reported at the county level by NASS. Our hypothesis here is that the             later in the season (week 34–35) and improves to around 0.6. For soy
+phenologically aligned EVI2 anomaly will better reflect crop condition            beans, the peak correlations are stronger (0.5–0.75), although the
+at sensitive growth stages and show a higher correlation coefficient with         impact of phenological alignment on peak correlation timing and
+yield anomaly.                                                                    strength is less marked.
+    Weekly correlation coefficients, calculated between yield and EVI2                Considering the cumulative effect of crop growing conditions on
+anomalies at the county level across all 6 years and 14 counties within           seasonal yield, we further assessed the correlations between yield and
+the domain (Fig. 1), are shown in Fig. 11 for all three alignments. As the        EVI2 anomalies associated with a range of averaging windows, as shown
+detected green-up date can be as late as the last week of June, we plot           in the heatmaps in Fig. 12 for all three alignments. The averaging
+the weekly correlation starting from the 24th week (around the third              window size ranges from 1 week (as demonstrated in the slices shown in
+week in June). For corn, weekly correlation peaks around 0.34 in the              Fig. 11) to a maximum of 16 weeks (y-axis) prior to the current week (x-
+early season (week 27) for the DOY case, while with phenological                  axis). Generally, with a longer window size, the correlations peak later
+alignment in the DAE and AGDD cases, the highest correlation is located           in the season, indicating a delay in the optimal yield prediction date.
+
+
+                                                                             13
+H. Zhao et al.                                                                       International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 10. Comparison between EVI2 anomalies and NASS crop condition anomalies for years 2018–2023 for (a) corn and (b) soybean. Each dot in the scatter plots is a
+9-km grid cell, with color indicating the week of the year. For each crop, EVI2 anomalies are computed with DOY (top row), DAE (middle row), and AGDD (bottom
+row) alignment.
+
+
+Peak correlation strength does not increase significantly with window               Vegetation Condition Indices (VCIs) calculated based on mean, max/
+length, and thus in this analysis there does not appear to be benefit of            min, or median VI from the same calendar day or week of historical
+longer averaging windows.                                                           years. The Group on Earth Observations Global Agriculture Monitoring
+   Scatter plots of EVI vs. yield anomalies are shown in Fig. 13, pre              (GEOGLAM) project (Whitcraft et al., 2015) compares a variety of time
+senting data pairs extracted for each county and year at the week with              series indicators, including NDVI from MODIS and VIIRS (Visible
+the highest correlation in AGDD alignment. Correlations are improved                Infrared Imaging Radiometer Suite), to normal conditions computed for
+with the DAE and AGDD alignments, suggesting improved predictive                    the same day of year. Other global crop monitoring systems exist, such
+capability in real-time applications. Although correlation for soybeans is          as ASAP (Rembold et al., 2019, Rembold et al., 2023); however, these
+reduced for DAE alignment, the inclusion of AGDD-based alignments                   are also generally based on calendar dates.
+within season, accounting for differences in crop development rate and a                These operational crop monitoring systems do not account for crop
+better alignment of crop stages, provided a high correlation of 0.75.               phenology effects on VI anomalies that are undoubtedly present. As
+                                                                                    demonstrated in this study, regional phenological variability may
+6. Discussion                                                                       impact how the current year’s VI time series compares to the long-term
+                                                                                    average, with the potential for giving an unreliable signal of good or
+6.1. Current operational crop monitoring systems                                    poor crop health. With global application of a within-season green-up
+                                                                                    detection algorithm like WISE, combined with a high-quality global
+   A calendar-based VI anomaly approach is widely used in current                   min/max temperature dataset for computing AGDD, a phenological
+operational systems for monitoring crop conditions, both within the U.S.            alignment could be applied to a long-term baseline to improve the utility
+and globally. For example, The VegScape web-based tool developed by                 of anomaly information provided by these indicators.
+USDA-NASS (Yang et al., 2013) provides ready access to both daily and                   Near-real-time phenologically aligned VI anomalies, along with 30-
+weekly MODIS NDVI timeseries over the U.S. along with a suite of                    m crop green-up data from WISE, may also be a useful complement to
+
+                                                                               14
+H. Zhao et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+                 Fig. 11. Weekly correlation between EVI2 anomalies (1-week composites) and yield anomalies for (a) corn and (b) soybean.
+
+
+the NASS CPC ground-based observer and gridded data layers, providing              2024). At the Beltsville Agricultural Research Center (BARC), within the
+objective remotely sensed information on both crop progress and con               Lower Chesapeake Bay (LCB) LTAR region, a long-term archive
+dition for individual crop types. A cross-comparison of county-level               (currently, 2015–2024) of 5-m resolution yield maps is being developed
+survey data with satellite-based and phenologically aligned EVI2                   based on geolocated harvester data (Dulaney et al., 2024), with the
+anomalies could provide a useful check on reports from the field, with             potential for expanded within-season monitoring at the field scale. An
+areas of discrepancy warranting further analysis.                                  integrated dataset, including observations across LTAR and other agri
+                                                                                   cultural monitoring sites, would provide valuable fine-scale validation
+6.2. Potential method improvements and future research                             data across a broad range of crops and growing conditions.
+                                                                                       Despite being coarser than field scale, the NASS gridded crop con
+6.2.1. Validation datasets                                                         dition dataset provides useful comparison data for assessing remotely
+    Ideally, evaluation of the HLS EVI2 anomaly indicators described               sensed agricultural indicators. Gridded at the national scale, the NASS
+here would be conducted using observational data collected at the field            observer-based data provide a spatially distributed form of ground truth
+scale. However, it is challenging to find long-term/wide-area objective            regarding crop conditions, exhibiting coherent patterns that reflect
+datasets describing crop condition at scales approaching the remote                regional climate impacts (e.g., Fig. 6 in Anderson et al. (2024)). How
+sensing potential to fully evaluate the value added by phenological                ever, interpretation of comparisons with remote sensing indicators (such
+alignment. Comparisons with county-level yield data and 9-km resolu               as in Section 5.3) must be nuanced. The county-level NASS crop con
+tion CCI anomalies indicate promising results (Figs. 10 and 11), but do            dition observations underlying the gridded product are subjective and
+not test index performance at the 30-m pixel scale.                                may not necessarily account for differences in phenology between years.
+    An effort to collect and archive field- and sub-field scale information        A near-real-time phenologically aligned VI anomaly would provide a
+about crop condition and yield is being conducted across USDA Long-                useful reference regarding normal conditions at the current stage of crop
+Term Agroecosystem Research (LTAR) network sites (Tsegaye et al.,                  development. In addition, there is an intrinsic difference in sensitivity in
+
+                                                                              15
+H. Zhao et al.                                                                      International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 12. Weekly correlation between accumulative EVI2 anomalies and yield anomalies with different lengths of accumulative window for (a) corn and (b) soybean.
+
+
+the continuous EVI2 anomaly index and the broad categories repre                      Constrained by the limited period of the available HLS data, we
+sented in the CCI that can impact correlations.                                    adopted a simple approach to baseline calculation: averaging EVI2 from
+                                                                                   all available years. This baseline may be an imperfect representation of
+6.2.2. Algorithm improvements                                                      “normal conditions”, as it may be unduly impacted by a few severely
+    The methods we present here for phenologically aligning EVI2                   anomalous years (e.g., 2020). As additional years of HLS data accrue, the
+anomalies include some simplifications relating to the specification of            baseline calculation could be further refined by excluding EVI2 values
+emergence, growth stage, and normal (baseline) conditions.                         from anomalous years, thereby representing a stress-free EVI2 profile
+    First, we note that the green-up date detected from remote sensing             (Duan et al., 2024). The refined baseline would enhance the sensitivity
+data is not exactly the same as the crop emergence date used in crop               of anomalies to abnormal climate events and unusual agricultural ac
+growth modeling. In general, the difference between emergence and                  tivities, providing faster and more reliable responses and improving our
+green-up date depends on the phenology algorithm used, the field                   ability to detect negative impacts on crop development.
+conditions (residue cover, weeds, etc.), and the environmental condi
+tions in the early growth stage. In previous studies, we have found that           6.2.3. Towards within-season operational application
+WISE-detected green-up dates only deviate from the emergence dates by                  For operational application of the methods presented here, we need
+2–4 days on average (Gao et al., 2021, 2024), which provides a firm                to be able to generate crop condition products within the growing sea
+basis for our phenological alignment methodology. This short delay                 son, preferably in near real-time. Several factors need to be considered
+should not appreciably impact our ability to reasonably align growth               for operational applications.
+stages post-emergence.                                                                 The WISE algorithm is unique amongst remote sensing phenology
+    The AGDD, as well, is a rough proxy of crop growth and development             methods in that it can produce green-up date estimates within the cur
+rate. Other factors, such as soil moisture, fertilizing management, crop           rent growing season. However, the Daymet dataset used in this study for
+breed, and planting density, can affect the crop growing rate and con             GDD calculation is not processed and available in near real-time and
+dition. Alternative ways for aligning time series could be explored, such          therefore cannot support within-season applications. A potential alter
+as using not only temperature information but also other factors like              native source is the Parameter-elevation Regressions on Independent
+photoperiod and vernalisation. (Zhao et al., 2015).                                Slopes Model (PRISM) (Daly and Bryant, 2013) dataset, providing daily
+
+
+                                                                              16
+H. Zhao et al.                                                                     International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Fig. 13. Scatter plot with correlation coefficients for (a) corn and (b) soybean from 2018 to 2023, comparing three different time alignments in EVI2 anomaly
+computation.
+
+
+max/min temperature data at resolutions of 4 km down to 800 m over                crop condition monitoring by integrating remote sensing and crop
+CONUS.                                                                            phenology data.
+   Similarly, the crop type data conveyed in the NASS CDL are generally
+not available to the public until the early months of the following year.         CRediT authorship contribution statement
+Some studies have explored in-season mapping of crop type over CONUS
+based on CDL data (Zhang et al., 2021, Zhang et al., 2022a). Follow-up                Haoteng Zhao: Writing – review & editing, Writing – original draft,
+studies need to investigate the utility of real-time and within-season            Visualization, Methodology, Investigation, Formal analysis, Data cura
+GDD and crop type data in the phenological alignment of EVI2 toward               tion. Feng Gao: Writing – review & editing, Supervision, Project
+crop condition monitoring in near real-time.                                      administration, Methodology, Investigation, Funding acquisition, Data
+                                                                                  curation, Conceptualization. Martha Anderson: Writing – review &
+7. Conclusion                                                                     editing, Visualization, Supervision, Methodology, Investigation.
+                                                                                  Richard Cirone: Writing – review & editing, Validation, Investigation,
+    This study presents an improved methodology for large-scale crop              Conceptualization. Geba Jisung Chang: Writing – review & editing,
+condition assessment at a relatively high temporal (daily, within-season)         Visualization, Investigation.
+and spatial resolution (30 m). With the green-up dates derived from
+EVI2 time series using the WISE algorithm and growing degree days                 Declaration of competing interest
+from daily temperature data, we align similar crop growing stages from
+different years for crop condition monitoring. The study generated 30-m               The authors declare that they have no known competing financial
+weekly EVI2 anomaly maps for crop condition assessment, which were                interests or personal relationships that could have appeared to influence
+evaluated with PhenoCam images for two adjacent fields, with weekly               the work reported in this paper.
+NASS crop condition gridded layers at the 9-km level, and with annual
+yield estimates at the county level. Results using EVI2 temporal align           Acknowledgment
+ment based on DOY, DAE, and AGDD were compared and evaluated.
+    The phenologically aligned EVI2 anomalies more realistically                      This research was supported in part by an appointment to the Agri
+depicted the impacts of climate events like droughts, floodings, and              cultural Research Service (ARS) Research Participation Program
+severe storms. Comparison of EVI2 anomalies computed at the 9-km                  administered by the Oak Ridge Institute for Science and Education
+scale with NASS 9-km crop condition anomalies indicated that DOY                  (ORISE) through an interagency agreement between the U.S. Depart
+alignment in some cases provided inaccurate assessments of crop con              ment of Energy (DOE) and the U.S. Department of Agriculture (USDA).
+ditions, while alignments based on DAE and AGDD improved the overall              ORISE is managed by ORAU under DOE contract number DESC0014664.
+correlation. Finally, we found that county-level correlations between             All opinions expressed in this paper are the author’s and do not neces
+crop yield and cumulative EVI2 anomaly are generally improved by                  sarily reflect the policies and views of USDA, DOE, or ORAU/ORISE.
+using aligned growth stages (AGDD) in comparison to DOY and DAE                   This research used resources provided by the SCINet project and/or the
+alignments, especially for corn crops. These findings indicate that               AI Center of Excellence of the USDA Agricultural Research Service, ARS
+assessing crop conditions at similar growth stages provides more useful           project numbers 0201-88888-003-000D and 0201- 88888-002-000D.
+and actionable data than comparisons based on calendar dates. Overall,                Disclaimer.
+the method presented here provides a reliable framework for improved                  This research was a contribution from the Long-Term Agroecosystem
+
+                                                                             17
+H. Zhao et al.                                                                                       International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+
+Research (LTAR) network. LTAR is supported by the United States                                     and employer. Any use of trade, firm, or product names is for descriptive
+Department of Agriculture. The USDA is an equal opportunity provider                                purposes only and does not imply endorsement by the U.S. Government.
+
+
+Appendix A. Supplementary information
+
+
+Fig. A1. An exploded illustration of the “Weekly Average”, “9-km Grid Aggregation & Multi-year Average”, and “Simple Anomaly Calculation” steps in Fig. 4 for the
+DOY or DAE alignment cases, taking crop-specific EVI2 anomaly construction for one specific week as an example. Here, “Day1” to “Day7” are the same calendar
+DOY periods (January 17) from each year (DOY case), or day 1 to 7 after the green-up date (DAE case).
+
+
+Data availability                                                                                   Duan, K., Vrieling, A., Schlund, M., Bhaskar Nidumolu, U., Ratcliff, C., Collings, S.,
+                                                                                                        Nelson, A., 2024. Detection and attribution of cereal yield losses using Sentinel-2 and
+                                                                                                        weather data: a case study in South Australia. ISPRS J. Photogrammetry Remote Sens.
+    Data will be made available on request.                                                             213, 33–52.
+                                                                                                    Dulaney, W.P., Anderson, M.C., Gao, F., Stern, A., Moglen, G., Meyers, G., Daughtry, C.S.
+                                                                                                        T., White, W., Akumaga, U., Showalter, J., 2024. Development of a gridded yield
+References
+                                                                                                        data archive for farm management and research at the USDA beltsville agricultural
+                                                                                                        research center. Agrosyst., Geosci. Environ. 7, e20474.
+Anderson, M.C., Kustas, W.P., Norman, J.M., Diak, G.T., Hain, C.R., Gao, F., Yang, Y.,              Ennouri, K., Kallel, A., 2019. Remote sensing: an advanced technique for crop condition
+    Knipper, K.R., Xue, J., Yang, Y., Crow, W.T., Holmes, T.R.H., Nieto, H., Guzinski, R.,              assessment. Math. Probl. Eng. 2019, 9404565.
+    Otkin, J.A., Mecikalski, J.R., Cammalleri, C., Torres-Rua, A.T., Zhan, X., Fang, L.,            Friedl, M., Gray, J., Sulla-Menashe, D. 2022. MODIS/Terra+Aqua Land Cover Dynamics
+    Colaizzi, P.D., Agam, N., 2024. A brief history of the thermal IR-based Two-Source                  Yearly L3 Global 500m SIN Grid V061. NASA EOSDIS Land Processes Distributed
+    Energy Balance (TSEB) model – diagnosing evapotranspiration from plant to global                    Active Archive Center.
+    scales. Agri. Forest Meteorol. 350, 109951.                                                     Gao, F., Anderson, M., Daughtry, C., Karnieli, A., Hively, D., Kustas, W., 2020. A within-
+Bolton, D.K., Gray, J.M., Melaas, E.K., Moon, M., Eklundh, L., Friedl, M.A., 2020.                      season approach for detecting early growth stages in corn and soybean using high
+    Continental-scale land surface phenology from harmonized Landsat 8 and Sentinel-2                   temporal and spatial resolution imagery. Remote Sens. Environ. 242, 111752.
+    imagery. Remote Sens. Environ. 240, 111685.                                                     Gao, F., Anderson, M., Houborg, R., 2024. Impacts of spatial and temporal resolution on
+Boryan, C., Yang, Z., Mueller, R., Craig, M., 2011. Monitoring US agriculture: the US                   remotely sensed corn and soybean emergence detection. Remote Sens. 16, 4145.
+    department of agriculture, national agricultural statistics service, cropland data layer        Gao, F., Anderson, M.C., Johnson, D.M., Seffrin, R., Wardlow, B., Suyker, A., Diao, C.,
+    program. Geocarto Int. 26, 341–358.                                                                 Browning, D.M., 2021. Towards routine mapping of crop emergence within the
+Chen, J., Zhu, X., Vogelmann, J.E., Gao, F., Jin, S., 2011. A simple and effective method               season using the harmonized landsat and sentinel-2 dataset. Remote Sens. 13, 5074.
+    for filling gaps in Landsat ETM+ SLC-off images. Remote Sens. Environ. 115,                     Gao, F., Anderson, M.C., Zhang, X., Yang, Z., Alfieri, J.G., Kustas, W.P., Mueller, R.,
+    1053–1064.                                                                                          Johnson, D.M., Prueger, J.H., 2017. Toward mapping crop progress at field scales
+Claverie, M., Ju, J., Masek, J.G., Dungan, J.L., Vermote, E.F., Roger, J.-C., Skakun, S.V.,             through fusion of Landsat and MODIS imagery. Remote Sens. Environ. 188, 9–25.
+    Justice, C., 2018. The Harmonized Landsat and Sentinel-2 surface reflectance data               Gao, F., Zhang, X., 2021. Mapping crop phenology in near real-time using satellite
+    set. Remote Sens. Environ. 219, 145–161.                                                            remote sensing: challenges and opportunities. J. Remote Sens.
+Daly, C., Bryant, K., 2013. In: The PRISM climate and weather system—an introduction.               Glisan, J. M. 2023. IOWA ANNUAL WEATHER SUMMARY. Iowa Dept. of Agriculture &
+    PRISM climate group, Corvallis, OR, p. 2.                                                           Land Stewardship.
+Diao, C., Yang, Z., Gao, F., Zhang, X., Yang, Z., 2021. Hybrid phenology matching model             Grassini, P., Cafaro La Menza, N., Rattalino Edreira, J.I., Monzón, J.P., Tenorio, F.A.,
+    for robust crop phenological retrieval. ISPRS J. Photogrammetry Remote Sens. 181,                   Specht, J.E., 2021. Chapter 8 - Soybean. In: Sadras, V.O., Calderini, D.F. (Eds.), Crop
+    308–326.                                                                                            Physiology Case Histories for Major Crops. Academic Press.
+
+
+                                                                                               18
+H. Zhao et al.                                                                                     International Journal of Applied Earth Observation and Geoinformation 139 (2025) 104526
+
+Jiang, Z., Huete, A.R., Didan, K., Miura, T., 2008. Development of a two-band enhanced            USDA-NASS 2024b. Crop Progress Report. USDA National Agricultural Statistic Service.
+    vegetation index without a blue band. Remote Sens. Environ. 112, 3833–3845.                   USDA-NASS 2024c. NASS Quick Stats. USDA National Agricultural Statistic Service.
+Lauer, J., 2003. What happens within the corn plant when drought occurs. Corn.                    Whitcraft, A.K., Becker-Reshef, I., Justice, C.O., 2015. A framework for defining spatially
+    Agronomist 10, 153–155.                                                                           explicit earth observation requirements for a global agricultural monitoring
+Malhi, G.S., Kaur, M., Kaushik, P., 2021. Impact of climate change on agriculture and its             initiative (GEOGLAM). Remote Sens. 7, 1461–1481.
+    mitigation strategies: a review. SUSTDE 13, 1318.                                             Wiegand, C.L., Richardson, A.J., Escobar, D.E., Gerbermann, A.H., 1991. Vegetation
+NOAA/NWS. 2021. August 10, 2020 Derecho Story Map [Online]. Available: https://stor                   indices in crop assessments. Remote Sens. Environ. 35, 105–119.
+    ymaps.arcgis.com/stories/f98352e2153b4865b99ba53b86021b65 [Accessed                           Yan, L., Roy, D.P., 2016. Conterminous United States crop field size quantification from
+    November 27 2024].                                                                                multi-temporal Landsat data. Remote Sens. Environ. 172, 67–86.
+NOAA/NWS. 2024. National Weather Service [Online]. Available: https://www.weather.                Yang, Y., Anderson, M.C., Gao, F., Johnson, D.M., Yang, Y., Sun, L., Dulaney, W., Hain, C.
+    gov/wrh/Climate?wfo=dmx [Accessed Feb 23 2024].                                                   R., Otkin, J.A., Prueger, J., Meyers, T.P., Bernacchi, C.J., Moore, C.E., 2021.
+ORNL/DAAC. 2024. DAYMET: Daily Surface Weather And Climatological Summaries                           Phenological corrections to a field-scale, ET-based crop stress indicator: an
+    [Online]. ORNL DAAC. Available: https://daymet.ornl.gov/ [Accessed November 27                    application to yield forecasting across the U.S. Corn Belt. Remote Sens. Environ. 257,
+    2024].                                                                                            112337.
+Qian, Y., Yang, Z., Di, L., Rahman, M.S., Tan, Z., Xue, L., Gao, F., Yu, E.G., Zhang, X.,         Yang, Y., Anderson, M.C., Gao, F., Wardlow, B., Hain, C.R., Otkin, J.A., Alfieri, J.,
+    2019. Crop growth condition assessment at county scale based on heat-aligned                      Yang, Y., Sun, L., Dulaney, W., 2018. Field-scale mapping of evaporative stress
+    growth stages. Remote Sens. 11, 2439.                                                             indicators of crop yield: An application over Mead, NE, USA. Remote Sens. Environ.
+Reddy, B.V.S., Sanjana Reddy, P., Bidinger, F., Blümmel, M., 2003. Crop management                    210, 387–402.
+    factors influencing yield and quality of crop residues. Field Crops Res. 84, 57–77.           Yang, Z., Yu, G., Di, L., Zhang, B., Han, W., Mueller, R., 2013. Web service-based
+Rembold, F., Meroni, M., Otieno, V., Kipkogei, O., Mwangi, K., de Sousa Afonso, J.M.,                 vegetation condition monitoring system-VegScape. IEEE, pp. 3638–3641.
+    Ihadua, I.M.T.J., José, A.E.A., Zoungrana, L.E., Taieb, A.H., Urbano, F., Dimou, M.,         Zeng, L., Wardlow, B.D., Wang, R., Shan, J., Tadesse, T., Hayes, M.J., Li, D., 2016.
+    Kerdiles, H., Vojnovic, P., Zampieri, M., Toreti, A., 2023. New functionalities and               A hybrid approach for detecting corn and soybean phenology with time-series
+    regional/national use cases of the anomaly hotspots of agricultural production                    MODIS data. Remote Sens. Environ. 181, 237–250.
+    (ASAP) platform. Remote Sens. 15, 4284.                                                       Zhang, C., Di, L., Hao, P., Yang, Z., Lin, L., Zhao, H., Guo, L., 2021. Rapid in-season
+Rembold, F., Meroni, M., Urbano, F., Csak, G., Kerdiles, H., Perez-Hoyos, A., Lemoine, G.,            mapping of corn and soybeans using machine-learned trusted pixels from Cropland
+    Leo, O., Negre, T., 2019. ASAP: A new global early warning system to detect                       Data Layer. Int. J. Appl. Earth Obs. Geoinf. 102, 102374.
+    anomaly hot spots of agricultural production for food security analysis. Agri. Syst.          Zhang, C., Di, L., Lin, L., Li, H., Guo, L., Yang, Z., Yu, E.G., Di, Y., Yang, A., 2022a.
+    168, 247–257.                                                                                     Towards automation of in-season crop type mapping using spatiotemporal crop
+Richardson, A.D., Hufkens, K., Milliman, T., Aubrecht, D.M., Chen, M., Gray, J.M.,                    information and remote sensing data. Agri. Syst. 201, 103462.
+    Johnston, M.R., Keenan, T.F., Klosterman, S.T., Kosmala, M., 2018. Tracking                   Zhang, C., Yang, Z., Zhao, H., Sun, Z., Di, L., Bindlish, R., Liu, P.-W., Colliander, A.,
+    vegetation phenology across diverse North American biomes using PhenoCam                          Mueller, R., Crow, W., Reichle, R.H., Bolten, J., Yueh, S.H., 2022b. Crop-CASMA: A
+    imagery. Sci. Data 5, 1–24.                                                                       web geoprocessing and map service based architecture and implementation for
+Rosales, A. 2021. Crop Progress and Condition Layers. In: USDA-NASS (ed.). Washington                 serving soil moisture and crop vegetation condition data over U.S. Cropland. Int. J.
+    DC 20250: Research and Development Division.                                                      Appl. Earth Obs. Geoinf. 112, 102902.
+Sakamoto, T., Wardlow, B.D., Gitelson, A.A., Verma, S.B., Suyker, A.E., Arkebauer, T.J.,          Zhang, X., Friedl, M.A., Schaaf, C.B., Strahler, A.H., Hodges, J.C.F., Gao, F., Reed, B.C.,
+    2010. A Two-Step Filtering approach for detecting maize and soybean phenology                     Huete, A., 2003. Monitoring vegetation phenology using MODIS. Remote Sens.
+    with time-series MODIS data. Remote Sens. Environ. 114, 2146–2159.                                Environ. 84, 471–475.
+Savitzky, A., Golay, M.J., 1964. Smoothing and differentiation of data by simplified least        Zhang, X., Liu, L., Liu, Y., Jayavelu, S., Wang, J., Moon, M., Henebry, G.M., Friedl, M.A.,
+    squares procedures. Anal. Chem. 36, 1627–1639.                                                    Schaaf, C.B., 2018. Generation and evaluation of the VIIRS land surface phenology
+Shen, Y., Zhang, X., Yang, Z., Ye, Y., Wang, J., Gao, S., Liu, Y., Wang, W., Tran, K.H.,              product. Remote Sens. Environ. 216, 212–229.
+    Ju, J., 2023. Developing an operational algorithm for near-real-time monitoring of            Zhao, G., Siebert, S., Enders, A., Rezaei, E.E., Yan, C., Ewert, F., 2015. Demand for multi-
+    crop progress at field scales by fusing harmonized Landsat and Sentinel-2 time series             scale weather data for regional crop modeling. Agri. Forest Meteorol. 200, 156–171.
+    with geostationary satellite observations. Remote Sens. Environ. 296, 113729.                 Zhao, H., Di, L., Guo, L., Zhang, C., Lin, L., 2023. An automated data-driven irrigation
+Thornton, M. M., Shrestha, R., Wei, Y., Thornton, P. E. & Kao, S. C. 2022. Daymet: Daily              scheduling approach using model simulated soil moisture and evapotranspiration.
+    Surface Weather Data on a 1-km Grid for North America, Version 4 R1. ORNL                         SUSTDE 15, 12908.
+    Distributed Active Archive Center.                                                            Zhao, H., Di, L., Sun, Z., Hao, P., Yu, E., Zhang, C. & Lin, L. Impacts of Soil Moisture on
+Tsegaye, T., Eve, M., Hapeman, C.J., Kleinman, P.J.A., Baffaut, C., Browning, D.M.,                   Crop Health: A Remote Sensing Perspective. 2021 9th International Conference on
+    Coffin, A.W., Spiegal, S.A., 2024. The Long-Term Agroecosystem Research (LTAR)                    Agro-Geoinformatics (Agro-Geoinformatics), 26-29 July 2021 2021. 1-4.
+    network: Cross-site transdisciplinary science to support a sustainable and resilient          Zhao, H., Matsuoka, A., Manizza, M., Winter, A., 2022. Recent changes of phytoplankton
+    agriculture. J. Environ. Qual. 53, 777–786.                                                       bloom phenology in the northern high-latitude oceans (2003–2020). J. Geophys. Res.
+Tucker, C.J., Elgin, J.H., McMurtrey, J.E., Fan, C.J., 1979. Monitoring corn and soybean              Oceans. 127, e2021JC018346.
+    crop development with hand-held radiometer spectral data. Remote Sens. Environ. 8,            Zhao, H., Matsuoka, A., Manizza, M., Winter, A., 2024. DINEOF interpolation of global
+    237–248.                                                                                          ocean color data: error analysis and masking. J. Atmos. Ocean. Technol. 41, 953–968.
+USDA-NASS 2024a. Crop Progress and Condition Gridded Layers. USDA National
+    Agricultural Statistic Service.
+
+
+                                                                                             19

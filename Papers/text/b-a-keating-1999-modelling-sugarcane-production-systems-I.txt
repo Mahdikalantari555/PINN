@@ -1,0 +1,683 @@
+Field Crops Research 61 (1999) 253–271
+
+
+            Modelling sugarcane production systems I. Development
+                  and performance of the sugarcane module
+                       B.A. Keating*, M.J. Robertson, R.C. Muchow, N.I. Huth
+                            CSIRO Tropical Agriculture, 306 Carmody Road, St. Lucia, Qld 4067, Australia
+                   Received 13 March 1998; received in revised form 7 November 1998; accepted 2 December 1998
+
+
+Abstract
+
+Research on more productive and sustainable sugarcane production systems would be aided by a comprehensive simulator of
+the sugarcane crop that is cognisant of a broader crop-soil-management system. A sugarcane crop model is described that can
+be deployed in the APSIM framework for agricultural systems simulation. The model operates on a daily time step, grows a
+leaf canopy, uses intercepted radiation to produce assimilate, and partitions this assimilate into leaf, structural stalk and sugar.
+The crop physiological processes represented in the model respond to the radiation and temperature environment and are
+sensitive to water and nitrogen supply. The model simulates growth, water use, N accumulation, sugar dry weight and fresh
+cane yield for plant and ratoon crops in response to climate, soil, management and genotypic factors. The model was
+developed on 35 datasets from Australia, Hawaii, South Africa and Swaziland, covering a wide range of crop classes,
+latitudes, water regimes and nitrogen supply conditions. Coefficients of determination for model predictions compared to
+observed data included 0.79 for LAI, 0.93 for crop biomass, 0.83 for stalk sucrose and 0.86 for N accumulation in above
+ground tissues. The particular strengths of this model are discussed in the context of agricultural systems simulation. © 1999 Elsevier Science B.V. All rights reserved.
+
+
+1. Introduction                                                        crop responses to soil, management, genetic or envir-
+                                                                       onmental factors. Sugarcane production is similar to
+   There is an increasing recognition in agricultural                  other cropping systems in the way that alternative
+research that a `systems approach' is needed in the                    management strategies must consider production, eco-
+search for strategies for more efficient production,                    nomic and environmental dimensions.
+improved risk management and more sustainable pro-                       The software system, Agricultural Production Sys-
+duction systems. Dynamic simulation models can                         tems Simulator (APSIM), allows models of crop and
+increase research efficiency by allowing the analysis                   pasture production, residue decomposition, soil water
+of system performance at different locations and for                   and nutrient flow, and erosion to be configured to
+varying season lengths where climate is unpredictable                  simulate various production systems (McCown et al.,
+and relatively variable. They can also assist in the                   1996). Soil and crop management in APSIM can be
+interpretation of field experimentation dealing with                    dynamically simulated using conditional rules. This
+                                                                       paper describes the development and validation of
+  *Corresponding author.                                               APSIM-Sugarcane, a `plug-in/pull-out' module of
+
+0378-4290/99/$ – see front matter © 1999 Elsevier Science B.V. All rights reserved.
+PII: S0378-4290(98)00167-1
+254                             B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+APSIM, which simulates sugarcane crop growth in                  fact that the simulation model represents a series of
+relation to climate, water and nitrogen. The concepts            interrelated hypotheses about the way sugarcane crops
+used in APSIM-Sugarcane have been extended from                  function and that while these hypotheses (and hence
+the modelling approaches first developed by Ritchie               some aspects of the model) can be proved to be not
+et al. (1986), Sinclair (1986), Monteith (1986) and              true, they can never really be formally verified (or
+others, and summarised by Ritchie (1991). The model              validated as is the term used in the modelling litera-
+uses a daily time-step, and is designed to simulate a            ture).
+uniform field of cane and predict on an area basis, cane             The full potential of APSIM-Sugarcane is fully-
+yield, sucrose yield, commercial sucrose concentra-              realised when in combination with the other APSIM
+tion, crop biomass, water use, crop nitrogen uptake              modules, it can simulate interactions between crop,
+and partitioning within the plant. Approaches used in            soil, climate and management over the historical
+modelling crop processes balance the need for com-               climatic record. A second paper in this series will
+prehensive description of the observed variation in              demonstrate the ability of APSIM-Sugarcane to ana-
+crop performance over diverse production environ-                lyse system performance by consideration of crop
+ments and the need to avoid reductionist approaches of           production and related issues in two contrasting envir-
+ever-greater complexity with large numbers of diffi-              onments in tropical Australia. Note: Documented
+cult to measure parameters. The model is `driven' by             model source code in hypertext format can be obtained
+soil factors such as depth, water holding capacity, and          by writing to the senior author or can be viewed at
+nitrogen status, management factors such as planting/            www.apsim-help.tag.csiro.au
+ratooning date, fertilisation and irrigation, environ-
+mental factors such as rainfall, radiation and air
+temperature, and genetic factors.                                2. Model structure
+   The purpose of this paper is to describe the func-
+tional basis of the sugarcane crop model, APSIM-                    The physiological approach taken in the model has
+Sugarcane. In the paper, we refer to a number of                 been used successfully in the past to predict crop
+studies that have derived the parameters and relation-           production in other tropical species, including maize
+ships that were necessary to build the functions in the          (Muchow and Sinclair, 1991; Keating et al., 1991),
+model. However, it was not possible for every process            sorghum (Hammer and Muchow, 1994), and kenaf
+in the model, to be based on functions from experi-              (Carberry et al., 1992). Squire (1990) reports extensive
+mental data because of a lack of relevant published              crop physiological research on tropical crops that
+information. Where possible, the model was devel-                further supports the approach taken.
+oped from this published information. Where such
+information was not available and the uncertain para-            2.1. Overview
+meters and functions were calibrated to the observed
+data. Hence, some degree of `engineering' is accepted               Crop dry weight accumulation is driven by the use
+as necessary in such model development exercises.                of intercepted radiation to produce biomass, via radia-
+Given that some calibration was necessary, we would              tion-use efficiency (RUE). RUE is reduced whenever
+expect the resultant model only to be valid for the              extremes of temperature, soil water shortage or excess,
+same population of data used in its development.                 or plant nitrogen deficit limit photosynthesis. The crop
+Hence, we have deliberately chosen a very wide range             leaf canopy which intercepts radiation, expands its
+of datasets for model development. These data include            area as a function of both time and temperature and
+sugarcane crops grown over a wide latitudinal range,             can also be limited by extremes of temperature, soil
+over a diverse range of planting dates, for a range of           water shortage or excess, or plant nitrogen deficit.
+cultivars and crop classes and under a diverse range of          Biomass is partitioned among the various plant com-
+water and nitrogen supply conditions. Full details of            ponents (leaf, cabbage (the immature top of stalk plus
+model performance over all datasets is provided. We              green leaf sheaths), structural stalk, roots and sucrose)
+note that model performance is not fully independent             as determined by crop phenological stage. Nitrogen
+of the observed data. This approach acknowledges the             uptake is simulated, as is the return of carbon and
+                                B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                         255
+
+
+nitrogen to the soil in trash and roots. In many                 in the range from 1200 °Cdays to 1800 °Cdays.
+sugarcane production systems, commercial yield is                Although, sugarcane does produce flowers, the num-
+measured as the fresh weight of sugarcane stalks                 ber of stalks producing flowers in a field is highly
+and their sucrose concentration. Hence, the water                variable, and its physiological basis is only partly
+content in addition to the dry weight of the stalk is            understood. While the model structure has been devel-
+simulated.                                                       oped to include flowering as a phenological stage, it
+   Since sugarcane is grown both as a plant and ratoon           has been deactivated until a better physiological basis
+crop, the model also has been developed to simulate              for prediction is available.
+differences between crop classes based on any known
+physiological differences between these classes. Geno-           2.2.3. Canopy expansion
+type variation is addressed through genotype specific                 The experimental basis for the canopy expansion
+parameters for canopy development and assimilate                 model is described by Robertson et al. (1998). Briefly,
+partitioning.                                                    green leaf area index is the product of green leaf area
+                                                                 per stalk and the number of stalks per unit ground area.
+2.2. Crop growth in the absence of nitrogen or water                 Green leaf area per stalk is simulated by summing
+     limitation                                                  the fully-expanded area of successive leaves that
+                                                                 appear on each stalk, and adding a correction factor
+2.2.1. Thermal time                                              for the area of expanding leaves (set to 2.0 leaves per
+   Thermal time (described here by the unit °C days) is          stalk). Profiles of leaf area per leaf are input as
+used in the model to drive phenological development              genotype coefficients. Robertson et al. (1998) found
+and canopy expansion. In APSIM-Sugarcane, thermal                leaf appearance rates declined as a continuous func-
+time is calculated using a base temperature of 9°C,              tion of cumulative thermal time, so that at emergence,
+optimum temperature of 32°C, and maximum tem-                    leaves took 80 °Cdays to appear while leaf 40 required
+perature of 45°C. The optimum and maximum tem-                   150 °Cdays. These responses are reproduced in the
+perature were taken from those used for maize                    model (via a series of linear interpolations) in both
+(Ritchie et al., 1986). Base temperatures for sugarcane          plant and ratoon crops.
+have been variously reported between 8°C and 15°C                    Stalk number rises rapidly to a peak during the first
+(Inman-Bamber, 1994b; Robertson et al., 1998). The               1400 °Cdays from emergence, thereafter declining to
+base of 9°C used in APSIM-Sugarcane was chosen to                reach a stable stalk number (e.g., Inman-Bamber,
+be consistent with those studies which sampled the               1994b). Ratoon crops commonly reach an earlier peak
+greatest temperature range, namely Inman-Bamber                  stalk number than plant crops, with consequently
+(1994b) and Robertson et al. (1998) who identified                faster early canopy expansion in ratoons (Robertson
+base temperatures of 10°C and 8°C, respectively. For             et al., 1998). In the model, the complexity of simulat-
+thermal time calculations in the model, temperature is           ing the dynamics of tillering in order to predict LAI
+estimated every 3 h from a function fitted to daily               during early growth is avoided. Instead, the crop is
+maximum and minimum temperatures, using the                      conceived to have a notional constant stalk number
+method described by Ritchie et al. (1986).                       throughout growth, input by the user at planting/
+                                                                 ratooning. The additional leaf area associated with
+2.2.2. Phenological development                                  tillers that appear, and subsequently die, is captured
+  Five phenological stages are used in the model:                via a calibrated tillering factor, that effectively
+planting, sprouting, emergence, beginning of stalk               increases the area of the leaves that are produced over
+growth and flowering. Sprouting occurs after a lag                the early tillering period.
+period, set to 350 °Cdays for plant crops and 100                    Thus, the known faster early expansion of LAI in
+°Cdays for ratoon crops. Provided the soil water                 ratoon crops is simulated via two effects. Firstly, the
+content of the layer is adequate, shoots will elongate           lag time for regrowth of shoots after harvest is shorter
+towards the soil surface at a rate of 0.8 mm per °Cday.          in a ratoon crop than is the equivalent thermal time for
+The thermal duration between emergence and begin-                a plant crop to initiate stalk elongation. Secondly,
+ning of stalk growth is a genotype specific coefficient            tillering is recognised in the model coefficients as
+256                              B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+making a larger contribution to leaf area development             Table 1
+in a ratoon crop than a plant crop.                               Pools of crop biomass used in APSIM-Sugarcane
+   The daily rate of senescence of green leaf area is             Plant Part         Description
+calculated as the maximum of four rates determined
+                                                                  Root               Below-ground biomass
+by the factors of ageing, light competition, water stress         Leaf               Leaf lamina
+and frost. In the model, ageing causes senescence by              Cabbage            Leaf sheaths and immature top tip of growing
+not allowing at any time more than 13 fully-expanded                                 stalk (i.e., apex)
+green leaves per stalk. Light competition is simulated            Structural stalk   Structural component of millable stalk
+                                                                  Sucrose            Sucrose content of millable stalk
+to induce senescence, once fractional radiation inter-
+ception reaches 0.85. Water stress induces senescence
+once the soil water deficit factor for photosynthesis
+declines below 1.0. Frosting removes 10% of the LAI               (Robertson et al., 1996a; Evenson et al., 1997). In
+per day if the minimum temperature reaches 0°C,                   the model, RUE is reduced if the mean daily tem-
+increasing linearly to 100% at a minimum of −5°C.                 perature falls below 15°C or exceeds 35°C, and
+                                                                  becomes zero if the mean temperature reaches 5°C
+2.2.4. Root growth and development                                or 50°C, respectively. These effects, whilst developed
+   The weight of the root system is increased each day,           via calibration, are similar to those used in other
+by a fraction of the above-ground biomass production              models of C4 crop species (e.g., Hammer and
+on that day. This fraction is assumed to decrease from            Muchow, 1994; Wilson et al., 1995).
+a maximum of 0.30 at emergence and asymptotes to                     Four above-ground biomass pools are modelled:
+0.20 at flowering. Root biomass is converted to root               leaf, cabbage, structural stalk and sucrose. An addi-
+length via a specific root length of 18 000 mm g⁻1                 tional pool for roots that is simulated separately from
+(Ball-Coelho et al., 1992). Root length is used by                above-ground production (Table 1). The biomass
+water and solute balance modules such as SWIM                     pool, `cabbage', whilst botanically a mixture of plant
+(Verburg et al., 1996). The depth of the root front               structures is routinely measured in sugarcane growth
+in plant crops increases by 15 mm day⁻1 (Glover,                  analysis datasets in Australia.
+1967) from emergence, with the maximum depth of                      Between emergence and the beginning of stalk
+rooting set by the user. Turnover of the root system is           growth, 0.63 of above-ground biomass is partitioned
+simulated by the death of 0.2% of root length and                 to leaf with the balance going to cabbage (Robertson
+biomass per day. At harvest, 17% of roots in all the              et al., 1996a). After the beginning of stalk growth, 0.7
+occupied soil layers die (Ball-Coelho et al., 1992).              of above-ground biomass is partitioned to the stalk
+                                                                  (Robertson et al., 1996a), with the remainder parti-
+2.2.5. Biomass accumulation and partitioning                      tioned between leaf and cabbage as previously
+   LAI is used in the model to intercept incident solar           described. After a minimum amount of stalk biomass
+radiation following Beer's law, using a radiation                 has accumulated, the daily biomass partitioned to stalk
+extinction coefficient of 0.38, determined by Muchow               is divided between structural and sucrose pools, fol-
+et al. (1994a). Intercepted radiation is used to produce          lowing the framework developed by Muchow et al.
+daily biomass production using a radiation-use effi-               (1996a) and Robertson et al. (1996b). Thereafter, the
+ciency (RUE) of 1.80 g MJ⁻1 for plant crops and                   stalk biomass is equal to the sum of structural and
+1.65 g MJ⁻1 for ratoon crops. RUE is measured and                 sucrose pools. If biomass partitioned to leaf is insuffi-
+simulated on only above-ground biomass and is read-               cient for growth of the leaf area, as determined by a
+justed upwards to account for partitioning to roots.              maximum specific leaf area (SLA), then leaf area
+The values of RUE for above ground growth used in                 expansion is reduced such that maximum SLA on
+the model have been adjusted upwards from field-                   the day's leaf growth is not exceeded. If biomass
+measured values (Muchow et al., 1994a, 1997; Robert-              available for partitioning to leaf is in excess of that
+son et al., 1996a) due to the underestimate of biomass            required to grow the leaf area on that day, as deter-
+production in these experiments associated with                   mined by the minimum SLA, `excess' biomass is
+incomplete recovery of senesced leaf material                     partitioned to sucrose.
+                                  B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                           257
+
+
+   A stalk growth stress factor is calculated as the most          APSIM framework (Verburg et al., 1996; Probert
+limiting of the water, nitrogen and temperature limita-            et al., 1998).
+tions on photosynthesis. This stress factor influences                 Water stress in the model reduces the rate of leaf
+both the onset and rate of assimilate partitioning to              area expansion and RUE, via two soil water deficit
+sucrose at the expense of structural stalk.                        factors (SWDEF), which vary from zero to 1.0, fol-
+   In addition to the five live biomass pools outlined              lowing the concepts embodied in the CERES models
+above, senescent leaf and cabbage is maintained as                 (Ritchie et al., 1986). SWDEF-PHOTO, which is less
+trash on the plant or progressively detached to become             sensitive to soil drying, reduces the RUE (i.e., net
+residues on the soil surface. In APSIM, the RESIDUE                photosynthesis) and hence transpiration, below its
+module (Probert et al., 1998) takes on the role of                 maximum. SWDEF-EXPANSION is more sensitive
+decomposition of crop residues.                                    to soil drying and reduces the rate of processes
+                                                                   governed primarily by cell expansion, i.e., daily leaf
+2.2.6. Stalk water content                                         expansion rate.
+   A stalk water pool is simulated for the purposes of                SWDEF-PHOTO and SWDEF-EXPANSION are
+calculating cane fresh weight and fresh weight sucrose             calculated as functions of the ratio of potential soil
+concentration. For every gram of structural stalk stem             water supply from the root system and the transpira-
+grown, a weight of water is considered to have been                tion demand. Following Sinclair (1986) and Monteith
+accumulated by the cane stalk. This relationship varies            (1986), transpiration demand is modelled as a function
+with thermal time, ranging from 10 g water g⁻1 dry                 of the current day's crop growth rate divided by the
+matter initially, to 4.5 g water g⁻1 dry matter late in            transpiration-use efficiency. When soil water supply
+the crop life cycle. The former represents the water               exceeds transpiration demand, assimilate fixation is a
+content of young stalk while the latter reflects a                  function of radiation interception and RUE. When soil
+combination of young stalk growth and thickening                   water supply is less than transpiration demand, assim-
+of older stalk. Sucrose deposition in the stalk is                 ilate fixation is a function of water supply and tran-
+assumed to substitute for water in the stalk water pool            spiration efficiency which is related to vapour pressure
+at the rate of 1 g water g⁻1 sucrose. Using these                  deficit (VPD).
+relationships, both crop age and stalk sugar content                  Transpiration-use efficiency has not been directly
+can independently influence stalk water content.                    measured for sugarcane, but calibration of the current
+                                                                   model on datasets exhibiting water deficits in South
+2.2.7. Varietal effects                                            Africa (Inman-Bamber, 1994a) and Australia (Robert-
+   Currently, varieties differ in only two respects in the         son et al., unpubl. data) resulted in the use of a
+model. Firstly, Inman-Bamber (1991) found that vari-               transpiration-use efficiency of 8 g kg⁻1 at a VPD of
+eties in South Africa differed in the fully-expanded               1 kPa. This efficiency declines linearly as a function of
+area of individual leaves. The distributions for                   VPD (Tanner and Sinclair, 1983). This compares with
+NCo376 and N14 were taken from Inman-Bamber                        reported values of 9 g kg⁻1 kPa⁻1 for other C4 species
+and Thompson (1989), that for Q117 from Robertson                  (Tanner and Sinclair, 1983), a value that has been used
+et al. (1998), and that for Q96 were those assigned                in the models of sorghum (Hammer and Muchow,
+values that gave best fit to the time-course of LAI.                1994) and maize (Muchow and Sinclair, 1991).
+Secondly, Robertson et al. (1996b) found that varieties               When the SUGARCANE module is coupled to
+from South Africa and Australia differed in terms of               SOILWAT (Probert et al., 1998), potential soil water
+partitioning of biomass to sucrose in the stalk. There is          uptake is calculated using the approach first advocated
+scope for incorporating other varietal differences as              by Monteith (1986). It is the sum of root water uptake
+new knowledge becomes available.                                   from each profile layer occupied by roots. The poten-
+                                                                   tial rate of extraction in a layer is calculated using a
+2.3. Water deficit                                                 rate constant, which defines the fraction of available
+                                                                   water able to be extracted per day. The actual rate of
+   Soil water infiltration and redistribution, evapora-             water extraction is the lesser of the potential extraction
+tion and drainage is simulated by other modules in the             rate and the transpiration demand. If the computed
+258                              B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+potential extraction rate from the profile exceeds                 ence between the maximum and critical N concentra-
+demand then the extracted water is removed from                   tions is intended to simulate this phenomenon.
+the occupied layers in proportion to the values of                Nitrogen stress is proportional to the extent to which
+potential root water uptake in each layer. If the                 leaf N falls between the critical and the minimum N
+computed potential extraction from the profile is less             concentration.
+than the demand then the SWDEF factors declines in                   Senescing leaves (and the associated leaf sheaths
+proportion and the actual root water uptake from a                contained in the cabbage pool) are assumed to die at
+layer is equal to the computed potential uptake.                  their minimum N concentrations and the balance of
+   In addition to the effects on canopy expansion and             the N in these tissues is retranslocated to the green leaf
+biomass accumulation, water stress influences bio-                 and cabbage pools.
+mass partitioning in the stalk stem in two ways. Firstly,            Maximum, critical and minimum N concentrations
+the minimum amount of stalk biomass required to                   are all functions of thermal time, and were chosen on
+initiate sucrose accumulation declines with accumu-               the basis of the findings of Catchpoole and Keating
+lated stress. Secondly, the daily dry weight increment            (1995) and Muchow and Robertson (1994) and sub-
+between structural stalk stem and sucrose shifts in               sequently refined during the model calibration. The
+favour of sucrose as water deficits develop.                       critical green leaf concentrations used in the model
+                                                                  differs between photosynthetic, leaf expansion and
+2.4. Water excess                                                 stalk growth processes. For photosynthesis, simulated
+                                                                  via an RUE approach, it ranges from 1.2% N at
+   The model has been developed to allow for effects              emergence or ratooning and asymptotes towards
+of water excess. The proportion of the root system                0.5% N at maturity at flowering. The equivalent
+exposed to saturated or near saturated soil water                 ranges for leaf area expansion are 1.3% and 0.5% N
+conditions is calculated and used to calculate a water            and for stalk stem growth, 1.5% and 0.5% N.
+logging stress factor. This factor reduces photosyn-                 N uptake cannot exceed N demand by the crop and
+thetic activity via an effect on RUE. The parameter-              is simulated to take place by mass flow in the water
+isation of these routines is preliminary and awaits               that is used for transpiration. Should mass flow not
+appropriate datasets for verification. None of the                 meet crop demand and nitrate be available in soil
+datasets used here were affected by waterlogging.                 layers, the approach of Van Keulen and Seligman
+                                                                  (1987) is used to simulate the uptake of nitrate over
+2.5. Nitrogen limitation                                          and above that which can be accounted for by mass
+                                                                  flow. While Van Keulen and Seligman (1987) referred
+   N supply from the soil is simulated in other modules           to this approach as `diffusion', the routine more
+in the APSIM framework (Probert et al., 1998).                    realistically serves as a surrogate for a number of
+   Crop nitrogen demand is simulated using an                     sources of uncertainty in nitrate uptake.
+approach similar to that used in the CERES models                    Nitrogen stress also influences biomass partitioning
+(Godwin and Vlek, 1984). On any day, crop N demand                in the stalk in a similar fashion to that described above
+is calculated as the product of maximum tissue N                  for water stress.
+concentration and the increment in tissue weight.
+Demand also includes any N deficit in the biomass                  2.6. Other features of the sugar module
+accumulated to date. Separate N pools are described
+for green and dead states of each plant biomass pool.                APSIM-Sugarcane includes a number of features
+The sucrose pool is assumed to have no nitrogen                   relevant to sugarcane production systems. Either plant
+associated with it. Only the green leaf N concentra-              or ratoon crops can be simulated at the outset or a plant
+tions influence crop growth processes. Growth is                   crop will regenerate as a ratoon crop if a crop cycle is
+unaffected until leaf N concentration falls below a               being simulated. Production systems of plant-multiple
+critical concentration. Sugarcane has been shown to               ratoon-fallow can be simulated or alternatively other
+exhibit luxury N uptake (Muchow and Robertson,                    APSIM crop or pasture modules can be included in
+1994; Catchpoole and Keating, 1995) and the differ-               rotation with sugarcane. Trash can be burnt or retained
+                                  B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                          259
+
+
+at harvest time. Insect or other biological or mechan-                The full description of datasets used in model
+ical damage to the canopy can be simulated via user                development is given in Table 2. They cover a wide
+defined actions. Many sugarcane crops are `hilled-up'               latitudinal range; 19 were collected under irrigated
+early in canopy development, an operation that                     conditions, 14 were from experiments where water
+involves the movement of soil from the interrow to                 supply was varied, and 10 were grown with both water
+the crop row. This operation facilitates irrigation                and nitrogen limiting crop growth. The datasets cov-
+operations and improves the crop's ability to stand                ered both plant and ratoon crops, and five varieties. In
+upright. APSIM-Sugarcane responds to a management                  addition, the soil in datasets 1 and 4 was fumigated
+event of hilling up by removal of lower leaf area and              before planting.
+stalk from the biomass pools. Lodging is also a wide-
+spread phenomenon in high yielding sugarcane crops.                3.1. Leaf area index
+The APSIM-Manager (McCown et al., 1996) can
+initiate a lodging event in response to any aspect of                 Fig. 1 shows simulation model prediction of the
+the system state (e.g., crop size, time of year, weather).         time-course of leaf area index in a sub-sample of seven
+APSIM-Sugarcane responds to lodging via a specified                 datasets. The model captures early canopy develop-
+low rate of stalk death which has been widely                      ment better than LAI changes after the attainment of
+observed in heavily lodged crops (Muchow et al.,                   peak LAI. These latter deviations between observed
+1994a; Robertson et al., 1996a).                                   and simulated LAI (at LAI values >5) will have less
+                                                                   impact on biomass accumulation due to the asympto-
+3. Results and discussion                                          tic relationship between LAI and fraction of radiation
+                                                                   intercepted. One dataset (No. 14) included a
+   There were a total of 35 individual treatment or crop           plant followed by a ratoon crop and LAI development
+datasets available for the model testing exercise. The             was well simulated in both crops. In the Grafton
+key aspects of crop development examined in the                    dataset (No. 11), several days of sub-zero minimum
+calibration of model functions were the time-courses               temperatures resulted in complete defoliation of the
+of LAI, green biomass, stalk biomass, stalk sucrose,               crop and this was simulated by the model's frost
+and N uptake in green biomass, green leaf and millable             routine.
+stalk. LAI was selected as accuracy in its prediction                 In order to successfully simulate early LAI in crops
+has a significant impact on the simulation of radiation             either fumigated (Datasets 1 and 4) or non-fumigated
+interception and biomass accumulation, particularly                prior to planting, the factor accounting for tiller leaf
+before full crop cover is reached. Green biomass                   area needed to be increased under fumigated condi-
+(consisting of green leaf, cabbage and cane stalk)                 tions. This change is consistent with the observation
+was chosen, rather than above-ground biomass,                      that fumigation of plant crops stimulates early leaf
+because comparison of model predictions are difficult               area by increasing the number of early tillers produced
+to make with experimental observations of net above-               (Muchow et al., 1994b).
+ground biomass due to variable degrees of recovery of                 Over the whole dataset, the model predictions
+dead leaf. Stalk biomass and stalk sucrose are the                 explained 72% of the observed variation (Fig. 9).
+harvestable and economic products of sugarcane pro-
+duction, and hence of primary interest in any evalua-              3.2. Biomass accumulation and partitioning
+tion of model performance. Nitrogen uptake into
+millable stalk was examined because this is the crop                   The simulations of the time-course of green bio-
+part which contains the N that is exported from the                mass components demonstrate a number of points.
+field at harvest. Leaf N is an important determinant of             The consistent prediction of timing of emergence and
+physiological function of the shoot, and contains N                early growth was difficult to achieve in both plant and
+that is recycled to the soil through leaf senescence               ratoon crops. For example, the model over-predicted
+during the season and at harvest. Hence, both millable             early growth in the ratoon crop at Ayr (Dataset 6),
+stalk N and leaf N are important determinants of the               while predicting it well at Ingham (Dataset 3) (Fig. 2).
+crop N cycle.                                                      It is possible that there are a number of factors crucial
+                                                                                                                                                                     260
+
+
+Table 2
+Datasets used for model development
+
+Dataset   Location                       Latitude   Season    Crop class, variety   Comments                No.          References
+                                                                                                            treatments
+
+ 1        Harwood, NSW, Australia        29.5 S     1993–95   Plant, Q117           Irrigated               1            Hughes et al. (1995)
+ 2        Ingham, Qld, Australia         18.4 S     1992–93   Plant, Q117           Irrigated               1            Robertson et al. (1996a)
+
+
+                                                                                                                                                                     B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+ 3        Ingham, Qld, Australia         18.4 S     1992–93   Ratoon, Q117          Irrigated               1            Robertson et al. (1996a)
+ 4        Ingham, Qld, Australia         18.4 S     1993–94   Plant, Q117           Irrigated               1            Muchow et al. (1996a)
+ 5        Ayr, Qld, Australia            19.5 S     1991–92   Plant, Q96            Irrigated               1            Muchow et al. (1994a)
+ 6        Ayr, Qld, Australia            19.5 S     1992–94   Plant and ratoon,     Irrigated               1            RC Muchow, MJ Robertson and AW Wood
+                                                              Q117                                                       (Unpublished)
+ 7        Pongola, Natal, South Africa   27.5 S     1986–87   Plant, N14            Irrigated               1            Thompson (1988a) Thompson (1988b)
+ 8        Bundaberg, Qld, Australia      24.5 S     1992–93   Ratoon, CP51          Water and N limited     2            BA Keating, V Catchpoole, K Weier (unpub-
+                                                                                                                         lished); Catchpoole and Keating (1995)
+ 9        Bambaroo, Qld, Australia       18.4 S     1995–96   Plant, Q124           Water limited           3            MJ Robertson, RC Muchow, AW Wood.
+                                                                                                                         (unpublished)
+10        La Mercy, South Africa         29.4 S     1994–95   Ratoon, NCo376        Water limited           4            M McGlichley and NG Inman–Bamber
+                                                                                                                         (unpublished)
+11        Grafton, NSW, Australia        29.5 S     1994–95   Plant, Q117           Irrigated               1            RM Hughes and RC Muchow (Unpublished)
+12        Pongola, Natal, South Africa   27.5 S     1986–87   Ratoon, N14           Irrigated               1            Thompson (1988a) Thompson (1988b)
+13        Kunia, Hawaii, USA             21.5 N     1991–93   Plant, H73            Irrigated               1            Evenson et al. (1997)
+14        Ayr, Qld, Australia            19.5 S     1992–94   Plant and ratoon,     Irrigated, 2 N rates    2            RC Muchow, MJ Robertson and AW Wood
+                                                              Q117                                                       (Unpublished)
+15        Ingham, Qld, Australia         18.4 S     1991–92   Plant, Q117           Irrigated               1            Muchow et al. (1994b)
+16        Ingham, Qld, Australia         18.4 S     1992–94   Plant and ratoon,     Irrigated, N limited,   3            Muchow et al. (1996b)
+                                                              Q117                  3 N rates
+17        Ingham, Qld, Australia         18.4 S     1993–94   Plant, Q117           Irrigated, N limited,   3            Muchow et al. (1996b)
+                                                                                    3 N rates
+18        Ayr, Qld, Australia            19.5 S     1995–96   Plant, Q96            Water limited           3            MJ Robertson, RC Muchow, and AW Wood
+                                                                                                                         (Unpublished)
+19        Simunye, Swaziland             26.2 S     1994–95   Ratoon, NCo376        Water limited           4            M McGlinchley (unpublished)
+                                     B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                       261
+
+
+Fig. 1. Observed and predicted time-courses of leaf area index in a range of datasets (x-axis in all graphs represents a fractional year).
+262                                    B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+Fig. 2. Observed (symbols) and predicted (lines) time-courses of green biomass, millable stalk biomass and stalk sucrose (g m⁻2) in a range of
+datasets.
+
+
+to the bud sprouting and early vigour of shoots that are                  required to sprout. Emergence is then determined by
+unaccounted for in the model. It is known that the rate                   the planting depth and a thermal extension rate of the
+of sprouting of buds varies with the age, variety                         elongating young shoot.
+(Whiteman et al., 1963), nodal position and nutritional                      At Harwood (Dataset 1), a sub-tropical location at
+history of the planting piece, whereas the model                          the southern-most extent of sugarcane growing in
+simply assumes a certain duration of thermal time                         Australia, there was reasonable prediction of biomass
+                                  B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                   263
+
+
+accumulation for the first 12 months of growth
+(Fig. 2). After this time there was an over-prediction
+of biomass accumulation which coincided with the
+crop resuming growth after a winter period. At this
+time, there were no obvious constraints to biomass
+accumulation operating such as lodging. In the model,
+RUE is assumed to be limited by low temperature
+when mean daily temperature falls below 15°C, and
+this function appeared to account for slower growth
+during the winter period at Harwood, but is leading to
+over-prediction in the spring. It is possible that follow-
+ing an extended period of temperatures limiting to
+RUE, there is a lag between temperature increasing in
+the spring and the resumption of full photosynthetic
+capacity. At Grafton (Dataset 11), another subtropical
+environment, simulations closely followed observa-
+tions although a frost at this location terminated the
+crop in mid-winter.
+   In a sequence of plant and ratoon crops simulated at
+Ayr (Dataset 14), the model over-predicted early
+biomass accumulation despite having achieved rea-
+sonable prediction of LAI. The possible reasons for
+this remain uncertain but could involve either a dif-
+ferent relationship between LAI and fractional radia-
+tion interception for this crop, or a reduced RUE
+caused by some unknown constraint.
+   Over all datasets, the calibrated model captured
+93% of the variation in green biomass weight (Fig. 9).
+   The prediction of the effects of water limitation is            Fig. 3. Observed (symbols) and predicted (lines) time-courses of
+demonstrated in Fig. 3. The model was capable of                   green biomass, millable stalk biomass and stalk sucrose (g m⁻2) in
+adequately describing the accumulation of green and                three datasets, differing in water regime.
+millable stalk biomass for this experiment, which
+consisted of three treatments ranging from full irriga-
+tion to rainfed conditions. In the fully-irrigated and             3.3. Nitrogen accumulation, partitioning and crop
+late-irrigated treatments, final sucrose accumulation                    response
+was predicted well, however in the rainfed treatment
+there was a large under-prediction. The observed                      An important criteria for performance of the sugar-
+sucrose concentration was 0.54 g gDW⁻1, which is                   cane module when considering cropping systems is
+near the upper limit of values recorded for sugarcane              the prediction of crop N accumulation and its
+crops subjected to water stress (e.g., Inman-Bamber                partitioning between components. Fig. 4 shows the
+and De Jager, 1988). In the model, the rate of parti-              model performance on N accumulation for a subset
+tioning of millable stalk biomass to sucrose is                    of four datasets. Overall, model performance was
+enhanced under water stress. However, this enhance-                consistent with the observed data especially for
+ment was clearly not sufficient to predict that observed            leaf N. The Harwood dataset received N as fertigation
+in this rainfed treatment.                                         in monthly doses throughout the season, and the model
+   Over all datasets, model prediction accounted                   predicted the observed trend of a continuous increase
+for 83% of the observed variation in stalk sucrose                 in green biomass and millable stalk N throughout
+(Fig. 9).                                                          the season. In the other three datasets, the model
+264                                   B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+Fig. 4. Observed and predicted time-courses of nitrogen accumulation in green biomass, millable stalk, and green leaf (g m⁻2) in a range of
+datasets.
+
+
+predicted the observation that green biomass N                           season followed by 4 g N m⁻2 in the ratoon crop,
+reached a plateau then declined towards the end of                       compared to observed of 9 and 8 g N m⁻2, respec-
+the season. Also, the model successfully simulated the                   tively. In the treatment with 34 g N m⁻2 applied in the
+observation that leaf N was the dominant component                       first season followed by none in the second, the model
+of green biomass N early in the season, whereas later                    successfully captured the variation in maximum N
+in the season the millable stalk became the dominant                     uptake into green biomass between the two seasons of
+fraction.                                                                20 and 12 g N m⁻2 observed and 23 and 10 g N m⁻2
+   The model performance for N accumulation was                          predicted for the plant and ratoon crop, respectively.
+also tested using an experiment at a sub-tropical                        Similarly, for the treatment with 34 g N m⁻2 followed
+location (Dataset 8) where N fertiliser rate was varied                  by 17 g N m⁻2, model predictions followed the pat-
+over a plant and following ratoon crop, to test the                      terns in the observed data.
+ability to simulate within-season and carryover effects                     A similar test of model performance in relation
+of N supply on N uptake (Fig. 5). For this test, the soil                to N supply was carried out at a tropical location
+N status was initialised to measured values at the start                 (Dataset 16) (Figs. 6 and 7). A high supply of N
+of the plant crop and its state simulated through to the                 from soil organic sources in the plant crop, resulted
+end of the ratoon crop, with no re-setting. In the                       in no response to N in terms of final yield and
+treatment with no N applied in either the plant or                       green biomass N uptake. This result was predicted
+ratoon crop, the model predicted a maximum N uptake                      by the model. However, in the following ratoon
+into green biomass of about 7 g N m⁻2 in the first                        crop, green biomass at final harvest ranged 2861,
+                                     B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                  265
+
+
+Fig. 5. Observed (symbols) and predicted (lines) time-courses of nitrogen accumulation in green biomass, millable stalk, and green leaf
+(g m⁻2) in three datasets varying in N supply regime.
+
+
+4400 and 5886 g m⁻2 and green biomass N ranged                         3.4. Crop response to water supply
+4.6, 5.4 and 26.7 g N m⁻2 for the low, medium and
+high N regimes, respectively. The model simulated the                    The ability of the model to simulate biomass accu-
+observed treatment differences well, with correspond-                  mulation under variable water supply was tested using
+ing predicted values of 2713, 3877 and 5236 g m⁻2 for                  an experiment with three treatments: well-watered,
+green biomass and 6.4, 8.1 and 24.3 g N m⁻2 for green                  and an early- and mid-season water deficit, achieved
+biomass N.                                                             by withholding irrigation (Figs. 8 and 9). The early-
+  Over all datasets, N accumulation in green biomass                   season water deficit had minimal impact on final
+was predicted with an r2 of 0.86 (Fig. 9).                             biomass and this was simulated by the model. The
+266                                   B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+Fig. 6. Observed (symbols) and predicted (lines) time-courses of dry weight accumulation in green biomass, millable stalk, and green leaf
+(g m⁻2) in plant and ratoon crops varying in N supply regime. (Dataset 16). (N rates for plant crops in 1993 were 56, 107 and 268 kg N ha⁻1
+for low, medium and high, respectively; N rates for plant and ratoon crops in 1994 (the year of sampling) were 0, 55, 774 kg N ha⁻1,
+respectively).
+
+
+mid-season water deficit slowed biomass accumula-                         harvest. The impact of water stress on sucrose accu-
+tion and although the model over-predicted early                         mulation is the subject of on-going research (Robert-
+biomass accumulation, at final harvest it successfully                    son and Donaldson, 1997).
+predicted the magnitude of the yield reduction due to
+water limitation. In contrast to the water-limited cali-                 3.5. Overall model performance
+bration Dataset 9, the model over-predicted sucrose
+accumulation despite achieving accurate predictions                        The root mean squared deviation (RMSD) for
+of green leaf and millable stalk biomass at final                         simulated LAI were 0.08 over an observed range in
+                                     B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                  267
+
+
+Fig. 7. Observed (symbols) and predicted (lines) time-courses of nitrogen accumulation in green biomass, millable stalk, and green leaf
+(g m⁻2) in plant and ratoon crops varying in N supply regime. (Dataset 16). N rates as per Fig. 6.
+
+
+the data of 0–8, 35 for green biomass for an observed                  discrepancies between simulated and measured yields
+range of 0–8500 g m⁻2, 1.9 for fresh weight of cane                    in the later stages of some of the crops is probably due
+yield for an observed range of 0–250 t ha⁻1, 38 for                    to inadequate modelling of LAI and of stalk senes-
+stalk sucrose for an observed range of 0–4500 g m⁻2,                   cence in crops that have been severely stressed and
+and 0.2 for N accumulation in green biomass for an                     that have lodged or flowered''. Clearly, it is possible
+observed range of 0–37 g N m⁻2.                                        for crop models to be enhanced to simulate the impact
+   There was a trend for a wider scatter of points at the              of abiotic stresses such as water deficit on stalk death.
+larger values suggesting some problems with simulat-                   However, in the case of the irrigated datasets where
+ing large crops late in the season. This was also found                stalk death may be a combined result of stalk smother-
+by Inman-Bamber (1994b) who stated that ``large                        ing, breakage, and pest and disease damage, models
+268                                   B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+                                                                       tion balance. Thirdly, APSIM-Sugarcane is uncoupled
+                                                                       from the soil water and N routines whereas the other
+                                                                       two models have their own soil routines. This enables
+                                                                       a sugarcane module to be used in a full agricultural
+                                                                       systems context that might include fallows, green
+                                                                       manure crops, other cash crops or even intercrops
+                                                                       (Carberry et al., 1996). Another advantage of the
+                                                                       APSIM software system is that alternative soil mod-
+                                                                       ules can be used in conjunction with APSIM-Sugar-
+                                                                       cane. The system also offers an ideal platform for the
+                                                                       objective comparison of alternative crop modules,
+                                                                       without different soil routines being used. Any exist-
+                                                                       ing crop model can be installed in APSIM as a module
+                                                                       by disabling the soil processes and adding the APSIM
+                                                                       interface.
+                                                                          Apart from the model being a valuable tool for the
+                                                                       evaluation of strategies, it also represents a working
+                                                                       hypothesis on how the sugarcane crop grows in rela-
+                                                                       tion to radiation, temperature, soil water and N supply,
+                                                                       variety, and crop class. As such it challenges existing
+                                                                       views of the physiological functioning of the crop.
+                                                                       APSIM-Sugarcane presents a number of interesting
+                                                                       hypotheses regarding the growth of the crop: (1)
+                                                                       The model at present treats the growth of ratoon
+                                                                       crops differently to that of plant crops in only
+                                                                       two simple respects: RUE of plant crops is 10%
+                                                                       higher, and early canopy expansion is faster in ratoon
+                                                                       crops. Using only these two differences, the model
+                                                                       was able to simulate plant and ratoon crop productiv-
+Fig. 8. Observed (symbols) and predicted (lines) time-courses of       ity. (2) The limited number of varieties used in model
+green biomass, millable stalk biomass and stalk sucrose (g m⁻2) in     development and testing were able to be modelled by
+three datasets, differing in water regime.                             varying only the size of individual leaves along the
+                                                                       stalk, and the partitioning of biomass to sucrose in the
+will have a limited role in predicting biomass accu-                   stalk.
+mulation later in growth. In these situations the model                   Potential applications for modelling tools within
+can be used to indicate the likely yield gap between                   sugarcane production systems include;
+potential and actual yield caused by stalk death.
+                                                                        strategies for more efficient use of water and N
+3.6. Key model features                                                  fertiliser inputs in the face of climatic risk and
+                                                                         variable soils and management regimes,
+   APSIM-Sugarcane differs in a number of respects                      scheduling of industry planting and harvesting
+from the sugarcane crop models of Liu and Kingston                       operations,
+(1995) and Inman-Bamber (1991). Firstly, impacts of                     broader `system' issues such as management of
+N on productivity are simulated in APSIM-Sugarcane                       crop residues, fallowing options, crop rotations and
+but not considered in the other two models. Secondly,                    intercropping,
+biomass accumulation is predicted with a RUE                            via links to other APSIM soil modules (e.g., ERO-
+approach whereas the other two models accumulate                         SION, SOIL-PH, SOILN, RESIDUE), studies of
+carbon with a more detailed photosynthesis – respira-                    the sustainability of the soil resource.
+                                      B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                   269
+
+
+Fig. 9. Overall goodness-of-fit between observed and predicted cane fresh weight yield, green biomass, and nitrogen in green biomass, LAI
+and stalk sucrose for all datasets.
+
+
+The potential for APSIM-Sugarcane to simulate com-                      Australia, V Catchpoole and K Weier of CSIRO
+plex `systems' issues in sugarcane production will be                   Tropical Agriculture, Australia, for their generous
+explored in the second paper of this series.                            permission to use unpublished data in this study.
+                                                                        Kirsten Verburg of CSIRO Land and Water made
+                                                                        an important contribution through her beta testing
+Acknowledgements                                                        of the sugarcane crop module code. Ivan Hills of
+                                                                        CSIRO Tropical Agriculture assisted with data ana-
+  We wish to acknowledge RM Hughes of NSW                               lysis and presentation. Financial support from the
+Agriculture, Australia, M McGlinchley of Swaziland                      Sugar Research and Development Corporation is also
+Sugar Association, Swaziland, AW Wood of CSR,                           gratefully acknowledged.
+270                                   B.A. Keating et al. / Field Crops Research 61 (1999) 253–271
+
+
+References                                                             Liu, D.L., Kingston, G., 1995. QCANE: a simulation model of
+                                                                           sugarcane growth and sugar accumulation. In: Robertson, M.J.
+Ball-Coelho, B., Sampaio, E.V.S.B., Tiessen, H., Stewart, J.W.B.,          (Ed.), Research and Modelling Approaches to Assess Sugar-
+   1992. Root dynamics in plant and ratoon crops of sugarcane.             cane Production Opportunities and Constraints: Workshop
+   Plant and Soil 142, 297–305.                                            Proc., University of Queensland, St. Lucia, November 1994,
+Carberry, P.S., Adiku, S.G.K., McCown, R.L., Keating, B.A., 1996.          pp. 25–30.
+   Application of the APSIM cropping systems model to                  McCown, R.L., Hammer, G.L., Hargreaves, J.N.G., Holzworth,
+   intercropping systems. In: Ito, O., Johansen, C., Adu-Gyamfi,           D.P., Freebairn, D.M., 1996. APSIM: A novel software system
+   J.J., Katayama, K., Kumar Rao, J.V.D.K., Rego, T.J. (Eds.),             for model development, model testing, and simulation in
+   Dynamics of Roots and Nitrogen in Cropping Systems of the               agricultural systems research. Agric. Syst. 50, 255–271.
+   Semi-arid Tropics.                                                  Monteith, J.L., 1986. How do crops manipulate water supply
+Carberry, P.S., Muchow, R.C., Williams, R., Sturtz, J.D., McCown,          and demand? Phil. Trans. Royal Soc. London A. 316, 245–
+   R.L., 1992. A simulation model of kenaf for assisting fibre             289.
+   industry planning in northern Australia I. General introduction     Muchow, R.C., Evenson, C., Osgood, R.V., Robertson, M.J., 1997.
+   and phenological model. Aust. J. Agric. Res. 43, 1501–1513.             Yield accumulation in irrigated sugarcane II. Utilization of
+Catchpoole, V.R., Keating, B.A., 1995. Sugarcane yield and                 intercepted radiation. Agron. J. 89, 646–652.
+   nitrogen uptake in relation to profiles of mineral-nitrogen in      Muchow, R.C., Robertson, M.J., 1994. Relating crop nitrogen
+   the soil. Proc. Aust. Soc. Sugarcane Technol, Conf. 1995, pp.           uptake to sugarcane yield. Proc. Aust. Soc. Sugar Cane
+   187–192.                                                                Technol., Conf. 1994, pp. 122–130.
+Evenson, C.I., Muchow, R.C., El-Swaify, S.A., Osgood, R.V., 1997.      Muchow, R.C., Robertson, M.J., Wood, A.W., 1996a. Growth of
+   Yield accumulation in irrigated sugarcane I. Effect of crop age         sugarcane under high input conditions in tropical Australia. II.
+   and variety. Agron. J. 89, 638–646.                                     Sucrose accumulation and partitioning, and commercial yield.
+Glover, J., 1967. The simultaneous growth of sugarcane roots and           Field Crops Res. 48, 11–25.
+   tops in relation to soil and climate. Proc. South Africa Sugar      Muchow, R.C., Robertson, M.J., Wood, A.W., Keating, B.A.,
+   Technol. Assoc., 143–159.                                               1996b. Effect of nitrogen on the time-course of sucrose
+Godwin, D.C., Vlek, P.L.G., 1984. Simulation of nitrogen                   accumulation in. Field Crops Res. 47, 143–153.
+   dynamics in wheat cropping systems. In: Day, W., Atkin,             Muchow, R.C., Robertson, M.J., Wood, A.W., Spillman, M.F.,
+   R.K. (Eds.), Wheat Growth and Modelling. Plenum Press, New              1994b. Effect of soil fumigation on sugarcane productivity
+   York, pp. 311–332.                                                      under high-yielding conditions in north Queensland. Proc.
+Hammer, G.L., Muchow, R.C., 1994. Assessing climatic risk to               Aust. Soc. Sugar Cane Technol. Conf. 1994, pp. 187–192.
+   sorghum production in water-limited subtropical environments        Muchow, R.C., Sinclair, T.R., 1991. Water deficit effects on maize
+   I. Development and testing of a simulation model. Field Crops           yields modeled under current and greenhouse climates. Agron.
+   Res. 36, 221–234.                                                       J. 83, 1052–1059.
+Hughes, R.M., Robertson, M.J., Muchow, R.C., Wood, A.W., 1995.         Muchow, R.C., Spillman, M.F., Wood, A.W., Thomas, M.R.,
+   A comparision of 12-month sugarcane production between                  1994a. Radiation interception and biomass accumulation in a
+   North Queensland and Northern New South Wales Proc. Aust.               sugarcane crop grown under irrigated tropical conditions. Aust.
+   Soc. Sugar Cane Technol, Conf. 1995, 149–154.                           J. Agric. Res. 45, 37–49.
+Inman-Bamber, N.G., De Jager, J.M., 1988. Effect of water stress       Probert, M.E., Dimes, J.P., Keating, B.A., Dalal, R.C., Strong,
+   on sugarcane stalk growth and quality. Proc. South Africa               W.M., 1998. APSIMs water and nitrogen modules and
+   Sugar Technol. Assoc. 80, 140–144.                                      simulation of the dynamics of water and nitrogen in fallow
+Inman-Bamber, N.G., Thompson, G.D., 1989. Models of dry matter             systems. Agric. Syst. 56, 1–28.
+   accumulation by sugarcane. Proc. South Africa Sugar Technol.        Ritchie, J.T., 1991. Specifications of the ideal model for predicting
+   Assoc., 212–216.                                                        crop yields. In: Muchow, R.C., Bellamy, J.A. (Eds.), Climatic
+Inman-Bamber, N.G., 1991. A growth model for sugar-cane based              Risk in Crop Production: Models and Management for the
+   on a simple carbon balance and the CERES-Maize water                    Semi-arid Tropics and Subtropics. CAB International, Wall-
+   balance. South Africa J. Plant and Soil 8, 93–99.                       ingford, pp. 329–358.
+Inman-Bamber, N.G., 1994a. Effect of age and season on                 Ritchie, J.T., Kiniry, J.R., Jones, C.A., Dyke, P.T., 1986. Model
+   components of yield of sugarcane in South Africa. Proc. South           inputs. In: Jones, C.A., Kiniry, J.R. (Eds.), CERES-Maize: A
+   Africa Sugar Technol. Assoc., 23–27.                                    Simulation Model of Maize Growth and Development. Texas A
+Inman-Bamber, N.G., 1994b. Temperature and seasonal effects on             & M University Press, College Station, pp. 37–48.
+   canopy development and light interception of sugarcane. Field       Robertson, M.J., Bonnett, G.D., Hughes, R.M., Muchow, R.C.,
+   Crops Res. 36, pp. 41–51.                                               Campbell, J.A., 1998. Temperature and leaf area expansion of
+Keating, B.A., Godwin, D.C., Watiki, J.M., 1991. Optimising                sugarcane: integration of controlled-environment, field and
+   nitrogen inputs in response to climatic risk. In: Muchow, R.C.,         model studies. Aust. J. Pl. Physiol., in press.
+   Bellamy, J.A. (Eds.), Climatic Risk in Crop Production: Models      Robertson, M.J., Donaldson, R.A., 1997. Changes in the compo-
+   and Management for the Semi-arid Tropics and Subtropics.                nents of cane and sucrose yield in response to drying-off before
+   CAB International, Wallingford, pp. 329–358.                            harvest. Field Crops Res. 55, 201–208.
+                                        B.A. Keating et al. / Field Crops Research 61 (1999) 253–271                                    271
+
+Robertson, M.J., Muchow, R.C., Inman-Bamber, N.G., Wood,                 Thompson, G.D., 1988a. Comparisons of the growth of plant and
+   A.W., 1996b. Relationship between biomass and sucrose                    ratoon crops of sugarcane at Pongola. Proc. South Africa Sugar
+   accumulation in sugarcane. In: Wilson, J.R., Hogarth, D.M.,              Technol. Assoc. 62, 180–184.
+   Campbell, J.A., Garside, A.L. (Eds.), Sugarcane: Research             Thompson, G.D., 1988b. The composition of plant and ratoon
+   Towards Efficient and Sustainable Production. CSIRO                      crops of variety N14 at Pongola. Proc. South Africa Sugar
+   Division of Tropical Crops and Pastures, Brisbane, 1996, pp.             Technol. Assoc. 62, 185–189.
+   84–86.                                                                Van Keulen, H., Seligman, N.G., 1987. Simulation of water use,
+Robertson, M.J., Wood, A.W., Muchow, R.C., 1996a. Growth of                 nitrogen nutrition and growth of a spring wheat crop. Pudoc
+   sugarcane under high input conditions in tropical Australia I.           Wageningen, 310 pp.
+   Radiation use, biomass accumulation and partitioning. Field           Verburg, K., Ross, P.J., Bristow, K.L., 1996. SWIMv2.1 Manual.
+   Crops Res. 48, 11–25.                                                    CSIRO Division of Soils Divisional Report No. 130, CSIRO,
+Sinclair, T.R., 1986. Water and nitrogen limitations in soybean             Australia, 93 pp (in press).
+   grain production I. Model development. Field Crops Res. 15,           Whiteman, P.C., Bull, T.A., Glasziou, K.T., 1963. The physiology
+   125–141.                                                                 of sugarcane VI. Effects of temperature, light, and water on set
+Squire, G.R., 1990. The physiology of tropical crop production.             germination and early growth of Saccharum spp. Aust. J. Biol.
+   CAB International, Wallingford, Oxon, UK, 236 pp.                        Sci. 16, 416–428.
+Tanner, C.B., Sinclair, T.R., 1983. Efficient water use in crop          Wilson, D.R., Muchow, R.C., Murgatroyd, C.J., 1995. Model
+   production: research or re-search? In: Taylor, H.M., Jordan,             analysis of temperature and solar radiation limitations to maize
+   W.R., Sinclair, T.R. (Eds.), Limitations to Efficient Water use in       potential productivity in a cool climate. Field Crops Res. 43,
+   Crop Production. ASA, Madision, Wisconsin, pp. 1–27.                     1–18.

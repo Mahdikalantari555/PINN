@@ -1,0 +1,1386 @@
+TYPE Review
+                                                                                                                       PUBLISHED 05 November 2025
+                                                                                                                       DOI 10.3389/fagro.2025.1681294
+
+
+                                                  Harnessing AI and Remote
+OPEN ACCESS                                       sensing for precision sugarcane
+EDITED BY
+Santosha Rathod,
+Indian Institute of Rice Research (ICAR), India
+                                                  farming: tackling water stress,
+REVIEWED BY
+Santosh Ganapati Patil,
+                                                  salinity, and nitrogen challenges
+Tamil Nadu Agricultural University, India
+Rahul Patil,                                      Vinayaka1*, P. Rama Chandra Prasad 2†, G. Avinash 3†, Amaresh4†,
+University of Agricultural Sciences Raichur,
+India                                             R. Arun Kumar 5, P. Murali 1, C. Palaniswami 6 and P. Govindaraj 4
+*CORRESPONDENCE                                   1
+                                                    Statistics and Economics Section, ICAR-Sugarcane Breeding Institute, Tamil Nadu, India, 2 Lab for
+Vinayaka                                          Spatial Informatics, International Institute of Information Technology, Gachibowli, Telangana, India,
+   vinayaka.b3vs@gmail.com                        3
+                                                    Executive Chairman & CEO, Avyagraha Research and Analytics LLP, Ramasagara, Karnataka, India,
+†
+  These authors have contributed equally to
+                                                  4
+                                                    Division of Crop Improvement, ICAR-Sugarcane Breeding Institute, Tamil Nadu, India, 5 Plant
+this work                                         Physiology Section, ICAR-Sugarcane Breeding Institute, Tamil Nadu, India, 6 Soil Science Section,
+                                                  ICAR-Sugarcane Breeding Institute, Tamil Nadu, India
+RECEIVED 07 August 2025
+ACCEPTED 21 October 2025
+PUBLISHED 05 November 2025
+                                                  Sugarcane is a vital cash crop with substantial significance in both global sugar
+CITATION
+Vinayaka, Prasad PRC, Avinash G, Amaresh,         production and the biofuel industry. However, its sustainable cultivation faces
+Arun Kumar R, Murali P, Palaniswami C and         persistent challenges from environmental stressors, particularly salinity and water
+Govindaraj P (2025) Harnessing AI and
+Remote sensing for precision sugarcane
+                                                  scarcity. In recent years, the integration of artificial intelligence (AI) and remote
+farming: tackling water stress, salinity,         sensing (RS) technologies has proven to be a transformative approach for
+and nitrogen challenges.                          detecting and evaluating these stress conditions, offering critical insights for
+Front. Agron. 7:1681294.
+doi: 10.3389/fagro.2025.1681294                   advancing precision agriculture (PA). This review explores the utilization of
+COPYRIGHT
+                                                  satellite imagery and sensor-based data including RGB, multispectral,
+© 2025 Vinayaka, Prasad, Avinash, Amaresh,        hyperspectral imaging, and unmanned aerial vehicles (UAVs) to monitor stress-
+Arun Kumar, Murali, Palaniswami and               related parameters in sugarcane farming. It emphasizes key indices used to
+Govindaraj. This is an open-access article
+distributed under the terms of the Creative       assess water stress, generate salinity stress maps, and estimate nitrogen levels,
+Commons Attribution License (CC BY). The          demonstrating their role in equipping farmers with actionable information to
+use, distribution or reproduction in other
+                                                  optimize irrigation and nutrient management strategies. These innovations
+forums is permitted, provided the original
+author(s) and the copyright owner(s) are          significantly enhance crop productivity while promoting environmental
+credited and that the original publication in     sustainability. The review sets out three core objectives: (i) to evaluate the
+this journal is cited, in accordance with
+accepted academic practice. No use,               contribution of AI and RS in assessing water stress in sugarcane cultivation, (ii)
+distribution or reproduction is permitted         to examine methods for mapping salinity stress using RS and AI tools, and (iii) to
+which does not comply with these terms.
+                                                  highlight the relevance of spectral indices in tracking nitrogen status in sugarcane
+                                                  crops. Drawing upon reputable bibliographic sources such as Google Scholar,
+                                                  Scopus, ResearchGate, and Web of Science, along with current literature on AI
+                                                  and RS applications in sugarcane stress assessment, the review consolidates
+                                                  detailed information on advanced sensors and UAV technologies. It also
+                                                  introduces novel deep learning models and sensor platforms that have
+                                                  received limited attention in prior studies. In conclusion, the review affirms that
+                                                  AI-driven remote sensing is a highly effective approach for monitoring and
+
+
+Frontiers in Agronomy                                                    01                                                                frontiersin.org
+Vinayaka et al.                                                                                                             10.3389/fagro.2025.1681294
+
+
+                                                    managing critical stress factors in sugarcane production. It not only contributes
+                                                    to enhanced yield and crop quality but also delivers significant socio-economic
+                                                    and environmental benefits, marking a major step forward in achieving
+                                                    sustainable and efficient sugarcane cultivation.
+
+
+                                                    KEYWORDS
+
+                                                    AI-driven remote sensing, climate change, crop water stress index, leaf nitrogen
+                                                    content, salinity stress, sugarcane agriculture
+
+
+1 Introduction                                                                   productivity, underscoring the importance of precise irrigation
+                                                                                 scheduling (Hamzeh et al., 2013). Likewise, salinity stress caused
+    Sugarcane (Saccharum officinarum L.) belongs to the                           by high salt concentrations in soil can hinder plant growth and yield
+Andropogoneae species within the Poaceae family (Grof and                        potential (Hamzeh et al., 2016). Early detection allows for timely
+Campbell, 2001). It is a crop of considerable economic                           mitigation strategies such as leaching or improved drainage (Patil
+importance, primarily cultivated in tropical and subtropical                     et al., 2021; Watanabe et al., 2022). Leaf nitrogen content (LNC)
+regions (Driemeier et al., 2016). According to recent estimates                  serves as a pivotal indicator of crop health and nutritional balance.
+from the Food and Agriculture Organization (FAO) and the                         Nitrogen deficiency limits growth and productivity, whereas excess
+USDA, global raw sugar production for the 2023 − 24 marketing                    application can cause environmental damage (Anas et al., 2020).
+year is expected to surpass 183.5 million tonnes, marking a steady               Accurate monitoring of LNC supports optimized fertilization
+rise from 179 million tonnes in 2019 (FAO, 2022). Further                        strategies, promoting sustainable practices (Virnodkar et al., 2020).
+projections estimate a production of approximately 186 million                   Hence, evaluating water, salinity, and nitrogen stress is essential for
+tonnes in 2024 − 25, spurred by increased output in countries like               improving sugarcane performance (Ferreira et al., 2017; Kumar
+Thailand, India, and China (Infomerics Valuation and Rating Pvt.                 et al., 2023b). Water stress in sugarcane is often attributed to
+Ltd, 2024). Beyond its primary use in sugar production, sugarcane                erratic rainfall, exposure to alternating wet and dry periods, and
+serves as a most important biological resource for creating ethanol,             high evapotranspiration rates (Bispo et al., 2022; Brunini and Turco,
+bagasse, fiber, molasses, rum, and cachaca (Vinayaka and Prasad,                  2016). The concept of Crop Water Stress (CWS), introduced by Idso
+2024; Amaresh et al., 2024; Suresha et al., 2024). Enhancing                     et al. (1981), has become a standard for assessing water deficits at
+agricultural productivity remains a core focus of precision                      both leaf and canopy levels. Salinity stress can arise from saline soil
+agriculture (PA), influenced by multiple environmental and                        layers, the use of brackish irrigation water, elevated groundwater
+agronomic factors (Amarasingam et al., 2022; Soltanikazemi et al.,               tables, or seawater intrusion (Hamzeh et al., 2016), contributing to
+2022). However, sugarcane cultivation is frequently challenged by                widespread soil degradation in sugarcane-growing regions (Hamzeh
+abiotic stresses such as salinity and water scarcity, which negatively           et al., 2013). High water tables exacerbate this problem by raising
+impact both yield and crop quality. The crop accounts for around                 salinity to damaging levels, thereby reducing crop output (Hamzeh
+29% of global agricultural water use (Milagro Jorrat et al., 2018),              et al., 2012). To mitigate such stresses, precision irrigation
+and nearly 60% of sugarcane-growing areas in India experience                    techniques and real-time monitoring of soil moisture and crop
+water limitations often due to insufficient irrigation, canal closures            development are crucial (Yang H. et al., 2019). Additionally, salt
+during summer, and recurrent droughts (Sundara et al., 2002).                    removal from the root zone and field-specific corrective measures
+Developing water-efficient sugarcane genotypes is essential for                   are necessary to maintain productivity (Burt and Isbell, 2005).
+sustaining production while improving regional and global water                  Artificial intelligence (AI) and RS play complementary roles in
+security (Tayade et al., 2020; Kumar et al., 2020). Salinity poses a             assessing water and salinity stress in sugarcane. RS techniques
+parallel threat: globally, approximately 33% of irrigated land and               such as thermal imaging and satellite-based data are valuable for
+20% of cultivated land are affected by saline conditions. In India,              estimating evapotranspiration (ET) and managing irrigation systems
+sugarcane is cultivated on nearly 5 million hectares, with about 25%             (Hamzeh et al., 2016; Das et al., 2020; Bispo et al., 2022; Watanabe
+of this area impacted by salinity, alkalinity, or saline irrigation water        et al., 2022). Energy balance models and vegetation indices are used
+(Vasantha and Gomathi, 2012).                                                    to estimate ET and detect crop water stress (Patil et al., 2021;
+    Remote sensing (RS) has become an indispensable tool in crop                 Virnodkar et al., 2021). Meanwhile, AI approaches, particularly
+stress monitoring due to its ability to capture high-resolution, large-          machine learning (ML) and convolutional neural networks
+scale data (Huang et al., 2018). The accurate assessment of water,               (CNNs), have shown promise in analyzing RS data to classify and
+salinity, and nitrogen stress in sugarcane is decisive for informed              map stress-affected zones in sugarcane fields. Nitrogen (N) remains
+crop management. Water deficits can significantly reduce                           a critical determinant of sugarcane yield and quality (Wiedenfeld,
+
+
+Frontiers in Agronomy                                                       02                                                            frontiersin.org
+Vinayaka et al.                                                                                                           10.3389/fagro.2025.1681294
+
+
+1995), influencing attributes such as photosynthesis, tiller                     benefits and limitations of these approaches in sugarcane
+production, stem length, and girth (Gopalasundaram et al., 2012).               agriculture. To ensure a thorough evaluation, an extensive
+Effective nitrogen management is thus central to sustainable                    literature search was conducted using multiple academic
+productivity (Boschiero et al., 2020; Yang Y. et al., 2019).                    databases, including Google Scholar, Scopus, ResearchGate, and
+Extensive research on the optimal application of nitrogen                       Web of Science. The search focused on publications from 1981 to
+fertilizers in sugarcane cultivation has been conducted globally,               2025, drawing upon peer-reviewed research articles, book chapters,
+considering factors like growth cycle, climatic conditions, cultivar,           and review papers. A total of 72 relevant sources (out of 88
+and soil properties (Meyer et al., 1986; Wood et al., 1996). Although           references) were identified and systematically organized. Of these,
+traditional techniques such as chlorophyll meters, soil sampling, and           36 publications specifically demonstrated the effective application of
+tissue analysis exist, they are often unsuitable for large-scale use due        AI, RS, or integrated approaches in various sugarcane-related
+to their invasive, costly, and time-consuming nature (Ranjan                    domains such as water stress detection, leaf nitrogen monitoring,
+et al., 2012).                                                                  and salinity stress evaluation (Figure 1, Figure 2).
+     Recent advances in AI and RS have facilitated non-invasive                     Journal titles have been abbreviated following the ISO4
+estimation of foliar nitrogen. Hyperspectral imagery, sensitive to              standard, with a few exceptions such as Plan Plus, Water SA,
+biochemical changes in vegetation, has been effectively employed                Sustainability, Sugar Tech, and FAO Annual Report. The review
+for nitrogen assessment (Soltanikazemi et al., 2022). Indices such as           also incorporates valuable content from symposium articles
+the Global Environmental Monitoring Index (GEMI), Chlorophyll                   (Symp), conference proceedings (Proc), and conference papers
+Green Index (Clgreen), and Sentinel-2 Red-Edge Position Index                   (Conf). A strategic search methodology was adopted to compile
+(S2REP) have proven useful in estimating nitrogen levels in                     the bibliography. Specific keywords and key phrases were used
+sugarcane leaves (Abdel-Rahman et al., 2013). Feature selection                 either individually or in logical combinations to locate relevant
+algorithms like Random Forest (RF) help reduce redundancy in                    material. These included: “crop water stress”, “water stress of
+hyperspectral datasets (Abdel-Rahman et al., 2010), while AI                    sugarcane assessment using AI/ML/DL and remote sensing”,
+models including RF and Support Vector Regression (SVR) have                    “salinity stress”, “salinity stress of sugarcane assessment using AI/
+demonstrated success in predicting nitrogen content rapidly and                 ML/DL and remote sensing”, “leaf nitrogen estimation in sugarcane
+accurately (Martins et al., 2024). These methods offer practical,               using AI/ML/DL and remote sensing”, “drought detection”, “plant
+cost-effective, and scalable solutions for nitrogen monitoring (Bispo           nitrogen stress”, “evapotranspiration”, “water productivity”, “water
+et al., 2022). Conventional stress monitoring techniques often lack             balance”, “water deficit”. These search terms enabled the retrieval of
+the precision and speed required for proactive decision-making,                 a broad and diverse set of studies on AI and RS applications in
+reinforcing the need for advanced technologies. This review,                    sugarcane management. Figure 3 illustrates a word frequency
+therefore, emphasizes AI-based RS solutions for assessing key                   analysis of the selected references, focusing on the prominence of
+stressors in sugarcane agriculture. The primary objectives of this              AI-based RS research in sugarcane stress management. Notably,
+article are to: (i) explore how RS and AI are applied in sugarcane              several recent publications also served as entry points for accessing
+farming to evaluate crop water stress, (ii) investigate methods for             foundational works and earlier studies, offering deeper insight into
+mapping salinity stress using integrated RS and AI approaches, and              the evolution of the field.
+(iii) highlight how spectral indices and AI tools can be leveraged to
+monitor the nitrogen status of sugarcane crops. Accordingly, the
+article is structured as follows: Section 2 covers bibliographic
+analysis; Section 3 presents a detailed discussion on integrated                3 Detailed critiques
+AI–RS methodologies and statistical software, along with
+recommendations for evaluating nitrogen, salinity, and water                        The utilization of RS applications in sugarcane farming
+stress; Section 4 addresses existing challenges and limitations;                encompasses a wide range of aspects, including crop
+Section 5 outlines future research directions; and Section 6 offers             classification, harvest planning, yield forecasting, disease detection
+concluding insights.                                                            and management (Palaniswami et al., 2011; 2014; Vinayaka and
+                                                                                Prasad, 2024), assessment of crop health and growth, and detection
+                                                                                of CWS. Among these, CWS detection plays a crucial role in
+2 Literary examination of sources                                               predicting yield potential and optimizing irrigation scheduling
+                                                                                across different growth stages and seasons. Various methodologies
+    This study offers a comprehensive review of research focused on             have been developed for identifying CWS, integrating soil water
+key stressors namely water stress, salinity stress, and plant nitrogen          measurements, plant physiological responses, and RS techniques.
+deficiency within the context of sugarcane cultivation. The review               The present study provides a comprehensive review of global
+encompasses various aspects such as leaf nitrogen estimation,                   approaches for detecting water stress in sugarcane using diverse
+detection of water and salinity stress, and associated spectral                 RS methods and ML algorithms. The compiled indices (Table 1)
+signatures and vegetation indices. It particularly emphasizes the               illustrate the breadth of RS-based approaches employed for
+role of AI and RS technologies in addressing these challenges,                  evaluating water status in irrigated sugarcane fields, reflecting the
+highlighting recent advancements, practical applications, and the               dynamic and adaptable nature of water stress assessment methods.
+
+
+Frontiers in Agronomy                                                      03                                                          frontiersin.org
+Vinayaka et al.                                                                                                             10.3389/fagro.2025.1681294
+
+
+   FIGURE 1
+   Year wise distribution of referenced studies downloaded from various databases. Field Crops Res.: Field Crops Research, Int. J Remote Sens.:
+   International Journal of Remote Sensing, Int. J. Appl. Earth Obs. Geoinf.: International Journal of Applied Earth Observation and Geoinformation,
+   Agric. Water Manag.: Agricultural Water Management, Symp or Proc or Conf: Symposium/Proceedings/Conference Papers, Comput Electron Agric.:
+   Computers and Electronics in Agriculture, J Indian Soc Remote Sens: Journal of the Indian Society of Remote Sensing, Precis. Agric.: Precision
+   Agriculture.
+
+
+    Advancements in precision agriculture have further expanded the            (Pawar et al., 2024). Moreover, thermal and hyperspectral imaging
+role of RS through the integration of AI and the Internet of Things            enable precise monitoring of environmental stressors, facilitating
+(IoT), jointly termed AIoT-based water management. These systems               timely interventions (Swami et al., 2025; Cho et al., 2024).
+leverage real-time data from soil moisture and weather sensors to                  Beyond water management, RS techniques have also been
+optimize irrigation schedules, significantly enhancing water-use                effectively employed for salinity stress and nitrogen status
+efficiency (Yueanket et al., 2024). Predictive algorithms such as Long          assessment in sugarcane. High soil salinity adversely affects plant
+Short-Term Memory (LSTM) models forecast irrigation requirements               growth, yield, and overall crop health, making its evaluation
+based on crop growth stages, thereby minimizing water wastage and              essential for sustainable production. Table 2 presents an overview
+promoting sustainable resource use. RS complements these systems by            of the RS-based indices and approaches commonly used for salinity
+providing high-resolution imagery from satellites and drones for               stress assessment in sugarcane. Similarly, estimation of LNC is
+spatiotemporal monitoring of crop health and water stress through              pivotal for optimizing fertilizer application and ensuring optimal
+indices such as Normalized Difference Vegetation Index (NDVI)                  growth and yield. Spectral reflectance measurements, vegetation
+
+
+Frontiers in Agronomy                                                     04                                                              frontiersin.org
+Vinayaka et al.                                                                                                            10.3389/fagro.2025.1681294
+
+
+   FIGURE 2
+   Number of referenced studies related to water, salinity, and nitrogen stress.
+
+
+   FIGURE 3
+   Keywords or phrases used for searching articles in the online platforms. GIS, Geographic Information System; RF, Random Forest; SVM, Support
+   Vector Machine.
+
+
+Frontiers in Agronomy                                                        05                                                          frontiersin.org
+Vinayaka et al.                                                                                                                                10.3389/fagro.2025.1681294
+
+
+TABLE 1 Vegetation or spectral indices used in the referenced studies for crop water stress estimation.
+
+
+      Author(s)                                          Expression(s)/indices                                                   Abbreviation & description
+ Inman-Bamber (2004)       SWD = (drained upper limit) – (soil water content)                                             SWD (soil water deficit), and ET0 (daily reference
+                           and Cumulative ET0 = o ET0                                                                    evaporation)
+
+ Hellegers et al. (2009)   CWPi = Yi/ETacti                                                                               CWP (crop water productivity), and EWP
+                           EWPi = (Pi × Yi × Bi × Yi × Ci) = ETacti                                                       (economic water productivity)
+                           where, Yi Yield of crop i (kg/ha)
+                           Pi Market price received for crop i ($/kg)
+                           Bi Variable production cost of crop i ($/kg)
+                           Ci Fixed production cost of crop i ($/ha)
+
+ Singels et al. (2010)     i). SWDFi = fi × (WSp/Tmax)                                                                    SWDF (soil water stress
+                           [bound by 0.0 ≤ SWDFi ≤ 1.0] where fi is a process-specific parameter, usually with a            factors)
+                           value between 0.0 and 1.0; WSp is potential crop water uptake (i.e., potential supply)
+                           and Tmax is maximum transpiration (i.e., demand)
+                           ii). SWDFi = (1/pi)×RASW
+                           where, RASW is the relative available soil water content of the root zone; pi is the
+                           RASW value where process i is reduced below the potential rate (p1 = 0.45 for carbon
+                           assimilation, p2 = 0.55 for structural growth and p3 = 0.5 for water uptake).
+
+ Lebourgeois et al.        CWSIe = ((Tc-Ta)m-(Tc-Ta)ll)/((Tc-Ta)ul-(Tc-Ta)ll)                                             CWSIe (empirical crop water stress index)
+ (2010)                    here, lower baseline (ll) denotes ‘‘non-water-stressed baseline’’, which is VPD
+                           dependent, and the upper baseline (ul) represents (Tc - Ta) for a canopy with no
+                           transpiration and is VPD independent, and (Tc - Ta)m is the measured difference
+                           between canopy and air temperature.
+                                                           
+ Teixeira et al. (2016)                              TS           ET                                                      ETr (evapotranspiration), and NDVI (normalized
+                           ETr = ½exp asf + bsf (          )  0−GC where asf and bsf are regression coefficients,
+                                                  a0 NDVI               5                                                 difference vegetation index)
+                           respectively. The correction factor (ET0-GC/5) was applied for atmospheric demand
+                           calibration, being ET0-GC the daily ET0 grid for sugarcane GC and 5 mmd-1 is the ET0
+                           daily average for the same period during the original modeling condition.
+                                     a − a1             pffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                           NDVI = 2          ; and TS = 4 RS =seS where a2 and a1 denotes reflectances over the
+                                     a2 + a1
+                           ranges of wavelengths in the near infrared (NIR) and red (RED) regions of the solar
+                           spectrum, respectively. Rs is surface emitted long-wave radiation, eS is surface emissivity,
+                           and s =5.67×10–8 Wm-2K-4 (Stefan-Boltzmann constant).
+
+ Brunini and Turco         DWSI = Tc - Ta                                                                                 DWSI (daily water stress index)
+ (2016)                    where, Tc = temperature of the vegetal cover (°C); and Ta = air temperature (°C).
+
+ Veysi et al. (2017)       CWSI = (TS − TCold )=(THot − TCold )where, Ts is canopy temperature in cropped land,           CWSI (crop water stress index), and VWC
+                           TCold is temperature of well-irrigated pixel which is almost covered fully by vegetation       (vegetation water content)
+                           (Cold pixel), and THot is temperature of crop covered pixel with maximum amount of
+                           water stress (Hot pixel).
+                           VWC = (FW - DW/DW) × 100
+                           where, FW= fresh weight, DW= dry weight.
+
+ Singels et al. (2018)             1                       1                                                             DSI (drought stress index), and WLI (waterlogged
+                                         (1 − Fvd); WLI = o (1 − Fvw)where N is number of days with
+                                  No
+                           DSI =
+                                                            N                                                             stress index)
+                           measured probe data within a given week (usually 7), Fvd and Fvw represent the
+                           severity of drought and waterlogging stress, respectively (1 = no stress, 0 = severely
+                           stressed) on a given day.
+
+ Picoli et al. (2019)      NDVI = NIR−RED/NIR+RED                                                                         NDII (normalized diference infrared index), GVMI
+                                   (NIR + 0:1) − (SWIR + 0:02)                                                            (global vegetation moisture index), VCI (vegetation
+                           GVMI =                              NDII (SWIR 1) = NIR−SWIR/NIR+SWIR
+                                   (NIR + 0:1) + (SWIR + 0:02)                                                            condition index), and NEW & NEW2 (2 new
+                                            NIR − SWIR2                    NDVIi − NDV Im in                              indices using NIR and SWIR data)
+                           NDII (SWIR 2) =               VCI = 100 (                             )NEW =
+                                            NIR + SWIR2                NDVItext max −NDVItext min
+                           RED−SWIR/RED+SWIR
+                           NEW2 = RED−SWIR2/RED+SWIR2
+
+ Waqas et al. (2019)               n                                                                                      IWR (irrigation water requirement)
+                           IWR = oKCi  ETp  CAwhere, CAi is cropping area of corresponding crop i, in ha.
+                                   i=1
+                           Kc is crop coefficient and ETp is reference evapotranspiration in m/growing season.
+
+ Pereira et al. (2020)     TS = TB10 + C1 (TB10 − TB11 ) + C2 (TB10 − TB11 )2 + C0 + (C3 + W C4 ) (1 − e) +               TS (Land surface temperature, °C)
+                           (C5 + C6 W)Dewhere TB10 and TB11 are brightness temperatures of bands 10 and 11 (°
+                           C); Ci, i = 0, 2, …, 6 are parameters of the Split Window algorithm; e = mean emissivity;
+                           and De = emissivity difference in bands.
+
+                                                                                                                                                                      (Continued)
+
+
+Frontiers in Agronomy                                                                  06                                                                       frontiersin.org
+Vinayaka et al.                                                                                                                                 10.3389/fagro.2025.1681294
+
+
+TABLE 1 Continued
+
+
+      Author(s)                                            Expression(s)/indices                                                  Abbreviation & description
+ Triadi et al. (2020)       CWSI = (TS − TCold )=(THot − TCold )                                                           CWSI
+
+ Das et al. (2020)          ETc is expressed as:                                                                           ETc (crop evapotranspiration)
+                            (1 − Ya/Ym) = Ky (1 − ETc/ETm),
+                            where Ym and Ya are maximum and actual yields, ETm is optimal crop
+                            evapotranspiration, and Ky is a yield response factor representing effect of a reduction
+                            in ETc on yield losses.
+
+ Veysi et al. (2020)                                                                    (rNIR − rRED )                1    TVDI (temperature vegetation dryness index),
+                            NDVI = (rNIR − rRED )=(rNIR + rRED )SAVI =                                  (1 + L)MSAVI = ½
+                                                                                      (rNIR + rRED + L)               2    NDWI (normalized difference water index), SAVI
+                            qffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                                                                                                                           (soil adjusted vegetation index), MSAVI (modified
+                             (2rNIR + 1)2 − 8(rNIR − rRED )NDWI = (rNIR − rSWIR )=(rNIR + rSWIR )TVDI =
+                                                                                                                           SAVI), NDVI, and CWSI
+                               (TSobs − TSmin )
+                                                 CWSI = (TS − TCold )=(THot − TCold )
+                            (a + bNDVI − TSmin )
+
+ Patil et al. (2021)        CWSI = (TS − TCold )=(THot − TCold )                                                           CWSI
+
+ Gonçalves et al. (2022)              (rNIR − rRED )                                                                      ETa (actual evapotranspiration), SAVI, and
+                            SAVI =                     (1 + L)ETa and geeSEBAL
+                                     (rNIR + rRED + L)                                                                     geeSEBAL (Google Earth Engine - Surface Energy
+                                                                                                                           Balance Algorithm for Land)
+
+ Bispo et al. (2022)                   (rNIR − rRED )                                                                      SAVI, and SETMI (Spatial Evapo-Transpiration
+                            SAVI =                     (1 + L)and SETMI hybrid model
+                                     (rNIR + rRED + L)                                                                     Modeling Interface)
+
+ Melo et al. (2022)         CWSI = (Tc − Twet )=(Tdry − Twet )where Twet is the leaf temperature without water             CWSI
+                            stress, Tdry is the leaf temperature under water stress, and Tc is the temperature of the
+                            leaf representing the canopy.
+
+ Watanabe et al. (2022)     CWSI = 1 – E/EP; where, E=transpiration rate, Ep = potential transpiration, and                CWSI
+                            CWSI = 1 – EWS/EC; where EC and EWS denote the transpiration rates of Control
+                            (irrigated) and WS (water stressed canopy), respectively.
+
+ Alavi et al. (2024)        NDVI = (rNIR − rRED )=(rNIR + rRED )MSI = rSWIR =rNIR EVI =                                    NDVI, MSI (Moisture Stress Index), EVI (Enhanced
+                                  2:5 (rNIR − rRED )                                                                       Vegetation Index), GNDVI (Green NDVI), NMDI
+                                                          GNDVI = (rGREEN − rRED )=(rGREEN + rRED )NMDI =
+                            (rNIR + 6rRED − 7:5rBLUE + 1)                                                                  (Normalized Multi-Band Drought Index), D1609,
+                            rNIR − (rSWIR − rSWIR2 )                               rSWIR                                   NTR (NIR Transformed Reflectance), NIRv (Near-
+                                                     D1609 = 1 − R = 1-                             NTR = (1 −
+                            rNIR + (rSWIR − rSWIR2 )                    (0:4431rNIR + 0:5569rSWIR2)                        Infrared Reflectance of Vegetation), Brightness,
+                            rNIR )2 =2rNIR NIRv = rNDVI  rNIR Brightness = 0.3029 rBLUE + 0.2786 rGREEN + 0.4733          Greenness, RVI (Radar Vegetation Index), DPRVIc
+                            rRED + 0.5599 rNIR + 0.508 rSWIR + 0.1872rSWIR2 Greenness = -0.2941 rBLUE - 0.243              (Dual-pol Radar Vegetation Index), DPSVI (Dual
+                                                                                                            4svh           Polarization SAR Vegetation Index), IDPDD
+                            rGREEN + 0.5424 rRED + 0.7276 rNIR + 0.0713 rSWIR - 0.1608rSWIR2 RVI =
+                                                                                                          svh + svv        (Inverse dual-pol Diagonal Distance), VDDPI
+                                         svh ( ssvhvv + 3)         svh ½(svv(Max) svh − svv svh + svh
+                                                                                                   2
+                                                                                                      )                    (Vertical Dual de-Polarization Index), DPDD (Dual-
+                            DPRVIc =                       DPSVI =                   pffiffi                +
+                                           ( ssvhvv + 1)2                         svv 2                                    Pol Diagonal Distance), ETc (crop
+                                                                                                                           evapotranspiration)
+                            (svv(Max) svv + svv svh − svv
+                                                       2
+                                                          )         (svv(Max) − svv ) + svh
+                                            pffiffi              IDPDD =           pffiffi
+                                        svv 2                                    2
+                                        svh + svv
+                            VDDPI =
+                                           svv
+                                       s +s
+                            DPDD = vvpffiffi vh ETc = Kc ET0
+                                            2
+
+
+indices, hyperspectral imaging, satellite and aerial imagery, and                              factors like leaf water content, nitrogen deficiency, pigments, foliar
+chlorophyll-based estimations have been widely applied for LNC                                 nutrients, and agronomic parameters. Abdel-Rahman and Ahmed
+evaluation (Table 3). AI-driven decision support systems further                               (2008) found that the infrared/red ratio from Landsat TM NIR
+enhance these applications by integrating multi-source RS and IoT                              radiometer, SWIR bands, and the digital multispectral video
+data to provide actionable insights for managing nitrogen levels and                           (DMSV) sensor were effective in detecting water content in
+mitigating salinity impacts (Koohi et al., 2023; Cho et al., 2024).                            sugarcane crops. Detection of water stress, attributed to a
+Despite these advancements, challenges such as data quality,                                   reduction in the photosynthesis process, was found to be best
+accessibility for small-scale farmers, and economic feasibility                                achieved at the canopy level using VIS, red edge, and NIR regions
+persist, emphasizing the need for scalable and inclusive                                       (Berni et al., 2009). Brunini and Turco (2016) investigated
+technological adoption in sugarcane agriculture.                                               sugarcane water stress indices in irrigated areas with different
+                                                                                               exposures and slopes. Their evaluation of daily water stress index
+3.1 Water stress assessment                                                                    and soil water potential revealed variations based on exposure and
+                                                                                               slope. The water stress index, derived from infrared thermometry,
+    In the earlier studies, Rahman et al. (2004) employed NDVI to                              helped determine the optimal timing for irrigating sugarcane crops.
+identify sugarcane areas and assess crop conditions, considering                               Experiments conducted during various growing phases (tillering,
+
+
+Frontiers in Agronomy                                                                     07                                                                   frontiersin.org
+Vinayaka et al.                                                                                                                                               10.3389/fagro.2025.1681294
+
+
+TABLE 2 Vegetation or spectral indices used in the referenced studies for salinity stress assessment.
+
+
+      Author(s)                                            Expression(s)/indices                                                               Abbreviation & description
+ Hamzeh et al. (2012)   NDVI = (R800 −R670)/(R800 +R670)                                                                                NDVI (normalized difference vegetation index),
+                        NDWI = (R860 −R1240)/(R860 +R1240)                                                                              NDWI (normalized difference water index), SAVI
+                                                        pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                        SWSI 1 = (R803 − R681)= (R905 + R972)SWSI 3 = (R803-R681                            )=                          (Soil-Adjusted Vegetation Index), and SWSI 1 & 3
+                        pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi                                                                                 (Salinity and Water Stress Indices 1 & 3)
+                          (R1174 + R972)
+
+ Hamzeh et al. (2013)                                            NDVI = (R800−R670)/(R800+R670)                                         NDVI (normalized difference vegetation index),
+                                                                NDVI705 = (R750−R705)/(R750+R705)                                       NDVI705 (Red edge normalized difference vegetation
+                                                                           SR = R750/R705                                               index), SR (Simple ratio), VOG1 (Vogelmann red
+                                                                        VOG1 = R740/R720                                                edge index), REP (Red-edge position), mNDVI705
+                                                REP = 700 + 40{[(R670+R780)/2−R700]/(R740−R700)}                                        (Modified red edge normalized difference vegetation
+                                                       mNDVI705 = (R750−R705)/(R750+R705−2R445)                                         index), mSR705 (Modified SR), MCARI(670,700),
+                                                               mSR705 = (R750 – R445)/(R705 – R445)                                     TCARI(670,700), ARI (Anthocyanin reflectance index),
+                                  MCARI(670,700) = [(R700 – R670) – 0.2(R700 – R550)] (R700/R670)                                      MSAVI (Modified soil adjusted vegetation index),
+                                  TCARI(670,700) = 3[(R700 – R670) – 0.2(R700 – R550)] (R700/R670)                                     OSAVI (Optimized soil-adjusted vegetation index),
+                                                                     ARI = (1/R550) – (1/R700)                                          PRI (Photochemical reflectance index), PRI 2
+                                                                  2R800 + 1                                                             (Photochemical reflectance index 2), CRI
+                         MSAVI = § ½ pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi OSAVI = (1 + 0.16) (R800 – R670)/   (Carotenoid reflectance index), MSI (Moisture stress
+                                              − (2R800 + 1)2 − 8(R800 − R670)                                                           index), NDII (Normalized difference infrared index),
+                                                                         (R800+R670 + 0.16)                                             WI (Water index), NDWI (normalized difference
+                                                                 PRI = (R531 – R570)/(R531 + R570)                                      water index), NDWI-Hyp (NDWI-hyperion),
+                                                                PRI2 = (R570 – R539)/(R570 + R539)                                      DSWI-1 (Disease-water stress index 1), SAVI (Soil-
+                                                                     CRI = (1/R510) – (1/R550)                                          Adjusted Vegetation Index), and SWSI 1, 2 & 3
+                                                                          MSI = R1599/R819                                              (Salinity and Water Stress Indices 1, 2 & 3)
+                                                               NDII = (R819 – R1649)/(R819 + R1649)
+                                                                          WI = R900/R970
+                                                               NDWI = (R860 −R1240)/(R860 +R1240)
+                                                      NDWI-Hyp = (R1070 – R1200)/(R1070 + R1200)
+                                                                       DSWI-1 = R800/R1660
+                                                                          pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                                  SWSI 1 = (R803 − R681)= (R905 + R972)SWSI 2 = (R803-R681 ) =
+                          pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi                                        pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                            (R1326 + R11507)SWSI 3 = (R803-R681 ) = (R1174 + R972)where, Rx is the
+                                                                         reflectance at x nm.
+
+ Hamzeh et al. (2016)   RNIR                                                                                                            RNIR, NDVI (normalized difference vegetation
+                        NDVI = (RNIR−RRED)/(RNIR+RRED)                                                                                  index), SR (Simple ratio), SAVI (Soil-Adjusted
+                        SR = RNIR/RRED                                                                                                  Vegetation Index), NDWI (normalized difference
+                        SAVI = L(RNIR−RRED)/(RNIR+RRED + L)                                                                             water index), SWSI 1, 2 & 3 (Salinity and Water
+                        NDWI = (RNIR−R1650)/(RNIR+R1650)                                                                                Stress Indices 1, 2 & 3), and SWSI-L (Salinity and
+                                                             pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                        SWSI 1 = (R803 − R681)= (R905 + R972)SWSI 2 = (R803-R681 ) =                                                    Water stress Index- Landsat)
+                        pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi                               pffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffiffi
+                          (R1326 + R11507)SWSI 3 = (R803-R681 ) = (R1174 + R972)SWSI-L = (RNIR
+                                      pffiffiffiffiffiffiffiffiffiffi
+                        −RRED) = R1650 where, RRED for Landsat: 660 nm for Hyperion: 660 nm RNIR for
+                        Landsat: 825 nm for Hyperion: 823 nm.
+
+
+growth, and maturation) on surfaces with slopes ranging from 0 to                                   approach involved the analysis of eight Landsat 8 satellite images
+40% and different solar exposures indicated that the ideal irrigation                               alongside ground truth data obtained through in situ measurements
+timing varied between 2.0 to 5.0 °C, depending on the sugarcane                                     of canopy temperature and VWC.
+phase. A review by Katsoulas et al. (2016) focused on crop water                                         An in-depth analysis of the studies in Table 4 reveals the
+stress and nutrient detection using reflectance measurement                                          progressive evolution of crop water stress assessment
+approaches and sensors in a greenhouse. They observed that                                          methodologies, integrating diverse data sources, modelling
+ground-based sensor data indices were efficient for water stress                                     frameworks, and RS techniques. Early efforts, such as by Hellegers
+detection but were influenced by factors such as leaf age, thickness,                                et al. (2009) and Singels et al. (2010), employed models like Surface
+soil background, and canopy structure. Veysi et al. (2017)                                          Energy Balance Algorithm for Land (SEBAL) and CANEGRO for
+introduced a novel method for computing Crop Water Stress                                           estimating ET and simulating physiological responses under stress,
+Index (CWSI) from satellite data, utilizing hot and cold pixels                                     although they faced limitations in replicating yield-related
+without the need for ground ancillary data. The study focused on                                    processes. As studies progressed, RS technologies became central,
+irrigation scheduling in sugarcane during the growing season                                        with Teixeira et al. (2016) and Veysi et al. (2017, 2020) combining
+(May–September) and demonstrated superior performance                                               MODIS, Landsat, and SEBAL with meteorological and soil data,
+compared to two alternative approaches, showing a strong                                            enabling improved spatial and temporal resolution in ET and water
+coefficient of determination. The researchers observed a negative                                    productivity estimates. Thermal-based indices, particularly the
+correlation between Vegetation Water Content (VWC) and CWSI,                                        CWSI, emerged as powerful indicators in studies like Lebourgeois
+with R2 values ranging from 0.42 to 0.78. Validation of the new                                     et al. (2010) and Farsi et al., demonstrating strong correlation with
+
+
+Frontiers in Agronomy                                                                          08                                                                             frontiersin.org
+Vinayaka et al.                                                                                                                      10.3389/fagro.2025.1681294
+
+
+TABLE 3 Vegetation or spectral indices used in the referenced studies for nitrogen levels evaluation.
+
+
+       Author(s)                                        Expression(s)/indices                                        Abbreviation & description
+ Mokhele and Ahmed             RVI = (R810/R560)                                                             RVI (Ratio Vegetation Index), PRI (Photochemical
+ (2010)                        PRI = (R531-R570)/(R531+R570)                                                 Reflectance Index), PSRI (Plant Senescence Reflectance
+                               PSRI = (R680-R500)/R750                                                       Index), mSR (Modified Spectral Ratio), REI (Red-Edge
+                               mSR = (R750-R445)/(R705-R445)                                                 Index), CI (Carter Index), NPCI (Normalized Pigment
+                               REI = R740/R720                                                               Chlorophyll Index), GMI (Gitelson & Merzylak Index),
+                               CI = R760/R695                                                                ND (Normalized Difference), NDNRI (Normalized
+                               NPCI = (R680-R430)/(R680+R430)                                                Difference Nitrogen
+                               GMI = R750/R700                                                               Reflectance Index), NDVI (Normalized Difference
+                               ND = (R1075-R730)/(R1075+R730)                                                Vegetation Index), mNDVI (Modified NDVI), SR
+                               NDNRI = (R1770-R693)/(R1770+R693)                                             (Spectral Ratio -Derivatives), WBI (Water Band Index),
+                               NDVI = (R750-R560)/(R750+R560)                                                WBR (Water Band Ratio), and First derivatives at 730,
+                               mNDVI=(R2200-R2025)/(R2200+R2025)                                             740, 744.
+                               SR = D744/D2142
+                               WBI = R970/R900
+                               WBR = R960/R930
+                               D730, D740, D744
+
+ Abdel-Rahman et al.           SR(743, 1316) = R743/R1316                                                    SR (simple ratio)
+ (2010)                        SR(743, 1317) = R743/R1317
+                               SR(741, 1323) = R741/R1323
+
+ Abdel-Rahman et al.           NDVI (691, 2042)                                                              NDVI (Normalized Difference Vegetation Index)
+ (2013)                        NDVI (2042, 691)
+                               NDVI (691, 1588)
+                               NDVI (518, 1710)
+                               NDVI (518, 478)
+                               NDVI (518, 1578)
+                               NDVI (691, 1710)
+                               NDVI (1730, 691)
+                               NDVI (691, 1699)
+                               NDVI (1710, 518)
+                               NDVI (1578, 518)
+                               NDVI (1588, 691)
+                               NDVI (2042, 518)
+                               NDVI (691, 1730)
+                               NDVI (691, 478)
+                               NDVI (518, 1588)
+                               NDVI (478, 1578)
+                               NDVI (1730, 691)
+                               NDVI (691, 518)
+                               NDVI (478, 1699)
+                               NDVI (1578, 691)
+
+ Soltanikazemi et al. (2022)   NDVI = (NIR842−RED665)/(NIR842−RED665)                                        NDVI (Normalized Difference Vegetation Index), GEMI
+                               =(B8-B4)/(B8+B4)                                                              (Global Environmental Monitoring Index), NDI45
+                                                      B4 − 0:125     2  B82 − B42 + 1:5B8 + 0:5B4           (Normalized Difference Index 45), MTCI (Meris
+                               GEMI = ½n(1 − 0:25n) −             =                               NDI45 =
+                                                        1 − B4               B8 − B4 + 0:5                   Terrestrial Chlorophyll Index), IRECI (Inverted Red-
+                               (RED705 − RED665)/(RED705 − RED665)                                           Edge Chlorophyll Index), GNDVI (Green NDVI),
+                               = (B5 − B4)/(B5 + B4)                                                         PSSRa (Pigment specific simple ratio), S2REP (Sentinel-
+                               MTCI = (NIR740 − RED705)/(NIR740 − RED705)                                    2 Red-Edge Position Index), Clgreen (Chlorophyll green
+                               = (B6 − B5)/(B5 − B4)                                                         index), and Clred-edge (Chlorophyll Red-edge)
+                               IRECI = (NIR783 − RED665)/(NIR705/NIR740)
+                               = (B7 − B4)/(B5/B6)
+                               GNDVI = (NIR783 − RG560)/(NIR783 + G560)
+                               = (B7 − B3)/(B7 + B3)
+                               PSSRa = NIR783/RED665 = B7/B4
+                                                    (NIR783 + RED665 =2) − RED705
+                               S2REP = 705 + 35 × ½                               = 705 + 35 × [{(B7+B4)/
+                                                          NIR740 − RED705
+                               2}-B5]/(B6-B5)
+                               Clgreen = NIR783/GREEN560 = (B8/B3) −1
+                               Clred-edge = NIR783/(RED − EDGE705) = (B8/B5) −1
+
+                                                                                                                                                          (Continued)
+
+
+Frontiers in Agronomy                                                             09                                                                 frontiersin.org
+Vinayaka et al.                                                                                                              10.3389/fagro.2025.1681294
+
+
+TABLE 3 Continued
+
+
+        Author(s)                               Expression(s)/indices                                        Abbreviation & description
+ Martins et al. (2024)    Bni = (R750-R500)/(R705-R500)                                              BNi (Buschman and Nagel index), GMi1 (Gitelson and
+                          GMi1 = R750/R550                                                           Merzlyak index-1), GMi2 (Gitelson and Merzlyak
+                          GMi2 = R750/R700                                                           index-2), GNDVI (Green normalized difference
+                          GNDVI = (R780-R550)/(R780+R550)                                            vegetation index), mND705 (Modified normal difference
+                          mND705= (R750-R705)/(R750+R705-2R500)                                      index), MTCI (MERIS terrestrial chlorophyll index),
+                          MTCI = (R750-R710)/(R710-R680)                                             NDCI (Normalized difference Chlorophyll index),
+                          NDCI = (R762-R527)/(R762+R527)                                             NDRE (Normalized difference red-edge), PSNDa,b,c
+                          NDRE = (R790-R720)/(R790+R720)                                             (Pigment specific Normalized difference a, b, & c), RI-
+                          PSNDa = (R800-R680)/(R800+R680)                                            idB (Ratio indice-idB, i=1,2,3), RI-half (Ratio index-
+                          PSNDb = (R800-R635)/(R800+R635)                                            Half), RNDVI (Red normalized difference vegetation
+                          PSNDc = (R800-R470)/(R800+R470)                                            index), SR705 (Simple ratio 705), VOGa,b,c (Vogelman
+                          RI-1Db = R735/R720                                                         indice-a, b, & c).
+                          RI-2dB = R738/R720
+                          RI-3dB = R741/R717
+                          RI-half = R747/R708
+                          RNDVI = (R780-R670)/(R780+R670)
+                          SR705 = R750/R705
+                          VOGa = R740/R720
+                          VOGb = (R734-R747)/(R715-R726)
+                          VOGc = (R734-R747)/(R715-R720)
+
+
+field-based measures of water deficit, despite challenges like cloud             (2023a) found that salinity stress significantly affected sugarcane
+interference and calibration complexity. ML and deep learning (DL)             yield, commercial cane sugar (CCS) yield, number of millable cane
+significantly enhanced CWS assessment in later studies. For                     (NMC), single cane weight (SCW), and pol % in juice. Vu et al. (2023)
+instance, Virnodkar et al. (2021) employed DenseResUNet and                    demonstrated that the application of biochar had positive effects on
+achieved high segmentation accuracy for stressed fields, while Alavi            the growth and physiology of sugarcane under both saline and non-
+et al. (2024) and Melo et al. (2022) showed that advanced ML                   saline conditions. Dhansu et al. (2022) conducted experiments to
+models like Random Forest and Inception-ResNet-v2 provided                     evaluate the response of popular sub-tropical sugarcane varieties to
+highly accurate predictions (R2 = 0.92–0.99, RMSE = 2.02–0.32                  salinity stress and observed significant reductions in growth, relative
+mmd−1) of crop water demand and thermal stress patterns. Notably,              water content (RWC), and gas exchange traits under saline
+Gonçalves et al. (2022) and Bispo et al. (2022) showcased hybrid              conditions. Simoes et al. (2023) evaluated the growth-related traits
+modeling approaches using Google Earth Engine - Surface Energy                 of Saccharum genotypes under saline and non-saline conditions and
+Balance Algorithm for Land (geeSEBAL) and Spatial Evapo-                       identified promising genotypes with enhanced salinity tolerance.
+Transpiration Modeling Interface (SETMI), integrating RS with                  Djajadi et al. (2022) investigated the influence of salinity stress on
+in-field micrometeorological data to refine ET estimates and                     sugarcane growth, soil nutrient content, and leaves and found that
+irrigation management (RMSE = 0.46, R2 = 0.94 − 0.97). Across                  saline stress decreased soil organic and available K (Potassium), as
+studies, spectral indices (e.g., TVDI: temperature vegetation dryness          well as the content of N and K in sugarcane leaves. Mohanan et al.
+index; NDVI), soil moisture probes, thermal imaging, and energy                (2021) also discussed the assessment of salinity stress tolerance in
+balance models consistently contributed to assessing water stress,             transgenic sugarcane plants overexpressing the Glyoxalase III gene.
+though limitations such as low-resolution meteorological data,                 However, these studies not utilized the AI algorithms and RS data. As
+cloud cover, and sensor calibration persisted. Collectively, these             per the current advancements, AI algorithms applied to RS data can
+investigations underline a clear trend toward integrating multi-               effectively identify and quantify soil salinity levels.
+source RS data with AI/ML algorithms, enabling more precise,                        The combined analysis of studies in Table 5 demonstrates the
+scalable, and real-time assessments of water stress in sugarcane               growing effectiveness of integrating hyperspectral and multispectral
+agriculture supporting smarter irrigation scheduling and resilient             RS data with ML algorithms to assess salinity stress in agricultural
+crop management.                                                               soils, particularly sugarcane fields. Hamzeh et al. (2012) laid
+                                                                               foundational work by applying classifiers like Support Vector
+                                                                               Machine (SVM), Spectral Angle Mapper (SAM), Minimum
+3.2 Monitoring and estimation of salinity                                      Distance (MD) and Maximum Likelihood algorithm (MLA) on
+stress                                                                         Hyperion imagery in Khuzestan, Iran, where SVM outperformed
+                                                                               others with a classification accuracy of 78.7%, revealing that RS-
+    Salinity is a critical factor affecting soil health and crop growth        based salinity mapping can support targeted management of
+(Chele et al., 2021). Salinity stress assessment in sugarcane fields            sugarcane in varied salinity zones. Building on this, Hamzeh et al.
+involves evaluating the effects of salinity on sugarcane growth,               (2013) compared 21 hyperspectral vegetation indices (VIs),
+physiology, and yield. Various studies have been conducted to                  identifying optimized indices like OSAVI (Optimized soil-
+assess the impact of salinity stress on sugarcane. Kumar et al.                adjusted vegetation index) and VOG1 (Vogelmann red edge
+
+
+Frontiers in Agronomy                                                     10                                                                 frontiersin.org
+Vinayaka et al.                                                                                                                                 10.3389/fagro.2025.1681294
+
+
+TABLE 4 Critical observations from referenced studies for crop water stress assessment.
+
+
+ Studies          Study area and data               Methods used                               Results                                          Remarks
+ Inman-           Kalamia Estate, Ayr,              Randomized split plot design.              Sugarcane biomass tolerates soil water           Limited understanding: water
+ Bamber           Queensland, Australia.            Significance of treatment effects           deficits, affecting dry matter partitioning.      stress impact on sugar yield
+ (2004)           Objectives: validate 50-stalk     determined using TTEST procedure in        Stress reduces leaf and stalk elongation,        and yield-forming processes.
+                  elongation criterion, study dry   SYSTAT.                                    increasing sucrose yield. Senescence             Dry matter partitioning
+                  matter partitioning. Neutron                                                 reduces green leaf number per stalk. Leaf        response to water deficits
+                  moisture meter, AWS                                                          elongation and appearance are                    unclear. Sugarcane growth
+                  installed for data collection.                                               interdependent. Mean leaf extension rate         models need enhancement.
+                  Stress tracked via SWD,                                                      correlated with daily minimum
+                  cumulative ETo.                                                              temperature.
+
+ Hellegers        South Africa. Landsat image       Crop water productivity (CWP) is           The results show that diverting water            Production costs cannot be
+ et al. (2009)    of the Inkomati catchment         analyzed by using Surface Energy           away from crops with low CWP is not              derived by RS. Not all
+                  (Path 168-Row 78). Actual         Balance Algorithm for Land (SEBAL)         always cost-effective in terms of foregone       biomass produced is beneficial
+                  water consumption and             and RS. Socio-economic analysis to         EWP.                                             biomass. Only the ET from
+                  associated biomass production     quantify foregone economic water                                                            irrigation can be managed by
+                  using SEBAL.                      productivity (EWP).                                                                         water reallocation.
+
+ Teixeira         Sao Paulo state, Brazil.          SAFER quantifies ET. Monteith’s RUE         Mean values for ET: 0.6-4.0 mm/day. BIO:         Estimate errors for emissivity
+ et al. (2016)    MODIS images and gridded          (Radiation Use Efficiency) model            20–200 kg/ha/day. WP: 2.8-6.0 kg/m³. Soil        in Sao Paulo, Brazil
+                  weather data.                     quantifies biomass (BIO). Water             moisture suggests supplementary                  contrasting environmental
+                                                    productivity (WP) calculates ratio of      irrigation during grand growth.                  conditions.
+                                                    BIO to ET.
+
+ Singels et al.   Data from two experiments at      CANEGRO model calculated root length       Soil water’s limiting point differed             Models minimized time gaps
+ (2010)           Mount Edgecombe, South            density. BEWAB WU model                    between Experiment A (0.129) and B               between sink and source
+                  Africa were used: 2002/03         recommended over CERES WU. Models          (0.307), due to evaporative demand               activity reduction. CANESIM
+                  trial monitored WU (Water         simulated water stress impact on sink      variations. Sink activity responded faster       overlooked water stress
+                  uptake), CAR, Plant extension     activity and sucrose accumulation (SA).    and at higher soil water contents in             impact on sink. CANEGRO
+                  (PER) (PER), SA over 40                                                      Experiment B. Severe water stress resulted       capped root length density.
+                  days, starting with 5-month-                                                 in the cessation of sucrose accumulation.        CANESIM inadequately
+                  old well-watered sugarcane.                                                                                                   replicated sucrose
+                  1998/99 trial-imposed stress 3                                                                                                accumulation variance under
+                  months post-planting.                                                                                                         water stress.
+
+ Lebourgeois      Southern Reunion Island.          Empirical CWSIe method, Water Deficit       AET/MET vs. (1 - CWSIe) regression               CWSIt not for irrigation
+ et al. (2010)    Thermal data from clear days      Index method. Theoretical method           (0.4–1 range) showed significant                  scheduling. Unsuitable for
+                  and 1-hour afternoon in 2007      (CWSIt), and Diurnal study method.         correlation (global R2 = 0.75,                   early season. No canopy
+                  set empirical CWSIe                                                          RMSE = 0.12), indicating CWSIe’s efficacy         temperature for irrigation
+                  baselines. 2008 data tested                                                  even in humid conditions [vapor pressure         calculation.
+                  method’s robustness.                                                         deficit (VPD) 0.5-2.1].
+
+ Brunini and      Jaboticabal, SP, Brazil.          Experimental area assessed various         Sugarcane water stress varies with terrain       Rainfall limited in initial
+ Turco            Experiment used weather           surfaces. Daily water stress index and     exposure and slope while areas with water        sugarcane growth months.
+ (2016)           station data. Soil samples        soil water potential evaluated. Drip       stress index was above 5.0 °C had lower          2013–14 water stress damaged
+                  monitored moisture.               irrigation employed. Temperature           yield values. Lack of water affects tillering.   crop severely. Yield affected
+                  Tensiometers measured water       readings taken. Water stress index         Complementary irrigation mitigates yield         by low rainfall, high
+                  potential. Irrigation based on    calculated. Analysis done via ANOVA        reduction.                                       temperatures.
+                  ET.                               and Tukey test.
+
+ Veysi et al.     Salman Farsi Agro industry,       Empirical CWSI, Idso method with           Strong correlation: field-based and               Challenges in field
+ (2017)           Iran. Dataset: canopy             handheld IR thermometer, and Landsat       satellite-derived CWSI. Negative VWC-            temperature measurement.
+                  temperature, eight Landsat 8      8 thermal data. New satellite CWSI         CWSI relationship (R2: 0.42–0.78). Water         Key calculations establish
+                  images. Regression set            retrieval proposed. Hot and cold pixel     stress categorized: high, medium, low.           temperature bounds. Requires
+                  temperature, VPD lower            method used.                               Proposed CWSI approach aids irrigation           additional data and complex
+                  boundary. Three water stress                                                 scheduling in sugarcane.                         computations.
+                  index methods analyzed.
+
+ Singels et al.   Mpumalanga, South Africa.         RS estimates ET, biomass via SEBAL.        RS FPAR, biomass correlate strongly with         32% fields below economic
+ (2018)           RS data (2011-2013) via           Ground FPAR, biomass measures.             field (R2 = 0.89, 0.78). SEBAL ET                 thresholds. SEBAL shows
+                  SEBAL. Ground FPAR and            Surface renewal (SR) system estimates      surpasses SR by 5mm/week. SEBAL Kc               lower ET without sufficient
+                  biomass estimates. ET             ET. Kc values calculated from ET, grass    values aligns better with literature.            soil water. SEBAL biomass
+                  measured using surface            evaporation. Comparison with field data.                                                     production (TDM) should
+                  renewal system.                   Soil water monitored. drought stress                                                        exceed aboveground dry
+                  Meteorological data from          index (DSI) and waterlogged stress index                                                    biomass (ADM). SR estimates
+                  National Oceanic and              (WLI) computed. Thresholds calibrated                                                       ET via energy balance
+                  Atmospheric Administration        using SEBAL. Meteorological data for                                                        equation.
+                  (NOAA) database. Soil water       Penman-Monteith ET.
+
+                                                                                                                                                                    (Continued)
+
+
+Frontiers in Agronomy                                                                 11                                                                        frontiersin.org
+Vinayaka et al.                                                                                                                                    10.3389/fagro.2025.1681294
+
+
+TABLE 4 Continued
+
+
+ Studies          Study area and data                Methods used                                  Results                                         Remarks
+                  monitored with Aquacheck
+                  probes.
+
+ Picoli et al.    Northwest São Paulo State,         Assessing plant-sensitive spectral indices.   New indices for sugarcane drought via           CSWB serves as benchmark,
+ (2019)           Brazil. Landsat detects            Comparing with CSWB-estimated soil            Landsat. Spectral indices correlate with        but prone to errors. Future
+                  sugarcane drought. Spectral        moisture. Developing new indices              water balance. 65% accuracy drought             studies prioritize fewer
+                  indices from Red, NIR, SWIR        combining NIR, SWIR. Using cluster,           system via cluster analysis. Discriminant       indices, local variables,
+                  bands. Climatological soil-        discriminant analysis for drought             analysis optimal for drought monitoring.        especially during phenological
+                  water balance (CSWB) model         detection and monitoring.                                                                     phases. Caution against low-
+                  predicts water status.                                                                                                           resolution meteorological data
+                  European Centre for                                                                                                              like ECMWF.
+                  Medium-Range Weather
+                  Forecasts (ECMWF) provides
+                  meteorological data.
+
+ Waqas et al.     Command area of 3                  NDVI classification, accuracy assessed.        LULC mapping for three distributaries.          Comparatively satisfactory
+ (2019)           distributaries, namely             ET by Penman-Monteith equation. Crop          Accuracy: 84% and 86%. Estimation of            results were noticed.
+                  Killianwala, Mungi and             water via 10-day Kc value, irrigation         crop water requirement, irrigation
+                  Khurrianwala lying in the          demand from LULC.                             demand. Canal water deficit (CWD)
+                  district of Faisalabad,                                                          calculated.
+                  Pakistan. Multispectral images
+                  of LANDSAT-7 were used for
+                  study.
+
+ Pereira et al.   Central Goiá s, Brazil. Leaf      TL by IR thermometer, TS                      TL detects WD, WS in sugarcane. TS has          TS needs improvement based
+ (2020)           temperature (TL and land           viaLandsat8.Waterbalance detects water        limited in WD detection. At band 11, TS         on surface properties. TL -Ta
+                  surface temperature (TS)           deficit (WD) and surplus (WS). TL-Ta,          tends to smaller. Calibration uncertainty       error at 20% for some dates.
+                  measurements. Landsat 8            TS-Ta calculated. Bands 10, 11 for            mainly with band 11.                            Band 11 calibration was
+                  imagery. Weather data,             temperature. Emissiv                                                                          uncertain. Further
+                  rainfall. Bands 10, 11 for         itycalibratedwithsoil cover factor (SCF).                                                     investigation needed.
+                  NDVI.
+
+ Triadi et al.    Sugarcane plantation in            CWSI, NDVI, Split-window algorithm to         CWSI and NDVI can effectively estimate          CWSI is very sensitive to
+ (2020)           Djengkol, Kediri, East Java.       calculate CWSI by analysing drought           the level of water stress in sugarcane. The     cloud cover. The water vapor
+                  Secondary data from various        stress response from land surface             results can be useful for irrigation            data used has a very large
+                  sources, Oct 2017-Sep 2019.        temperature (LST).                            management in sugarcane fields.                  resolution so it tends to be
+                  Landsat 8, MODIS-Aqua                                                                                                            inaccurate.
+                  satellite data for water vapour.
+
+ Virnodkar        Not explicitly mentioned the       RS and ML methods, coupled with               Review on ML techniques and RS have             Existing methods for
+ et al. (2020)    specific dataset used.              canopy temperature-based spectral             been used for CWS assessment in various         evaluating water stress can be
+                                                     indices, alongside various techniques         crops including sugarcane. ML and RS can        greatly improved. CWS
+                                                     such as IR thermometry, stomatal              be used to improve water management             assessments require attention
+                                                     conductance and stem water potential          and irrigation practices in agriculture.        from the research community.
+                                                     measurements.
+
+ Das et al.       Northeast Thailand. Dataset:       RS observation with ML and land               Initial and early stages have minimal ETc       Limited field scale studies on
+ (2020)           Kc, Leaf Area Index (LAI),         surface model (LSM). Regression and           distribution, contrasting with higher levels    actual water consumption of
+                  yield data. Split into training/   polynomial models established for LAI         during grand growth and yield formation.        sugarcane. Uncertainty in
+                  testing sets. Linear,              vs Kc and found 6th order polynomial is       Spatiotemporal disparities noted across         yield due to various factors.
+                  polynomial regression for          accurate with adjusted R2 = 0.87,             fields. Comprehensive analysis affirms            Dependence on optimal
+                  prediction.                        RMSE = 0.089, MAPE = 8.63. High-              yield-water consumption correlation.            conditions for maximum yield
+                                                     resolution LSM computes daily ET.                                                             and ET.
+                                                     Yield response was analyzed in 19 fields.
+
+ Veysi et al.     Sugarcane farms of Salman          Field measurements of soil moisture and       Both CWSI and temperature vegetation            Vegetation indices based on
+ (2020)           Farsi. Salman Farsi, southwest     canopy temperature, alongside calculated      dryness index (TVDI) align in assessing         optical bands do not show a
+                  of Iran. Landsat 8 satellite       indices using optical and thermal IR          soil moisture, implying their suitability for   good coefficient of
+                  images.                            wavelengths, to analyze their                 irrigation scheduling. TVDI shows               determination R2.
+                                                     relationship with soil moisture.              stronger correlation 0.35≤R2 ≤ 0.66 and
+                                                                                                   spatial consistency with soil moisture.
+                                                                                                   RMSE was less than 0.2. Comparison
+                                                                                                   between recorded irrigation and soil
+                                                                                                   moisture levels in the farms revealed three
+                                                                                                   distinct classes.
+
+                                                                                                                                                                       (Continued)
+
+
+Frontiers in Agronomy                                                                    12                                                                        frontiersin.org
+Vinayaka et al.                                                                                                                               10.3389/fagro.2025.1681294
+
+
+TABLE 4 Continued
+
+
+ Studies          Study area and data             Methods used                                  Results                                       Remarks
+ Patil et al.     Area not specified. Landsat 8    In R, METRIC-based water package              The comparative results indicate that both    Further works should consider
+ (2021)           satellite image.                computes broadband albedo, LAI, Land          the results are 91% alike. The comparison     the influence of cultivation
+                                                  surface temperature (Ts), long-wave           of ET and CWSI indicated that both            methods, climate conditions
+                                                  radiation, Rn, incoming solar radiation,      CWSI and ET maps can be used for the          and other factors affecting
+                                                  and top-of-atmosphere (TOA)                   assessment of crop water status and           CWSI.
+                                                  reflectance.                                   irrigation scheduling.
+
+ Virnodkar        A dataset containing water-     Encoder-decoder architecture with             The ‘DenseResUNet’ model achieves             Results highlight semantic
+ et al. (2021)    stressed sugarcane crops from   UNet, SegNet, and FCN models.                 robust performance, with 61.91% mean          segmentation for CWS
+                  four talukas (Gokak, Raibag,    DenseNet architecture with densely            Intersection over Union (mIoU) and            detection with limited RS
+                  Jamkhandi, and Mudhol) in       connected layers. Semantic segmentation       80.53% accuracy in segmenting water-          data. Increasing training
+                  Karnataka, India. Cloud-free    using deep learning (DL) techniques.          stressed sugarcane fields, outperforming       samples could improve
+                  Sentinel-2 satellite images.                                                  UNet, ResUNet, and DenseUNet with             accuracy.
+                                                                                                scores of 32.20%, 58.34%, and 53.15%,
+                                                                                                respectively.
+
+ Gonçalves       24 ha commercial field in        RS method estimates actual                    geeSEBAL accurately estimated sugarcane       Soil heat flux (W/m2) values
+ et al. (2022)    western Sao Paulo, Brazil.      evapotranspiration (ETa). Google Earth        ETa (RMSE = 0.46, R2 = 0.97) in Brazil,       have little influence on energy
+                  Landsat 8 Operational Land      Engine (GEE)-Surface Energy Balance           matching EC data, standard values, and        balance (EB) due to their low
+                  Imager (OLI) and Thermal        Algorithm for Land (geeSEBAL) used.           flux tower data. It identified water stress,    values. Soil-adjusted
+                  Infrared Sensor (TIRS),         Calibration with Inverse Modeling at          aiding irrigation management.                 vegetation index (SAVI)
+                  Landsat 7 Enhanced Thematic     Extreme Conditions (CIMEC).                                                                 values decrease during the
+                  Mapper Plus (ETM), ERA5-        Comparison with eddy covariance (EC)                                                        maturation stage of sugarcane.
+                  Land reanalysis dataset,        data. RS-based soil water balance for                                                       Limited availability of climate
+                  Shuttle Radar Topography        water stress. Statistical analysis includes                                                 data in certain areas.
+                  Mission (SRTM) digital          R2, RMSE, and Bias.
+                  elevation data.
+
+ Bispo et al.     Field data from EC system in    Eddy covariance tower for                     Energy balance components correlated          Much significant results were
+ (2022)           Andradina, São Paulo.           micrometeorological variables. RS             strongly with EC data (ET R2 = 0.94,          observed.
+                  Meteorological data from        method for ETa. Two-source energy             Correlation coefficient=0.88). Model
+                  Itapura station. RS data used   balance model (TSEB) and RS-water             linked SAVI to sugarcane’s crop
+                  for Spatial                     balance (RSWB) coupling. Hybrid model         coefficient (Kcb). Average Kcb: 0.73 for
+                  EvapoTranspiration Modeling     SETMI. Basal Kc from SAVI. Bowen              4th ratoon, 0.70 for 5th. Maximum Kcb
+                  Interface (SETMI) model.        Ratio adjusts latent heat flux (lE) and        about 1.23. ETa averaged 1025 mm, with
+                  Spectral reflectance informs     sensitive heat flux (H). IE converted for      daily rates of 2.9 mm. SETMI model
+                  Kcbrf relationship. SCS         ETa. Reference evapotranspiration (ETo)       enhanced irrigation management.
+                  Runoff equation for effective   from FAO-56. Water use optimization
+                  precipitation.                  for sugarcane.
+
+ Melo et al.      University of Sao Paulo,        Inception-Resnet-v2 neural network            Inception-Resnet-2 surpassed human            No strong limitations were
+ (2022)           Brazil. Inception-Resnet-v2     model evaluated thermal sugarcane             assessments, showing 23%, 17%, and 14%        noticed.
+                  pretrained on ImageNet (10      images, outperforming traditional             higher accuracy in detecting thermal stress
+                  million images, 10,000          methods in water stress assessment            across soil available water capacity (AWC)
+                  categories). Model trained on   accuracy.                                     classes of 25%, 50%, and 100%,
+                  1.2 million images.                                                           respectively.
+                  Validation: 1008 images.
+
+ Watanabe         University of Ryukyus           Temperature measured by thermal               Thermal images can distinguish between        CT readings may be
+ et al. (2022)    greenhouse, Okinawa, Japan:     camera and infrared thermometer. Mean         well-watered and water-stressed canopies.     influenced by weather
+                  Monitored canopy                CT values for control and water-stressed      CT measurement and thermography are           conditions. Comparing CT
+                  temperature (CT) under          canopies analyzed statistically in R.         both useful for water stress detection. R     readings may not be reliable
+                  control and water stress,       Correlation assessed.                         gray level is a good indicator of sugarcane   in bad weather. Thermal
+                  along with photosynthesis,                                                    water status. CWSI is correlated with         images may more accurately
+                  CWSI, and thermal images’                                                     differences in CT and R gray level.           reflect changes in CT.
+                  RGB channels. Recorded gray
+                  levels for both conditions.
+
+ Alavi et al.     Khuzestan province,             4 most popular tree-based ML                  The RFR algorithm yielded the most            Optical RS methods have
+ (2024)           southwest of Iran.              algorithms, namely M5-pruned (M5P),           accurate ETc estimates, followed by           limitations in assessing crop
+                  Multisource RS data.            random forest regression (RFR),               XGBoost, GBRT, and M5P algorithms             water requirements. Hybrid
+                  Meteorological and ground       gradient-boosted regression trees             (R2 = 0.92–0.99, RMSE = 2.02–0.32             approaches combining
+                  measurements (Meteo-GM).        (GBRT) and extreme gradient boosting          mmd−1). Meteo-GM models improved              thermal and optical
+                  Sentinel-1 Synthetic Aperture   (XGBoost).                                    with optical, thermal infrared (TIR), and     information are needed.
+                  Radar (SAR) data.                                                             SAR RS data (R2 = 0.99, RMSE = 0.32           Cloud cover restricts the
+                                                                                                mmd−1 for TIR, R2 = 0.98, RMSE = 0.65         application of optical sensors.
+                                                                                                mmd−1 for SAR). Sobol’s sensitivity           Reliance on radar sensing,
+                                                                                                analysis identified key input variables for    specifically Sentinel-1 SAR, for
+                                                                                                ETc estimation.                               continuous observation.
+
+
+Frontiers in Agronomy                                                                  13                                                                     frontiersin.org
+Vinayaka et al.                                                                                                                                10.3389/fagro.2025.1681294
+
+
+TABLE 5 Critical observations from referenced studies for salinity stress estimation.
+
+
+ Studies      Study area and data                                Methods used                  Results                                             Remarks
+              Hakim Farabi Farming and Industrial Lands,
+                                                                 Support Vector Machine        SVM classifier or PCA (1-5) achieved the             SAM classifier accuracy
+              Khuzestan, Iran, spanning 774 km2. Field data
+                                                                 (SVM), Spectral Angle         highest accuracy (78.7%) and kappa                  depends on endmember
+ Hamzeh       collected in Sep 2010 at 191 locations, sampling
+                                                                 Mapper (SAM),                 coefficient (0.68) in salinity stress                selection. ML needs
+ et al.       soil (0–45 cm) salinity levels ranging from 1.5
+                                                                 Minimum Distance (MD)         classification. Salinity maps aid agricultural       adequate training data for
+ (2012)       to 9.7 dSm−1. Modeling used 125 samples,
+                                                                 and Maximum Likelihood        management, indicating low, moderate, and           covariance. Limited
+              validation 66. Hyperion image classified with
+                                                                 algorithm (MLA).              high salinity areas affecting crop yield.           datasets vs. bands.
+              various classifiers.
+
+                                                                 Hyperspectral VIs                                                                 Hyperspectral RS vital for
+                                                                 evaluated for soil salinity                                                       precision. Satellite data
+              Khuzestan, Iran, 774 km² area. Soil salinity                                     SWSI-3, SWSI-1, VOG1, SWSI-2 optimal for
+ Hamzeh                                                          estimation included 21                                                            limited. PRI effectiveness
+              measured at 108 sugarcane points, 60 for                                         salinity, RMSE 1.14-1.17 dSm−1. Chlorophyll/
+ et al.                                                          existing VIs and newly                                                            varies with crop type,
+              modeling, 48 for validation. Hyperion image                                      water bands effective. OSAVI (R2 = 0.69),
+ (2013)                                                          developed ones, such as                                                           growth stage. Pigment-
+              acquired Sep 2, 2010.                                                            chlorophyll/NIR indices correlate strongly.
+                                                                 optimized SAVI and                                                                related indices weaken
+                                                                 Vogelmann red edge.                                                               season-end.
+
+                                                                                               Landsat excelled in categorical salinity stress     Confusion between low/
+                                                                                               classification (84.84% accuracy, Kappa 0.77),        moderate and moderate/
+ Hamzeh       Khuzestan, Iran. Sep 2010 field data: 25 fields,                                   while Hyperion outperformed in quantitative         high salinity classes.
+ et al.       0–45 cm depth, 191 samples with varied             SVM, SAM, MD, MLA.            estimation. Salinity and Water Stress Index         Indirect assessment is
+ (2016)       salinity. Modeling: 125; validation: 66.                                         (SWSI) demonstrated superior prediction for         costly. In situ accuracy
+                                                                                               salinity stress, favoring Landsat for categorical   relies on ground data
+                                                                                               mapping.                                            density/distribution.
+
+              Landsat 8 data for spectral analysis.                                                                                                Efficient method for
+ Haq et al.                                                                                    RFR achieved R2 of 0.94 using Differential
+              Fifty-five soil samples from field survey of Kot     RFR, SVM                                                                          assessing soil salinity at
+ (2023)                                                                                        Vegetation Index (DVI).
+              Addu, Pakistan.                                                                                                                      local scales.
+
+ Kaplan       393 soil samples drawn in United Arab                                                                                                Interesting findings for
+                                                                                               Strong correlation (0.84) between modelling
+ et al.       Emirates. Sentinel-2 satellite imagery for RS      RF, SVM                                                                           future studies at other
+                                                                                               and test results.
+ (2023).      data.                                                                                                                                sites.
+
+
+index) as reliable predictors of soil salinity with strong correlations                  3.3 Estimation of nitrogen levels
+(R² up to 0.69), underscoring the importance of selecting
+appropriate spectral bands sensitive to chlorophyll and water                                 Reckoning leaf N using RS in sugarcane crops is important for
+content. Hamzeh et al. (2016) further contrasted Hyperion and                            optimizing nitrogen fertilizer management and improving crop
+Landsat data, concluding that while Landsat delivered superior                           growth and yield (Reyes-Trujillo et al., 2021). In recent years,
+categorical classification accuracy (84.84%, Kappa 0.77), Hyperion                        different algorithms have been developed to combine spectral
+was better suited for continuous salinity estimation. Notably, their                     reflectance features with ML techniques for the estimation of leaf
+findings introduced the Salinity and Water Stress Index (SWSI) as a                       physiological parameters, including chlorophyll content, moisture
+robust metric for predicting salinity levels. Recent studies shifted                     content, and nitrogen content (Gai et al., 2023). RS techniques, such
+toward advanced ML approaches for broader applicability. Haq                             as digital image processing, hyperspectral data analysis, and drone
+et al. (2023) and Kaplan et al. (2023) demonstrated that ensemble                        multispectral imaging, can provide valuable information on leaf N
+learning methods such as RF Regression (RFR) and SVM using                               concentrations and crop vigor. These techniques allow for non-
+Landsat 8 and Sentinel-2 data respectively, achieved high accuracy                       destructive and fast estimation of nitrogen levels, enabling more
+in salinity prediction (R² = 0.94 and 0.84), confirming the scalability                   precise and efficient fertilizer application (Lofton, 2012; Barros
+of RS-ML integration for local to regional salinity monitoring.                          et al., 2021). By analyzing the correlation between LNC and
+Overall, the comparative findings highlight a consensus that                              various image features, regression models can be constructed to
+hyperspectral data combined with tree-based ML models yield                              accurately estimate nitrogen content based on color and texture
+reliable predictions of salinity stress, with vegetation indices and                     parameters (Li et al., 2022). Additionally, RS can help determine the
+spectral reflectance offering crucial insight. However, accuracy is                       optimum nitrogen rate and application timing for sugarcane
+often limited by sensor resolution, endmember variability, and the                       production, ensuring that nitrogen is applied at the right time
+spatial distribution of ground truth data. Accurate yield predictions                    and in the right amount to maximize crop yield (Abebe et al., 2023).
+based on salinity levels can also help optimize resource allocation                           The studies summarized in Table 6 emphasize the growing
+and improve overall crop management strategies, potentially                              reliance on hyperspectral and multispectral RS combined with ML
+increasing sugarcane yield and quality (Waters et al., 2025). These                      models for estimating nitrogen (N) content in sugarcane crops.
+studies collectively highlight the value of tailored RS-ML                               Ahmed (2010) used hyperspectral RS in shade house trials to assess
+frameworks in salinity stress management, enabling precision                             the impact of nitrogen and silicon treatments, identifying
+interventions in salt-affected sugarcane agroecosystems.                                 correlations between red-edge indices (e.g., R740/R720) and N
+
+
+Frontiers in Agronomy                                                               14                                                                         frontiersin.org
+Vinayaka et al.                                                                                                                           10.3389/fagro.2025.1681294
+
+
+TABLE 6 Critical observations from referenced studies for nitrogen content evaluation.
+
+
+ Studies          Study area and data            Methods used                       Results                                               Remarks
+ Ahmed (2010)     South African Sugarcane        Hyperspectral RS and ANOVA         Red-edge (R740/R720) correlates with N                High RMSE in N and Si
+                  Research Institute (SASRI),    analyzed for significant            concentration. NDVI (R750-R560)/(R750+R560)           regression models. Weak leaf
+                  South Africa, conducts N ×     reflectance differences due to      with Si concentration. ND (R1075-R730)/(R1075         reflectance-biochemical
+                  Si × variety trials in shade   N and Si (Silicon) treatments      +R730) with N: Si ratio. N treatment influences        correlations. Spectral data
+                  houses to study stalk borer    at each wave length across         400–740 nm reflectance (p< 0.05) on 10-month           from one leaf, chemical
+                  (Eldana saccharina)            cane ages.                         cane.                                                 analysis from three leaves.
+                  infestation.
+
+ Abdel-           Umfolozi mill supply area in   First-order derivative spectra.    R743/R1316 ratio VI from reflectance’s first-order      Need to explore the usefulness
+ Rahman et al.    KwaZulu-Natal (KZN)            Calculation of slope of the        derivatives had highest R2 = 0.76 correlation with    of in situ spectroscopy at
+ (2010)           Province, South Africa. In     spectrum. Locating positions       sugarcane leaf N concentration.                       canopy level using handheld,
+                  situ spectroscopic data of     of absorption features and                                                               airborne and spaceborne
+                  sugarcane leaf samples.        inflection points.                                                                        sensors.
+
+ Abdel-           KwaZulu-Natal Province,        RF analyzes hyperspectral data,    RF and Stepwise multiple linear (SML) regression      Excluded spectral regions with
+ Rahman et al.    South Africa. 163 out of 196   predicts sugarcane N               models predict sugarcane N concentration well         strong water absorption. Used
+ (2013)           calibrated wavebands were      concentration using RF             (RF: R2 = 0.67, RMSEV = 0.15%; SML: R2 = 0.71,        163 of 196 wavebands. The
+                  used in this study.            regression. Forward selection      RMSEV = 0.19%). RF shows promise with                 method may not suit low-N
+                                                 identifies crucial vegetation       hyperspectral data.                                   sites, or small-scale farms due
+                                                 indices; RFs iteratively fit for                                                          to spatial resolution
+                                                 index inclusion.                                                                         limitations.
+
+ Soltanikazemi    Amir Kabir Sugarcane Agro-     RF model, and SVR model.           R2 for RF and SVR were 0.59 and 0.58,                 RF better than SVR for N yield
+ et al. (2022)    industry located in Ahvaz      NDVI, GEMI, MTCI, S2REP,           respectively, and the corresponding RMSE was 0.08     estimation. More ground data
+                  city, Khuzestan province,      PSSRa, NDI45, IRECI,               and 0.09, respectively.                               allows diverse DL model
+                  Iran. Sentinel-2 data.         GNDVI, Clgreen, and Clred-                                                               application. Multi-temporal
+                                                 edge indices were calculated                                                             data enhances results.
+                                                 using QGIS software.
+
+ Martins et al.   Jau, Piracicaba, Santa Maria   Obtained spectral curve,           Top indices:                                          Reflectance varies in same
+ (2024)           da Serra. Data from the        applied vegetation indices. Lab    BNi (R2 > 0.66, RMSE< 3.50 g/kg), GNDVI (R2 >         variety across soils. Model
+                  variety SP 81 3250,            analyzed plant tissues for Total   0.65, RMSE< 3.67 g/kg), NDRE (R2 > 0.68, RMSE<        instability across harvests.
+                  cultivated in three            Foliage Nitrogen (TFN).            3.18 g/kg), RI-1db (R2 > 0.69, RMSE< 3.66 g/kg),      High noise in blue wavelengths
+                  experimental areas.            Model predicted sugarcane N.       VOGa (R2> 0.69, RMSE< 3.44 g/kg). SP813250            of spectral curves.
+                                                                                    variety’s predictive potential reduced up to 50% in
+                                                                                    R2, in some cases due to environmental factors.
+
+
+levels. However, the study faced limitations such as weak                                variability across locations and seasons influenced the predictive
+reflectance-biochemical correlations and inconsistency between                            capacity of their models, with performance dropping by up to 50%
+spectral and chemical sampling methods. Abdel-Rahman et al.                              for the same variety (SP 81 3250). Together, these studies indicate
+(2010) advanced the analysis by using first-order derivative                              that while RS-based N estimation in sugarcane is promising,
+spectra to identify sensitive wavelengths, achieving an R² of 0.76                       particularly with indices targeting red-edge and near-infrared
+with the R743/R1316 ratio, yet noted the need for scalability to                         regions, the accuracy is influenced by factors like sensor
+canopy-level applications. Expanding the scope, Abdel-Rahman                             resolution, environmental heterogeneity, sample consistency, and
+et al. (2013) evaluated 163 hyperspectral bands using RF and                             model type. The integration of ML, especially ensemble models like
+stepwise multiple linear (SML) regression models, both yielding                          RF, enhances predictive reliability, but operational deployment still
+reliable predictions (RF: R² = 0.67, RMSEV = 0.15%; SML: R² = 0.71,                      requires more stable, scalable, and temporally adaptive frameworks
+RMSEV = 0.19%), demonstrating the potential of hyperspectral                             for practical field use.
+data for accurate N monitoring. In a more recent study,
+Soltanikazemi et al. (2022) utilized Sentinel-2 imagery and
+calculated multiple vegetation indices (e.g., S2REP, IRECI:                              3.4 Software application
+Inverted Red-Edge Chlorophyll Index, NDVI) using RF and SVR,
+achieving modest performance (R² = 0.59, RMSE = 0.08), with RF                               This review systematically examined all the referenced studies
+slightly outperforming SVR (R² = 0.58, RMSE = 0.09). They                                to identify the use of specific statistical software, programming
+emphasized the benefit of larger ground datasets and multi-                               languages, or analytical tools for implementing AI-RS
+temporal imagery to improve robustness. Finally, Martins et al.                          methodologies related to the estimation of water stress, salinity
+(2024) provided a detailed comparison of vegetation indices such as                      stress, and LNC in sugarcane farming. Six studies explicitly
+BNi: Buschman and Nagel index, NDRE: Normalized Difference                               mentioned the use of software or coding frameworks. These
+Red-Edge, GNDVI: Green NDVI, and RI-1db: Ratio Index, all                                include SYSTAT (Inman-Bamber, 2004), QGIS Desktop (Triadi
+yielding R² > 0.65 and RMSE< 3.7 g/kg. However, environmental                            et al., 2020), R, Python, and MATLAB (Virnodkar et al., 2020;
+
+
+Frontiers in Agronomy                                                               15                                                                     frontiersin.org
+Vinayaka et al.                                                                                                          10.3389/fagro.2025.1681294
+
+
+2021), R and MATLAB (Watanabe et al., 2022), Microsoft Excel                  4.1 Technical and sensor limitations
+2019 and Python’s Scikit-learn library (Gai et al., 2023), and
+Environment for Visualizing Imagery (ENVI) 5.3.1 for image                        Spatial resolution remains a major constraint, as RS instruments
+visualization and analysis (Alavi et al., 2024). Although many                often struggle to capture detailed information at the individual plant
+studies reported the application of RS and ML methods, only a                 or plot level in large sugarcane plantations. Similarly, limited
+few provided explicit details of the software environments or coding          temporal resolution hampers the ability to monitor short-term
+frameworks used.                                                              fluctuations in water stress, salinity, and nutrient dynamics, which
+                                                                              are critical for understanding crop responses across growth stages.
+                                                                              While hyperspectral sensors can provide improved spectral
+3.5 Recommendations: best solutions from                                      resolution, they often face limitations in spatial coverage, data
+referenced studies                                                            volume, and operational costs. Low radiometric sensitivity
+                                                                              (radiometric resolution) can also limit the detection of subtle crop
+     A critical synthesis of previous research (1981–2025) highlights         stress signals, especially in early stages. Cloud cover further
+several methodological approaches that stand out as best-practice             complicates consistent monitoring by obstructing satellite
+solutions for stress detection in sugarcane agriculture. Thermal and          imagery, particularly in regions prone to frequent cloudiness. In
+hyperspectral remote sensing combined with energy balance                     addition, high-quality RS data from advanced sensors can be
+models, such as SEBAL and CWSI, have provided reliable                        expensive and less accessible, restricting adoption among
+estimates of evapotranspiration and crop water stress, especially             resource-limited farmers and researchers.
+when integrated with meteorological and soil data to support
+irrigation scheduling (Hellegers et al., 2009; Veysi et al., 2017;
+Teixeira et al., 2016; Gonç alves et al., 2022). Recent advances             4.2 Environmental and field variability
+demonstrate that deep learning models, including DenseResUNet
+and Inception-ResNet-v2, applied to high-resolution Sentinel-2 and                Variations in soil type, crop age, plant density, and
+UAV imagery, significantly improve canopy-level water stress                   microclimatic conditions significantly influence spectral
+segmentation and thermal pattern prediction (Virnodkar et al.,                reflectance, complicating the accurate discrimination of stress
+2021; Alavi et al., 2024; Melo et al., 2022). For salinity stress             signals (Waters et al., 2025). Non-crop interference, such as
+assessment, the combination of hyperspectral imagery with SVM                 background soil reflectance or surrounding vegetation, may
+classifiers and tree-based ensemble methods such as RFR has                    introduce noise that obscures the true radiometric signals from
+consistently yielded high classification accuracy and predictive               sugarcane canopies (Som-Ard et al., 2021). Such variability makes it
+performance across diverse environments (Hamzeh et al., 2012,                 challenging to develop generalized models that can accurately
+2013; Haq et al., 2023; Kaplan et al., 2023). Similarly, for nitrogen         capture stress patterns across diverse environments.
+estimation, red-edge and NIR vegetation indices integrated with RF
+or SVR have shown strong correlations with leaf nitrogen content,
+offering scalable and non-destructive nutrient monitoring solutions           4.3 Data processing and integration
+(Abdel-Rahman et al., 2010, 2013; Soltanikazemi et al., 2022;                 challenges
+Martins et al., 2024). In addition, data fusion approaches and
+cloud-based platforms like Google Earth Engine have enabled the                   The processing of RS data involves extensive pre-processing
+integration of multi-sensor datasets, improving spatiotemporal                steps such as atmospheric correction, radiometric calibration, and
+resolution and analytical efficiency (Gonçalves et al., 2022; Bispo           cloud masking to ensure accuracy, which can be time-consuming
+et al., 2022). Jointly, these approaches represent the most effective,        and computationally demanding (Som-Ard et al., 2021). Integrating
+validated solutions for operationalizing AI-RS frameworks in                  data from multiple sensors or platforms for comprehensive stress
+precision water, salinity, and nutrient management for sugarcane.             assessment requires sophisticated algorithms and standardized
+                                                                              analysis-ready data (ARD) formats, which are still evolving.
+                                                                              Obtaining reliable ground truth data for model calibration and
+4 Challenges and limitations                                                  validation remains another challenge, especially across large or
+                                                                              remote agricultural regions.
+    Despite significant advancements, several challenges and
+limitations persist in the application of RS and AI technologies
+for assessing water stress, salinity stress, and LNC in sugarcane             4.4 Modelling and analytical constraints
+crops. These challenges primarily arise from the complexity of
+environmental conditions, limitations in sensor technology, data                 ML and deep learning models, though promising, face
+processing requirements, and the need for robust model calibration            constraints when applied to heterogeneous agricultural datasets.
+and validation.                                                               Unbalanced data distributions, intra-species variability, and
+
+
+Frontiers in Agronomy                                                    16                                                           frontiersin.org
+Vinayaka et al.                                                                                                                   10.3389/fagro.2025.1681294
+
+
+insufficient ground truth samples can reduce model accuracy and                high accuracy in assessing salinity and nitrogen levels in sugarcane
+generalizability (Kamarudin et al., 2021; Koohi et al., 2023).                crops. Integrating explainable AI (XAI) approaches is crucial to
+Effective calibration and validation are essential for improving              enhance model transparency and interpretability. XAI provides
+model reliability ac ros s differe nt environ men tal and                     insights into the decision-making process of ML models, allowing
+management conditions.                                                        agronomists and farmers to understand which spectral features or
+    Addressing these limitations requires continuous research,                environmental factors drive specific predictions. This
+technological innovation, and interdisciplinary collaboration                 interpretability builds trust in AI-driven recommendations and
+among RS scientists, agronomists, data analysts, and                          promotes informed field management decisions. However, several
+policymakers. Ongoing integration of AI and RS approaches                     barriers remain. The high cost of proprietary cognitive farming
+holds great potential to overcome current barriers and enhance                solutions, coupled with the computational demands of advanced
+the precision and scalability of stress detection in sugarcane                ML algorithms, continues to limit large-scale adoption. To
+farming. The present review also emphasizes previous research                 overcome these challenges, the development of open-source,
+that combines these emerging technologies to evaluate crop                    farmer-friendly platforms is essential to democratize access to
+stresses, specifically water, salinity, and nitrogen in sugarcane              digital technologies and reduce dependency on expensive
+cultivation systems.                                                          commercial software. Furthermore, optimizing ML models to
+                                                                              reduce processing time and computational overhead through
+                                                                              lightweight algorithms and edge computing will enable
+5 Future directions                                                           integration with RS systems on resource-constrained devices.
+                                                                              Future research should also prioritize sensor calibration, data
+     The future of sustainable agriculture depends on the widespread          accessibility, and ethical data management, ensuring privacy and
+integration of advanced technologies such as ML, RS, IoT, robotics,           equitable use of agricultural data. Establishing clear frameworks for
+PA, and cloud computing. Although these technologies possess                  data ownership and protection will foster trust and encourage the
+immense potential, their adoption particularly in developing                  broader adoption of AI- and RS-based technologies. Collectively,
+regions remains limited. In the context of increasing challenges              these innovations will pave the way toward scalable, cost-effective,
+such as climate change, land degradation, and water scarcity, the             and sustainable precision management systems for water, salinity,
+deployment of intelligent systems is essential to ensure efficient             and nutrient optimization in sugarcane cultivation (Figure 4).
+management of water and nutrient resources during crop
+production. Real-time monitoring and predictive analytics play a
+pivotal role in addressing critical stressors such as water deficiency,        6 Concluding remarks
+salinity, and nitrogen imbalance. When applied to RS data, ML
+techniques can effectively detect spatial variability in water use                Over the past decade, agricultural systems have increasingly
+efficiency, particularly in low-productivity zones, thereby improving          integrated AI and RS technologies to address critical challenges and
+irrigation scheduling and enhancing crop management without                   boost productivity. This review compiles current knowledge on the
+expanding cultivated land or increasing water consumption.                    application of AI and RS in sugarcane cultivation, highlighting their
+Integration of advanced RS technologies has further                           strengths and constraints in managing crop water stress, leaf
+revolutionized sugarcane monitoring and management.                           nitrogen estimation, and salinity stress mapping. Although their
+Hyperspectral imaging enables precise detection of water and                  adoption in agriculture lags behind other sectors, the continuous
+nutrient levels, improving the ability to assess crop health and              evolution of sensors, UAVs, and ML algorithms presents substantial
+stress conditions (Swami et al., 2025). The use of unmanned aerial            opportunities for innovation in sugarcane farming. Despite these
+vehicles (UAVs) and CubeSats provides high-resolution spatial and             advancements, significant barriers remain − including high initial
+temporal data crucial for real-time monitoring of environmental               investment, sensor limitations, complex data processing
+stressors (Swami et al., 2025). Data fusion techniques, which                 requirements, limited technical expertise, and farmer
+combine information from multiple sensors and platforms,                      apprehension. Nevertheless, AI-driven RS approaches show great
+enhance the accuracy of assessing crop conditions and resource                promise for improving both yield and quality in sugarcane, while
+availability (Swami et al., 2025). AI-driven predictive modelling             co nt r i b u t i n g p o s i t i ve l y t o e n vir o n m e n t a l an d s o c i o -
+further strengthens decision-making in precision agriculture. The             economic outcomes.
+ML algorithms enhance the prediction of crop responses to water                   Conventional soil moisture monitoring methods are often
+and nutrient availability, supporting site-specific management                 constrained by high sensor costs, installation complexity, and
+strategies (Gupta et al., 2024). Real-time monitoring systems, such           inaccuracies, especially across varied soil types and crop systems.
+as SWARM, dynamically adjust irrigation and nutrient delivery                 Plant-based assessments, while more reliable and accurate, often
+based on live data, optimizing resource use and improving efficiency           lack scalability and are time-intensive. Research consistently shows
+(Babu et al., 2006).                                                          that remotely sensed indices such as the Photochemical Reflectance
+     Moreover, coupling RS datasets with ML classification                     Index (PRI) and NDVI are significantly correlated with
+algorithms especially those utilizing full spectral ranges has shown          physiological parameters like leaf water potential (LWP), stomatal
+
+
+Frontiers in Agronomy                                                    17                                                                       frontiersin.org
+Vinayaka et al.                                                                                                               10.3389/fagro.2025.1681294
+
+
+   FIGURE 4
+   Blueprint for future research: A flowchart for precisely estimating crop stress factors through AI-driven remote sensing. LiDER, Light Detection and
+   Ranging; UAVs, Unmanned Aerial Vehicles; VIF, Variance Inflation Factor; ML, Machine Learning; DL, Deep Learning; RF, Random Forest; DCNN,
+   Deep Convolutional Neural Networks.
+
+
+conductance, crop coefficient, and stem water potential. However,                 effectively incorporated into linear, nonlinear, and ML-based
+relying solely on single-parameter metrics for plant water status                models, with ML approaches consistently outperforming
+estimation often falls short in precision. Among water stress                    traditional methods in accuracy and adaptability.
+indicators, the CWSI, particularly when derived from Earth                           Among ML techniques, Artificial Neural Networks (ANNs)
+Observation (EO) data has emerged as a preferred metric for                      have shown particular success in analyzing UAV multispectral
+assessing sugarcane water status across local to regional scales.                data and in determining variable contributions to target
+Infrared thermometers continue to serve as effective ground tools                outcomes. Support Vector Machines (SVM) and Random Forests
+for measuring canopy temperature, providing critical validation for              (RF) also demonstrate high potential in RS-based classification,
+RS-based observations. Midday stem water potential also remains a                though their full capabilities in detecting crop stresses specifically
+standard reference point for cross-verifying RS-derived estimates.               water, salinity, and nitrogen are still underexplored. Recent
+For salinity stress evaluation, studies endorse the use of                       innovations like oblique and rotation-based RF classifiers have
+multispectral (e.g., Landsat ETM+) and hyperspectral (e.g.,                      exhibited improved performance across varied datasets. The
+Hyperion) satellite data, with classification algorithms like                     oblique RF approach, effective with discrete factorial features, is
+minimum distance (MD) consistently delivering reliable results.                  promising for evaluating water stress and warrants deeper
+Nitrogen estimation in sugarcane has similarly benefited from                     investigation. Similarly, the rotation RF model, which integrates
+vegetation indices that combine near-infrared, green, and red-                   multiple rotated feature spaces, has surpassed traditional classifiers
+edge wavelengths. Indices such as SAVI (soil adjusted vegetation                 such as RF, SVM, and k-NN in several studies. Despite this, both
+index), MSAVI (modified SAVI), NDVI, and OSAVI have been                          rotation RF and deep CNNs remain underutilized in stress
+
+
+Frontiers in Agronomy                                                       18                                                               frontiersin.org
+Vinayaka et al.                                                                                                                                      10.3389/fagro.2025.1681294
+
+
+assessment involving RS data sources such as microwave imagery,                                Acknowledgments
+UAVs, and Light Detection and Ranging (LiDAR). Machine
+learning’s capacity to aggregate and analyze data from diverse                                     Research was supported by the Indian Council of Agricultural
+sources including ground measurements, sensor networks,                                        Research, Department of Agricultural Research and Education,
+meteorological data, and RS platforms like satellites, drones, and                             Government of India. The authors thank the editors and
+airborne systems makes it central to the future of digital agriculture.                        reviewers for the critical suggestions that led improvements in
+While ML has been widely applied in tasks such as crop                                         the article.
+classification, yield prediction, and condition monitoring, more
+targeted research is needed to fully harness its potential for stress
+assessments in sugarcane, particularly in water, salinity, and                                 Conflict of interest
+nitrogen dynamics. These areas are vital for informed irrigation
+planning and sustainable crop management, and thus demand                                          Authors GA was employed by Avyagraha Research and
+greater attention from the research community. Continued                                       Analytics LLP.
+advancements in this field will significantly benefit sugarcane                                       The remaining authors declare that the research was conducted
+agriculture by enhancing productivity, supporting long-term                                    in the absence of any commercial or financial relationships that
+sustainability, and improving resilience against challenges such as                            could be construed as a potential conflict of interest.
+climate variability, resource constraints, and market instability.                                 The handling editor SR declared a past co-authorship with the
+                                                                                               author(s) GA.
+
+Author contributions
+                                                                                               Generative AI statement
+    V: Conceptualization, Methodology, Data curation, Formal
+Analysis, Writing – original draft, Writing – review & editing. PP:                                The author(s) declare that no Generative AI was used in the
+Conceptualization, Data curation, Supervision, Writing – original                              creation of this manuscript.
+draft, Writing – review & editing, Formal Analysis, Methodology.                                   Any alternative text (alt text) provided alongside figures in this
+GA: Data curation, Formal Analysis, Methodology, Writing –                                     article has been generated by Frontiers with the support of artificial
+review & editing, Writing – original draft. A: Data curation,                                  intelligence and reasonable efforts have been made to ensure
+Methodology, Writing – original draft, Writing – review &                                      accuracy, including review by the authors wherever possible. If
+editing. RA: Conceptualization, Writing – original draft, Writing                              you identify any issues, please contact us.
+– review & editing. PM: Conceptualization, Writing – original draft,
+Writing – review & editing. CP: Conceptualization, Writing –
+original draft, Writing – review & editing. PG: Supervision,                                   Publisher’s note
+Writing – original draft, Writing – review & editing.
+                                                                                                   All claims expressed in this article are solely those of the authors
+                                                                                               and do not necessarily represent those of their affiliated
+Funding                                                                                        organizations, or those of the publisher, the editors and the
+                                                                                               reviewers. Any product that may be evaluated in this article, or
+    The author(s) declare that no financial support was received for                            claim that may be made by its manufacturer, is not guaranteed or
+the research, and/or publication of this article.                                              endorsed by the publisher.
+
+
+References
+   Abdel-Rahman, E. M., and Ahmed, F. B. (2008). The application of remote sensing               Ahmed, F. B. (2010). Estimation of leaf nitrogen and silicon using hyperspectral
+techniques to sugarcane (Saccharum spp. hybrid) production: A review of the literature.        remote sensing. J. Appl. Remote Sens. 4, 043560. doi: 10.1117/1.3525241
+Int. J. Remote Sens. 29, 3753–3767. doi: 10.1080/01431160701874603
+                                                                                                 Alavi, M., Albaji, M., Golabi, M., Zareian, M., Ayoubi, S., and Javanmard., R. (2024).
+   Abdel-Rahman, E. M., Ahmed, F. B., and Berg., M. (2010). Estimation of sugarcane            Estimation of sugarcane evapotranspiration from remote sensing and limited
+leaf nitrogen concentration using in situ spectroscopy. Int. J. Appl. Earth Observation        meteorological variables using machine learning models. J. Hydrology 629, 130605.
+Geoinformation 12, 52–57. doi: 10.1016/j.jag.2009.11.003                                       doi: 10.1016/j.jhydrol.2023.130605
+  Abdel-Rahman, E. M., Ahmed, F. B., and Ismail., R. (2013). Random forest                        Amarasingam, N., Ashan Salgadoe, A. S., Powell, K., Gonzalez, L. F., and Natarajan.,
+regression and spectral band selection for estimating sugarcane leaf nitrogen                  S. (2022). A review of UAV platforms, sensors, and applications for monitoring of
+concentration using EO-1 Hyperion hyperspectral data. Int. J. Remote Sens. 34, 712–            sugarcane crops. Remote Sens. Applications: Soc. Environ. 26, 100712. doi: 10.1016/
+728. doi: 10.1080/01431161.2012.713142                                                         j.rsase.2022.100712
+  Abebe, G., Tadesse, T., and Gessesse., B. (2023). Estimating leaf area index and               Amaresh, N., Vinayaka, A., Kumari, S., Avinash, G., Abhishek, G. J., Dhanya, V. G.,
+biomass of sugarcane based on Gaussian process regression using Landsat 8 and                  et al. (2024). “Sugarcane Bagasse: Transforming Waste into Renewable and Bio-
+Sentinel 1A observations. Int. J. Image Data Fusion 14, 58–88. doi: 10.1080/                   Compostable Materials for a Sustainable Future,” in Value Addition and Product
+19479832.2022.2055157                                                                          Diversification in Sugarcane. Eds. G. S. Suresha, G. Krishnappa, M. Palanichamy, H. K.
+
+
+Frontiers in Agronomy                                                                     19                                                                          frontiersin.org
+Vinayaka et al.                                                                                                                                                     10.3389/fagro.2025.1681294
+
+
+Mahadeva Swamy, H. Kuppusamy and H. Govindakurup (Springer, Singapore).                                     Hamzeh, S., Naseri, A. A., AlaviPanah, S. K., Mojaradi, B., Bartholomeus, H. M.,
+doi: 10.1007/978-981-97-7228-5_12                                                                         Clevers, J. G. P. W., et al. (2013). Estimating salinity stress in sugarcane fields with
+  Anas, M., Liao, F., Verma, K. K., Sarwar, M. A., Mahmood, A., Chen, Z. L., et al.                       spaceborne hyperspectral vegetation indices. Int. J. Appl. Earth Observation
+(2020). Fate of nitrogen in agriculture and environment: Agronomic, eco-physiological                     Geoinformation 21, 282–290. doi: 10.1016/j.jag.2012.07.002
+and molecular approaches to improve nitrogen use efficiency. Biol. Res. 53, 47.                              Hamzeh, S., Naseri, A. A., Panah, S. A., Mojaradi, B., Bartholomeus, H. M., and
+doi: 10.1186/s40659-020-00312-4                                                                           Herold., M. (2012). Mapping salinity stress in sugarcane fields with hyperspectral
+  Babu, C., Athmaraman, N., Ganesan, A., Soundararajan, S., and Muthukumar, R.                            satellite imagery. Remote Sens. Agriculture Ecosystems Hydrology XIV 8531, 528–535.
+(2006). “SWARM: Sensor driven water and agricultural resources management,” in                            doi: 10.1117/12.981655
+2006 Annual IEEE India Conference. New Delhi, India:IEEE. 1–6. doi: 10.1109/                                Haq, Y. U., Shahbaz, M., Asif, H. S., Al-Laith, A., and Alsabban, W. H. (2023). Spatial
+INDCON.2006.302766                                                                                        mapping of soil salinity using machine learning and remote sensing in Kot Addu,
+  Barros, P. P. D. S., Fiorio, P. R., Demattê, J. A. D. M., Martins, J. A., Montezano, Z. F.,            Pakistan. Sustainability 15, 12943. doi: 10.3390/su151712943
+and Dias., F. L. F. (2021). Estimation of leaf nitrogen levels in sugarcane using                           Hellegers, P. J. G. J., Soppe, R., Perry, C. J., and Bastiaanssen., J. (2009). Combining
+hyperspectral models. Ciec. Rural 52. doi: 10.1590/0103-8478cr20200630                                    remote sensing and economic analysis to support decisions that affect water
+   Berni, J. A., Zarco-Tejada, P. J., Suá rez, L., Sepulcre-Cantó , F., Morales, D. I., Sobrino,        productivity. Irrigation Sci 27, 243–251. doi: 10.1007/s00271-008-0139-7
+J. M., et al. (2009). Thermal and narrowband multispectral remote sensing for                               Huang, Y., Chen, Z. X., Tao, Y. U., Huang, X. Z., and Gu., X. F. (2018). Agricultural
+vegetation monitoring from an unmanned aerial vehicle. IEEE Trans. Geosci. Remote                         remote sensing big data: Management and applications. J. Integr. Agric. 17, 1915–1931.
+Sens. 47, 722–738. doi: 10.1109/TGRS.2008.2010457                                                         doi: 10.1016/S2095-3119(17)61859-8
+   Bispo, R. C., Hernandez, F. B. T., Gonçalves, I. Z., Neale, C. M. U., and Teixeira., A.                Idso, S. B., Jackson, R. D., Pinter, P. J., Reginato, R. J., and Hatfield., J. L. (1981).
+H. C. (2022). Remote sensing-based evapotranspiration modeling for sugarcane in                           Normalizing the stress-degree-day parameter for environmental variability. Agric.
+Brazil using a hybrid approach. Agric. Water Manage. 271, 107763. doi: 10.1016/                           Meteorology 24, 45–55. doi: 10.1016/0002-1571(81)90032-7
+j.agwat.2022.107763                                                                                         Infomerics Valuation and Rating Pvt. Ltd (2024). Sugar Industry Outlook –
+  Boschiero, B. N., Mariano, E., Torres-Dorante, L. O., Sattolo, T. M., Otto, R., Garcia,                 December. Available online at: https://www.infomerics.com/admin/uploads/sugar-
+P. L., et al. (2020). Nitrogen fertilizer effects on sugarcane growth, nutritional status,                industry-dec24.pdf. (Accessed May 25, 2025).
+and productivity in tropical acid soils. Nutrient Cycling 117, 367–382. doi: 10.1007/                       Inman-Bamber, N. G. (2004). Sugarcane water stress criteria for irrigation and
+s10705-020-10074-w                                                                                        drying off. Field Crops Res. 89, 107–122. doi: 10.1016/j.fcr.2004.01.018
+   Brunini, R. G., and Turco, J. E. (2016). Water stress indices for the sugarcane crop on                  Kamarudin, M. H., Ismail, Z. H., and Saidi, N. B. (2021). Deep learning sensor fusion
+different irrigated surfaces. Rev. Bras. Engenharia Agrı́cola e Ambiental 20, 925–929.                    in plant water stress assessment: A comprehensive review. Appl. Sci. 11, 1403.
+doi: 10.1590/1807-1929/agriambi.v20n10p925-929                                                            doi: 10.3390/app11041403
+   Burt, C. M., and Isbell, B. (2005). Leaching of accumulated soil salinity under drip                      Kaplan, G., Gašparović , M., Alqasemi, A. S., Aldhaheri, A., Abuelgasim, A., and
+irrigation. Trans. ASAE 48, 2115–2121. doi: 10.13031/2013.20097                                           Ibrahim, M. (2023). Soil salinity prediction using machine learning and sentinel–2
+  Chele, K. H., Tinte, M. M., Piater, L. A., Dubery, I. A., and Tugizimana., F. (2021).                   remote sensing data in hyper–arid areas. Phys. Chem. Earth 130, 103400. doi: 10.1016/
+Soil salinity, a serious environmental issue and plant responses: A metabolomics                          j.pce.2023.103400
+perspective. Metabolites 11, 724. doi: 10.3390/metabo11110724                                               Katsoulas, N., Elvanidi, A., Ferentinos, K. P., Kacira, G., Bartzanas, C., and Kittas., C. K.
+  Cho, S. B., Soleh, H. M., Choi, J. W., Hwang, W. H., Lee, H., Cho, Y. S., et al. (2024).                (2016). Crop reflectance monitoring as a tool for water stress detection in greenhouses: A
+Recent methods for evaluating crop water stress using ai techniques: A review. Sensors                    review. Biosyst. Eng. 151, 374–398. doi: 10.1016/j.biosystemseng.2016.10.003
+24, 6313. doi: 10.3390/s24196313                                                                            Koohi, E., Gumiere, S. J., and Bonakdari, H. (2023). “Artificial Intelligence Models for
+  Das, K., Khiripet, N., Chattanrassamee, P., Kijkullert, C., and Veerachit, V. (2020).                   Detecting Spatiotemporal Crop Water Stress in schedule Irrigation: A review,” in EGU
+Crop evapotranspiration estimates for sugarcane based on remote sensing and land                          General Assembly Conference Abstracts. Vienna, Austria. EGU–3997. doi: 10.5194/
+surface model in Thailand. 2020 IEEE Int. Geosci. Remote Sens. Symposium (IGARSS),                        egusphere-egu23-3997
+5175–5178. doi: 10.1109/IGARSS39084.2020                                                                    Kumar, R., Dhansu, P., Kulshreshtha, N., Meena, M. R., Kumaraswamy, M. H.,
+  Dhansu, P., Kumar, R., Kumar, A., Vengavasi, K., Raja, A. K., Vasantha, S., et al.                      Appunu, C., et al. (2023a). Identification of salinity-tolerant stable sugarcane cultivars
+(2022). Differential physiological traits, ion homeostasis, and cane yield of sub-tropical                using AMMI, GGE and some other stability parameters under multi-environments of
+sugarcane varieties in response to long-term salinity stress. Sustainability 14, 13246.                   salinity stress. Sustainability 15, 1119. doi: 10.3390/su15021119
+doi: 10.3390/su142013246                                                                                    Kumar, R., Sagar, V., Verma, V. C., Kumari, M., Gujjar, R. S., Goswami, S. K., et al.
+  Djajadi, D., Syaputra, R., and Hidayati., S. N. (2022). “Effect of salt stress on nutrient              (2023b). Drought and salinity stresses induced physio-biochemical changes in
+content in soil and leaves of three sugarcane varieties,” in IOP Conference Series: Earth                 sugarcane: An overview of tolerance mechanism and mitigating approaches. Front.
+and Environmental Science, Vol. 974. 012048. Bogor, Indonesia: IOP Publishing.                            Plant Sci 14. doi: 10.3389/fpls.2023.1225234
+doi: 10.1088/1755-1315/974/1/012048                                                                         Kumar, R., Vasantha, S., Tayade, A., Anusha, S., Geetha, P., and Hemaprabha., G.
+   Driemeier, C., Ling, L. Y., Sanches, G. M., Pontes, A. O., Magalhães, P. S. G., and                    (2020). Physiological efficiency of sugarcane clones under water-limited conditions.
+Ferreira., J. E. (2016). A computational environment to support research in                               Trans. ASABE 63, 133–140. doi: 10.13031/trans.13550
+sugarcane agriculture. Comput. Electron. Agric. 130, 13–19. doi: 10.1016/                                   Lebourgeois, V., Chopart, J. L., Bé gue, A., Clouvel, R., Courties, J., and Wery., P.
+j.compag.2016.10.002                                                                                      (2010). Towards using a thermal infrared index combined with water balance
+   FAO (2022). World food and agriculture – Statistical yearbook 2022 (FAO) Rome,                         modelling to monitor sugarcane irrigation in a tropical environment. Agric. Water
+Italy. doi: 10.4060/cc2211en                                                                              Manage. 97, 75–82. doi: 10.1016/j.agwat.2009.08.013
+   Ferreira, T. H. S., Tsunada, M. S., Bassi, D., Araú jo, P., Mattiello, L., Guidelli, G. V.,             Li, X., Ba, Y., Zhang, M., Nong, M., Yang, C., and Zhang., S. (2022). Sugarcane
+et al. (2017). Sugarcane water stress tolerance mechanisms and its implications on                        nitrogen concentration and irrigation level prediction based on UAV multispectral
+developing biotechnology solutions. Front. Plant Sci 8. doi: 10.3389/fpls.2017.01077                      imagery. Sensors 22, 2711. doi: 10.3390/s22072711
+  Gai, J., Wang, J., Xie, S., Xiang, L., and Wang, Z.Spectroscopic determination of                         Lofton, J. (2012). Improving nitrogen management in sugarcane production of the
+chlorophyll content in sugarcane leaves for drought stress detectionPrecision                             Mid-South using remote sensing technology. Louisiana State University and
+Agriculture (2024)25:543–569.doi: 10.1007/s11119-023-10082-0                                              Agricultural and Mechanical College, Baton Rouge, Louisiana, United States.
+  Gonçalves, I. Z., Ruhoff, A., Laipelt, L., Bispo, R. C., Hernandez, F. B. T., Neale, C. M.                Martins, J. A., Fiorio, P. R., Silva, C. A. A. C., Demattê, J. A. M., and Silva Barros., P.
+U., et al. (2022). Remote sensing-based evapotranspiration modeling using geeSEBAL                        P. D. (2024). Application of vegetative indices for leaf nitrogen estimation in sugarcane
+for sugarcane irrigation management in Brazil. Agric. Water Manage. 274, 107965.                          using hyperspectral data. Sugar Tech 26, 160–170. doi: 10.1007/s12355-023-01329-1
+doi: 10.1016/j.agwat.2022.107965                                                                             Melo, L. L. D., Melo, V.G.M.L.D., Marques, P. A. A., Frizzone, J. A., Coelho, R. D.,
+ Gopalasundaram, P., Bhaskaran, A., and Rakkiyappan., P. (2012). Integrated nutrient                      Romero, R. A. F., et al. (2022). Deep learning for identification of water deficits in
+management in sugarcane. Sugar Tech 14, 3–20. doi: 10.1007/s12355-011-0097-x                              sugarcane based on thermal images. Agric. Water Manage. 272, 107820. doi: 10.1016/
+ Grof, C. P. L., and Campbell, J. A. (2001). Sugarcane sucrose metabolism: Scope for                      j.agwat.2022.107820
+molecular manipulation. Funct. Plant Biol. 28, 1. doi: 10.1071/PP00039                                      Meyer, J. H., Wood, R. A., and Leibbrandt., N. B. (1986). Recent advances in
+  Gupta, D. K., Pagani, A., Zamboni, P., and Singh, A. K. (2024). AI-powered                              determining the N requirement of sugarcane in the South African sugar industry. Proc.
+revolution in plant sciences: advancements, applications, and challenges for                              South Afr. Sugar Technologists’ Assoc. 60, 205–211.
+sustainable agriculture and food security. Explor. Foods Foodomics 2, 443–459.                              Milagro Jorrat, M., Araujo, P. Z., and Mele., F. D. (2018). Sugarcane water footprint
+doi: 10.37349/eff.2024.00045                                                                              in the province of Tucumá n, Argentina. Comparison between different management
+   Hamzeh, S., Naseri, A. A., AlaviPanah, S. K., Bartholomeus, H., and Herold, M.                         practices. J. Cleaner Production 188, 521–529. doi: 10.1016/j.jclepro.2018.03.242
+(2016). Assessing the accuracy of hyperspectral and multispectral satellite                                 Mohanan, M. V., Pushpanathan, A., Padmanabhan, S., Sasikumar, T.,
+imagery for categorical and quantitative mapping of salinity stress in sugarcane                          Jayanarayanan, A. N., Selvarajan, D., et al. (2021). Overexpression of Glyoxalase III
+fields. Int. J. Appl. Earth Observation Geoinformation 52, 412–421. doi: 10.1016/                          gene in transgenic sugarcane confers enhanced performance under salinity stress. J.
+j.jag.2016.06.024                                                                                         Plant Res. 134, 1083–1094. doi: 10.1007/s10265-021-01300-9
+
+
+Frontiers in Agronomy                                                                                20                                                                               frontiersin.org
+Vinayaka et al.                                                                                                                                               10.3389/fagro.2025.1681294
+
+
+  Mokhele, T. A., and Ahmed, F. B. (2010). Estimation of leaf nitrogen and silicon                   agricultural crops and environmental stress conditions: A review. J. Sci. Res. Rep. 31,
+using hyperspectral remote sensing. J. Appl. Remote Sens. 4 (1), 043560. doi: 10.1117/               178–194. doi: 10.9734/jsrr/2025/v31i63120
+1.3525241                                                                                               Tayade, A., Vasantha, S., Anusha, S., Kumar, R., and Hemaprabha., G. (2020).
+  Palaniswami, C., Gopalasundaram, P., and Bhaskaran., A. (2011). Application of GPS                 Irrigation water use efficiency and water productivity of commercial sugarcane hybrids
+and GIS in sugarcane agriculture. Sugar Tech 13, 360–365. doi: 10.1007/s12355-011-                   under water-limited conditions. Trans. ASABE 63, 125–132. doi: 10.13031/trans.13548
+0098-9                                                                                                 Teixeira, A. D. C., Leivas, J. F., Ronquim, C. C., Ferreira, L. G., Moreira, E. F., and dos
+  Palaniswami, C., Viswanathan, R., Bhaskaran, A., Rakkiyappan, P., and                              Santos., J. P. (2016). Sugarcane water productivity assessments in the São Paulo State,
+Gopalasundaram., P. (2014). Mapping sugarcane yellow leaf disease affected area                      Brazil. Int. J. Remote Sens. Appl. 6, 84–95.
+using remote sensing technique. J. Sugarcane Res. 4, 55–61.                                            Triadi, R., Herdiyeni, Y., and Tarigan., S. D. (2020). “Estimating crop water stress of
+   Patil, V. C., Jha, S. K., Banerjee, A., and Algat., Y. (2021). “Sugarcane crop water              sugarcane in Indonesia using Landsat 8,” in 2020 International Conference on
+status mapping using Landsat 8 imagery, crop water stress index (CWSI), and metric                   Computer Science and Its Application in Agriculture (ICOSICA). 1–4. Bogor,
+models,” in International Conference on Sugarcane Research: Sugarcane for Sugar and                  Indonesia. doi: 10.1109/ICOSICA49951.2020.9243255
+Beyond (CaneCon-2021), Coimbatore, India.                                                              Vasantha, S., and Gomathi, R. (2012). Growth and development of sugarcane under
+  Pawar, M. M., Pawar, M. M., Pawar, P. M., and Deshmukh, B. M. (2024). Advancing                    salinity. J. Sugarcane Res. 2, 1–10.
+sugarcane farm management through NDVI-based color mapping and drone imaging.                          Veysi, S., Naseri, A. A., Hamzeh, S., and Eftekhari., A. (2017). A satellite-based crop
+Logistic Operation Manage. Res. (LOMR) 3, 55–68. doi: 10.31098/lomr.v3i2.2824                        water stress index for irrigation scheduling in sugarcane fields. Agric. Water Manage.
+   Pereira, R. M., Casaroli, D., Vellame, L. M., Oliveira, F. A., Rodrigues, R. F., Pires, A.        189, 70–86. doi: 10.1016/j.agwat.2017.04.016
+L., et al. (2020). Water deficit detection in sugarcane using canopy temperature from                    Veysi, S., Naseri, A. A., Hamzeh, S., Mohammadzadeh, A., Karami, M., and
+satellite images. Aust. J. Crop Sci 14, 400–407. doi: 10.21475/ajcs.20.14.03.p1647                   Mojaradi., B. (2020). Relationship between field measurement of soil moisture in the
+   Picoli, M. C. A., MaChado, P. G., Duft, D. G., Gomes, L. M., Fernandes, F. H., Leite, J.          effective depth of sugarcane root zone and extracted indices from spectral reflectance of
+E., et al. (2019). Sugarcane drought detection through spectral indices derived modeling             optical/thermal bands of multispectral satellite images. J. Indian Soc. Remote Sens. 48,
+by remote-sensing techniques. Model. Earth Syst. Environ. 5, 1679–1688. doi: 10.1007/                1035–1044. doi: 10.1007/s12524-020-01135-2
+s40808-019-00619-6                                                                                     Vinayaka,, and Prasad, P. R. C. (2024). AI-enhanced remote sensing applications in
+  Rahman, M. R., Islam, A. H. M. H., and Rahman., M. A. (2004). NDVI derived                         Indian sugarcane research: A comprehensive review. Sugar Tech 26, 609–628.
+sugarcane area identification and crop condition assessment. Plan Plus 1, 1–12.                       doi: 10.1007/s12355-024-01409-w
+  Ranjan, R., Chopra, U. K., Sahoo, R. N., Singh, A. K., and Pradahan., S. (2012).                     Virnodkar, S. S., Pachghare, V. K., Patil, V. C., and Jha., S. K. (2020). Remote sensing
+Assessment of plant nitrogen stress in wheat (Triticum aestivum L.) through                          and machine learning for crop water stress determination in various crops: A critical
+hyperspectral indices. Int. J. Remote Sens. 33, 6342–6360. doi: 10.1080/                             review. Precis. Agric. 21, 1121–1155. doi: 10.1007/s11119-020-09711-9
+01431161.2012.687473                                                                                   Virnodkar, S. S., Pachghare, V. K., Patil, V. C., and Jha., S. K. (2021). Denseresunet:
+  Reyes-Trujillo, A., Daza-Torres, M. C., Galindez-Jamioy, C. A., Rosero-Garcı́a, E. E.,             An architecture to assess water-stressed sugarcane crops from Sentinel-2 satellite
+Muñoz-Arboleda, F., and Solarte-Rodriguez., E. (2021). Estimating canopy nitrogen                    imagery. Trait du Signal 38, 1131–1139. doi: 10.18280/ts.380424
+concentration of sugarcane crop using in situ spectroscopy. Heliyon 7, e06566.                         Vu, N.-T., Bui, T.-K., Vu, T.-T.-H., Nguyen, T.-H., Le, T.-T.-C., Tran, A.-T., et al.
+doi: 10.1016/j.heliyon.2021.e06566                                                                   (2023). Biochar improved sugarcane growth and physiology under salinity stress. Appl.
+  Simoes, W. L., Oliveira, A. R., Tardin, F. D., Brito, J. S., de Souza, A. P., and Ribeiro.,        Sci. 13, 7708. doi: 10.3390/app13137708
+R. V. (2023). Saline stress affects the growth of Saccharum complex genotypes. J. Agron.               Waqas, M. M., Awan, U. K., Cheema, M. J. M., Ahmad, I., Ahmad, M., Ali, S., et al.
+Crop Sci 209, 613–618. doi: 10.1111/jac.12647                                                        (2019). Estimation of canal water deficit using satellite remote sensing and GIS: A case
+  Singels, A., Jarmain, C., Bastidas-Obando, E., and Annandale., J. (2018). Monitoring               study in Lower Chenab Canal System. J. Indian Soc. Remote Sens. 47, 1153–1162.
+water use efficiency of irrigated sugarcane production in Mpumalanga, South Africa,                   doi: 10.1007/s12524-019-00977-9
+using SEBAL. Water SA 44, 636–646. doi: 10.4314/wsa.v44i4.12                                           Watanabe, K., Agarie, H., Aparatana, K., Mitsuoka, M., Taira, E., Ueno, M., et al.
+   Singels, A., Van Den Berg, M., Smit, M. A., Jones, S., Bezuidenhout, P., and Van                  (2022). Fundamental study on water stress detection in sugarcane using thermal image
+Antwerpen., M. (2010). Modelling water uptake, growth, and sucrose accumulation of                   combined with photosynthesis measurement under a greenhouse condition. Sugar Tech
+sugarcane subjected to water stress. Field Crops Res. 117, 59–69. doi: 10.1016/                      24, 1382–1390. doi: 10.1007/s12355-021-01087-y
+j.fcr.2010.02.003                                                                                      Waters, E. K., Chen, C. C. M., and Azghadi, M. R. (2025). Sugarcane health
+   Soltanikazemi, M., Minaei, S., Shafizadeh-Moghadam, H., and Mahdavian., A.                         monitoring with satellite spectroscopy and machine learning: A review. Comput.
+(2022). Field-scale estimation of sugarcane leaf nitrogen content using vegetation                   Electron. Agric. 229, 109686. doi: 10.1016/j.compag.2024.109686
+indices and spectral bands of Sentinel-2: Application of random forest and support                     Wiedenfeld, R. P. (1995). Effects of irrigation and N fertilizer application on
+vector regression. Comput. Electron. Agric. 200, 107130. doi: 10.1016/                               sugarcane yield and quality. Field Crops Res. 43, 101–108. doi: 10.1016/0378-4290
+j.compag.2022.107130                                                                                 (95)00043-P
+  Som-Ard, J., Atzberger, C., Izquierdo-Verdiguier, E., Vuolo, F., and Immitzer, M.                    Wood, A. W., Muchow, R. C., and Robertson., M. J. (1996). Growth of sugarcane
+(2021). Remote sensing applications in sugarcane cultivation: A review. Remote Sens.                 under high input conditions in tropical Australia. III. Accumulation, partitioning, and
+13, 4040. doi: 10.3390/rs13204040                                                                    use of nitrogen. Field Crops Res. 48, 223–233. doi: 10.1016/S0378-4290(96)00043-3
+  Sundara, B., Natarajan, V., and Hari., K. (2002). Influence of phosphorus solubilizing                Yang, Y., Gao, S., Jiang, Y., Lin, Z., Luo, J., Li, M., et al. (2019). The physiological and
+bacteria on the changes in soil available phosphorus and sugarcane and sugar yields.                 agronomic responses to nitrogen dosage in different sugarcane varieties. Front. Plant
+Field Crops Res. 77, 43–49. doi: 10.1016/S0378-4290(02)00048-5                                       Sci 10. doi: 10.3389/fpls.2019.00406
+  Suresha, G. S., Hari, K., Murali, P., Rajamani, L., Kalaiselvi, K., Gopalareddy, K.,                 Yang, H., Shukla, M. K., Mao, X., Kang, S., and Du., T. (2019). Interactive regimes of
+et al. (2024). “Sugarcane Fibre as Dietary Supplement, Health Benefits and                            reduced irrigation and salt stress depressed tomato water use efficiency at leaf and plant
+Applications in Functional Foods,” in Value Addition and Product Diversification                      scales by affecting leaf physiology and stem sap flow. Front. Plant Sci 10. doi: 10.3389/
+in Sugarcane. Eds. G. S. Suresha, G. Krishnappa, M. Palanichamy, H. K. Mahadeva                      fpls.2019.00160
+Swamy, H. Kuppusamy and H. Govindakurup (Springer, Singapore). doi: 10.1007/
+                                                                                                        Yueanket, A., Phunklang, S., Kornsing, S., Kupimai, M., Innok, A., Pumpoung, T.,
+978-981-97-7228-5_17
+                                                                                                     et al. (2024). “AIoT-based water management solutions for sustainable sugarcane
+  Swami, P., Anusha, M., David, K. M., Saivamsireddy, G., Upadhyay, L., and                          farming,” in 2024 International Conference on Power, Energy and Innovations (ICPEI).
+Panigrahi, C. K. (2025). Innovations in remote sensing techniques for monitoring                     19–23. Nakhon Ratchasima, Thailand. doi: 10.1109/ICPEI61831.2024.10748644
+
+
+Frontiers in Agronomy                                                                           21                                                                               frontiersin.org

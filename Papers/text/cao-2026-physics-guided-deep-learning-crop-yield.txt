@@ -1,0 +1,861 @@
+European Journal of Agronomy 172 (2026) 127850
+
+
+                                                                       Contents lists available at ScienceDirect
+
+
+                                                             European Journal of Agronomy
+                                                               journal homepage: www.elsevier.com/locate/eja
+
+
+Physics-guided deep learning for crop yield estimation
+Bowen Cao a , Le Yu a,b,c,*, Liheng Zhong d , Shengchao Qiao e, Shen Tan f,g, Xiaomeng Huang a ,
+Han Wang a
+a
+  Department of Earth System Science, Ministry of Education Key Laboratory for Earth System Modeling, Institute for Global Change Studies, Tsinghua University, Beijing
+100084, China
+b
+  Ministry of Education Ecological Field Station for East Asian Migratory Birds, Beijing 100084, China
+c
+  Institute of Carbon Neutrality, Tsinghua University, Beijing 100084, China
+d
+  Ant Group, Beijing 100020, China
+e
+  School of Ecology and Environment, Collaborative Innovation Center of Ecological Civilization, Hainan University, Haikou, China
+f
+  Sino-French Institute for Earth System Science, College of Urban and Environmental Sciences, Peking University, Beijing 100871, China
+g
+  Research Center of Forest Management Engineering of State Forestry and Grassland Administration, Beijing Forestry University, Beijing 100083, China
+
+
+A R T I C L E I N F O                                        A B S T R A C T
+
+Keywords:                                                    Accurate and efficient estimation of large-scale crop yield is crucial for agricultural management and policy
+Crop yield                                                   formulation. Existing crop models often suffer from poor large-scale performance, strong sample dependence,
+Physics-guided deep learning                                 and limited extrapolation ability. To address these limitations, we proposed an innovative physics-guided deep
+Hybrid model
+                                                             learning model based on remote sensing for crop yield estimation. It structurally integrates the physical model
+Remote sensing
+                                                             and deep learning model in an end-to-end architecture by embedding physical processes as the neural network
+                                                             layers, introducing physical constraints into loss functions, and incorporating prior knowledge into neural net
+                                                             works. The intrinsically hybrid design merges the interpretability of physical models with the powerful data-
+                                                             fitting capabilities of deep learning, leveraging the strengths of both methodologies. We comprehensively
+                                                             evaluated model performances in the major wheat planting regions of China. Across all tests, our model dem
+                                                             onstrates robust performance with maximum NRMSE values below 25 %. Compared with conventional models,
+                                                             our model generally has smaller errors and higher accuracy. The performance improvements are especially
+                                                             evident in the leave-one-out experiments, with the average RMSE reduction of up to 15 %, and with reductions
+                                                             observed in most of the left-out provinces and years. The results highlight stronger universality and spatio
+                                                             temporal extrapolation capacity of our model. Current model performance is constrained by some omitted
+                                                             variables, incomplete crop growth physics, and network architecture selection, and thus, future studies can
+                                                             incorporate better variable data, additional physical theories, and more advanced network designs. Our study
+                                                             provides an effective intrinsically hybrid crop modeling framework, contributes to overcoming limitations of
+                                                             existing models, and improves the large-scale crop yield estimation.
+
+
+1. Introduction                                                                                     which can not only provide guidance for farmers to make planting plans
+                                                                                                    and management strategies but also provide the scientific basis for the
+    Nowadays, global food security is seriously threatened by multiple                              government to formulate food policies and trade schemes. Therefore,
+socio-economic and natural environmental factors, such as demand in                                accurate and timely crop yield estimation or prediction at the large scale
+crease (Liu et al., 2022; United Nations, 2022), climate change                                     is a critical task in agricultural research.
+(Aghakouchak et al., 2020; Ray et al., 2019), and land degradation                                      In the past decades, lots of studies have explored yield estimation and
+(Kopittke et al., 2019; Xie et al., 2020). Agricultural sustainable devel                          made significant progress, with remote sensing being an important
+opment becomes an increasingly important issue (Blesh et al., 2019; Von                             means, especially for large-scale applications. The crop yield estimation
+Braun et al., 2021). For ensuring food security and agricultural sus                               models based on remote sensing are mainly classified into physical
+tainability, it is crucial to monitor crop growth and estimate crop yield,                          models and statistical models. Physical models obtain crop yield by
+
+
+  * Corresponding author at: Department of Earth System Science, Ministry of Education Key Laboratory for Earth System Modeling, Institute for Global Change
+Studies, Tsinghua University, Beijing 100084, China.
+    E-mail address: leyu@tsinghua.edu.cn (L. Yu).
+
+https://doi.org/10.1016/j.eja.2025.127850
+Received 14 April 2025; Received in revised form 5 September 2025; Accepted 7 September 2025
+Available online 15 September 2025
+1161-0301/© 2025 Elsevier B.V. All rights are reserved, including those for text and data mining, AI training, and similar technologies.
+B. Cao et al.                                                                                                       European Journal of Agronomy 172 (2026) 127850
+
+
+simulating the physiological and ecological processes of crop growth               2023; Zhang et al., 2024). These hybrid modeling studies based on
+and the interactions between crops and the environment (Lin et al.,                physics-guided deep learning achieve competitive performances and
+2003). They are explainable, universal, and widely used in local-scale             show the great potential of solving existing model limitations (Muther
+studies (Meng et al., 2024; Sun and Shen, 2019). They have less                    et al., 2023), providing new ideas and opportunities for accurate and
+dependence on sample data and can achieve good performance in                      timely crop yield estimation at a large scale. It is thus of great signifi
+certain regions (Dhakar et al., 2022; Verma et al., 2023; Zhuo et al.,             cance to explore and construct a reasonable hybrid model based on
+2022; Ren et al., 2024). However, due to the complexity of crop growth             physics-guided deep learning to better solve limitations of the existing
+and the insufficient understanding of relevant processes, physical                 physical and statistical crop models (Shen et al., 2023).
+models cannot contain all the crop growth processes and influencing                     However, in the field of agricultural production simulation, most
+factors (Müller et al., 2019), and thus their accuracies are affected. Be         studies just explored the conventional input-output model combinations
+sides, the numerous parameters and processes involved lead to low ef              (Deines et al., 2021; Droutsas et al., 2022; Iizumi et al., 2025; Kheir
+ficiency and high uncertainties (Wang et al., 2020), limiting the                  et al., 2023; Zhuang et al., 2024). Although some studies described
+performance of physical models in rapid yield estimation at a large scale.         themselves as physics-informed or knowledge-informed neural net
+Statistical models estimate crop yield by constructing the empirical               works, they do not meet the notion of physics-guided deep learning or
+relationship between yield and relevant variables (Bali and Singla,                underlying hybrid modeling we mentioned above, because they just
+2022). Various statistical models, including advanced deep learning                coupled physical models and neural networks at the data level rather
+models, have been applied to yield estimation and achieved good per               than structurally embedding physics into the neural network architec
+formance in specific study areas and time periods (Mishra et al., 2022;            ture (Ou et al., 2025; von Bloh et al., 2024; Zhang et al., 2024). These
+Tian et al., 2024; Wang et al., 2023; Yang et al., 2024). Statistical models       model combinations may enhance in-distribution prediction accuracy to
+do not contain complex mechanistic processes and require much less                 some extent, but they do not intrinsically improve the model to address
+manual parameter calibration. They are more efficient, convenient, and             its fundamental limitations. Research that structurally integrates phys
+flexible, and can include more influencing factors (Van Klompenburg                ical models and statistical models for crop yield estimation remains
+et al., 2020). However, statistical models rely on extensive training              scarce. Only a few studies made a preliminary attempt by just intro
+samples and are more susceptible to the quantity and quality of samples.           ducing the mass balance into the loss function (He et al., 2023; Liu et al.,
+Besides, they are independent of physical theories and completely                  2024), whereas other underlying hybrid strategies, such as encoding
+driven by data, causing their poor interpretability, extrapolation, and            other key physics (e.g., canopy growth) in the loss function, designing
+generalization (Karpatne et al., 2019), and affecting their performance            physical neural network layers, and incorporating prior knowledge
+in large-scale applications.                                                       within the architecture, have not been explored. Moreover, these studies
+    Although both physical models and statistical models have limita              primarily focused on exploring other strategies instead of introducing
+tions, they are complementary, and their synergy is becoming an                    physics into deep learning. They did not evaluate improvements on key
+attractive research topic in recent years (Karpatne et al., 2017), through         limitations of the existing models, such as poor spatiotemporal extrap
+which the advantages of these two types of models are combined to                  olation at the large scale, and thus the effectiveness of their proposed
+achieve better performance. Some model synergy strategies have been                hybrid model architectures remains unclear. Therefore, a comprehen
+proposed in the crop yield estimation field, such as using statistical             sive underlying hybrid modeling framework for crop yield estimation is
+models to learn and correct the mismatch between physical models and               still lacking, and how to construct an effective intrinsically hybrid model
+observations (Iizumi et al., 2025), taking statistical models to supple           for large-scale crop yield estimation that solves the major limitations,
+ment the omitted influencing factors in physical models (Kheir et al.,             such as poor model extrapolation and strong sample dependence, re
+2023; Zhuang et al., 2024), and replacing the complicated processes in             mains unclear. This gap highlights the need for a new intrinsically
+physical models with empirical relationships in statistical models                 hybrid crop yield estimation model that can effectively leverage the
+(Deines et al., 2021; Droutsas et al., 2022). However, these existing              strengths of both physical and statistical models to overcome the limi
+studies only combine the models in terms of input-output rather than               tations of existing approaches, such as poor large-scale performance,
+model structure, which still cannot fundamentally solve the above lim             strong sample dependence, and limited extrapolation ability.
+itations of the existing two types of models and limit the model per                   In this research, we aimed to (1) develop an intrinsically hybrid
+formance improvement (Yang et al., 2022).                                          modeling framework for large-scale crop yield estimation that struc
+    Recently, a new model synergy paradigm designed as the underlying              turally integrates physical processes into deep learning, expecting to
+hybrid modeling is becoming the frontier and hotspot in various                    overcome the limitations of existing models by effectively leveraging the
+research fields (Muther et al., 2023; Shen et al., 2023). The new model            strengths of both physical and statistical models; (2) evaluate the overall
+integration strategy imposes physical constraints on the model archi              performance of our proposed model at the large-scale, expecting to show
+tecture while extracting empirical patterns from data (Ghalambaz et al.,           good performance and demonstrate higher average accuracy than con
+2024). Since it is designed to both follow the physics and learn the data          ventional models; and (3) test the spatial and temporal extrapolation
+relationships, the predictions tend to be physically realistic and                 ability of our model, expecting to achieve high accuracy and outperform
+outperform the conventional models (Fig. S1 and Table S1). Different               conventional models. To achieve these objectives, here, we proposed an
+from the conventional input-output model combination (Table S2), this              innovative physics-guided deep learning model based on remote sensing
+hybrid modeling structurally integrates two types of models, i.e.,                 for large-scale crop yield estimation, which structurally integrates the
+implanting physics into statistical models within a single and unified             well-established statistical model and physical model in the end-to-end
+model architecture (Muther et al., 2023), and thus intrinsically com              architecture based on comprehensive advanced ways including wrap
+bines the model advantages and better improves the model universality,             ping the physical processes as the neural network layers, introducing the
+efficiency, and accuracy (Luo et al., 2025). Some studies in other rele           physical constraints into the loss function, and incorporating prior
+vant research fields have explored the effective ways of the new hybrid            knowledge into the neural networks. The intrinsically hybrid design
+modeling strategy, known as physics-guided deep learning, such as                  enables constrained learning under limited data by leveraging physical
+introducing the physical constraints into the loss function of neural              knowledge to regularize the neural network, as well as gradient-based
+networks as a penalty term (i.e., the physical loss function) (Geng et al.,        calibration of biophysical parameters. We then comprehensively
+2024; Liao et al., 2023; Prasad et al., 2024), wrapping the physical               assessed the overall performance and spatiotemporal extrapolation
+processes as neuronal connections in neural networks (i.e., the physical           ability of the hybrid model through the overall evaluation experiments,
+neural network layers) (Qin et al., 2024; Wang et al., 2024), and                  leave-one-province-out experiments, and leave-one-year-out experi
+incorporating domain knowledge into the neural networks (Te et al.,                ments based on multiple accuracy metrics. Our study took the wheat
+
+                                                                               2
+B. Cao et al.                                                                                                          European Journal of Agronomy 172 (2026) 127850
+
+
+yield estimation in the major wheat planting regions of China over                   detection approach and remote sensing products. The county-level
+twenty years as the representative case for developing and compre                   wheat yield records of the study area over 2000–2019 were collected
+hensively evaluating large-scale crop models. The case study indicates               from the available statistical yearbooks of each province, representing
+that the new intrinsically hybrid modeling framework better leverages                the actual yield. We selected the county-level yield data because they are
+the strengths of both physical and statistical models, achieving better              the most detailed and consistently available official statistics across the
+large-scale performance and spatiotemporal extrapolation ability.                    study area, providing sufficient sample size and spatiotemporal vari
+Overall, our study contributes to developing an intrinsically hybrid                 ability to support the development and testing of crop models. Note that
+modeling framework, addressing key limitations of existing models, and               the crop yield records of some counties in some years are missing. The
+improving the large-scale crop yield estimation.                                     recorded yields identified as outliers (i.e., <1 t/ha) and the recorded
+    The manuscript is organized as follows. Section 2 introduces the                 yields of counties with wheat distribution area less than 1000 ha were
+data, physical neural network structures, overall architecture, and                  filtered out.
+evaluation methods of our proposed model. Section 3 presents the re                     To describe the key factors affecting crop yields, we selected a series
+sults of the overall performance evaluation and extrapolation experi                of variables including climate, soil, terrain, and crop information.
+ments. Section 4 discusses the advantages, limitations, uncertainties,               Climate conditions are crucial to yield estimation since agriculture is
+and practical implementation of our model. Section 5 summarizes the                  considered as the most weather-dependent human activity. Climate
+study.                                                                               variables used in our study contain temperature, precipitation, relative
+                                                                                     humidity, atmospheric pressure, photosynthetically active radiation
+2. Methods                                                                           (PAR), and carbon dioxide concentration. Except for the annual average
+                                                                                     carbon dioxide concentration, which was obtained from the US National
+2.1. Data and preprocessing                                                          Oceanic and Atmospheric Administration, other climate variables dur
+                                                                                     ing the crop growth period were derived and calculated based on the
+   This research took the major wheat planting regions of China as the               ERA5-Land Hourly dataset (Sabater, 2019) and relevant formulas. We
+study area (Fig. 1), including five provinces with the highest average               selected the ERA5-Land dataset because it provides large-scale, long-
+annual wheat production over 2000–2019 (i.e., Anhui, Hebei, Henan,                   term, and high-resolution reanalysis data that capture the major climate
+Jiangsu, and Shandong), where the total wheat production accounts for                influencing factors of crop growth across the study area. Soil and terrain
+about 75 % of that in the whole country (NBS, 2020). The study area                  are also important for crop growth. We selected the content of sand, silt,
+covers various natural environments and socioeconomic conditions,                    clay, organic carbon, nitrogen, phosphorus, potassium in the soil, and
+which can well represent the large-scale crop yield estimation task. To              soil PH, which were extracted from the well-established National Soil
+develop and evaluate the hybrid yield estimation model, a large set of               Information Grids (F. Liu et al., 2022). Two critical terrain variables, i.e.,
+data, including multiple remote sensing datasets, was collected and                  elevation and slope, were derived from the remote-sensing-based
+preprocessed (Table 1), with details given below.                                    Shuttle Radar Topography Mission digital elevation model (SRTM
+   The wheat distribution and phenological information were acquired                 DEM) data (Farr et al., 2007). Additionally, we acquired the commonly
+from the ChinaCropPhen1km (Luo et al., 2020), a well-established and                 used crop information from MODIS remote sensing products to improve
+widely used dataset generated by the optimal filter-based phenology                  the characterization of crop growth conditions, including the
+
+
+Fig. 1. Study area and crop yield. (a) The spatial distribution of wheat in China in 2019. (b) Average wheat yield of each county for data-available years during
+2000–2019. (c) Annual wheat yield for counties in the study area during 2000–2019. The violin plot in (c) shows the annual yield data distribution. The line in (c)
+represents the annual average yield for all data-available counties in the study area.
+
+                                                                                 3
+B. Cao et al.                                                                                                                       European Journal of Agronomy 172 (2026) 127850
+
+
+Table 1
+Data for crop yield modeling.
+  Data                                                                           Spatial              Temporal          Year           Source
+                                                                                 resolution           resolution
+
+  Wheat yield                                                                    County-level         Yearly            2000–2019      https://data.cnki.net/Yearbook/
+  Temperature, relative humidity, precipitation, atmospheric pressure, PAR       10 km                Hourly            2000–2019      Derived and calculated based on ERA5-Land
+                                                                                                                                       Hourly
+  CO2 concentration                                                              Site-level           Yearly            2000–2019      www.esrl.noaa.gov
+  Content of sand, silt, clay, organic carbon, nitrogen, phosphorus, potassium   250 m                /                 2010–2018      National Soil Information Grids
+    in soil, and soil PH
+  Elevation, slope                                                               30 m                 /                 2000           Derived and calculated based on SRTM DEM
+  NDVI                                                                           250 m                16-day            2000–2019      MOD13Q1/ MYD13Q1
+  FPAR                                                                           500 m                8-day             2000–2019      MOD15A2H/MYD15A2H
+  Wheat distribution and phenological information                                1 km                 Yearly            2000–2019      ChinaCropPhen1km
+
+
+Normalized Difference Vegetation Index (NDVI) and the Fraction of                                 and it can appropriately describe the acclimation of photosynthetic
+absorbed Photosynthetically Active Radiation (FPAR). NDVI can reflect                             processes and effectively characterize crop growth dynamics. Finally,
+crop biomass and canopy coverage, while FPAR can characterize the                                 we removed the data records with variable information only available
+absorption of photosynthetically active radiation, both of which are                              for one week or less, and we filled the other data records with missing
+closely related to yield formation and are widely used indicators of crop                         variable information by linear interpolation. All weekly data sequences
+growth conditions. All variable data were resampled or aggregated to                              were padded to the same length (i.e., twenty weeks), which covers the
+the same resolution as the wheat distribution data.                                               longest growing season in the study area, to standardize the input format
+    Based on the wheat distribution data, we spatially aggregated the                             for the neural network. After preprocessing, a total of 3765 county-year
+wheat phenological information and the above variable information                                 data records were available for modeling and evaluation.
+from the grid level to the county level, i.e., the phenological and variable
+information of all wheat grids within each county were averaged. Based                            2.2. Physics-guided deep learning modeling
+on the county-level wheat phenological information, we aggregated or
+interpolated the variable information from the green up and emergence                                 In this research, we developed a physics-guided deep learning model
+stage to the maturity stage into weekly time steps, i.e., the average for                         based on remote sensing for crop yield estimation, which structurally
+every seven days was calculated for data with a time resolution higher                            integrated the physical crop growth theories into a deep learning
+than weekly, and the interpolation was implemented for data with a                                framework. The incorporated physics and detailed structures of our
+time resolution lower than weekly, to ensure consistent temporal reso                            proposed hybrid model are described as follows.
+lution across data. The weekly time step was chosen to match the
+physical crop model for integrating physics into the hybrid modeling,
+
+
+                                                  Fig. 2. The schematic diagram of key principles for the hybrid modeling.
+
+                                                                                              4
+B. Cao et al.                                                                                                    European Journal of Agronomy 172 (2026) 127850
+
+
+2.2.1. Physical basis for the hybrid modeling                                       For the critical physics related to crop canopy growth in the PC
+     Here, we selected a Productivity model for crops (PC model) as the         model, we embedded them into the deep learning model structures by
+physical basis for the hybrid modeling. It is a well-established crop           defining the physical loss function and the physical neural network
+model constructed with advanced crop growth theories (Qiao et al.,              layers. We estimated the LAI carbon supply based on accumulating the
+2023, 2021, 2020). Compared with other physical crop models, it is              GPP output of physical neural network layers with dynamic physical
+more universal and efficient, relies on fewer parameters, and achieves          parameters, and we estimated the carbon demand based on adopting the
+better performance (Qiao et al., 2021, 2020). As shown in Fig. 2, several       conventional neural network layers without physics to predict LAI by
+of the most important and physically expressed theories in the PC model         multiple variables, including climate and crop information data. We
+related to the key crop growth processes, including photosynthetic              then embedded the carbon mass balance constraints as a physical loss
+carbon assimilation and canopy growth, were used to establish the               function term in the deep learning to limit crop leaf growth simulation
+theoretical underpinning for the hybrid modeling.                               with the physical basis and improve the LAI prediction.
+     Photosynthetic carbon assimilation is the core module of crop                  In addition to the above physics-integrated neural network struc
+growth and is the primary physical process implemented in the PC                tures, considering the strong data relationships extraction ability of deep
+model (Qiao et al., 2020). Photosynthetic carbon assimilation in the PC         learning, we took some conventional neural network layers to charac
+model is simulated using an optimality-based gross primary production           terize the crop yield impacts of the processes and factors that are poorly
+(GPP) scheme for C3 plants (Wang et al., 2017). It introduces two               understood at present or unrepresented by the above physical neural
+eco-evolutionary optimality hypotheses, i.e., the coordination hypoth          network structures, and to further improve the yield estimation.
+esis (Maire et al., 2012) and the least-cost hypothesis (Prentice et al.,
+2014), into the instantaneous biochemical process description of the            2.2.3. Overall architecture of the physics-guided deep learning model
+Farquhar-von Caemmerer-Berry (FvCB) photosynthesis model                            The overall architecture of our proposed physics-guided deep
+(Farquhar et al., 1980), to account for the spatial and temporal accli         learning model for crop yield estimation is shown in Fig. 3.
+mation of photosynthetic capacities and provide a universal constraint              Due to the crop growth involving the time series process, we selected
+on ecosystem processes. As a result, the model robustness is improved           the Long Short-Term Memory (LSTM) network as our primary conven
+and the parameter requirement is reduced without compromising real             tional deep learning model component and coupled it with the Con
+ism. The derived mathematical representation of the photosynthetic              volutional Neural Network (CNN) and some other conventional neural
+carbon assimilation process in the PC model predicts the GPP based on           network layers, including pooling, flatten, and Fully Connected (FC)
+the standard biochemical model and additional formulations charac              layers (Table S3). The LSTM cells accept variable information with
+terizing the acclimation to the environment, as a function of PAR, FPAR,        weekly time steps, which is an appropriate timescale to describe the
+and light use efficiency (LUE) calculated by multiple climate factors,          acclimation of photosynthetic processes (Qiao et al., 2020). The GPP
+including temperature, relative humidity, atmospheric pressure, and             simulated by the optimality-based physical neural network layers, the
+carbon dioxide concentration. The detailed physical expressions of GPP          LAI restricted by the carbon-mass-balance-based physical loss function
+simulation can be found in the references (Qiao et al., 2021, 2020).            term, together with the other influencing factors, including all climate,
+     Canopy growth is another critical module of crop growth and an             terrain, and soil variables, as well as NVDI, are connected to the con
+important physical process in the PC model. It provides the basis for the       ventional neural network layers to predict the crop yield.
+simulation of photosynthetic carbon assimilation by deriving LAI and                All parameters of the physics-guided deep learning model, including
+FPAR as input for GPP estimation. Canopy growth in the PC model is              those of the physical neural network layers, are endogenously estimated
+mainly simulated using the carbon-mass-balance-based LAI estimation             by overall optimization of the hybrid model. To further improve the
+(Qiao et al., 2020). The carbon mass balance reflects the constraint that       model transferability across different years and regions, we designed the
+the carbon demand of LAI equals its carbon supply. The LAI carbon               dynamic physical parameter estimation based on conventional neural
+demand represents the allocation of accumulated GPP to the canopy to            network layers with climate variables as inputs to map important
+support a given LAI, while LAI carbon supply represents the carbon              spatiotemporal relationships, and incorporated it into the physical
+accumulation supported by a certain LAI. By adhering to carbon mass             neural network layers, which can better internally infer the spatiotem
+balance constraints, the canopy leaf growth simulation follows the              porally varying parameters when addressing the extrapolation tasks.
+physical principles to achieve the trade-off between carbon demand and          The initial values and dynamic ranges of physical parameters in our
+supply, making the LAI estimation more reasonable and universal. The            study follow the default parameter values and ranges provided in the PC
+detailed physical expressions of carbon mass balance can be found in            model.
+references (Qiao et al., 2021, 2020).                                               The whole physics-guided deep learning model is optimized based on
+     Since the physics related to other crop growth processes, such as          the loss function with multiple terms (Supplementary Text 1). In addi
+biomass allocation to yield, and other relevant influencing factors, are        tion to the conventional loss function term, i.e., the mean squared error
+still unclear, these processes and factors are expressed in an empirical        between predicted yield and actual yield, the carbon-mass-balance-
+way or directly omitted in the PC model (Qiao et al., 2021, 2020).              based physical loss function term mentioned above is constructed to
+                                                                                assist model optimization. Besides, the mean squared error between the
+2.2.2. Neural network structures incorporating physics                          FPAR calculated based on predicted LAI and the FPAR acquired based on
+    In the study, we incorporated the above key physics of the PC model         remote sensing is constructed as another conventional loss function term
+into the neural network structures in multiple ways (Fig. 2).                   to constrain the canopy growth simulation with the satellite observa
+    For the crucial physics related to crop photosynthetic carbon               tion. Moreover, a prior-knowledge-based loss function term is supple
+assimilation in the PC model, we implanted them into the deep learning          mented to limit the difference rates between the estimated physical
+model structures by constructing the physical neural network layers.            parameter values and the default parameter values, and force parame
+The optimality-based LUE estimation and GPP estimation of the PC                ters to change within a reasonable range. The endogenous spatiotem
+model was transformed into the physical neural connections, which               porally specific neural network parameter prediction, both driven by the
+endow the deep learning with physical interpretability and consistency          data and constrained by the physics and knowledge, can better capture
+and thus improve the model performance. The parameters of the phys             the parameter heterogeneity and improve the model extrapolation.
+ical neural network layers are designed as dynamic, i.e., varying with              The entire hybrid model is organized in the end-to-end architecture,
+spatiotemporal conditions rather than remaining fixed, to improve the           which organically connects all physical and conventional neural
+model’s spatiotemporal transferability, and they are endogenously               network layers and loss function terms, and optimizes in an endogenous
+estimated by the overall and uniform optimization of the hybrid model.          and uniform way. To sum up, our proposed physics-guided deep
+
+                                                                            5
+B. Cao et al.                                                                                                            European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 3. The architecture of the physics-guided deep learning model for crop yield estimation. (a) The overall model architecture. (b) The specific architecture of the
+dynamic-parameter-based physical neural network layers.
+
+
+learning model structurally integrates the physical theories and neural               extrapolation ability. Samples from each province were used for model
+networks, with the supplement of remote sensing, field investigation,                 testing in turn, and samples from the remaining provinces were divided
+and prior knowledge, showing great potential to improve crop yield                    into the training set and validation set according to the ratio of 7:3,
+estimation.                                                                           resulting in a total of 5 tests. The third experiment is the leave-one-year-
+                                                                                      out experiment, aiming to verify temporal extrapolation ability. Samples
+                                                                                      from each year were used for model testing in turn, and samples from the
+2.3. Yield estimation and model evaluation                                            remaining years were divided into the training set and validation set
+                                                                                      according to the ratio of 7:3, resulting in a total of 19 tests. The leave-
+    Based on our proposed physics-guided deep learning model and                      one-province-out experiment and the leave-one-year-out experiment
+preprocessed data above, we simulated the crop yield and evaluated the                ensure that no test samples share spatial or temporal overlap with the
+model performance. Several experiments were designed to assess the                    training samples, thereby avoiding information leakage and guaran
+advantages of our model by comparing it with several conventional                     teeing a fair evaluation of model generalization and extrapolation. In
+models that contain some basic components of our hybrid model                         each experiment, based on multiple metrics (e.g., the correlation coef
+(Fig. 4), including the conventional deep learning model (i.e., LSTM-                 ficient (r), the root mean square error (RMSE), the normalized root mean
+CNN) and the conventional combined model (i.e., combining the                         square error (NRMSE), and the mean absolute error (MAE)) (Table S4),
+models by using the outputs of the PC model, including GPP and LAI, as                we evaluated the model performance by comparing the predicted yields
+part of the inputs to the LSTM-CNN model). The first experiment is                    with the actual yields from statistics.
+evaluating the overall performance of different models. All samples were
+randomly split into 5 subsets of the same size. Each subset was used for              3. Results
+modeling testing in turn, while three of the remaining four subsets were
+used for model training and one of the remaining four subsets was used                   In this study, we proposed a physics-guided deep learning model for
+for model validation, resulting in a total of 5 tests. The second experi             crop yield estimation and evaluated its performance. The results
+ment is the leave-one-province-out experiment, aiming to verify spatial
+
+
+Fig. 4. The conventional crop models that share some basic components with the physics-guided deep learning model. (a) The physical model. (b) The conventional
+deep learning model. (c) The conventional combined model.
+
+                                                                                  6
+B. Cao et al.                                                                                                         European Journal of Agronomy 172 (2026) 127850
+
+
+demonstrate that our proposed intrinsically hybrid model achieves                   different models (Fig. 6). Generally, the physics-guided deep learning
+robust performance across all experiments with RMSE values below                    model outperforms all the conventional models to varying degrees,
+25 % in all tests, and it outperforms the conventional models with the              demonstrating the overall improved performance of the hybrid
+average RMSE reduction reaching up to 15 % and reductions occurring                 modeling. Among the three models based on deep learning, the con
+in most of the left-out provinces and years. The superior performance               ventional deep learning model shows the lowest average accuracy and
+indicates that our proposed model has better generalization and                     the largest average errors (Fig. 6a). The average accuracy of the con
+extrapolation ability and has the potential to overcome the limitations of          ventional combined model which incorporates the outputs of the
+existing models. The detailed results are as follows.                               physical crop model as the inputs slightly surpasses that of the con
+                                                                                    ventional deep learning model, but it is still lower than that of our
+3.1. Overall model performance                                                      hybrid model. In addition to the average accuracy of all tests, the ac
+                                                                                    curacy of each test also shows similar patterns, with the physics-guided
+    We first evaluated the overall model performances based on the                  deep learning model generally demonstrating better performance
+randomly divided sample sets and cross-validation (Fig. 5). Our pro                (Fig. 6b). Our proposed model achieves lower RMSEs in most tests, with
+posed physics-guided deep learning model achieves satisfactory accu                a maximum RMSE reduction of 5 % compared to conventional models.
+racy with the average correlation coefficient (r) being 0.90, the average           The good overall performances presented by the above evaluations
+RMSE being 0.51 t/ha, and the average NRMSE being 8.9 %. As shown                   prove the superiority of our proposed hybrid model.
+in Fig. 5a, tests based on different samples show different accuracy, but
+all tests show a correlation coefficient above 0.88, an RMSE below 0.55             3.2. Leave-one-province-out experiment performance
+t/ha, and an NRMSE below 9.5 %, proving our proposed model is
+effective and universal for large-scale yield estimation with different                 To evaluate the spatial generalization ability of crop yield estimation
+features. The probability density shown in Fig. 5b demonstrates the data            models, we adopted the leave-one-province-out strategy in the study.
+distribution of our predicted crop yield. The distribution of the predicted         Crop yield prediction performances based on the leave-one-province-out
+crop yield generally shows a good match with that of the actual crop                tests are shown in Fig. 7. Our proposed physics-guided deep learning
+yield, indicating that our proposed model can accurately capture the                model shows an average correlation coefficient (r) of 0.52, an average
+data distribution characteristics. We also explored the spatial patterns of         RMSE of 1.1 t/ha, and an average NRMSE of 19 %. In all tests, the
+county-level crop yield estimation performance by mapping the average               minimum correlation coefficient is 0.24, and the maximum RMSE and
+estimation errors of all available years in Fig. 5c. Overall, the county-           NRMSE reach 1.3 t/ha and 23 % respectively (Fig. 7a). Due to various
+level yield predicted errors are small, with over 96 % of counties hav             provinces being quite different, the accuracy of the leave-one-province-
+ing an average error of less than 1 t/ha. The northern and southeastern             out tests is lower than that of the above tests based on randomly divided
+counties in the study area have the lowest absolute errors, while some              test samples, but our model performance is still acceptable. The pre
+counties in the central part of the study area have the largest over               dicted yield distribution presents general agreement with the actual
+estimation or underestimation.                                                      yield distribution (Fig. 7b). As for the spatial patterns of county-level
+    We further compared the overall yield estimation performances of                model performance (Fig. 7c), more than 60 % of counties still have an
+
+
+Fig. 5. The overall yield estimation performance of the physics-guided deep learning model. (a) Box plots of the accuracy metrics. (b) Probability density of the
+predicted crop yield. (c) Spatial distribution of the yield estimation error. The dashed curve in (b) represents the probability density of the actual crop yield.
+
+                                                                                7
+B. Cao et al.                                                                                                       European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 6. Comparison of the overall performance of different crop yield estimation models. (a) Bar plots of the average accuracy metrics for different models. (b)
+Boxplots of the accuracy metrics for different models.
+
+
+average error of less than 1 t/ha despite the counties used for training           Crop yield prediction performances based on the leave-one-year-out
+and testing having no intersections. The largest estimation errors occur           tests are shown in Fig. 9. Our proposed physics-guided deep learning
+in the counties with quite different characteristics from the other                model shows an average correlation coefficient of 0.86, an average
+counties. Therefore, although our model shows acceptable performance               RMSE of 0.56 t/ha, and an average NRMSE of 10 %. All tests show a
+in spatial generalization tasks, using more samples similar to the test            correlation coefficient above 0.65, an RMSE below 1.07 t/ha, and an
+samples for model training will contribute to more accurate practical              NRMSE below 21 % (Fig. 9a). Moreover, our hybrid model also well
+yield estimation.                                                                  captures the yield distribution characteristics in the leave-one-year-out
+    We compared the leave-one-province-out experiment performances                 experiment, with the predicted yield distribution exhibiting good con
+of various models (Fig. 8). Our proposed physics-guided deep learning              sistency with the actual yield distribution (Fig. 9b). Here, we also
+model achieves the highest accuracy in yield estimation (Fig. 8a). The             demonstrated the spatial patterns of model performance by calculating
+performance of the physics-guided deep learning model is obviously                 the average estimation errors of multiple leave-one-year-out tests
+better than that of the conventional deep learning model, with the                 (Fig. 9c). Most (i.e., 94 %) of counties show an average error for all
+average correlation coefficient (r) up to 10 % higher, the average RMSE            available years of less than 1 t/ha despite using training and testing
+up to 15 % lower, and the average NRMSE up to 15 % lower. Although                 samples with different years. The largest absolute estimation errors
+the conventional combined model also improves the yield estimation                 occur in the middle-eastern counties with data characteristics in avail
+accuracy compared with the single models, its improvement is less than             able years being quite different from the others. Although samples from
+that of the hybrid model. The physics-guided deep learning model out              various years have differences in data characteristics and distribution,
+performs the conventional deep learning model in all left-out provinces,           our model still achieves good performance in leave-one-year-out tests,
+and outperforms the conventional combined model in four out of five                indicating its good temporal generalization ability.
+provinces. The performance improvements vary across provinces and                      We compared the leave-one-year-out experiment performances of
+samples, with prediction errors reducing by varying degrees (Fig. 8b).             various models (Fig. 10). Our proposed physics-guided deep learning
+Especially for the samples in the province where the yield data distri            model generally shows the highest average accuracy in predicting crop
+bution is much different from the remaining provinces included in the              yield. The average errors of the physics-guided deep learning model are
+training sets, our proposed hybrid model achieves much smaller errors.             lower than those of both the conventional deep learning model and the
+The superior performance of our model demonstrates the stronger                    conventional combined model (Fig. 10a), with the average RMSE
+capability in spatial generalization and the large application potential in        reduced by up to 4 %. Reductions in yield estimation errors of the
+crop yield prediction without samples in the target province.                      physics-guided deep learning model compared to the conventional
+                                                                                   models are observed in most left-out years, with magnitude varying
+3.3. Leave-one-year-out experiment performance                                     across years and samples (Fig. 10b). The conventional models are more
+                                                                                   susceptible to the inconsistent and imbalanced data distribution be
+  To evaluate the temporal generalization ability of crop yield esti              tween training and testing samples, causing larger errors in temporal
+mation models, we adopted the leave-one-year-out strategy in the study.            extrapolation. The overall better performance of our physics-guided
+
+                                                                               8
+B. Cao et al.                                                                                                               European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 7. The leave-one-province-out yield estimation experiment performance of the physics-guided deep learning model. (a) Box plots of the accuracy metrics. (b)
+Probability density of the predicted crop yield. (c) Spatial distribution of the yield estimation error. The dashed curve in (b) represents the probability density of the
+actual crop yield.
+
+
+deep learning model in the leave-one-year-out experiment indicates the                  be captured to improve the model transferability across different prov
+stronger temporal extrapolation ability of our hybrid modeling, which                   inces and years. The whole hybrid model is organized in an end-to-end
+has great potential in crop yield prediction for future years.                          architecture, which learns the laws and relationships and adjusts the
+                                                                                        parameters in an endogenous and uniform way. Compared with the
+4. Discussion                                                                           input-output combination with multiple separate parts, the end-to-end
+                                                                                        structural combination is more beneficial for the model to learn the
+4.1. Model advantages                                                                   essence and conduct optimization. Based on the physics-guided deep
+                                                                                        learning, the crop yield modeling is not only driven by data but also by
+    Our proposed physics-guided deep learning model generally shows                     physics, with the implanted physical laws and strong data relationship
+satisfactory performance in crop yield estimation. It demonstrates better               extraction improving the model robustness, extrapolation, and
+accuracy across various spatiotemporal ranges and model inputs                          generalization.
+compared to several conventional models, indicating the effectiveness of                    Our physics-guided deep learning model structurally integrates
+structurally integrating the physical model and the statistical model.                  physics into the neural networks to ensure that the model adheres to
+    The better performances of our proposed underlying hybrid model                     physics when learning data relationships. Here, we quantitatively vali
+are mainly attributed to several advantageous model components. The                     dated the mechanistic alignment of our hybrid model to assess the
+choice of the LSTM-CNN as the predictive engine for the physics-guided                  effectiveness of this design. First, we evaluated the consistency between
+deep learning helps the model extract the nonlinear data relationships,                 carbon demand derived from simulated LAI and carbon supply derived
+recognize the unclear and omitted influences, and capture the time se                  from accumulated GPP, to test the effectiveness of the carbon-mass-
+ries patterns. By embedding physical neural network layers of the                       balance-based physical loss function. In the overall performance eval
+optimality-based LUE estimation and GPP estimation, the deep learning                   uations, the differences between carbon demand and carbon supply are
+model incorporates prior physical knowledge and extracts features more                  about 10 % based on models with the physical loss function, whereas the
+effectively. By adding the carbon mass balance of LAI as a physical loss                differences are much larger and unstable based on models without the
+function term, the model is able to learn physically valid responses to                 physical loss function, indicating that the designed physical loss term
+environmental variables following constraints of leaf growth. Besides,                  improves the physical plausibility of leaf growth simulation. Second, we
+the endogenous dynamic physical parameter estimation based on the                       conducted SHAP analyses to examine whether feature patterns can
+neural network driven by the data and constrained by the prior-                         follow some known crop phenological phases. The analyses show that
+knowledge-based loss function term realizes the spatiotemporally spe                   some feature importance patterns align with established phenology,
+cific parameterization rather than fixed parameterization based on the                  suggesting that our model can capture some meaningful biophysical
+training samples while limiting the deviation of the parameters and                     patterns. Third, we analyzed the dynamic parameters to assess their
+forcing the parameters to conform to the reasonable physical range, and                 capability for capturing physical signals. The dynamic parameter values
+the spatial and temporal heterogeneity of physical parameters thus can                  intrinsically simulated in our model exhibit fluctuations across years and
+
+
+                                                                                    9
+B. Cao et al.                                                                                                          European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 8. Comparison of the leave-one-province-out experiment performance of different crop yield estimation models. (a) Bar plots of the average accuracy metrics for
+different models. (b) Boxplots of the accuracy metrics for different models.
+
+
+regions, and they can track some stress responses, indicating that the               limitations of variables, some variable data with relatively low spatio
+dynamic parameters can reflect the physics to some extent. These                     temporal resolution partly impact the yield estimation performance due
+quantitative checks confirm that our model is not only accurate but also             to the limited ability to capture detailed spatial and temporal hetero
+adheres to biophysical constraints.                                                  geneity. However, the variable data used in our study are already at the
+    Additionally, our model has a certain degree of interpretability since           highest spatiotemporal resolution currently available, with no better
+it incorporates physics into the neural networks. If actual values of LAI,           substitutes, and they are aggregated to the county-level and pre
+GPP, and yield are all available, by comparing them with the predicted               processed to the weekly time step before being input into the model.
+values of each module in our hybrid model (i.e., the canopy growth                   Thus, their resolution is generally sufficient for this study. Besides the
+module, carbon assimilation module, and yield allocation module), the                variable data, the collected actual yield data from statistics may also
+overestimation or underestimation of key physical information can be                 contain errors or uncertainties. Nevertheless, they are the most detailed
+determined and the yield estimation error can be explained to some                   and consistently available official data across the study area and have
+extent, which can provide some guidance for error source identification              been widely used in relevant studies. In this study, the actual yield data
+and further model improvement.                                                       from statistics are used for model training and evaluation, and our
+                                                                                     hybrid model directly predicts yield which is directly comparable to the
+4.2. Modeling limitations and uncertainties                                          statistical yield data. Since our primary objective is to develop an
+                                                                                     effective modeling framework rather than to produce precise yield
+    Although our model has the above advantages, there are still some                datasets, the use of actual yield data with some uncertainties does not
+limitations in the modeling, which are expected to be further improved               compromise the establishment of a robust model structure.
+by future research.                                                                      The variables used for our modeling are the most critical influencing
+    Some limitations are caused by the input data. In the study, we                  factors of crop yield, and they were also commonly used in numerous
+selected some of the most important, widely used, and freely available               relevant studies (Muruganantham et al., 2022; Van Klompenburg et al.,
+variables for crop yield modeling, but they do not cover all the influ              2020; Weiss et al., 2020). All factors contribute to the crop yield esti
+encing factors of crop yield in actual agricultural production. Variables            mation. Here, we also quantitatively proved the contribution and
+such as crop management, cultivar, irrigation, and fertilization infor              importance of all factors. We individually removed each removable
+mation were not directly included owing to data unavailability, causing              factor that is not required by the physical model and built new hybrid
+some limitations. However, the influence of the omitted variables on                 models to predict crop yield. The results show that the original model
+crop yield can be indirectly reflected by some other included factors,               including all factors achieves the best performance, indicating all the
+such as soil or crop information, to some extent, and we have included as            variables used in our modeling are necessary and benefit to the model
+many key variables as possible in our modeling. Similar to our study,                performance despite the data limitations. Furthermore, we quantified
+many other crop yield modeling studies also do not explicitly include                the feature importance of our physics-guided deep learning model for
+these unavailable variables and instead rely on other variables to indi             crop yield estimation based on the SHAP (SHapley Additive exPlana
+rectly capture the relevant information. In addition to the quantity                 tions) method (Lundberg and Lee, 2017). Among all the factors, the crop
+
+                                                                                10
+B. Cao et al.                                                                                                               European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 9. The leave-one-year-out yield estimation experiment performance of the physics-guided deep learning model. (a) Box plots of the accuracy metrics. (b)
+Probability density of the predicted crop yield. (c) Spatial distribution of the yield estimation error. The dashed curve in (b) represents the probability density of the
+actual crop yield.
+
+
+information factor NDVI demonstrates the highest feature importance,                    graph-structured data and can make full use of the correlation of crop
+and multiple climate and soil variables also play an important role in our              growth at different times and spaces (Fan et al., 2022). Further explo
+crop yield estimation (Fig. 11). The feature importance evaluation once                 ration of these more advanced neural network structures may improve
+again highlights the critical contributions of our selected variables to                the model performance. However, since our study focuses on proving
+accurate crop yield prediction.                                                         the superiority of integrating physics into the neural network, we thus
+     Our study focuses on developing an effective physics-guided deep                   selected the more widely used neural network architecture, i.e.,
+learning model based on remote sensing to improve the crop yield                        LSTM-CNN. During the modeling, we also tried and compared some
+estimation. In spite of these data limitations, our crop yield estimation               different neural network layer designs, and we found that this archi
+still can achieve satisfactory and better performance compared with                     tecture provided satisfactory overall performance. In addition to the
+other models with the same input variables. Nevertheless, to support                    above model components, we designed the dynamic physical parameter
+more precise yield estimation in practical applications, it is urgent to                estimation via the neural network driven by data and constrained by the
+make more abundant variable data public and develop variable data                       prior-knowledge-based loss function term. The prior constraints may
+with higher spatiotemporal resolution.                                                  confound with data-driven components, causing some uncertainties.
+     Except for the limitations from input data, others are related to the              However, the structural guidance restricts the parameter estimation,
+model. In the hybrid modeling, we incorporated several critical physical                improving physical interpretability and reducing the risk of being
+processes and constraints into the deep learning model. However, there                  spuriously absorbed by the neural components. Nevertheless, future
+are some other physics related to crop growth such as biomass allocation                work on parameter identifiability and disentanglement would be valu
+and nutrient absorption, which are not integrated into our modeling.                    able. Beyond the dynamic physical parameters, the hyperparameters
+Since these processes of crop growth are still unclear and can not be                   may also affect model performance. In our study, their values were
+physically described at present, we thus only selected the most impor                  determined based on multiple experiments or prior knowledge.
+tant and clearly expressed crop growth mechanisms in our study, i.e., the               Although the model results may vary under different settings, our hybrid
+optimality-based GPP estimation and the carbon mass balance of LAI,                     model achieves the highest accuracy under most settings, demonstrating
+which are the core modules of the physical crop model. Besides, since                   its superiority and robustness. Nevertheless, more systematic and pre
+our study took wheat as an example to explore the hybrid modeling                       cise hyperparameter tuning could further improve model performance.
+framework, the physics suitable for C3 crops were thus selected for the                     Here, we conducted further quantitative analysis of each main
+modeling, but our modeling framework can be easily extended to C4                       module we designed and used in our modeling, i.e., physics-guided
+crops by replacing the relevant physics with those suitable for C4 crops.               canopy growth module and carbon assimilation module, and statistics-
+As for the part of conventional neural network layers in our deep                       based yield allocation module, to provide deeper insights into their
+learning model, it can be further optimized by incorporating more                       roles and reliability. We first evaluated the uncertainty of different
+advanced architectures such as the graph neural network, which dem                     modules based on random neural network parameter perturbation. We
+onstrates strong power in capturing the spatial dependencies from                       applied 100 random variations of up to ±10 % for all trainable
+
+
+                                                                                   11
+B. Cao et al.                                                                                                        European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 10. Comparison of the leave-one-year-out experiment performance of different crop yield estimation models. (a) Bar plots of the average accuracy metrics for
+different models. (b) Boxplots of the accuracy metrics for different models.
+
+
+                                                                                     comprehensive uncertainty analyses can be conducted to provide cali
+                                                                                     brated prediction intervals and coverage guarantees, thereby enhancing
+                                                                                     the decision relevance of the forecasts. Additionally, we tested the
+                                                                                     effectiveness and contribution of each module by comparing the per
+                                                                                     formance of the baseline model and the models with the specific module
+                                                                                     being removed. Here, we evaluated all models based on the leave-one-
+                                                                                     province-out experiment, which is the most difficult task and can best
+                                                                                     test the model strengths. The results show that the yield estimation error
+                                                                                     increases if any module of the original model is removed (Fig. 12b),
+                                                                                     indicating the positive contribution of each of our designed modules for
+                                                                                     crop yield estimation. Among the three modules, removing the yield
+                                                                                     allocation module has the largest influence on the model performance.
+                                                                                     In the yield allocation module, the LSTM-CNN was selected as the pri
+                                                                                     mary component. While LSTM captures some temporal patterns espe
+                                                                                     cially long-term dependencies, 1D CNN further extracts local features,
+                                                                                     enhances short-term pattern recognition, and reduces feature redun
+                                                                                     dancy in LSTM outputs, improving overall model performance. The
+Fig. 11. The feature importance of the physics-guided deep learning model for        combination of LSTM and CNN has been widely used in lots of research
+crop yield estimation.                                                               and achieves high accuracy (Kuradusenge et al., 2023; Huang et al.,
+                                                                                     2024; Xia et al., 2020). Here, we also quantitatively proved the effec
+parameters within each module, including the weights and biases and                  tiveness of embedding CNN. We compared the performance of the
+the physical parameters (where applicable), and we calculated the                    baseline model and the model with the CNN layers being removed based
+relative standard deviation of the average module output to measure the              on the leave-one-province-out experiment. The results show that the
+uncertainty. The results show that the uncertainty is the highest when               RMSE of yield estimation increases by 11 % if the CNN layers are
+the perturbation is introduced to the yield allocation module (Fig. 12a).            removed. Besides, we quantitatively analyzed the contributions of the
+The other two neural network modules with physics show lower un                     physical structures incorporated into our hybrid model, including the
+certainties, proving again the advantages of implanting physics into the             physical neural network layers and the physical loss function. We
+neural network layers. However, although the errors and uncertainties                evaluated the performance of the baseline model and the models with
+exist, they are all within the acceptable range. The uncertainty analysis            the specific physical structure removed based on the
+based on parameter perturbation can reflect predictive uncertainty to                leave-one-province-out experiment. The results show that the RSME of
+some extent and prove the robustness and effectiveness of our hybrid                 yield estimation increases by 21 % if all physical structures of the
+model. Nevertheless, in practical applications for decision-making, more             original model are removed. The above quantitative analyses prove the
+
+                                                                                12
+B. Cao et al.                                                                                                           European Journal of Agronomy 172 (2026) 127850
+
+
+Fig. 12. The analysis of different modules in the physics-guided deep learning modeling. (a) The uncertainty of different modules in the physics-guided deep learning
+modeling. (b) The percentage change in error of the physics-guided deep learning model with different modules being removed.
+
+
+effectiveness of our designed modules in improving yield estimation                   the model for such variations and suggest possible applicability under
+despite the uncertainties.                                                            out-of-distribution and non-stationarity. Nevertheless, as discussed
+    As the pioneering study to explore the physics-guided deep learning               above, more physical processes and deep learning techniques can be
+for crop yield estimation, we mainly aim to construct an effective                    incorporated to further improve the model performance in future
+intrinsically hybrid modeling framework, and our results have proven                  research.
+the effectiveness of our developed framework based on our selected                         Third, our model has higher yet acceptable computational costs.
+physics and architectures. Besides, our proposed hybrid model frame                  Since our model structurally integrates the deep learning model and the
+work is flexible and extensible, enabling the supplement of physics or                physical model, it is computationally more demanding. As shown in
+the replacement of architectures. Therefore, for further model                        Table S5, it contains more parameters, requires a longer time, and
+improvement, more physical theories and more advanced neural                          consumes larger memory than the conventional models. However, it is
+network architectures can be included in the hybrid modeling                          still very efficient and achieves a more favorable accuracy-cost trade-off.
+framework.                                                                            For each individual test of the overall performance evaluation experi
+                                                                                      ment in our study, the training and inference time of our model is only
+                                                                                      2 min, and the memory usage is just 2 GB, which are readily affordable
+4.3. Practical model implementation
+                                                                                      for practical large-scale crop yield simulations, while our model ach
+                                                                                      ieves notable improvements in extrapolation accuracy.
+    In the research, our proposed physics-guided deep learning model
+was applied in the practical wheat yield estimation and showed good
+                                                                                      5. Conclusions
+performance. Here, we further discussed the model scalability, gener
+alizability, and computational complexity to provide more compre
+                                                                                          In the study, we proposed a physics-guided deep learning model
+hensive insights into the practical model implementation.
+                                                                                      based on remote sensing for crop yield estimation. The underlying
+    First, our model is scalable. Although our research focuses on the
+                                                                                      hybrid model is not only driven by data but also by physical laws. The
+major wheat planting regions of China, our model can be easily extended
+                                                                                      structural integration of physics and deep learning assists the model in
+to other regions or crops. As long as the required input data for the study
+                                                                                      achieving better accuracy, robustness, and generalization. According to
+area and the target crop are available, the crop yield can be estimated by
+                                                                                      our experiments for the major wheat planting regions of China, our
+our model. However, for areas where input data is unavailable, for
+                                                                                      proposed physics-guided model shows good performance in the overall
+instance, the crop phenological information for some other countries or
+                                                                                      model test based on the randomly divided samples, the leave-one-
+crops, relevant input data needs to be developed first. In addition to
+                                                                                      province-out test, and the leave-one-year-out tests. Compared with
+extending the model to other regions or crops, it is also feasible to apply
+                                                                                      multiple conventional models, our hybrid model generally has the
+our model with input data derived from different sensors or at various
+                                                                                      smallest errors and the highest accuracy in various evaluations,
+spatial resolutions, as these data can be integrated into the model for
+                                                                                      demonstrating better universality and stronger spatial and temporal
+prediction after standard preprocessing. However, it should be noted
+                                                                                      extrapolation ability. However, our hybrid modeling is partly limited by
+that applying the crop models, even the physical crop models, to sub
+                                                                                      the omission or low resolution of some variables, the absence of certain
+stantially different regions or crops may require re-tuning or recalibra
+                                                                                      crop growth physics, and the selection of some neural network archi
+tion, which is a normal and expected step in model adaptation.
+                                                                                      tectures. Thus, it can be further improved in the future through incor
+    Second, our model has some generalization ability. We conducted
+                                                                                      porating more abundant variable data with high resolution, including
+the leave-one-province-out and leave-one-year-out experiments, in
+                                                                                      more physical theories of crop growth, and leveraging more advanced
+which each province and each year was used in turn as the left-out test
+                                                                                      neural network architectures. This study presents a significant step to
+set, thereby fully evaluating the spatiotemporal generalization and
+                                                                                      ward accurate and efficient large-scale crop yield estimation, and the
+extrapolation ability of the model. Our study area encompasses various
+                                                                                      proposed hybrid modeling framework serves as a foundation for
+climate types and environmental conditions, multiple management
+                                                                                      addressing other similar tasks.
+systems, and different phonologies, and our hybrid model performs well
+across all conditions in these experiments, suggesting that it can effec
+                                                                                      CRediT authorship contribution statement
+tively account for such variations. Although we did not explicitly test
+our model’s extrapolation ability for these variations, such as extreme
+                                                                                         Han Wang: Writing – review & editing, Formal analysis. Xiaomeng
+climates, due to limited data availability, different provinces or years
+                                                                                      Huang: Writing – review & editing, Formal analysis. Le Yu: Writing –
+have diverse climatic and management conditions, some of which
+                                                                                      review & editing, Supervision, Methodology, Formal analysis, Concep
+resemble unseen variations and extreme stresses. The leave-one-out
+                                                                                      tualization. Bowen Cao: Writing – review & editing, Writing – original
+experiments thus indirectly demonstrate the extrapolation potential of
+
+                                                                                 13
+B. Cao et al.                                                                                                                                    European Journal of Agronomy 172 (2026) 127850
+
+
+draft, Methodology, Formal analysis, Conceptualization. Liheng Zhong:                                      reflectometer based on LSTM-CNN. IEEE J. Quantum Electron. 60, 1–9. https://doi.
+                                                                                                           org/10.1109/JQE.2024.3471988.
+Writing – review & editing, Supervision, Methodology, Formal analysis,
+                                                                                                      Iizumi, T., Iseki, K., Ikazaki, K., Sakai, T., Kobayashi, S., Batieno, B.J., 2025. Crop choice
+Conceptualization. Shen Tan: Writing – review & editing, Formal                                            advisory for the west African Sudan savanna based on soil type and presowing
+analysis. Shengchao Qiao: Writing – review & editing, Formal analysis.                                     rainfall forecasts: a machine learning residual model approach. Clim. Serv. 40,
+                                                                                                           100605. https://doi.org/10.1016/j.cliser.2025.100605.
+                                                                                                      Karpatne, A., Atluri, G., Faghmous, J.H., Steinbach, M., Banerjee, A., Ganguly, A.,
+Declaration of Competing Interest                                                                          Shekhar, S., Samatova, N., Kumar, V., 2017. Theory-Guided data science: a new
+                                                                                                           paradigm for scientific discovery from data. IEEE Trans. Knowl. Data Eng. 29,
+                                                                                                           2318–2331. https://doi.org/10.1109/TKDE.2017.2720168.
+    The authors declare that they have no known competing financial                                   Karpatne, A., Ebert-Uphoff, I., Ravela, S., Babaie, H.A., Kumar, V., 2019. Machine
+interests or personal relationships that could have appeared to influence                                  learning for the geosciences: challenges and opportunities. IEEE Trans. Knowl. Data
+the work reported in this paper.                                                                           Eng. 31, 1544–1554. https://doi.org/10.1109/TKDE.2018.2861006.
+                                                                                                      Kheir, A.M.S., Mkuhlani, S., Mugo, J.W., Elnashar, A., Nangia, V., Devare, M., Govind, A.,
+                                                                                                           2023. Integrating APSIM model with machine learning to predict wheat yield spatial
+Acknowledgements                                                                                           distribution. Agron. J. 115, 3188–3196. https://doi.org/10.1002/agj2.21470.
+                                                                                                      Kopittke, P.M., Menzies, N.W., Wang, P., McKenna, B.A., Lombi, E., 2019. Soil and the
+                                                                                                           intensification of agriculture for global food security. Environ. Int. 132. https://doi.
+    This research was funded by the National Key R&D Program of China                                      org/10.1016/j.envint.2019.105078.
+(2024YFF1307600), the National Key Scientific and Technological                                       Kuradusenge, M., Hitimana, E., Hanyurwimfura, D., Rukundo, P., Mtonga, K.,
+Infrastructure project “Earth System Science Numerical Simulator Fa                                       Mukasine, A., Uwitonze, C., Ngabonziza, J., Uwamahoro, A., 2023. Crop yield
+                                                                                                           prediction using machine learning models: case of Irish Potato and Maize.
+cility” (EarthLab), and the open project of State Key Laboratory of                                        Agriculture 13. https://doi.org/10.3390/agriculture13010225.
+Efficient Utilization of Arable Land in China, the Institute of Agricultural                          Lin, Z., Mo, X., Xiang, Y., 2003. Research advances on crop growth models. Acta Agron.
+Resources and Regional Planning, Chinese Academy of Agricultural                                           Sin. 29, 750–758.
+                                                                                                      Liu, Y., Tan, Q., Chen, J., Pan, T., Penuelas, J., Zhang, J., Ge, Q., 2022. Dietary transition
+Sciences (No. EUAL-2025–03).                                                                               determining the tradeoff between global food security and sustainable development
+                                                                                                           goals varied in regions. Earth’S. Futur 10. https://doi.org/10.1029/2021EF002354.
+Appendix A. Supporting information                                                                    Liu, F., Wu, H., Zhao, Y., Li, D., Yang, J.-L., Song, X., Shi, Z., Zhu, A.-X., Zhang, G.-L.,
+                                                                                                           2022. Mapping high resolution national soil information grids of China. Sci. Bull. 67,
+                                                                                                           328–340. https://doi.org/10.1016/j.scib.2021.10.013.
+   Supplementary data associated with this article can be found in the                                Liu, L., Zhou, W., Guan, K., Peng, B., Xu, S., Tang, J., Zhu, Q., Till, J., Jia, X., Jiang, C.,
+online version at doi:10.1016/j.eja.2025.127850.                                                           Wang, S., Qin, Z., Kong, H., Grant, R., Mezbahuddin, S., Kumar, V., Jin, Z., 2024.
+                                                                                                           Knowledge-guided machine learning can improve carbon cycle quantification in
+                                                                                                           agroecosystems. Nat. Commun. 15, 357. https://doi.org/10.1038/s41467-023-
+Data availability                                                                                          43860-5.
+                                                                                                      Lundberg, S.M., Lee, S.-I., 2017. A unified approach to interpreting model predictions. In:
+                                                                                                           Luxburg, Guyon, I., Von, U., Bengio, S., Wallach, H., Fergus, R., Vishwanathan, S.,
+    Data will be made available on request.                                                                Garnett, R. (Eds.), Advances in Neural Information Processing Systems. Curran
+                                                                                                           Associates, Inc.
+References                                                                                            Luo, Y., Zhang, Z., Chen, Y., Li, Z., Tao, F., 2020. ChinaCropPhen1km: a high-resolution
+                                                                                                           crop phenological dataset for three staple crops in China during 2000–2015 based on
+                                                                                                           leaf area index (LAI) products. Earth Syst. Sci. Data 12, 197–214. https://doi.org/
+Aghakouchak, A., Chiang, F., Huning, L.S., Love, C.A., Mallakpour, I., Mazdiyasni, O.,
+                                                                                                           10.5194/essd-12-197-2020.
+     Moftakhari, H., Papalexiou, S.M., Ragno, E., Sadegh, M., 2020. Climate extremes and
+                                                                                                      Luo, K., Zhao, J., Wang, Y., Li, J., Wen, J., Liang, J., Soekmadji, H., Liao, S., 2025.
+     compound hazards in a warming world. Annu. Rev. Earth Planet. Sci. 48, 519–548.
+                                                                                                           Physics-informed neural networks for PDE problems: a comprehensive review. Artif.
+     https://doi.org/10.1146/annurev-earth-071719-055228.
+                                                                                                           Intell. Rev. 58, 323. https://doi.org/10.1007/s10462-025-11322-7.
+Bali, N., Singla, A., 2022. Emerging trends in machine learning to predict crop yield and
+                                                                                                      Maire, V., Martre, P., Kattge, J., Gastal, F., Esser, G., Fontaine, S., Soussana, J.-F., 2012.
+     study its influential factors: a survey. Arch. Comput. Methods Eng. 29, 95–112.
+                                                                                                           The coordination of leaf photosynthesis links c and n fluxes in C3 plant species. PLoS
+     https://doi.org/10.1007/s11831-021-09569-8.
+                                                                                                           One 7, 1–15. https://doi.org/10.1371/journal.pone.0038345.
+Blesh, J., Hoey, L., Jones, A.D., Friedmann, H., Perfecto, I., 2019. Development pathways
+                                                                                                      Meng, J., Wang, Y., Lin, Z., Fang, H., 2024. Progress and Perspective of Crop Growth
+     toward “zero hunger. World Dev. 118, 1–14. https://doi.org/10.1016/j.
+                                                                                                           Models. Nongye Jixie Xuebao/Transactions Chinese Soc. Agric. Mach. 55, 1–15.
+     worlddev.2019.02.004.
+                                                                                                           https://doi.org/10.6041/j.issn.1000-1298.2024.02.001.
+Deines, J.M., Patel, R., Liang, S.-Z., Dado, W., Lobell, D.B., 2021. A million kernels of
+                                                                                                      Mishra, N., Mishra, S., Tripathy, H.K., 2022. Rice yield estimation using deep learning.
+     truth: insights into scalable satellite maize yield mapping and yield gap analysis from
+                                                                                                           In: Panda, M., Dehuri, S., Patra, M.R., Behera, P.K., Tsihrintzis, G.A., Cho, S.-B.,
+     an extensive ground dataset in the US corn belt. Remote Sens. Environ. 253, 112174.
+                                                                                                           Coello Coello, C.A. (Eds.), Innovations in Intelligent Computing and Communication.
+     https://doi.org/10.1016/j.rse.2020.112174.
+                                                                                                           Springer International Publishing, Cham, pp. 379–388.
+Dhakar, R., Sehgal, V.K., Chakraborty, D., Sahoo, R.N., Mukherjee, J., Ines, A.V.M.,
+                                                                                                      Müller, C., Elliott, J., Kelly, D., Arneth, A., Balkovic, J., Ciais, P., Deryng, D., Folberth, C.,
+     Kumar, S.N., Shirsath, P.B., Roy, S.B., 2022. Field scale spatial wheat yield
+                                                                                                           Hoek, S., Izaurralde, R.C., Jones, C.D., Khabarov, N., Lawrence, P., Liu, W., Olin, S.,
+     forecasting system under limited field data availability by integrating crop
+                                                                                                           Pugh, T.A.M., Reddy, A., Rosenzweig, C., Ruane, A.C., Sakurai, G., Schmid, E.,
+     simulation model with weather forecast and satellite remote sensing. Agric. Syst.
+                                                                                                           Skalsky, R., Wang, X., De Wit, A., Yang, H., 2019. The global gridded crop model
+     195, 103299. https://doi.org/10.1016/j.agsy.2021.103299.
+                                                                                                           intercomparison phase 1 simulation dataset. Sci. Data 6. https://doi.org/10.1038/
+Droutsas, I., Challinor, A.J., Deva, C.R., Wang, E., 2022. Integration of machine learning
+                                                                                                           s41597-019-0023-8.
+     into process-based modelling to improve simulation of complex crop responses.
+                                                                                                      Muruganantham, P., Wibowo, S., Grandhi, S., Samrat, N.H., Islam, N., 2022. A systematic
+     silico Plants 4, diac017. https://doi.org/10.1093/insilicoplants/diac017.
+                                                                                                           literature review on crop yield prediction with deep learning and remote sensing.
+Fan, J., Bai, J., Li, Z., Ortiz-Bobea, A., Gomes, C.P., 2022. A GNN-RNN approach for
+                                                                                                           Remote Sens 14. https://doi.org/10.3390/rs14091990.
+     harnessing geospatial and temporal information: application to crop yield
+                                                                                                      Muther, T., Dahaghi, A.K., Syed, F.I., Van Pham, V., 2023. Physical laws meet machine
+     prediction. Proc. AAAI Conf. Artif. Intell. 36, 11873–11881.
+                                                                                                           intelligence: current developments and future directions. Artif. Intell. Rev. 56,
+Farquhar, G.D., von Caemmerer, S., Berry, J.A., 1980. A biochemical model of
+                                                                                                           6947–7013. https://doi.org/10.1007/s10462-022-10329-8.
+     photosynthetic CO2 assimilation in leaves of C3 species. Planta 149, 78–90. https://
+                                                                                                      Ou, J., Chen, F., Zhang, M., Batchelor, W.D., Wang, B., Wu, D., Ma, X., Zhang, Z., Hu, K.,
+     doi.org/10.1007/BF00386231.
+                                                                                                           Feng, P., 2025. A continuous learning framework based on physics-guided deep
+Farr, T.G., Rosen, P.A., Caro, E., Crippen, R., Duren, R., Hensley, S., Kobrick, M.,
+                                                                                                           learning for crop phenology simulation. Agric. For. Meteorol. 368, 110562. https://
+     Paller, M., Rodriguez, E., Roth, L., Seal, D., Shaffer, S., Shimada, J., Umland, J.,
+                                                                                                           doi.org/10.1016/j.agrformet.2025.110562.
+     Werner, M., Oskin, M., Burbank, D., Alsdorf, D.E., 2007. The shuttle radar
+                                                                                                      Prasad, A., Merkouriadi, I., Nummelin, A., 2024. Modeling snow on sea ice using physics-
+     topography mission. Rev. Geophys 45. https://doi.org/10.1029/2005RG000183.
+                                                                                                           guided machine learning. Environ. Data Sci. 3, e28. https://doi.org/10.1017/
+Geng, Q., Yan, S., Li, Q., Zhang, C., 2024. Enhancing data-driven soil moisture modeling
+                                                                                                           eds.2024.40.
+     with physically-guided LSTM networks. Front. For. Glob. Chang 7, 2024. https://doi.
+                                                                                                      Prentice, I.C., Dong, N., Gleason, S.M., Maire, V., Wright, I.J., 2014. Balancing the costs
+     org/10.3389/ffgc.2024.1353011.
+                                                                                                           of carbon gain and water transport: testing a new theoretical framework for plant
+Ghalambaz, M., Sheremet, M.A., Khan, M.A., Raizah, Z., Shafi, J., 2024. Physics-
+                                                                                                           functional ecology. Ecol. Lett. 17, 82–91. https://doi.org/10.1111/ele.12211.
+     informed neural networks (P INNs): application categories, trends and impact. Int. J.
+                                                                                                      Qiao, S., Harrison, S.P., Prentice, I.C., Wang, H., 2023. Optimality-based modelling of
+     Numer. Methods Heat. Fluid Flow. 34, 3131–3165. https://doi.org/10.1108/HFF-
+                                                                                                           wheat sowing dates globally. Agric. Syst. 206, 103608. https://doi.org/10.1016/j.
+     09-2023-0568.
+                                                                                                           agsy.2023.103608.
+He, E., Xie, Y., Liu, L., Chen, W., Jin, Z., Jia, X., 2023. Physics guided neural networks for
+                                                                                                      Qiao, S., Wang, H., Prentice, I.C., Harrison, S.P., 2020. Extending a first-principles
+     time-aware fairness: an application in crop yield prediction. AAAI Press. https://doi.
+                                                                                                           primary production model to predict wheat yields. Agric. For. Meteor. 287, 107932.
+     org/10.1609/aaai.v37i12.26664.
+                                                                                                           https://doi.org/10.1016/j.agrformet.2020.107932.
+Huang, L., Liu, M., Cui, Y., Zhu, Z., Shum, P., 2024. High precision and fast distributed
+     temperature data demodulation algorithm of optical frequency domain
+
+
+                                                                                                 14
+B. Cao et al.                                                                                                                                 European Journal of Agronomy 172 (2026) 127850
+
+Qiao, S., Wang, H., Prentice, I.C., Harrison, S.P., 2021. Optimality-based modelling of              von Bloh, M., Lobell, D., Asseng, S., 2024. Knowledge informed hybrid machine learning
+    climate impacts on global potential wheat yield. Environ. Res. Lett. 16, 114013.                      in agricultural yield prediction. Comput. Electron. Agric. 227, 109606. https://doi.
+    https://doi.org/10.1088/1748-9326/ac2e38.                                                             org/10.1016/j.compag.2024.109606.
+Qin, Z., Jiang, A., Faulder, D., Cladouhos, T.T., Jafarpour, B., 2024. Physics-guided deep           Von Braun, J., Afsana, K., Fresco, L.O., Hassan, M., 2021. Food systems: seven priorities
+    learning for prediction of energy production from geothermal reservoirs.                              to end hunger and protect the planet. Nature 597, 28–30. https://doi.org/10.1038/
+    Geothermics 116, 102824. https://doi.org/10.1016/j.geothermics.2023.102824.                           d41586-021-02331-x.
+Ray, D., West, P., Clark, M., Gerber, J., Prishchepov, A., Chatterjee, S., 2019. Climate             Wang, B., Feng, P., Liu, D.L., O’Leary, G.J., Macadam, I., Waters, C., Asseng, S.,
+    change has likely already affected global food production. PLoS One 14. https://doi.                  Cowie, A., Jiang, T., Xiao, D., Ruan, H., He, J., Yu, Q., 2020. Sources of uncertainty
+    org/10.1371/journal.pone.0217148.                                                                     for wheat yield projections under future climate are site-specific. Nat. Food 1,
+Ren, S., Chen, H., Hou, J., Zhao, P., Dong, Q., Feng, H., 2024. Based on historical weather               720–728. https://doi.org/10.1038/s43016-020-00181-w.
+    data to predict summer field-scale maize yield: assimilation of remote sensing data to           Wang, C., Jiang, S., Zheng, Y., Han, F., Kumar, R., Rakovec, O., Li, S., 2024. Distributed
+    WOFOST model by ensemble kalman filter algorithm. Comput. Electron. Agric. 219,                       hydrological modeling with Physics-Encoded deep learning: a general framework
+    108822. https://doi.org/10.1016/j.compag.2024.108822.                                                 and its application in the Amazon. Water Resour. Res. 60, e2023WR036170. https://
+Zhuo, W., Fang, S., Gao, X., Wang, L., Wu, D., Fu, S., Wu, Q., Huang, J., 2022. Crop yield                doi.org/10.1029/2023WR036170.
+    prediction using MODIS LAI, TIGGE weather forecasts and WOFOST model: A case                     Wang, H., Prentice, I.C., Keenan, T.F., Davis, T.W., Wright, I.J., Cornwell, W.K., Evans, B.
+    study for winter wheat in Hebei, China during 2009-2013. Int. J. Appl. Earth Obs.                     J., Peng, C., 2017. Towards a universal model for carbon dioxide uptake by plants.
+    Geoinf. 106, 102668. https://doi.org/10.1016/j.jag.2021.102668.                                       Nat. Plants 3, 734–741. https://doi.org/10.1038/s41477-017-0006-8.
+ 2020 China Statistical Yearbook, 2020. China Statistics Press, Beijing.                             Wang, J., Wang, P., Tian, H., Tansey, K., Liu, J., Quan, W., 2023. A deep learning
+Sabater, M., 2019. ERA5-Land hourly data from 1981 to present [WWW Document]. URL                         framework combining CNN and GRU for improving wheat yield estimates using time
+    10.24381/cds.e2161bac.                                                                                series remotely sensed multi-variables. Comput. Electron. Agric. 206, 107705.
+Shen, C., Appling, A.P., Gentine, P., Bandai, T., Gupta, H., Tartakovsky, A., Baity-Jesi, M.,             https://doi.org/10.1016/j.compag.2023.107705.
+    Fenicia, F., Kifer, D., Li, L., Liu, X., Ren, W., Zheng, Y., Harman, C.J., Clark, M.,            Weiss, M., Jacob, F., Duveiller, G., 2020. Remote sensing for agricultural applications: a
+    Farthing, M., Feng, D., Kumar, P., Aboelyazeed, D., Rahmani, F., Song, Y., Beck, H.E.,                meta-review. Remote Sens. Environ. 236, 111402. https://doi.org/10.1016/j.
+    Bindas, T., Dwivedi, D., Fang, K., Höge, M., Rackauckas, C., Mohanty, B., Roy, T.,                   rse.2019.111402.
+    Xu, C., Lawson, K., 2023. Differentiable modelling to unify machine learning and                 Xia, K., Huang, J., Wang, H., 2020. LSTM-CNN architecture for human activity
+    physical models for geosciences. Nat. Rev. Earth Environ. 4, 552–567. https://doi.                    recognition. IEEE Access 8, 56855–56866. https://doi.org/10.1109/
+    org/10.1038/s43017-023-00450-9.                                                                       ACCESS.2020.2982225.
+Sun, Y., Shen, S., 2019. Research progress in application of crop growth models. Chin. J.            Xie, H., Zhang, Y., Wu, Z., Lv, T., 2020. A bibliometric analysis on land degradation:
+    Agrometeorol. 40, 444–459.                                                                            current status, development, and future directions. Land 9. https://doi.org/10.3390/
+Te, P., Tong, Q., Chaopeng, S., 2023. Applying knowledge-guided machine learning to                       LAND9010028.
+    slope stability prediction. J. Geotech. Geoenvironmental Eng. 149, 4023089.                      Yang, Q., Jin, C., Li, T., Yuan, Q., Shen, H., Zhang, L., 2022. Research progress and
+    https://doi.org/10.1061/JGGEFK.GTENG-11053.                                                           challenges of data-driven quantitative remote sensing. Natl. Remote Sens. Bull. 26,
+Tian, H., Wang, P., Tansey, K., Wang, J., Quan, W., Liu, J., 2024. Attention mechanism-                   268–285.
+    based deep learning approach for wheat yield estimation and uncertainty analysis                 Yang, S., Li, L., Fei, S., Yang, M., Tao, Z., Meng, Y., Xiao, Y., 2024. Wheat yield prediction
+    from remotely sensed variables. Agric. For. Meteor. 356, 110183. https://doi.org/                     using machine learning method based on UAV remote sensing data. Drones 8.
+    10.1016/j.agrformet.2024.110183.                                                                      https://doi.org/10.3390/drones8070284.
+United Nations, D., 2022. World population prospects 2022: summary of results.                       Zhang, M., Fernandez-Torres, M.-Á., Camps-Valls, G., 2024. Domain knowledge-driven
+Van Klompenburg, T., Kassahun, A., Catal, C., 2020. Crop yield prediction using machine                   variational recurrent networks for drought monitoring. Remote Sens. Environ. 311,
+    learning: a systematic literature review. Comput. Electron. Agric. 177, 105709.                       114252. https://doi.org/10.1016/j.rse.2024.114252.
+    https://doi.org/10.1016/j.compag.2020.105709.                                                    Zhuang, H., Zhang, Z., Cheng, F., Han, J., Luo, Y., Zhang, L., Cao, J., Zhang, J., He, B.,
+Verma, A.K., Garg, P.K., Prasad, K.S.H., Dadhwal, V.K., 2023. Variety-specific sugarcane                  Xu, J., Tao, F., 2024. Integrating data assimilation, crop model, and machine
+    yield simulations and climate change impacts on sugarcane yield using DSSAT-CSM-                      learning for winter wheat yield forecasting in the north China plain. Agric. For.
+    CANEGRO model. Agric. Water Manag. 275, 108034. https://doi.org/10.1016/j.                            Meteor. 347, 109909. https://doi.org/10.1016/j.agrformet.2024.109909.
+    agwat.2022.108034.
+
+
+                                                                                                15

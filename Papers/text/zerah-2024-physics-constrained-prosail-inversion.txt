@@ -1,0 +1,1531 @@
+                                                          Remote Sensing of Environment 312 (2024) 114309
+
+
+                                                               Contents lists available at ScienceDirect
+
+
+                                                     Remote Sensing of Environment
+                                                        journal homepage: www.elsevier.com/locate/rse
+
+
+
+
+Physics-constrained deep learning for biophysical parameter retrieval from
+Sentinel-2 images: Inversion of the PROSAIL model☆
+Yoël Zérah * , Silvia Valero , Jordi Inglada
+CESBIO, CNES/CNRS/INRAE/IRD/UT3 - Université de Toulouse, 18 avenue Edouard Belin, 31401, Toulouse CEDEX 9, France
+
+
+
+
+A R T I C L E I N F O                                 A B S T R A C T
+
+Edited by Jing M. Chen                                In this era of global warming, the regular and accurate mapping of vegetation conditions is essential for
+                                                      monitoring ecosystems, climate sustainability and biodiversity. In this context, this work proposes a physics-
+Keywords:                                             guided data-driven methodology to invert radiative transfer models (RTM) for the retrieval of vegetation bio-
+Sentinel-2                                            physical variables. A hybrid paradigm is proposed by incorporating the physical model to be inverted into the
+Radiative transfer modeling
+                                                      design of a neural network architecture, which is trained by exploiting unlabeled satellite images. In this study,
+PROSAIL
+                                                      we show how the proposed strategy allows the simultaneous probabilistic inversion of all input PROSAIL model
+Model inversion
+Simulation                                            parameters by exploiting Sentinel-2 images. The interest of the proposed self-supervised learning strategy is
+Bayesian physics-guided learning                      corroborated by showing the limitations of existing simulation-trained machine learning algorithms. Results are
+                                                      assessed on leaf area index (LAI) and canopy chlorophyll content (CCC) in-situ measurements collected on four
+                                                      different field campaigns over three European tests sites. Prediction accuracies are compared with performances
+                                                      reached by the well-established Biophysical Processor (BP) of the Sentinel Application Platform (SNAP). Ob-
+                                                      tained overall accuracies corroborate that the proposed methodology achieves performances equivalent to or
+                                                      better than the state-of-the-art methods.
+
+
+
+
+1. Introduction                                                                          area per unit ground area, and the “total amount of chlorophyll a and b
+                                                                                         pigments per unit ground area” (Gitelson et al., 2005). The LAI, which is
+   Climate change and human activities affect ecosystems at an un-                       highlighted as an essential climate variable (ECV) by the Global Climat
+precedented magnitude. Monitoring vegetation traits at large scale and                   Observing System (GCOS) (GCOS, 2011) is a critical attribute of canopy
+precise resolution is essential to maintain crop yield in a context of                   involved in processes such as photosynthesis (Duncan, 1971), land
+global population growth (Weiss et al., 2020), as it could help both to                  evaporation (Kergoat et al., 2002; Wang et al., 2014), precipitation
+adapt agriculture practices and to react to increasingly frequent extreme                interception (Boussetta et al., 2013), and can be used to estimate crop
+events that threaten to disrupt food supply (Raj et al., 2022; Balasun-                  yield (Mokhtari et al., 2018). The CCC is an important variable for
+dram et al., 2023).                                                                      quantifying vegetation health, carbon and water fluxes, and productiv-
+   The regular and accurate mapping of vegetation biophysical vari-                      ity (Ali et al., 2020).
+ables (BV) on a global scale is thus becoming increasingly important in                      Quantifying vegetation BV from satellite imagery is a well-known
+environmental monitoring. The international community has confirmed                      problem in remote sensing (Zheng and Moskal, 2009). As reviewed in
+a strong consensus on the need of high-resolution BV maps at sub-                        Verrelst et al. (2019); Fang et al. (2019), retrieval methods can be
+weekly temporal frequency, and the Copernicus Land Monitoring Ser-                       broadly classified into three main categories: (i) parametric (ii) non-
+vice identified it as a priority. These variables are essential to understand            parametric and (iii) physically-based model inversion methods.
+the vital role of biodiversity and ecosystem services. They include var-                     Parametric methods are model fitting strategies assuming that it
+iables such as the leaf area index (LAI) and the canopy chlorophyll                      exists an explicit relationship between spectral observations and BV.
+content (CCC), which are respectively defined as half the leaf surface                   Traditionally, they build explicit parameterized functions relating a
+
+
+ ☆
+   This work was supported by the Natural Intelligence Toulouse Institute (ANITI) from the Université Fédérale Toulouse Midi-Pyrénées under Grant Agreement
+ANITI ANR-19-P3IA-0004, by the ANR-JCJC DeepChange project under Grant Agreement 20-CE23-0003, by the ANR MAESTRIA project under the grant agreement
+18-CE23-0023 and by the Centre national d'études spatiales (CNES) under Grant Agreement n◦ 51/19560.
+ * Corresponding author.
+   E-mail addresses: yoel.zerah@univ-tlse3.fr (Y. Zérah), silvia.valero@iut-tlse3.fr (S. Valero), jordi.inglada@cesbio.eu (J. Inglada).
+
+https://doi.org/10.1016/j.rse.2024.114309
+Received 19 December 2023; Received in revised form 26 June 2024; Accepted 2 July 2024
+Available online 3 August 2024
+0034-4257/© 2024 The Authors. Published by Elsevier Inc. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+Y. Zérah et al.                                                                                                   Remote Sensing of Environment 312 (2024) 114309
+
+
+limited number of spectral bands (or vegetation indices) with the vari-           the biophysical variable neural network (BVNET) (Weiss et al., 2002),
+ables of interest. Despite being a widely-used strategy, these methods            which proposes the inversion of the RTM by training an ANN on PRO-
+suffer several disadvantages. One of the main limitations is that their           SAIL simulated data. The satisfactory results obtained by BVNET explain
+robustness depends on the properties of the required in-situ data (i.e.,          why this hybrid approach is implemented in Sentinel Application Plat-
+number, quality and representativeness) used to fit simple mathematical           form (SNAP)’s Biophysical Processor (BP) (Weiss and Baret, 2016) and
+functions. Besides, they do not exploit full-spectrum information and             Sen2-Agri ToolBox (Defourny et al., 2019).
+mostly combine data features in a linear way. Therefore, these methods                Despite hybrid strategies being very promising, they do not mitigate
+are not reliable given their poor transferability performances to other           all inversion issues. RTM inversion is notoriously ill-posed (Combal
+sites with different types of vegetation (Heiskanen et al., 2012).                et al., 2003; Atzberger, 2004), i.e. several canopy parameters can match
+     Non-parametric methods do not assume any information about                   given canopy reflectance configurations. This problem is commonly
+fitting functions, spectral band relationships, correlation between vari-         alleviated by restricting the possible range of retrieved variables so that
+ables or data distributions. In this category, most of the existing works         only one solution remains. Another shortcoming of those methods is that
+propose machine learning regression methodologies. These algorithms               the simulations may not be representative of real world data, in terms of
+build a regression model through a learning phase based on a high                 distribution. Individual simulations can be made very realistic and close
+number of training samples. The most popular algorithms are decision              to remote sensing data with arbitrarily complex and powerful RTM.
+trees (Houborg and McCabe, 2018; Srinet et al., 2019), artificial neural          However, it is difficult to have their distribution match the real-world
+network (Weiss and Baret, 2016; Danson et al., 2003) and kernel                   data distribution, especially because the true joint distribution of bio-
+methods (Tuia et al., 2011; Panigrahi and Das, 2021; Durbha et al.,               physical variables is unknown. As a result, poor generalization perfor-
+2007). These methodologies have important strengths: (i) their ability to         mances and inaccurate predictions can be obtained by synthetic
+capture non-linear relationships of full data spectrum without explicitly         unbalanced and biased training data sets. Besides, the choice of the
+knowing the underlying data distribution, (ii) to cope well with data sets        imperfect RTM to be inverted (epistemic uncertainty) also affects the
+showing redundancy and high noise levels and (iii) efficient data pro-            performances of these methods.
+cessing times once the model is trained.                                              These limitations are recently highlighted by several studies
+     Despite the multiple advantages offered by these methods, they have          (Kamenova and Dimitrov, 2021; Xie et al., 2019) where the poor per-
+important weaknesses for being suitable candidates for operational                formance of SNAP over heterogeneous canopies such as forests are re-
+retrieval processing. A well-known limitation of these black-box meth-            ported (Xie et al., 2019; Brown et al., 2021b). In it, the low SNAP
+odologies is that the accurate models need to be trained with high                accuracies are justified by the inability of PROSAIL to model non-
+number of labeled in-situ samples, which is difficult or even impossible.         agricultural vegetation types of reflectances.
+Besides, training samples should represent the real world data as much                The main challenge of hybrid methodologies is that the generation of
+as possible since algorithms do not generalize well if training and testing       accurate simulations reflecting the characteristics of real-world vege-
+data have deviating statistics.                                                   tation spectra requires a lot of prior knowledge from the physical pro-
+     To avoid performance degradations due to label scarcity and diverse          cess. Simulation input modeling is a hard complex task for experts which
+data distributions, physically-based retrieval methods propose the                requires: (i) the identification and the choice of the input data distri-
+inversion of radiative transfer models (RTMs). These physical models              bution, (ii) the selection of the interval range of the data and, (iii) the
+allow to simulate canopy reflectances from biophysical variables. The             recognition of the correlation or dependency between variables.
+well-known PROSAIL model (Jacquemoud et al., 2009; Zhu et al., 2018;                  Despite the large number of existing works, the modeling of the
+Darvishzadeh et al., 2012) is the most used in RTM inversion. Most RTM            ensemble of BV to generate RTM simulations is still limited. In practice,
+inversion methods rely on the simulation of large number of vegetation            the distribution of BV is available only for some vegetation types in a few
+canopy reflectance from combinations of RTM input values. These                   geographical spatial and temporal conditions. Furthermore, correlations
+simulations enable the creation of large data sets, or look-up-tables             between BV are not well established and most of the time the de-
+(LUTs).                                                                           pendency between variables is arbitrarily imposed.
+     One of the most straightforward inversion approaches from look-up-               Recently, some solutions to reduce the impact of real observations
+tables is the search of the closest matches1 between the simulated                and simulated match-mismatch distributions have been proposed. The
+spectra in the LUT database and the observed spectrum (Duan et al.,               work in Gallo et al. (2023) proposes to train a neural network in a self-
+2014; Hauser et al., 2021). Different similarity cost functions were              supervised manner to build a feature extraction encoder from hyper-
+proposed to identify the most similar sample or the set of samples                spectral data. Then, the pre-trained encoder is fine-tuned to perform a
+(Rivera et al., 2013; Weiss et al., 2000; Verrelst et al., 2015). Unfortu-        supervised regression retrieval BV task by using a simulated training
+nately, these approaches are computationally expensive due to the                 data set of moderate size.
+iterative calls of LUT entries on a per-pixel basis making the retrieval of           The work in Svendsen et al. (2021) proposes a different hybrid
+variables unfeasible for large areas.                                             strategy to combine machine learning algorithms and physical models
+     The most recent works propose to combine the advantages of                   for the inversion of PROSAIL. In it, two different variational inference
+physically-based approaches with non-parametric methods (Verrelst                 strategies relying on Monte Carlo expectation maximization (MCEM)
+et al., 2015; Svendsen et al., 2018). These hybrid inversion strategies           and variational autoencoder (VAE) are proposed to retrieve three BV
+train machine learning regression algorithms from artificial data. For            from Landsat-8 data. The first strength of this work is that both methods
+these methods, RTM look-up-tables are used as training data sets for              allow to measure the uncertainty of the predictions by estimating BV
+machine learning algorithms rather than search databases. The problem             probability distributions. The quantification of the uncertainties asso-
+of training data availability is thus avoided and the model inversion             ciated to the estimated BV is a well-known challenge in the literature
+process is computationally efficient. Different machine learning algo-            (Brown et al. 2021b). Only a few solutions based on GP regression al-
+rithms are proposed by hybrid methodologies aiming the inversion of               gorithms are presented by some works (Verrelst et al., 2013; Estévez
+PROSAIL: artificial neural networks (ANN) (Baret et al., 2007), random            et al., 2021).
+forests (RF) (Campos-Taberner et al., 2018), support vector machine                   Another advantage presented in Svendsen et al. (2021) is that a
+regression (Durbha et al., 2007), Gaussian processes (GPs) (Camps-Valls           physics-based guidance is incorporated in to the training process
+et al., 2016; Svendsen et al., 2018), etc. The most well-known method is          avoiding simulation-assisted learning. Unfortunately, the benefits of
+                                                                                  training without synthetic simulations is not corroborated in the study
+                                                                                  since only simulated data are considered for training and testing pur-
+  1
+      Also called a k-nearest neighbors algorithm.                                poses. Another limitation of the work is that PROSAIL is used as a non-
+
+                                                                              2
+Y. Zérah et al.                                                                                                          Remote Sensing of Environment 312 (2024) 114309
+
+
+differentiable decoder into a VAE architecture design. As a consequence,          Table 1
+an end-to-end learning procedure can not be performed. Besides, the               PROSAIL input parameters.
+computational burden is a serious practical impediment for sampling                Model                  Input            Description                        Unit
+intensive methods such MCEM or Markov Chain Monte Carlo (MCMC)
+                                                                                   PROSPECT-5             N                Leaf structure parameter           –
+(Wang et al., 2022), which can not be deployed for large scale opera-                                     Cab              Chlorophyll a + b content          μg cm− 2
+tional variable retrieval.                                                                                Cw               Water equivalent thickness         cm
+    Under this framework, this work aims to propose a physics-driven                                      Cc               Carotenoid concentration           μg cm− 2
+probabilistic deep learning method for the inversion of PROSAIL.                                          Cm               Dry matter content                 g cm− 2
+Based on the work presented in Zérah et al. (2023), our methodology                                      Cb               Brown pigments content             a.u.p.s.ua
+                                                                                   4SAIL                  LAI              Leaf Area Index                    –
+proposes to incorporate a differentiable PROSAIL model in a deep                                          α                Mean leaf angle                    Deg
+learning architecture. Then, an end-to-end training strategy is presented                                 h                Hotspot parameter                  –
+for the simultaneous retrieval of all the input PROSAIL parameters.                                       ρS               Soil wetness factor                –
+There are some works that propose the simultaneous estimation of a few                                    rS               Soil brightness factor             –
+                                                                                   Geometry                                Solar zenith angle                 deg
+BV (Tuia et al., 2011; Atzberger, 2004; Darvishzadeh et al., 2008; Sehgal                                 θS
+                                                                                                          θO               Observer zenith angle              deg
+et al., 2016; Zhu et al., 2023). However, it must be noticed that most of                                 ψ SO             Relative azimuth angle             deg
+the proposed methods focus on a single variable at once (typically the             a
+                                                                                       arbitrary unit per surface unit.
+LAI and other related indices, or the chlorophyll content) and opera-
+tional methods such as SNAP train independent ANN for predicting LAI,
+CCC and canopy water content (CWC).                                               introduce the spectral contribution of the dry matter contained in leaf
+    Besides the multi-parameter inversion purpose, the proposed meth-             cell wall molecules constituents into a unique specific absorption coef-
+odology, denoted as PROSAIL-VAE, presents other important contribu-               ficient, which combines the specific absorption of multiple constituents,
+tions: (i) to assist the training of advanced regression algorithms by            including structural carbohydrates contained in leaf cell walls, non-
+using real Sentinel-2 data (without simulations), (ii) to incorporate prior       structural carbohydrates and proteins (Jacquemoud et al., 2000). All
+information about physical variables to constraint the retrieval estima-          photosynthetic pigments in PROSPECT-4 are assumed to be chlorophyll,
+tion and (iii) to exploit spatial context information in the retrieval            whereas PROSPECT-5 differentiates chlorophylls from carotenoids
+process.                                                                          (Feret et al., 2008). PROSPECT-D adds the contribution of anthocyna-
+    Different experiments were carried out to corroborate the interest of         nins (Féret et al., 2017, 2019), and PROSPECT-PRO separates the
+the proposed PROSAIL-VAE. First, the limitations of a simulation-based            spectral contribution of dry matter into nitrogen-based proteins and
+learning strategy were analyzed by considering different synthetic                carbon-based constituents (Féret et al., 2021).
+training data scenarios. The experiments evaluated how different                      The PROSAIL version used in our study is composed of PROSPECT-5
+choices (prior BV distributions, correlations between parameters and              and 4SAIL (Verhoef et al., 2007). 4SAIL is a numerically improved
+RTM) used to generate the simulations limited the transferability of the          version of SAILH (Verhoef, 1998), which incorporated the foliage hot-
+regression algorithms to real-world situations. Secondly, different               spot effect into SAIL using the theory of Kuusk (Kuusk, 1985). The
+PROSAIL-VAE architecture designs and training cost functions were                 corresponding BV are detailed in Table 1. A differentiable PROSAIL
+evaluated and compared with the well-established SNAP processor.                  version has been implemented to allow the propagation of gradients
+    The article is organized as follows. Section 2 presents the proposed          through a hybrid deep learning architecture incorporating the physical
+methodology. Section 3 describes the three types of data sets considered          model. The considered leaf inclination distribution function (LIDF)
+in this work (synthetic PROSAIL simulations, Sentinel-2 satellite ob-             (Wang et al., 2007) in SAIL is the Campbell's ellipsoidal LIDF (Campbell,
+servations and in-situ data measurements). Section 4 presents the above           1990) controlled by the mean leaf angle α, instead of other distributions
+described experiments and the obtained results are discussed in Section           such as Verhoef's LIDF (Verhoef, 1998). A linear mixture of reference
+5. Then, Section 6 contains concluding remarks.                                   wet and dry reflectance spectra is used to simulate lambertian soil
+                                                                                  reflectance spectra (Chen, 2022):
+2. Methodology                                                                              (                       )
+                                                                                  Rsoil = rS ρS Rdry + (1 − ρS )Rwet ,                                  (1)
+
+2.1. PROSAIL                                                                      with ρS (resp. rS ) the soil wetness (resp. brightness) factors.
+                                                                                      Considering as a starting point the code available on (Domenzain
+    The combined PROSPECT leaf optical properties model (Jacque-                  et al., 2019), an implementation of PROSAIL in Pytorch compatible with
+moud and Baret, 1990; Feret et al., 2008; Feret and de Boissieu, 2023)            automatic differentiation and allowing the generation of simulations in
+and SAIL canopy bidirectional reflectance model (Verhoef, 1984),                  parallelized batches has been developed. Finally, the simulated PRO-
+known as the PROSAIL RTM (Jacquemoud et al., 2009) that simulates                 SAIL reflectance values are converted to Sentinel-2 bands by applying
+canopy reflectances from 400 to 2500 nm. PROSAIL links the chemical               the band-specific response functions of the sensor (see Appendix B for
+properties of leaves with canopy structural properties (e.g. the LAI) to          more details).
+simulate canopy reflectance for a given observation geometry (with the
+relative directions of the Sun and sensor from the observed surface).
+Scattering by Arbitrary Inclined Leaves (SAIL) is a turbid medium                 2.2. Variational autoencoder
+model, that assumes that the canopy is made of parallel transparent
+layers between the atmosphere and the soil. The model is well-suited for              Auto-Encoders (AE) are symmetric encoder-decoder neural network
+dense canopies with small (or even infinitesimal) leaves such as grass-           models trained in a self-supervised manner to infer embedding repre-
+lands, agricultural crops, and some forests.                                      sentations from input data. Deterministic embeddings are outputted by
+    The first version of PROSPECT simulates leaf spectra at 5 nm reso-            the encoder and the decoder part uses them to match the reconstruction
+lution from three parameters: a leaf structure parameter, a water content         with the input data.
+and a leaf pigment content (Jacquemoud and Baret, 1990). The next                     Introduced by (Kingma and Welling, 2014), Variational Auto-
+early PROSPECT versions improve the spectral resolution to 1 nm, and              Encoders (VAE) incorporate Bayesian theory with classical AE archi-
+                                                                                  tectures to solve stochastic inference problems. Assuming that the input
+
+
+
+
+                                                                              3
+Y. Zérah et al.                                                                                                       Remote Sensing of Environment 312 (2024) 114309
+
+
+data x is generated from an ensemble of probabilistic embeddings z                parameters rS and ρS is kept identical to that of the implementation of
+(called latent variables), the VAE's goal is to retrieve the posterior dis-       Domenzain et al. (2019). The range of the equivalent water thickness Cw
+tributions p(z|x). Because the joint distribution of the input data p(x) is       is arbitrarily chosen with a very high upper bound.
+intractable, variational inference is used to retrieve p(z|x), by approxi-            PROSAIL-VAE is optimized by minimizing the VAE loss function
+mating them with distributions q(z|x).                                            described in Eq. 2. In our case, the KLD loss term encourages the inferred
+     The encoder (resp. the decoder) corresponds to qϕ (z|x), (resp.              TN distributions to match prior latent distributions corresponding to the
+pθ (x|z)), with ϕ (resp. θ) the parameters to be optimized. Both qϕ (z|x)         ensemble of BV. Uniform distributions over their definition ranges (see
+and pθ (x|z) are commonly chosen as isotropic Gaussian distributions.             Table 2) are considered as BV priors. The work in (Zérah et al., 2023)
+     For a given input x, the encoder learns the distribution parameters          gives more information about the choice and sampling of meaningful
+μϕ (z) and σϕ (z). The distributions are sampled from the latent space and        latent distributions, the KLD distance between TN and uniform distri-
+injected through the decoder which outputs the distribution parameters            butions and the computation of the decoder's distribution with Monte
+μθ (x) and σθ (x), from which reconstructions can be sampled. Latent              Carlo (MC) sampling.
+variables are sampled by considering the reparameterization trick, which              To balance reconstruction and KLD loss terms, the incorporation of a
+enables the back-propagation during the training process minimizing               βKL weighting coefficient (see Eq. 4) is proposed (Higgins et al., 2017).
+the following objective function:                                                 The influence and the impact of KLD loss terms is studied in Section 4
+                                        [                             ]           through different scenarios by considering: (i) βKL = 0, (ii) a KLD loss
+ − Ez∼qϕ (z|x) [pθ (x|z) ] + KL qϕ (z|x) ‖ p(z) .                       (2)       term computed on all PROSAIL BV and (iii) the selection of a subset of
+    ⏟̅̅̅̅̅̅̅̅̅̅̅̅̅⏞⏞̅̅̅̅̅̅̅̅̅̅̅̅̅⏟ ⏟̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅⏞⏞̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅⏟
+     Reconstruction term   Regularization term                                    the variables (LAI andCab ) for KLD term computation.
+
+   The loss reconstruction term incites the VAE to learn reconstructions          L PROSAIL-VAE = L rec + βKL L KL .                                              (4)
+matching the input data x. This term is known as the expected negative
+                                                                                     The two different PROSAIL-VAE encoder architectures described in
+log-likelihood and, under the Gaussian assumption, it can be written as:
+                                                                                  Fig. 2 are proposed. Both are based on a residual network backbone,
+                              [                                  )2 ]
+                          1∑
+                                                (
+                                                  xi − μθ,i (z)                   with three residual connection blocks, and they infer BV for each pixel of
+Ez∼qϕ (z|x) [pθ (x|z) ] =       log2πσθ,i (z) +
+                                      2
+                                                                      , (3)       the input images. All layers are 32 neurons wide, and are connected with
+                          2 i                         σ 2θ,i (z)
+                                                                                  ReLU activation. The residual blocks are two layers deep. The first ar-
+                                                                                  chitecture is a pixel-wise multi-layer perceptron (MLP) which handles
+with i indexing the feature dimension of the input data.
+                                                                                  independently each image pixel. The second proposed encoder is
+   The regularization term is the Kullback-Leibler divergence (KLD)
+                                                                                  defined as a convolutional neural network (CNN) and it captures the
+between the approximate posteriors qϕ (z|x) and the prior distributions
+                                                                                  spatial context information.
+p(z), that are usually chosen as standard Gaussian distributions. This
+term encourages the matching of latent and prior distributions.
+                                                                                  2.4. Supervised regression strategies
+
+2.3. PROSAIL-VAE                                                                      Besides the proposed self-supervised PROSAIL-VAE, two simulation-
+                                                                                  assisted learning regression methods are also studied for the inversion of
+    PROSAIL-VAE is defined as a VAE in which PROSAIL is integrated as             PROSAIL. The first strategy is the well-known BVNET, which is the basis
+a physics-based deterministic differentiable decoder (see Fig. 1). In this        of the Biophysical Processor (BP) tool of SNAP (Weiss and Baret, 2016).
+architecture design, the encoder takes Sentinel-2 (S2) reflectances and           The second approach is the multiple probabilistic supervised regression
+observation angles as input, and outputs the parameters of the marginal           (MPSR) which is a supervised deep learning model that uses the pro-
+distribution of each PROSAIL variable (i.e. the latent distributions              posed pixel-wise probabilistic encoder of Section 2.3 (see Fig. 2).
+correspond to PROSAIL input parameter distributions). Once trained,
+the encoder is thus a fast probabilistic inverser of PROSAIL. During              2.4.1. BVNET
+inference, the decoder is discarded, and only the encoder is used for                 The biophysical variable neural network (BVNET) is originally a
+retrieving biophysical variables.                                                 Matlab software of INRAE2 that manages the training of supervised
+    During the training phase, samples from latent BV distributions are           neural networks using PROSAIL simulations for predicting BV. In this
+drawn and forwarded to the PROSAIL model. The physical decoder then               study, BVNET refers to a class of neural networks whose architecture is
+simulates the corresponding canopy spectra and the resulting re-                  the one that is used in SNAP, and several BVNET models are trained in
+flectances are converted to Sentinel-2 bands by applying the band-                different configurations. BVNET has a very simple two-layered neural
+specific response functions of the sensor. Although only the encoder is           network architecture predicting single biophysical variables (LAI, CCC,
+trained during the end-to-end learning process, our differentiable                CWC, fraction of vegetation cover (F-COVER) or fraction of absorbed
+implementation of PROSAIL allows gradient back-propagation to be                  photosynthetically active radiation (FAPAR)). Composed by 66 weights,
+performed through the whole architecture (from the loss term, upstream            the network is trained by using a classical mean squared error (MSE) loss
+towards the encoder inputs).                                                      function. Satellite reflectances and observation angles are considered as
+    As mentioned above, the distributions inferred by the encoder                 input data.
+correspond to the physical PROSAIL input variables. Therefore, the                    In this study, the performance of BVNET was assessed by two
+learned variables are constrained to ensure accurate and realistic PRO-           different configurations. First, the transferability of BVNET was evalu-
+SAIL simulations. This is achieved by forcing latent variable distribu-           ated by training several models using different simulated data sets sce-
+tions to be within a specified range, whose bounds are provided in                narios (Section 3.1). Second, the performance of predictions obtained by
+Table 2. Sampled values are constrained to BV definition domains by               the pre-trained BVNET available in SNAP is studied in Section 4.3. The
+modeling their distributions as two-sided truncated Normals (TN). The             studied pre-trained model was originally trained by using PROSPECT-3
+specific ranges are imposed by re-scaling the output encoder distribu-            + SAILH simulations and it predicts LAI and CCC variables.
+tions, which are constrained to the range [0, 1] beforehand.
+    The definition intervals of Table 2 are chosen identical to the sam-
+pling intervals used for simulating the training data set of SNAP in Weiss
+and Baret, 2016, when possible. Since the version of PROSAIL is
+different from the one used here, the range of some variables are un-                2
+                                                                                       Institut national de recherche pour l'agriculture, l'alimentation et
+available and must be defined separately. The range of the soil                   l'environnement.
+
+                                                                              4
+Y. Zérah et al.                                                                                                             Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+                                                    Fig. 1. Description of the proposed PROSAIL-VAE methodology.
+
+
+
+Table 2
+Range of the PROSAIL input variables in PROSAIL-VAE.
+  Variable           N              Cab            Cw                Cc            Cm               Cb          LAI          α             h             ρS           rS
+
+  min                1.2            20.0           0.0075            5             0.003            0           0            30            0.0           0            0.3
+  max                1.8            90.0           0.0750            23            0.011            2           10           80            0.5           1            3.5
+
+
+
+                                                                                            2.4.2. Multiple probabilistic supervised regression (MPSR)
+                                                                                                The neural network architecture of the pixel-wise PROSAIL-VAE
+                                                                                            encoder (see Section 2.3 and Fig. 2) is proposed to solve the supervised
+                                                                                            regression problem. The architecture of the pixel-wise encoder is
+                                                                                            considered because simulated training data sets composed of realistic
+                                                                                            images cannot be generated by PROSAIL. Compared to BVNET, this
+                                                                                            strategy has several advantages: (i) more complex relationships can be
+                                                                                            discovered by increasing the complexity of the neural network and (ii) a
+                                                                                            multiple probabilistic prediction of BV can be performed by training a
+                                                                                            single model. In this case, the supervised training is carried out by using
+                                                                                            the Negative Log-Likelihood of Truncated Gaussians described in Zérah
+                                                                                            et al., 2023. Thus, the predicted distribution parameters of all BV are
+                                                                                            compared with the simulated data set values at each training step. The
+                                                                                            supervised neural network that uses the same architecture as the
+                                                                                            encoder of PROSAIL-VAE to simultaneously predict all PROSAIL vari-
+                                                                                            ables is referred as MPSR.
+
+                                                                                            2.5. Evaluation metrics
+
+                                                                                               Assuming a set of n reference measurements (xi )i∈{1,…n} and their
+                                                                                            corresponding predictions ( ̂
+                                                                                                                        x i )i∈{1,…n} , the root mean squared error
+                                                                                            (RMSE) was used to evaluate the accuracy of the predictive models:
+Fig. 2. Backbone of the encoder of PROSAIL-VAE, with a first input layer fol-
+                                                                                                   √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+lowed by 3 blocks of 2 layers with skip connections, and a last layer that outputs                   1∑    n
+the parameters of the distribution of PROSAIL variables. For the pixel-wise                 RMSE =              (xi − ̂     x i )2                             (5)
+                                                                                                     n i=1
+version of the encoder, all linear layers are dense layers of size 32. For the
+spatial version, all linear layers are 2D convolutional layers with size 32 and                Probabilistic predictions were also evaluated by studying the un-
+stride 1. The first layer has a filter size of 3 × 3, whereas the size of the rest of
+                                                                                            certainties associated to the prediction intervals of each reference
+the layers is 1 × 1.                                                                                                             [          ]
+                                                                                            measurement. The prediction interval lx̂i , ux̂i estimates in what range a
+
+                                                                                        5
+Y. Zérah et al.                                                                                                      Remote Sensing of Environment 312 (2024) 114309
+
+
+future individual observation will fall, with probability α. In this study, α            PROSAIL variable distribution, and a scaling constant CLAI (see
+is set to 0.95 (corresponding to a 2σ rule) and the quantitative evalua-                 Table 3).
+tion is carried out by:                                                                                       (                    )
+                                                                                                                   min(LAI, CLAI )
+                                                                                    V ⋆ (LAI) = μV + (V − μV ) 1 −                                   (8)
+                                                                                                                       CLAI
+ • the mean prediction interval width (MPIW), that quantifies the
+   confidence of the model in its estimation.                                            The second procedure presented in Weiss and Baret (2016) and
+              n                                                                     referred as type 2 is denoted by Eq. 9. This method uses 4 auxiliary
+             1∑ (                  )
+MPIW =               ux̂i − lx̂i                                         (6)        variables Vl,0 , Vu,0 , Vl,M and Vu,M 3 for each PROSAIL input variable (see
+             n i=1
+                                                                                    Table 3). Vl,0 and Vu,0 are the lower and upper bounds of the interval of
+                                                                                    the independently sampled variable V, and Vl,M and Vu,M are the lower
+ • the prediction interval coverage probability (PICP) that corresponds             and upper bounds of the correlated variable V ⋆ at LAI = LAImax = 15.
+   to the ratio between the number of measurements that are inside                              (           )
+                                                                                                  V − Vl,0 (vu (LAI) − vl (LAI) )
+   their prediction intervals, over the total number of measurements.               V ⋆ (LAI) =                                   + Vl,M (LAI)               (9)
+                                                                                                             Vu,0 − Vl,0
+
+3. Data-sets                                                                        with the functions
+
+    PROSAIL simulations, Sentinel-2 satellite data and in-situ measure-                                LAI (             )
+                                                                                    vl (LAI) = Vl,0 +        Vl,M − Vl,0
+ments were used in our experiments. Simulations correspond to a set of                               LAImax
+data pairs constructed from PROSAIL input variables and corresponding                                   LAI (              )
+                                                                                    vu (LAI) = Vu,0 +         Vu,M − Vu,0 .
+outputs. The supervised BVNET and MPSR strategies described in Sec-                                   LAImax
+tion 2.4 were trained with this synthetic data. The Sentinel-2 satellite
+data was used to train the proposed self-supervised PROSAIL-VAE
+                                                                                    3. PROSAIL models. Two versions are evaluated by combining 4SAIL
+methodologies. Finally, the in-situ data set, which integrates measure-
+                                                                                       with PROSPECT-5 (or PROSPECT-D) versions. Compared to the
+ments from three different field campaigns, was used to assess the pre-
+                                                                                       PROSPECT-5 model, the PROSPECT-D model introduces the antho-
+dictions of the trained models.
+                                                                                       cyanins content as a new parameter, adjusts the specific absorption
+                                                                                       coefficient of chlorophylls and carotenoids, and changes the leaf
+3.1. Simulated data sets                                                               refractive index. As a result, this model is able to to simulate leaf
+                                                                                       optical properties through a complete lifecycle, including juvenile
+    A simulated data set was composed of a set of S2 reflectances derived              and senescent stages, as well as environmental stresses.
+from the PROSAIL simulations with their corresponding input parame-
+ters. Different design decisions were considered for the simulation input
+                                                                                    3.2. Sentinel-2 patch data set
+modeling process: (i) the choice of the input data distributions and their
+interval ranges, (ii) the correlation or dependency between variables
+                                                                                        To train PROSAIL-VAE, a data set of S2 image patches was built. The
+and (iii) the selection of PROSAIL model version. As a result, several
+                                                                                    fourteen western Europe S2 Military Grid Reference System (MGRS)
+synthetic data sets were built and used in our experiments.
+                                                                                    tiles shown in Fig. 3 and freely available in the THEIA catalogue4 were
+                                                                                    considered in this data set. They are orthorectified, terrain-flattened and
+1. Ranges and distributions of PROSAIL input parameters. The description
+                                                                                    atmospherically corrected with the MAJA processor (Rouquié et al.,
+   of the input PROSAIL parameters used for the simulation process are
+                                                                                    2017; Hagolle et al., 2017). Only spectral bands acquired at 10 and 20 m
+   described in Table 3. These distributions are mostly identical to that
+                                                                                    spatial resolutions were considered and 20 m bands were upsampled
+   of the training data set of SNAP (Weiss and Baret, 2016). Only few
+                                                                                    using cubic interpolation to 10 m. For each pixel, the three angles
+   differences can be found for some variables since PROSAIL model
+                                                                                    defining its observation geometry were also taken into account: the
+   versions chosen in this study differ from the one used to pre-train the
+                                                                                    satellite and solar zenith angles at the Earth surface and the relative
+   SNAP toolbox (see Section 2.4.1). For instance, instead of using a
+                                                                                    azimuth angle between the sun-Earth and Earth-satellite directions. For
+   reference soil spectra database, the soil is made up of the linear
+                                                                                    each tile, 1–3 different regions of interest (ROIs), of size 5120 × 5120 m
+   combination of two spectra, dry and wet, respectively in our PRO-
+                                                                                    describing croplands and forest areas were selected (see Table 4). The
+   SAIL simulations. The wet soil spectrum is controlled by a soil
+                                                                                    resulting ROIs do not overlap test sites where in-situ measurements
+   wetness factor coefficient ρS , whose distribution is set to uniform
+                                                                                    described in Section 3.3 were collected. For each tile, multiple acquisi-
+   over its definition range. Equivalent water thickness Cw samples are
+                                         (     )                                    tions with dates ranging between January 2016 and December 2019 are
+   derived from relative water content Cw,rel and Cm samples using the
+                                                                                    considered (see Fig. 4). Within chosen S2 acquisitions, when the selected
+   relation:
+                                                                                    ROIs were observed (the cloud coverage is below 3%), the correspond-
+             Cw               Cw,rel                                                ing 512 × 512 pixels patches were extracted.
+Cw,rel =           ⇒Cw = Cm            .                                 (7)
+           Cw + Cm          1 − Cw,rel                                                  As depicted in Fig. 5, each 512 × 512 ROI patch was spatially split
+                                                                                    into 16 disjoint patches of size 128 × 128 10 m pixels: 14 for training, 1
+    Also, the observation angles were simulated with S2 orbital charac-
+                                                                                    for validation, and 1 for testing. Any 128 × 128 patch with invalid pixels
+teristics, by uniformly drawing random locations between − 56◦ and 83◦
+                                                                                    (due to clouds) was discarded. The training data set was used for
+latitudes, like performed in Weiss and Baret (2016).
+                                                                                    PROSAIL-VAE model training, the validation data set was used to
+                                                                                    monitor the loss during training and ensure that the model does not
+2. Correlation between input PROSAIL variables and LAI. Two procedures
+                                                                                    over-fit. The testing data set was used to assess the performances of the
+   were studied to transform the independently sampled input PROSAIL
+   parameters V into variables V ⋆ correlated with LAI. Both define the
+   correlated variable V ⋆ as an affine transformation of the LAI. The               3
+                                                                                        Indices notations are: u for “upper bound”, l for “lower bound”, 0 for “at
+   first strategy referred as type 1 is proposed in Inglada (2017) and it is        LAI = 0”, M for “at maximum LAI value”.
+   described by Eq. 8. It uses two parameters: the mode μV of the                    4
+                                                                                        https://www.theia-land.fr/en/product/sentinel-2-surface-reflectance/
+
+
+
+
+                                                                                6
+Y. Zérah et al.                                                                                                                         Remote Sensing of Environment 312 (2024) 114309
+
+
+Table 3
+Sampling distributions of PROSAIL parameters to generate the simulated data sets.
+  Variable V            Distribution          Range                         Distribution parameters          Co-distribution type 1 parameter        Co-distribution type 2 parameters
+
+                                              Vl,0 (min)     Vu,0 (max)     μV          σV                   CLAI                                    Vl,M        Vu,M
+
+  N                     TN                    1.2            2.2            1.5         0.3                  10                                      1.3         1.8
+  Cab                   TN                    20             90             45          30                   10                                      45          90
+  Cw,rel                TN                    0.60           0.85           0.75        0.08                 10                                      0.70        0.80
+  Cc                    TN                    5              23             11          5                    –                                       –           –
+  Cm                    TN                    0.003          0.011          0.005       0.005                10                                      0.005       0.011
+  Cb                    TN                    0.0            2.0            0.0         0.3                  10                                      0.0         0.2
+  LAI                   TN                    0              15             2           3                    –                                       –           –
+  α                     TN                    30             80             60          20                   10                                      55          65
+  h                     TN                    0.10           0.50           0.25        0.50                 –                                       –           –
+  ρS                    Uniform               0              1              –           –                    –                                       –           –
+  rS                    TN                    0.3            3.5            1.2         2.0                  10                                      0.5         1.20
+
+
+
+                                                                                                    trained models.5 Specifically, the testing data was used to assess re-
+                                                                                                    constructions and parameter inference on unseen samples (see Section 4
+                                                                                                    and Appendix Fig. D.23). The number of patches for each data set is
+                                                                                                    described in Table 4.
+
+
+                                                                                                    3.3. In-situ data collection
+
+                                                                                                        The data set is composed of direct measurements collected in
+                                                                                                    different field campaigns under the framework of fiducial reference
+                                                                                                    measurements for vegetation (FRM4Veg) and BelSAR projects. The
+                                                                                                    complete data set contains 211 LAI and 121 CCC reference measure-
+                                                                                                    ments. This data served as a reliable reference for quantitatively eval-
+                                                                                                    uating the accuracy of the biophysical variable predictions.
+
+                                                                                                    3.3.1. Fiducial reference measurements for vegetation (FRM4Veg)
+                                                                                                        FRM4Veg is a European Space Agency (ESA) managed project
+                                                                                                    focused on establishing the protocols required for traceable in-situ
+                                                                                                    measurements of vegetation-related parameters, to support the valida-
+                                                                                                    tion of Copernicus products (Origo et al., 2020). In this project, different
+                                                                                                    field campaigns have been performed over two test sites covering agri-
+                                                                                                    cultural crops (Las Tiesas-Barrax, Spain) and deciduous broadleaf forest
+Fig. 3. The selected 14 MGRS tiles. They include the location of 2 of the 3 the
+                                                                                                    (Wytham Woods, UK). Besides LAI, CCC and bare soil measurements,
+test sites where in-situ measurements were collected (Las Tiesas-Barrax and the
+                                                                                                    their associated uncertainties are also available for both test sites.
+Belsar Site).
+                                                                                                        Considering an elementary sampling unit (ESU) of 20 × 20m, about
+                                                                                                    12 to 15 LAI individual measurements were performed using digital
+
+Table 4
+Patches and pixel content of training, validation and testing S2 image data sets for PROSAIL-VAE.
+  S2 Tile          Acquisitions        ROIs     Training patches      Training        Validation patches            Validation     Testing patches           Testing         Total pixels
+                                                (32 × 32)             pixels          (32 × 32)                     pixels         (128 × 128)               pixels
+
+  T30STE           13                  1        2688                  2,752,512       192                           196,608        12                        196,608         3,145,728
+  T30SVG           8                   1        1568                  1,605,632       128                           131,072        8                         131,072         1,867,776
+  T30SWJ           5                   3        896                   917,504         64                            65,536         4                         65,536          1,048,576
+  T30TUM           7                   1        1568                  1,605,632       112                           114,688        7                         114,688         1,835,008
+  T30TXQ           6                   1        1344                  1,376,256       96                            98,304         6                         98,304          1,572,864
+  T30UWU           8                   1        1792                  1,835,008       112                           114,688        8                         131,072         2,080,768
+  T31TCJ           1                   1        224                   229,376         16                            16,384         1                         16,384          262,144
+  T31TFJ           9                   1        2016                  2,064,384       144                           147,456        9                         147,456         2,359,296
+  T31UDP           8                   2        1792                  1,835,008       128                           131,072        8                         131,072         2,097,152
+  T31UFS           8                   2        1792                  1,835,008       128                           131,072        8                         131,072         2,097,152
+  T32TPQ           9                   1        1808                  1,851,392       144                           147,456        9                         147,456         2,146,304
+  T32ULV           10                  1        2240                  2,293,760       160                           163,840        10                        163,840         2,621,440
+  T33SVB           11                  1        2464                  2,523,136       176                           180,224        10                        163,840         2,867,200
+  T33TWF           8                   3        1792                  1,835,008       128                           131,072        8                         131,072         2,097,152
+  Total                                         23,984                24,559,616      1728                          1,769,472      108                       1,769,472       28,098,560
+
+
+
+
+                                                                                                      5
+                                                                                                        The testing data set doesn't intervene in either model parameters nor hyper-
+                                                                                                    parameter tuning.
+
+                                                                                                7
+Y. Zérah et al.                                                                                                           Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+                                                        Fig. 4. Dates of image acquisitions for each MGRS tile.
+
+
+
+
+Fig. 5. Example of ROI contained in T30TXQ tile (French Aquitaine) on 2019-
+10-11. The splitting result patches are shown in red (training), blue (validation)
+and green (testing). (For interpretation of the references to colour in this figure
+legend, the reader is referred to the web version of this article.)                       Fig. 6. In-situ measurements of 2018 and 2021 FRM4Veg in Las Tiesas - Barrax
+                                                                                          test site (S2 image of 2018-06-13).
+
+
+hemispheric photography (DHP). Leaf chlorophyll content (LCC) mea-
+surements were made on 13 points per ESU with a Konica Minolta SPAD-
+502 chlorophyll meter. Considering 3 leaves per point with 6 replicates
+per leaf, 234 measurements were thus performed for each ESU. The
+relative values provided by the SPAD-502 were converted to absolute
+units using calibration functions specific to each vegetation type (Origo
+et al., 2020). Finally, CCC measurements were obtained by applying
+CCC = LCC × LAI. Although the measurement of non-destructive chlo-
+rophyll can lead to imprecise and unreliable results (Zhang et al., 2022),
+it must be noted that measurements provided by the FRM4Veg cam-
+paigns were performed with rigorous and high standard protocols
+considering important number of repetitions and uncertainty estima-
+tions (Brown et al., 2021a).
+    In this study, experiments were performed on CCC rather than LCC,
+because our proposed PROSAIL-VAE approach is compared to SNAP that
+predicts CCC and not LCC. This favors the concurrent SNAP for which
+the prediction can be directly compared to measurements. For PROSAIL-
+VAE, CCC must be derived from LAI and Cab predictions, which accu-
+mulates the errors and uncertainty of both variables.
+
+                                                                                          Fig. 7. In-situ measurements collected over FRM4Veg Wytham area in 2018.
+
+
+
+
+                                                                                      8
+Y. Zérah et al.                                                                                                      Remote Sensing of Environment 312 (2024) 114309
+
+
+   In our study, the measurements collected in 2018 and 2021 over                 simulation process described in Section 3.1 affects the performances of
+Barrax test site were used (see Fig. 6). As proposed in Brown et al.              the well-established BVNET algorithm. In Section 4.3, with a second set
+(2021b), alfalfa measurements were discarded because these crops had              of experiments, different PROSAIL-VAE architecture designs and
+been thinned prior to the Sentinel acquisitions, but after the in situ            training cost functions are evaluated and compared with the regression
+measurements were made. By considering the dates of in-situ mea-                  strategies described in Section 2.4.
+surements, satellite images acquired on (2018-05-16, 2018-06-13, 2018-                The quantitative evaluation was carried out by using the in-situ data
+07-22) were considered for the Barrax test site.                                  described in Section 3.3. The predictions were temporally interpolated
+   In the case of Wytham test site (see Fig. 7), only data from 2018 was          because satellite and in-situ measurements are usually not acquired at
+considered due to the lack of clear satellite image acquisitions over the         the same dates. For each in-situ measurement, a prediction was linearly
+summer of 2021. For this study area, S2 images acquired on 2018-06-29             interpolated from the predictions on the two most temporally close
+and 2018-07-06 were used.                                                         available S2 images. The predicted uncertainty intervals output by
+                                                                                  PROSAIL-VAE and MPSR were also interpolated.
+3.3.2. BelSAR                                                                         The high-performance computing (HPC) platform of CNES's Data
+    In the framework of the BelSAR project (Bouchat et al., 2024; Orban           Processing Centre with the following hardware is used for the
+et al., 2021; Bouchat et al., 2022), field measurements and airborne SAR          experiments:
+bistatic acquisitions were collected over a test site in Belgium, near the
+town of Gembloux during the summer of 2018. This project had the                   • CPU model: Intel(R) Xeon(R) CPU E5–2698 v4
+objective of assessing the interest of SAR bistatic acquisitions for vege-         • GPU model: NVIDIA Tesla V100-SXM2-32GB
+tation and soil humidity monitoring. It aimed to validate the capabilities         • RAM: 64 GB.
+of active-passive satellite configurations by ensuring the performances
+of L-band SAR bistatic and multistatic imagery.                                       The different PROSAIL spectra were down-sampled from an original
+    In the BelSAR campaign, measurements were collected over 10                   1 nm resolution. This enabled to significantly reduce the computational
+maize and 10 winter wheat fields larger than 1 ha in size (see Fig. 8).           cost of simulations. This task was performed by a moving average filter
+    The BelSAR project provides plant area index (PAI) measures for               which moves a sliding fixed-size window with equally-sized stride over
+wheat parcels and green area index (GAI) for maize fields. Considering            the simulated spectra. Our experiments have corroborated that a size of
+that PAI and GAI are similar to LAI (Fang et al., 2019), both measure-            7 (i.e. a 7 nm resolution) ensures a negligible error with respect the non-
+ments were interpreted as LAI in our study. For each field, 3 measure-            down-sampled version. Specifically, the simulation error on S2 bands
+ments were made at each date. Accordingly, the average of the                     was at least an order of magnitude lower than the uncertainty induced
+measurements computed at each parcel for each date was used as                    by MACCS-ATCOR joint algorithm (MAJA) atmospheric corrections
+reference. Following the same idea, the standard deviation at parcel              (RMSE ≈ 10− 2 ) (Colin et al., 2023; Doxani et al., 2023).
+level was interpreted as an uncertainty measurement.
+    A timeline of the BelSAR measurement dates and available S2 images            4.2. Impact of the simulation process on BVNET performances
+is shown in Fig. 9. The measurements of 2018-08-29 were excluded from
+our study, because no valid S2 images were available within 24 days                    The performances of several BVNET models trained using different
+before or after. There are three or four acquisitions for each parcel, as         simulation scenarios were evaluated. The LAI and CCC predictive ac-
+field measurements were not carried out for each maize or wheat parcel            curacies of BVNET were assessed over a simulated and the in-situ data
+for each measurement date.                                                        sets. Within SNAP, the trained BVNET has 2 linear layers with optimized
+                                                                                  weights, and performs normalization of input data, and de-
+4. Experiments                                                                    normalization of the output prediction, with constants computed from
+                                                                                  its training data set. In our experiments, we used the same normalization
+4.1. Experimental setup                                                           and de-normalization constants, that we retrieved from SNAP, and only
+                                                                                  the BVNET linear layer weights were optimized during the training
+    In Section 4.2, a first set of experiments investigates how the               process.
+
+                                                                                  4.2.1. Learning under training and testing distribution mismatch
+                                                                                      This experiment studies how a mismatch between the training and
+                                                                                  testing LAI distributions affects the BVNET model performances. A set of
+                                                                                  training data sets were generated using simulations provided by the
+                                                                                  PROSAIL model with PROSPECT-5. The distribution parameters speci-
+                                                                                  fied in Table 3 were used for sampling the PROSAIL variables for all the
+                                                                                  data sets, except for the LAI. Each training data set was generated using
+                                                                                  LAI sampled from different TN distributions, with range [0, 15] and with
+                                                                                  different parameters μtrain ∈ (0, 1, 2, 3, 4), σtrain ∈ (0.5, 1, 2, 3, 4). Each of
+                                                                                  the simulated training data sets contained 40,000 samples and it was
+                                                                                  used to independently train different BVNET models. For each training
+                                                                                  data set, 10 BVNET models were trained to account for variability due to
+                                                                                  randomness in trainings.
+                                                                                      The RMSE was used to assess the LAI predictive performances of the
+                                                                                  trained BVNET models. First, a synthetic testing data set with 40,000
+                                                                                  samples is used to assess performances across all models. The generation
+                                                                                  of this data set followed the same training data simulation procedure
+                                                                                  with a LAI TN distribution with μtest = 2, σtest = 3. Then, a second
+                                                                                  validation was performed with the in-situ measurements of Section 3.3.
+                                                                                      Results obtained for both testing data sets are shown in Fig. 10. This
+Fig. 8. Field parcels of BelSAR test site over a S2 image acquired on 2018-       figure shows how the discrepancy between training and testing LAI
+05-08).                                                                           distributions impacted the BVNET predictive performances. The
+
+                                                                              9
+Y. Zérah et al.                                                                                                            Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+                        Fig. 9. Timeline of measurement dates for maize and wheat parcels of BelSAR campaign, and available S2 images.
+
+
+
+
+Fig. 10. LAI RMSE (lower is better) shown as a function of the log-scale KL divergence between the LAI testing (ptest ) and training (ptrain ) distributions. The dots are
+the average RMSE of the 10 BVNET models trained with a given data set, whereas the vertical lines are the standard deviation of the RMSE. The horizontal red line
+shows the performances of the well-established SNAP. Upper row: simulated testing data set. Lower row: in-situ measurements. The orange dot relates to a training
+configuration with high KLD = 8.75, which achieves a RMSE on in-situ data that is among the best in this experiment. (For interpretation of the references to colour
+in this figure legend, the reader is referred to the web version of this article.)
+
+
+
+similarity measure between the training and testing LAI TN distributions                this BVNET model would generalize well, because the LAI distribution of
+was computed with the KLD. The upper row in Fig. 10 shows the LAI                       its training data set was very narrow (σ = 0.5).
+RMSE obtained on the simulated testing data set. The lower row shows
+the LAI RMSE obtained on the in-situ measurements. The RMSE is shown                    4.2.2. The effect of PROSAIL version and variable co-distributions
+as a function of the log-scale KLD between the LAI testing (ptest ) and                     The following experiments evaluated how the BVNET performances
+training (ptrain ) distributions. The dots correspond to the average RMSE               were impacted by the choice of (i) the version of the PROSPECT model
+of the 10 BVNET models trained with a given data set, whereas the                       and (ii) the procedure used to incorporate correlations between PRO-
+vertical lines are the standard deviations (stds) of the RMSE. The hori-                SAIL input parameters. To evaluate these effects, the simulation
+zontal red line shows the performances of the well-established SNAP.                    modeling designs described in Section 3.1 were used to generate four
+The results displayed in both rows corroborate that BVNET perfor-                       different training data sets, with the distributions parameters of Table 3.
+mances decreased when the mismatch between training and testing                         The resulting data sets, with 40,000 samples each, were used to train
+distributions increased. Furthermore, the behavior was the same for                     BVNET models to predict LAI or CCC variables (i.e. eight training con-
+simulations and for real data, showing that the experiment was                          figurations). For each training configuration, 20 BVNET models are
+reflecting what may occur with real-world applications. This also shows                 independently trained.
+that the distributions used to generate the training data of SNAP were                      The training data sets are referred as P{V}-C{i}, with V denoting the
+very well chosen since optimal performances are reached on in-situ                      PROSPECT model version (5 or D). To ensure that input variables for
+measurements.                                                                           both studied models were strictly identical, the anthocyanin content
+    It can be noted that there was a BVNET trained with a data set whose                parameter required by PROSPECT-D was set to 0.0 μg cm− 2 . Concern-
+KLD was high (orange dot with KLD = 8.75), and whose RMSE on in-situ                    ing C{i}, it denotes the procedure used to incorporate correlations be-
+data was similar to that of other BVNET models with lower KLD. Despite                  tween LAI and the rest of PROSAIL variables. We denote the co-
+this last satisfactory result obtained on the in-situ data, it is unlikely that         distribution types 1 and 2 which follow Eq. 8 and Eq. 9 respectively.
+
+
+                                                                                   10
+Y. Zérah et al.                                                                                                               Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. 11. LAI and CCC RMSE (lower is better) obtained on in-situ data by BVNET models trained by using the 4 different data sets. The data sets naming convention is
+P{V}-C{i}, with V being the PROSPECT version and i being the co-distribution type used to generate the data set samples. The horizontal red line indicates SNAP's
+accuracy performances. (For interpretation of the references to colour in this figure legend, the reader is referred to the web version of this article.)
+
+
+    A quantitative evaluation was performed using the previously                             4.3. Evaluation of the proposed PROSAIL-VAE methodology
+described in-situ LAI and CCC validation data (see Section 3.3). The
+RMSE on LAI and CCC for each BVNET training configuration are                                    Different PROSAIL-VAE model configurations were trained and
+compared in Fig. 11. These results show that BVNET performances were                         evaluated here. The studied configurations summarized in Table 5
+impacted by the simulation engineering designs.                                              aimed to investigate: (i) spatial or pixel-wise encoder architectures
+    Co-distribution type 2 improved LAI predictions whereas it deterio-                      (Fig. 2), (ii) different prior KL regularization terms and (iii) the impact of
+rated the predictive performances of CCC. Using PROSPECT-5 instead of                        the βKL parameter balancing the training loss terms (Eq. 4). This last
+PROSPECT-D increased LAI prediction accuracy no matter the co-                               experiment is performed by using three different βKL values, 0, 1 and 2.
+distribution used. PROSPECT-5 obtained slightly better performances                          The configuration βKL = 0 is denoted as PROSAIL-VAE-NP and it in-
+for CCC than PROSPECT-D for the co-distribution type 1. Conversely, the                      dicates that no prior is considered. For all configurations, uniform prior
+predictive accuracies of these models decreased when the co-                                 distributions p(z) were used for all PROSAIL input parameters. To
+distribution type 2 is used. The difference in performance observed                          investigate the effects of different KL regularization terms, the following
+here for chlorophyll between PROSPECT versions in training data sets is                      scenarios were studied:
+corroborated in Hauser et al. (2021). The impact of simulation modeling
+design on predictive performances explains why results obtained by our                        • a single LAI prior (PROSAIL-VAE-L)
+trained BVNET models are slightly different from the ones reached by                          • the use of LAI and Cab priors (PROSAIL-VAE-LC)
+the BVNET in SNAP. Note that the simulated data-base used to train                            • all PROSAIL input variables priors (PROSAIL-VAE-AV)
+SNAP's BVNET was generated by PROSPECT-3 model (this model doesn't
+differentiate carotenoid from chlorophyll pigments). Also, the strategies                        The proposed PROSAIL-VAE configurations were trained on the S2
+used to characterize the soil spectra required by the SAIL model were                        image data set presented in Section 3.2 (see Table 4). By using the
+different.                                                                                   classical Adam optimizer (Kingma and Ba, 2015), a two-phase optimi-
+    Another important remark of the obtained results is that the best                        zation strategy was used for each configuration. First, 10 different
+performances of LAI and CCC were not reached by the same training                            models were trained with different seeds, with a learning rate (LR) equal
+data set. The best configuration for training BVNET is case-dependent,                       to 10− 3 for 10 epochs. Second, the model performing best on S2 vali-
+so a choice is not straightforward. This confirms that the generation of                     dation data was selected for the second optimization step and further
+optimal simulations to assist supervised regression algorithms requires                      trained for 300 epochs. During this second training phase, a cyclical LR
+extensive efforts and it can lead to poor transferability performances.                      scheduler was used by considering a maximum and minimum bound
+                                                                                             values equal to LRmax = 5 × 10− 4 and LRmin = 10− 8 . The scheduler re-
+                                                                                             duces the LR by a factor of 10 when the validation loss hits a plateau
+                                                                                             during 5 consecutive epochs.
+Table 5                                                                                          The prediction performances of the different trained PROSAIL-VAE
+Studied PROSAIL-VAE configurations which depend on the encoder architec-                     models were compared with the MPSR supervised strategy described
+ture, βKL value and the used variable priors. The configuration acronyms                     in Section 2.4.2 and the well-known pre-trained SNAP processor. The
+consider: pix for “pixel-wise”, spa for “spatial”, NP for “no prior”, L for “LAI”, LC        training of MPSR was carried out by using a simulated data set con-
+for “LAI and Cab ”, AV for “all variables”.                                                  taining 3 × 105 samples. This data set was generated with PROSPECT-5
+  Configuration        Prior        Variable prior          Encoder            βKL           + 4SAIL, following the procedure detailed in Section 3, with the vari-
+  acronym              type                                 architecture                     ables sampled from the distributions provided in Table 3, and with
+  Pix-B0-NP                         None (PROSAIL-          pixel-wise         0             correlations introduced by co-distribution type 2. For the supervised
+                       None
+  Spa-B0-NP                         VAE-NP)                 spatial            0             training stage, similarly to PROSAIL-VAE, different models were
+  Pix-B1-L                          LAI (PROSAIL-VAE-
+                                                            pixel-wise
+                                                                               1             initialized and trained for a few epochs, and the best was selected for
+  Pix-B2-L                          L)                                         2             further training. In this second training phase, the number of epochs was
+  Pix-B1-LC                         LAI, Cab (PROSAIL-                         1
+  Pix-B2-LC
+                       Uniform
+                                    VAE-LC)
+                                                            pixel-wise
+                                                                               2
+                                                                                             set to 5000 and the LR was scheduled identically to that of PROSAIL-
+  Pix-B1-AV                         All variables                              1             VAE.
+                                                            pixel-wise
+  Pix-B2-AV                         (PROSAIL-VAE-AV)                           2                 The quantitative assessment of the results was performed using the
+                                                                                             LAI and CCC in-situ measurements of Section 3.3. The metrics described
+
+
+                                                                                        11
+Y. Zérah et al.                                                                                                           Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. 12. Boxplots of LAI metrics obtained on in-situ data sets with PROSAIL-VAE models and MPSR. For each configuration, 10 models are trained and attained min
+and max values are displayed by boxplot whiskers. The box sites are the 25th and 75th centiles, and the line inside corresponds to the median. The vertical red lines on
+the left column indicate SNAP's RMSE. The vertical green line on the right column indicates the target ratio of values that lie within 2-σ prediction intervals (≈ 0.95).
+(For interpretation of the references to colour in this figure legend, the reader is referred to the web version of this article.)
+
+
+
+in Section 2.5 were used to evaluate the TN distributions associated to                 from the variance of the product of LAI and Cab , by assuming that they
+the input PROSAIL parameters predicted by PROSAIL-VAE models and                        were not correlated (Goodman, 1960):
+the MPSR strategy.                                                                                       (                )(                )
+    The estimate of the LAI was taken as the expectation μLAI of the LAI                var(LAI × Cab ) = var(LAI) + μ2LAI var(Cab ) + μ2Cab − μ2LAI μ2Cab . (10)
+TN distribution produced by the encoder of PROSAIL-VAE, and was
+                                                                                           The SNAP evaluation was performed by taking directly LAI and CCC
+directly compared with the in-situ measurement.
+                                                                                        predictions. For this approach, uncertainty evaluation could not be
+    A     simple       prediction      interval    was     computed      as
+                                                                                        performed.
+[μLAI − nσLAI , μLAI + nσLAI ], with σLAI the standard deviation of the TN
+distribution and n = 2. Concerning CCC, the predicted value was ob-
+                                                                                        4.3.1. Quantitative assessment using in-situ data sets
+tained by CCC = μLAI × μCab . The estimated uncertainty was derived
+                                                                                           Fig. 12 shows the LAI results, whereas CCC performances are shown
+
+                                                                                   12
+Y. Zérah et al.                                                                                                          Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. 13. Boxplots of CCC metrics obtained on in-situ data sets with PROSAIL-VAE models and MPSR. For each configuration, 10 models are trained and attained min
+and max values are displayed by boxplot whiskers. The box sites are the 25th and 75th centiles, and the line inside corresponds to the median. The vertical red lines on
+the left column indicate SNAP's RMSE. The vertical green line on the right column indicates the target ratio of values that lie within 2σ prediction intervals (≈ 0.95).
+(For interpretation of the references to colour in this figure legend, the reader is referred to the web version of this article.)
+
+
+
+in Fig. 13 for the different test sites.                                               erbated by increasing βKL . The RMSE obtained by MPSR were similar
+     In terms of LAI RMSE, PROSAIL-VAE models consistently out-                        (≈ 45 − 50 μg cm− 2 ) to those reached by PROSAIL-VAE models
+performed SNAP on the Wytham site. In contrast, SNAP performed a                       (≈ 40 − 65 μg cm− 2 ).
+little better on Barrax's 2021 campaign. On the BelSAR campaign, the                       Predicted uncertainties for PROSAIL-VAE and MPSR are evaluated
+best results were obtained by some PROSAIL-VAE models. The results on                  with the MPIW and PICP metrics respectively in the center and right
+this campaign highlight the variability of performance between the                     column of Fig. 12 for the LAI and of Fig. 13 for CCC.
+different PROSAIL-VAE configurations. The PROSAIL-VAE-AV configu-                          The MPIW values obtained for the LAI and CCC show that adding
+ration forcing the prior on all input PROSAIL parameters obtained the                  KLD regularization terms (βKL > 0) increased the variance of LAI and
+worst results. In contrast, PROSAIL-VAE-LC reaches the best perfor-                    CCC distributions. In general, the prediction intervals become wider
+mances on BelSAR campaign by only considering LAI and Cab priors. As                   when βKL increases. The narrowest intervals were reached by PROSAIL-
+for the Barrax 2018 campaign, it was the PROSAIL-VAE-L configuration                   VAE-NP. On the LAI, the MPIW was further increased with PROSAIL-
+that performed best. Most of PROSAIL-VAE models achieved a better                      VAE-L and with PROSAIL-VAE-AV with βKL = 2. The MPSR predicted
+overall RMSE performance than SNAP. The MPSR had slightly worse LAI                    wider distributions than PROSAIL-VAE-NP for both variables, and
+performance than SNAP.                                                                 similar to other PROSAIL-VAE configurations.
+     For the CCC RMSE, PROSAIL-VAE models consistently outperformed                        The PICP depends on both the estimation error being low and the
+SNAP in all in-situ data sets. The different PROSAIL-VAE configurations                prediction intervals being large enough. When the estimation RMSE is
+obtained similar results, except for PROSAIL-VAE-AV that performs                      similar between models, the PICP increases as the MPIW increases. For
+slightly worse. Results obtained in Wytham shows how the use of a prior                instance for the LAI, the PROSAIL-VAE-L had a greater PICP than
+on all variables decreased the accuracy of the results, which was exac-                PROSAIL-VAE-NP because it had wider prediction intervals (larger
+
+
+                                                                                  13
+Y. Zérah et al.                                                                                                    Remote Sensing of Environment 312 (2024) 114309
+
+
+MPIW) and a similar RMSE. For the CCC, the RMSE varied relatively                studied in Fig. 15. This figure displays the LAI time series predictions
+little between PROSAIL-VAE models so the ordering of the models in               obtained over a maize parcel belonging to the BelSAR site. Both pre-
+terms of PICP is consistent with the MPIW.                                       dicted time series show a well-defined summer crop phenology curve,
+     For most models, PICP on the LAI was close to the target for all            that can be fitted with a double-logistic model (Zeng et al., 2020; Zérah
+campaigns, except for Barrax 2018. Due to a higher error (RMSE) in this          et al., 2023). As observed, similar predictions for both PROSAIL-VAE
+campaign and prediction intervals not wide enough to compensate, the             and SNAP closely matched the maize in-situ measurements.
+PICP falls short of the target. The uncertainty on the Barrax 2018 LAI               Fig. 16 allows to assess how closely the SNAP and PROSAIL-VAE
+was underestimated, leading to most models obtaining an overall PICP             predictions were correlated. It shows the LAI, CCC and CWC variables
+lower than the 2σ target. Compared to other experiments, the PROSAIL-            predicted on the S2 testing data set (see Section 3.2) by both methods. A
+VAE-L configuration achieved lower RMSE and had larger MPIW on this              strong correlation was observed between LAI predictions, whereas a
+campaign. This configuration thus achieved a PICP close to the target.           different behavior was obtained for CCC and CWC variables.
+     Concerning CCC, models of all experiments except PROSAIL-VAE-NP                 SNAP tended to predict higher CCC values than PROSAIL-VAE which
+could achieve the 2σ target, in all campaigns and in overall results.            saturated at 250 μg cm− 2 . In this case, the in-situ validation showed
+PROSAIL-VAE-NP underestimated uncertainty because of lower MPIW                  that SNAP tended to overestimate the CCC. The same behavior is
+than other experiments. Nonetheless, a PICP of 1 for the PROSAIL-VAE-            observed by CWC where PROSAIL-VAE predictions saturated at 0.17 cm.
+LC and PROSAIL-VAE-AV configurations indicates that the prediction               To assess these results, more in-situ measurements would be required to
+intervals always intercepted the true CCC value. These intervals were            corroborate the quality of these two predicted variables. A visual com-
+too large, they overestimated the uncertainty and the PICP target was            parison of the results can be found in Fig. F.25 in Appendix F, where
+overshot.                                                                        predicted biophysical variable maps are shown.
+     In our experiments, there is no notable difference between results              A comparison of the predictions of LCC from is provided in Appendix
+obtained by pixel-wise and spatial encoder architectures. This can be            Fig. C.21. This comparison is detrimental to SNAP: since it doesn't
+attributed to the fact that only the first layer of the CNN used convo-          output LCC, estimates are computed from SNAP predictions of LAI and
+lution filters larger than 1 pixel in order to preserve the input data           CCC, as LCC = CCC/LAI. Nonetheless, for PROSAIL-VAE, the prediction
+resolution. The results of additional experiments that tested more con-          of LCC is rather accurate, except for a few outliers.
+figurations with the spatial encoder architecture are provided in sup-
+plementary material.                                                             5. Discussion
+
+4.3.2. Comparison between PROSAIL-VAE and SNAP                                   5.1. The impact of pre-simulation on supervised neural-network inversion
+    The performances of the best PROSAIL-VAE model are compared                  of PROSAIL
+against the pre-trained SNAP. In overall results from Section 4.3.1 on
+situ-data (see Section 3.3), the lowest RMSE for LAI and CCC were ob-                The experiments have shown the potential of the proposed hybrid
+tained by PROSAIL-VAE-L and PROSAIL-VAE-LC configurations. Both                  methodology incorporating a physical model into the design of a
+models reached PICP results close to the target for the CCC variable. In         trainable neural network architecture. Obtained results have corrobo-
+terms of MPIW, PROSAIL-VAE-L obtained overall CCC results (≈ 100 −               rated that it is possible to train a neural network in a self-supervised
+ 170 μg cm− 2 ) better than PROSAIL-VAE-LC (≈ 150 − 250 μg cm− 2 ).              manner for the simultaneously retrieval of all the input PROSAIL pa-
+However, the large prediction intervals (i.e. MPIW) of this last config-         rameters. Accurate performances are obtained by our proposed models,
+uration led to PICP close to 1 suggesting that the uncertainties were            which have not been trained with simulations generated by the physical
+overestimated. Accordingly, a PROSAIL-VAE-L model associated to the              model that is inverted. To highlight the advantages of avoiding simu-
+Pix-B2-L results was chosen as the best model to be compared against             lation modeling design, a first set of experiments have evaluated the
+SNAP. Additional results assessing the performances of PROSAIL-VAE-L             impact of training simulations on predictive supervised regression al-
+are available in Appendices B and C.                                             gorithm performances. LAI and CCC prediction results obtained by
+    The first performance comparison between the selected Pix-B2-L               different BVNET models trained with different pre-simulated data sets
+PROSAIL-VAE and SNAP is shown in Table 6. In the comparative re-                 have been compared. Results evaluated on simulated and the in-situ data
+sults for the LAI and the CCC, PROSAIL-VAE obtained better overall               have corroborated that accuracies were impacted by
+RMSE metrics than SNAP.
+    Fig. 14 allows to corroborate these results by showing the individual             (i) the physical model used to generate the simulations,
+predictions of both methods. These results show that similar LAI pre-                (ii) the choice of the LAI data distribution and
+dictions were obtained by PROSAIL-VAE and SNAP. For instance, the                   (iii) the strategy proposed to incorporate dependencies between the
+LAI on the poppy class of the 2018 campaign was underestimated by                         LAI and the rest of variables.
+both methods, although the underestimation was slightly lower for
+PROSAIL-VAE. Both methods predicted a limited range of LAI values for            5.2. Unsupervised PROSAIL inversion with PROSAIL-VAE
+the Wytham site. However, PROSAIL-VAE performed better than SNAP.
+Such an underestimation of the LAI by SNAP on heterogeneous forest                   The second family of experiments have evaluated the performances
+canopies is corroborated in Xie et al. (2019); Brown et al. (2021b).             of the different proposed PROSAIL-VAE configurations. The obtained
+PROSAIL-VAE slightly overestimated the prediction of low LAI values.             results have been validated with in-situ measurements and compared
+    The temporal evolution of the LAI predictions of both methods is also        with predictions obtained by the pre-trained SNAP. Overall results have
+
+Table 6
+LAI and CCC prediction performance on in-situ data sets for SNAP and PROSAIL-VAE.
+  Method           Variable    LAI                                                                  CCC
+
+                   Metric      BelSAR      Barrax (2018)    Barrax (2021)    Wytham        All      Barrax (2018)       Barrax (2021)       Wytham        All
+
+  SNAP             RMSE        1.22        1.43             0.48             1.77          1.24     83.92               84.53               101.35        88.08
+  PROSAIL-VAE      RMSE        1.30        1.42             0.72             1.21          1.16     27.60               20.51               80.78         42.33
+                   MPIW        4.74        3.74             2.72             5.45          4.04     140.53              94.02               235.20        138.18
+                   PICP        1.0         0.88             0.96             0.95          0.95     0.95                0.98                0.84          0.94
+
+
+                                                                            14
+Y. Zérah et al.                                                                                                             Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. 14. Scatter-plots of LAI and CCC predictions from SNAP and PROSAIL-VAE versus in-situ test sites measurements. For each data point, the horizontal black lines
+correspond to the in-situ uncertainty measures. The vertical black lines indicate PROSAIL-VAE 2σ prediction intervals, derived from the inferred PROSAIL variable
+distributions.
+
+
+                                                                                            prediction process. Most of existing regression algorithms inverting
+                                                                                            PROSAIL are purely pixel-wise. Unfortunately, obtained results have not
+                                                                                            allowed us to confirm the interest of using a spatial encoder architecture.
+                                                                                            These results can be explained by the fact that the convolutional part of
+                                                                                            the encoder was limited to 3 × 3 filters on the first layer. Also, the
+                                                                                            reconstruction loss metric does not inject spatial context information
+                                                                                            during the learning process. New reconstruction loss functions or new
+                                                                                            priors on input model variables considering spatial dependencies could
+                                                                                            be proposed. For instance, the use of a perceptual loss penalizing the
+                                                                                            texture of reconstructions during the training process may be a next step
+                                                                                            towards this goal.
+                                                                                                Experiments have also studied the incorporation of prior knowledge
+                                                                                            in the physics-based guidance learning process. Compared to the exist-
+                                                                                            ing simulation-assisted regression methods, it must be noticed that
+                                                                                            PROSAIL-VAE requires little prior knowledge about the distribution of
+                                                                                            input model parameters. For instance, the configuration βKL = 0 has
+                                                                                            shown that accurate results can be obtained by only setting information
+Fig. 15. LAI time series predictions obtained over a maize parcel belonging to              about the input PROSAIL parameter's value ranges (only upper and
+the BelSAR site. PROSAIL-VAE and SNAP predictions are obtained by consid-
+                                                                                            lower bounds, not their distributions).
+ering non-cloudy S2 available images acquired on 2018. The blue area is the
+                                                                                                The incorporation of knowledge about the prior distributions of
+LAI std. predicted by PROSAIL-VAE and the blue line is the interpolated
+expectation. The vertical black lines are the measurement std. of in-situ data.
+                                                                                            PROSAIL parameters has also been studied by investigating configura-
+(For interpretation of the references to colour in this figure legend, the reader is        tions with different prior KLregularization terms. The studied PROSAIL-
+referred to the web version of this article.)                                               VAE configurations have shown how information about prior distribu-
+                                                                                            tions can be injected in the loss term to guide the model training.
+shown that PROSAIL-VAE achieves similar or better performances than                             Experiments have corroborated that the selection of priors to be used
+the SNAP pre-trained model. We hypothesize that this difference in                          in the KLD regularization term is not trivial. Adding some few priors
+performance could be due to the distributions of the training data sets of                  describing well-known variables such as LAI can improve the prediction
+both methods. SNAP is a supervised method that is trained with a pre-                       accuracies. However, low prediction accuracies can be reached by
+simulated data set, and the distribution of the sampled variables has                       configurations incorporating less well-known parameters. It must be
+an influence over performances, as discussed in Section 4.2. PROSAIL-                       remarked that only uniform prior distributions have been considered in
+VAE was trained with images, where no such choice of biophysical                            our experiments. To improve the results, more informative and specific
+variable distribution had to be made. The model had to discover this                        priors about PROSAIL input parameters could be incorporated in the
+underlying distribution.                                                                    KLD regularization term.
+   Among the several PROSAIL-VAE scenarios, a strategy has been                                 The best PROSAIL-VAE configuration has been deeply investigated
+investigated to incorporate spatial information at local scale in the                       and compared with SNAP. In our work, the choice of the best model has
+                                                                                            been proposed by comparing the performances obtained on in-situ
+
+                                                                                       15
+Y. Zérah et al.                                                                                                           Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. 16. Scatter-plots measuring the correlation between PROSAIL-VAE and SNAP predictions. LAI, CCC, and CWC are computed on the testing S2 image data set.
+The regression line is plotted in red and orange points correspond to predictions of in-situ measurements. (For interpretation of the references to colour in this figure
+legend, the reader is referred to the web version of this article.)
+
+
+
+
+Fig. 17. Blue: histograms of expected values and standard deviation of PROSAIL variables inferred by PROSAIL-VAE on testing S2 data set. Red: PROSAIL variables
+distributions well-established in the literature (see Table 3). (For interpretation of the references to colour in this figure legend, the reader is referred to the web
+version of this article.)
+
+                                                                                   16
+Y. Zérah et al.                                                                                                         Remote Sensing of Environment 312 (2024) 114309
+
+
+measurements. In operational contexts, this selection criterion can lead
+to an over-fitting risk since testing data should be never used for setting
+hyper-parameters or choosing the best configuration. Some experiments
+(outside the scope of the paper) have shown that it does not exist a
+correlation between the training reconstruction loss values and predic-
+tion accuracies obtained on LAI and CCC in-situ measurements. In fact,
+reconstruction is a training proxy task and the selection model criteria
+must be related to their inversion performances. Therefore, reliable so-
+lutions based on cross-validation techniques could be proposed to
+compare trained models if a large number of in-situ samples was
+available.
+    Improvement in prediction accuracy could be also obtained by
+changing the SAIL version considered in our PROSAIL-VAE imple-
+mentation. The obtained results have shown that a positive bias can exist
+for low LAI values, which may be explained by the insufficient capacity
+of the model to simulate realistic soil spectra. Instead of combining only
+two reference soil spectra, the use of a soil spectral library could improve
+the prediction of low LAI values where the ground is visible. In the same
+direction, using other PROSPECT model versions or other RTM could
+                                                                                      Fig. 18. Scatter-plot of LAI versus hotspot parameters predicted by a PROSAIL-
+improve the performances of our hybrid methodology. Using 4SAIL2
+                                                                                      VAE Pix-B2-L model. Blue dots are the expected value of LAI and hotspot, and
+instead of SAIL could enable taking into account the canopy clumping
+                                                                                      horizontal and vertical lines correspond are the std. The predictions are aver-
+effect, i.e. the effect of leaf distribution on the canopy that modifies the          aged over a wheat crop parcel of the BelSAR campaign. The prediction are
+apparent LAI. An important remark is that the change of the physical-                 performed over the year 2018. (For interpretation of the references to colour in
+based decoder to be inverted do not require any additional tuning                     this figure legend, the reader is referred to the web version of this article.)
+task, which would be the case for simulation-based approaches as
+BVNET.                                                                                its definition interval, suggesting that it is too tight. Similarly Cw satu-
+    The VAE-based inversion approach presented here is not specific to                rates on its lower bound (at Cw = 0.0075 cm), which may be lowered to
+the PROSAIL RTM nor to S2 data. Future research efforts may concen-                   0 cm. On the other hand, the upper saturation of Cw is at 0.03 cm, well
+trate on the incorporation of different physical models and on the use of             below its upper bound that was set at 0.075 cm. The set upper bound for
+different remote sensing data, such as other optical data or radar data.              Cw is at 0.075 cm, which is an extremely high, arguably rare value. In
+    The PROSAIL-VAE used S2 images of vegetated areas for training.                   spite of that, PROSAIL-VAE kept Cw predictions in a more reasonable
+Nonetheless these images also contained non-vegetation elements                       range, below 0.03 cm. This suggests guidelines for setting variables
+(artificial, mineral or water surfaces), that were not filtered. This sug-            definition intervals for PROSAIL-VAE distributions. Bounds for TN dis-
+gests that the PROSAIL-VAE approach is relatively robust to out-of-                   tributions should only encompass possible values (e.g. no negative bio-
+distribution elements in its training data set. Since no labels are neces-            chemical content value). However they could be set rather loose, since
+sary for training, the model could use data sets with images from all                 PROSAIL-VAE appears to be able to restrict effectively predicted values
+continental surfaces and not only Europe. The distribution of vegetation              to a reasonable range. This highlights that the definition intervals for
+variables could be estimated in different parts of the worlds. Also, since            variables in PROSAIL-VAE are a weak prior that can be set roughly,
+the approach is based on deep neural networks, the inference can be                   contrary to the parameters for the sampling distributions for supervised
+scaled up to a global coverage.                                                       approaches. In general, the distributions used in the literature (see
+                                                                                      Table 3) are very different from the variable distributions predicted by
+                                                                                      PROSAIL-VAE. The closest match is observed for LAI and Cb variables.
+5.3. PROSAIL variable distributions and correlations                                      The results also corroborate that a meaningful correlation between
+                                                                                      LAI and hotspot parameters was predicted by PROSAIL-VAE. Fig. 18
+    Despite PROSAIL-VAE performing the inversion of all input PROSAIL                 shows the scatter plot between these variables, which are inferred for a
+parameters, not all predicted variables can be compared with SNAP                     wheat crop parcel of the BelSAR site at different 2018 dates. The hotspot
+results. Therefore, a visual evaluation is proposed in Fig. 17 to assess the          parameter effect accounts for the variation of the sensed reflectance as a
+set of PROSAIL-VAE predictions. This figure shows the histograms of                   function of the viewing angle, due to reflections inside the canopy, and is
+expectation and standard deviation (std) of PROSAIL variables predicted               controlled in PROSAIL by the hot-spot parameter. This effect is related to
+on the testing S2 image data set. The histograms of the PROSAIL vari-                 the 3D structure of the canopy. As observed in Fig. 18, the hotspot
+ables expectations are compared to the distribution of variables (see                 parameter decreased when LAI values are greater than one. This cor-
+Table 3) used to generate training data sets for BVNET (see Section 4.2)              relation inferred by PROSAIL-VAE follows the theory about the hotspot
+and MPSR. Fig. 17 shows that the leaf parameter index N is likely to be               parameter of the SAIL model (Verhoef, 1998) suggesting that h∝1/LAI
+poorly estimated. The histogram of the expectation of the leaf parameter              for plants growing taller with constant leaf size, such as wheat.
+N is concentrated on the lower bound of its definition interval at N =                    For a further analysis, the scatter-plots between the expectation of all
+1.2, which is associated with monocotyledon vegetation (Féret et al.,                pairs of PROSAIL variables predicted by PROSAIL-VAE on the S2 testing
+2021). Unfortunately, it is well-known that vegetation with N values                  data set are available in Appendix Fig. G.26. These figures characterize
+significantly higher than 1.3 occurs in real scenarios, and should be                 the co-distributions between PROSAIL variables experimentally
+present in the images of the testing data set.                                        discovered by PROSAIL-VAE from remote sensing data. These experi-
+    Besides N, looking at the histograms of expected values of Cab , Cc , Cb ,        mental correlations must be handled carefully because additional vali-
+Cw , α, it can be observed how predictions do not occur over the full range           dation is required to ensure that each variable relationship is verified
+of their definition intervals described in Table 2. For these variables, it is        with in-situ data. At this stage, the discovered correlations cannot be
+uncertain whether their predictions are flawed, or if they reflect the                guaranteed to match the true biophysical variables correlations, let
+vegetation observed in the data set. The low predicted Cab values                     alone the marginal distributions of single variables. For instance, the
+corroborate the CCC saturation effect observed in Fig. 16. For Cm , pre-              predicted carotenoid content Cc is correlated negatively with the pre-
+dicted values saturate on the upper bound (at Cm = 0.011 μg2 cm− 1 ) of
+
+                                                                                 17
+Y. Zérah et al.                                                                                                   Remote Sensing of Environment 312 (2024) 114309
+
+
+dicted chlorophyll content Cab , contrary to the current understanding                 Another important advantage of the proposed methodology is that it
+(Thomas and Gausman, 1977; He et al., 2023). In fact, Cc is predicted              is agnostic to the physical-based decoder to be inverted. Therefore, other
+within a restricted range of the definition interval, showing little vari-         canopy reflectance models could be plugged into our architecture and be
+ability. This parameter may not be estimated accurately, likely because            trained in the same self-supervised manner. Future work may therefore
+the carotenoid content has a limited spectral contribution to sensed S2            focus on using different RTM to perform the simultaneous inversion of
+bands, only affecting short wavelengths bands, such as B2 and B3. Be-              several physical models sharing input parameters.
+sides, different PROSAIL-VAE models with different configurations can                  In an attempt to enable reproducible research, the implementation of
+display different variable correlations.                                           the methods presented in this paper is available at https://src.koda.cnrs.
+    Nonetheless, the PROSAIL-VAE approach introduces an interesting                fr/smrxmlbw/prosailvae.
+method for identifying correlations between biophysical variables,
+based only on remote sensing data. The above described relationship                Credit authorship contribution statement
+between the LAI and hostpot is one example of that. Furthermore, the
+arbitrary co-distributions traditionally used in the literature and used to           Yoël Zérah: Writing – review & editing, Writing – original draft,
+sample biophysical variables for simulations (see Section 3.1) are                 Visualization, Validation, Supervision, Software, Methodology, Investi-
+different than those found with PROSAIL-VAE. This suggests that these              gation, Formal analysis, Data curation, Conceptualization. Silvia
+co-distributions may not describe real relationships between variables.            Valero: Writing – review & editing, Writing – original draft, Supervi-
+For instance, a key difference is that with PROSAIL-VAE, most of the               sion, Resources, Project administration, Methodology, Investigation,
+predicted variables do not exhibit a simple linear relationship with LAI.          Funding acquisition, Formal analysis, Conceptualization. Jordi
+    Visual results suggested that some PROSAIL parameters were better              Inglada: Writing – review & editing, Validation, Supervision, Re-
+predicted than others. This could be explained by the ill-posedness na-            sources, Project administration, Methodology, Investigation, Funding
+ture of the inverse problem or by the importance of each input variable            acquisition, Formal analysis, Conceptualization.
+in the PROSAIL model. Furthermore, in-situ measurements related to
+less studied parameters such as carotenoids, brown pigments or dry                 Declaration of competing interest
+mater content are necessary to quantitatively assess the performance of
+predicted variables. More in-situ data is also needed in both quantity and             The authors declare the following financial interests/personal re-
+variety (vegetation types, location, season) to further validate the pro-          lationships which may be considered as potential competing interests:
+posed hybrid methodology.                                                              Yoel Zerah reports financial support was provided by French Space
+                                                                                   Agency. Yoel Zerah reports financial support was provided by University
+6. Conclusion                                                                      of Toulouse. Jordi Inglada reports financial support was provided by
+                                                                                   French Space Agency. Silvia Valero reports financial support was pro-
+    This work has presented a new data-driven paradigm to invert                   vided by University of Toulouse. If there are other authors, they declare
+radiative transfer models for the retrieval of biophysical variables. The          that they have no known competing financial interests or personal re-
+proposed hybrid methodology has proposed to incorporate the PROSAIL                lationships that could have appeared to influence the work reported in
+model into the design of a trainable neural network architecture, which            this paper.
+has been trained in a self-supervised manner by directly exploiting un-
+labeled S2 images. As a result, the presented strategy has allowed the             Data availability
+simultaneously probabilistic prediction of all the input PROSAIL
+parameters.                                                                           I have shared the link to my code inside the manuscript.
+    The main advantage of the proposed method is that physics-based
+guidance has been incorporated in to the training process avoiding                 Acknowledgments
+simulation-assisted learning. Training without simulations avoid unre-
+alistic failure scenarios that can limit the transferability of the algo-             The authors would like to thank CNES for the provision of its high
+rithms to real-world situations. Besides, simulation engineering process           performance computing (HPC) infrastructure to run the experiments
+is a very hard task requiring a lot of prior knowledge about the physical          presented in this paper and the associated help. We also thank the ANR-
+process and the dependencies between the involved variables. Different             19-P3IA-0004 ANITI, ANR-18-CE23-0023 MAESTRIA and ANR-JCJC-
+experiments have corroborated the interest of the proposed hybrid                  20-CE23-0003 DeepChange project for funding this research. This
+methodology by showing the limitations of simulation-trained machine               study has been undertaken using data from the “Fiducial Reference
+learning algorithms.                                                               Measurements for Vegetation – Phase 2” (FRM4Veg – Phase 2) project,
+    Results obtained by PROSAIL-VAE have been validated with LAI and               which was funded by the European Space Agency. We thank Jean
+CCC in-situ measurements collected on four different field campaigns               Bouchat for providing the BelSAR measurement data, and his help in its
+over three European tests sites. The performances of the proposed                  use. We thank Marie Weiss for the fruitful discussions we had with her.
+method have been compared with the state-of-the art SNAP. The                      We thank Iris Dumeur for her help in the retrieval of the Sentinel-2 data
+different experiments have corroborated that the presented strategy can            we used throughout this study. We thank the anonymous reviewers for
+reach more accurate predictions (especially for the CCC variable).                 helping to revise and improve the overall quality of this article.
+
+
+
+Appendix A. Glossary
+
+    Acronyms
+    ANITI Natural Intelligence Toulouse Institute.
+    ANN artificial neural network.
+
+
+
+
+                                                                              18
+Y. Zérah et al.                                                                                        Remote Sensing of Environment 312 (2024) 114309
+
+
+    BP Biophysical Processor.
+    BV biophysical variables.
+    BVNET biophysical variable neural network.
+    CCC canopy chlorophyll content.
+    CNN convolutional neural network.
+    CWC canopy water content.
+    DHP digital hemispheric photography.
+    ECV essential climate variable.
+    ESU elementary sampling unit.
+    FAPAR fraction of absorbed photosynthetically active radiation.
+    F-COVER fraction of vegetation cover.
+    FRM4Veg fiducial reference measurements for vegetation.
+    GAI green area index.
+    GCOS Global Climat Observing System.
+    GP Gaussian process.
+    HPC high performance computing.
+    KLD Kullback-Leibler divergence.
+    LAI leaf area index.
+    LCC leaf chlorophyll content.
+    LIDF leaf inclination distribution function.
+    LR learning rate.
+    LUT look-up-table.
+    MAJA MACCS-ATCOR joint algorithm.
+    MC Monte Carlo.
+    MCEM Monte Carlo expectation maximization.
+    MCMC Markov Chain Monte Carlo.
+    MGRS Military Grid Reference System.
+    MLP multi-layer perceptron.
+    MPIW mean prediction interval width.
+    MPSR multiple probabilistic supervised regression.
+    MSE mean squared error.
+    MSI multi spectral instrument.
+    PAI plant area index.
+    PICP prediction interval coverage probability.
+    PROSAIL-VAE VAE with PROSAIL as a physics-based, non trainable decoder, with biophysical variables as latent variables.
+    RF random forests.
+    RMSE root mean squared error.
+    ROI region of interest.
+    RTM radiative transfer model.
+    S2 Sentinel-2.
+    SAIL Scattering by Arbitrary Inclined Leaves.
+    SNAP Sentinel Application Platform.
+    std standard deviation.
+    TN truncated Normal.
+    VAE variational autoencoder.
+    Notations
+    Cab Chlorophyll a + b concentration.
+    Cc Carotenoid concentration.
+    Cb Brown pigments content.
+    Cm Dry matter content.
+    Cw Water equivalent thickness.
+    Cw,rel relative water content.
+    h Hotspot parameter.
+    KL Kullback-Leibler divergence.
+    α mean leaf inclination.
+    N Leaf structure parameter.
+    θO Observer zenith angle.
+    ρS Wet soil factor.
+    ψ SO Relative azimuth angle.
+    rS Soil brightness factor.
+    θS Solar zenith angle.
+
+
+
+
+                                                                      19
+Y. Zérah et al.                                                                                                        Remote Sensing of Environment 312 (2024) 114309
+
+
+Appendix B. Sentinel-2 bands simulation from PROSAIL canopy spectra
+                                          [           ]
+    For each band i with spectral range λlow,i , λup,i , the reflectance is derived from canopy spectra output ρ(λ) by PROSAIL, the solar irradiance
+spectrum Es (λ) (see Fig. B.20), and the spectral response of the Sentinel-2 sensor Si (λ) (see Fig. B.19) (Tupin et al., 2014):
+     ∫ λup,i
+             Si (λ)ES (λ)ρ(λ)dλ
+                                                                                                                                               (B.1)
+      λ
+ρi = low,i
+        ∫ λup,i                 .
+                S (λ)ES (λ)dλ
+         λlow,i i
+
+
+
+
+                         Fig. B.19. Spectral response of the Sentinel-2 A MSI sensor (only the bands used by PROSAIL-VAE are shown).
+
+
+
+
+                                                          Fig. B.20. Normalized solar irradiance spectra.
+
+
+
+Appendix C. Prediction of Leaf Chlorophyll Content (LCC)
+
+
+
+
+Fig. C.21. Scatter-plots of LCC predictions from SNAP and PROSAIL-VAE versus in-situ test sites measurements. For PROSAIL-VAE, LCC is taken as the infered Cab
+value, whereas for SNAP it is computed as LCC = CCC/LAI. For each data point, the horizontal black lines correspond to the in-situ uncertainty measures. In contrast,
+the vertical black lines indicate PROSAIL-VAE 2σ prediction intervals, derived from the inferred PROSAIL variable distributions.
+
+
+Appendix D. Band reconstruction capabilities of PROSAIL-VAE-L
+
+   Fig. D.22 shows the reconstruction performances obtained by the trained model on the S2 testing data set described in Section 3.2. The scatter plots
+compare original S2 band reflectance values against reflectances reconstructed by the trained PROSAIL-VAE-L configuration. The results show that the
+reconstructions predicted by the trained encoder match the original spectral S2 bands.
+
+
+
+
+                                                                                 20
+Y. Zérah et al.                                                                                                      Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+        Fig. D.22. Scatter-plots comparing the original S2 band reflectance values against reflectances reconstructed by PROSAIL-VAE-L on S2 test data set.
+
+
+   The assessment of the results can be also done with Fig. D.23, which illustrates visible and infra-red colour compositions and their corresponding
+reconstructions. Visual results corroborate the accurate reconstruction of crops areas for both colour compositions.
+
+
+
+
+                                                                                21
+Y. Zérah et al.                                                                                                    Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. D.23. S2 ROI image from test data set acquired on 2023-05-13 and located at T31UFS tile (Southern Belgium). First column shows true and false colour
+composites constructed by original S2 reflectance values whereas PROSAIL-VAE reconstruction results are displayed at the second column. The RGB true colour
+composite corresponds to bands (B4, B3, B2). The RGB false colour composite corresponds to bands (B11,B8,B5).
+
+
+Appendix E. Biophysical variable prediction on an image
+
+   In Fig. E.24 are showed the BV expectations and std., besides the LAI, predicted by PROSAIL-VAE from the example patch of Fig. D.23. This S2
+image patch contains both crop vegetation elements, and areas without vegetation: roads, buildings, bare soils. In areas devoid of vegetation, variables
+besides ρS and rS are irrelevant, even though some of them exhibit high values (Cc , Cm , α, h). In particular, the soil wetness factor ρS is well correlated to
+the bare soil areas. For areas with vegetation, N, Cab , Cb , Cw seem correlated to the density of vegetation. Overall, the predicted std. are correlated to
+the expected values.
+
+
+
+
+                                                                               22
+Y. Zérah et al.                                                                                                 Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+   Fig. E.24. Inference of BV by PROSAIL-VAE Pix-B2-L. BV are predicted at pixel level in a ROI of the MGRS tile T31UFS (Southern Belgium) on 2023-06-01.
+
+
+
+Appendix F. Visual comparison between PROSAIL-VAE and SNAP results
+
+   In Fig. F.25, the predictions of SNAP and PROSAIL-VAE over a patch are compared. For both methods, the LAI, CCC and CWC are well correlated to
+the presence of vegetation (see Fig. D.23). The predictions made by PROSAIL-VAE looks sharper than the prediction by SNAP, and some structures,
+such as roads and the shapes of the parcels, are better outlined by PROSAIL-VAE. Within the parcels, the predictions of PROSAIL-VAE seem more
+homogeneous. The CCC and CWC tend to be predicted with higher values within the parcels. For LAI, CCC and CWC, the stds are correlated to high
+expected values.
+
+
+
+
+                                                                             23
+Y. Zérah et al.                                                                                                 Remote Sensing of Environment 312 (2024) 114309
+
+
+
+
+Fig. F.25. Comparison of LAI, CCC and CWC results obtained by SNAP (estimate) and a PROSAIL-VAE (mean and standard deviation) Pix-B2-L model. The image ROI
+is located at T31UFS tile (Southern Belgium) and acquired on 2018-06-01.
+
+
+
+
+                                                                            24
+Y. Zérah et al.                                                                                                                               Remote Sensing of Environment 312 (2024) 114309
+
+
+Appendix G. PROSAIL variables inferred co-distribution
+
+
+
+
+Fig. G.26. Scatter-plot of the expected values of all pairs of variables of PROSAIL (PROSPECT-5 + 4SAIL), predicted by PROSAIL-VAE over the S2 testing data set.
+
+
+
+Appendix H. Supplementary data
+
+    Supplementary data to this article can be found online at https://doi.org/10.1016/j.rse.2024.114309.
+
+
+
+References                                                                                             Bouchat, J., Tronquo, E., Orban, A., de Macedo, K.A.C., Davidson, M., Verhoest, N.E.C.,
+                                                                                                          Defourny, P., 2024. The belsar dataset: mono- and bistatic full-pol l-band Sar for
+                                                                                                          agriculture and hydrology. Sci. Data 11, 513. https://doi.org/10.1038/s41597-024-
+Ali, A.M., Darvishzadeh, R., Skidmore, A., Gara, T.W., O'Connor, B., Roeoesli, C.,
+                                                                                                          03320-1.
+     Heurich, M., Paganini, M., 2020. Comparing methods for mapping canopy
+                                                                                                       Boussetta, S., Balsamo, G., Beljaars, A., Kral, T., Jarlan, L., 2013. Impact of a satellite-
+     chlorophyll content in a mixed mountain forest using sentinel-2 data. Int. J. Appl.
+                                                                                                          derived leaf area index monthly climatology in a global numerical weather
+     Earth Obs. Geoinf. 87, 102037. URL. https://www.sciencedirect.com/science/artic
+                                                                                                          prediction model. Int. J. Remote Sens. 34, 3520–3542. https://doi.org/10.1080/
+     le/pii/S0303243419310967. https://doi.org/10.1016/j.jag.2019.102037.
+                                                                                                          01431161.2012.716543.
+Atzberger, C., 2004. Object-based retrieval of biophysical canopy variables using
+                                                                                                       Brown, L.A., Camacho, F., García-Santos, V., Origo, N., Fuster, B., Morris, H., Pastor-
+     artificial neural nets and radiative transfer models. Remote Sens. Environ. 93, 53–67.
+                                                                                                          Guzman, J., Sánchez-Zapero, J., Morrone, R., Ryder, J., Nightingale, J., Boccia, V.,
+     URL. https://www.sciencedirect.com/science/article/pii/S0034425704001956. htt
+                                                                                                          Dash, J., 2021a. Fiducial reference measurements for vegetation bio-geophysical
+     ps://doi.org/10.1016/j.rse.2004.06.016.
+                                                                                                          variables: an end-to-end uncertainty evaluation framework. Remote Sens. 13
+Balasundram, S.K., Shamshiri, R.R., Sridhara, S., Rizan, N., 2023. The role of digital
+                                                                                                          https://doi.org/10.3390/rs13163194.
+     agriculture in mitigating climate change and ensuring food security: an overview.
+                                                                                                       Brown, L.A., Fernandes, R., Djamai, N., Meier, C., Gobron, N., Morris, H., Canisius, F.,
+     Sustainability 15. https://doi.org/10.3390/su15065325.
+                                                                                                          Bai, G., Lerebourg, C., Lanconelli, C., Clerici, M., Dash, J., 2021b. Validation of
+Baret, F., Hagolle, O., Geiger, B., Bicheron, P., Miras, B., Huc, M., Berthelot, B., Niño, F.,
+                                                                                                          baseline and modified sentinel-2 level 2 prototype processor leaf area index
+     Weiss, M., Samain, O., Roujean, J.L., Leroy, M., 2007. Lai, fapar and fcover cyclopes
+                                                                                                          retrievals over the United States. ISPRS J. Photogramm. Remote Sens. 175, 71–87.
+     global products derived from vegetation: part 1: principles of the algorithm. Remote
+                                                                                                          URL. https://www.sciencedirect.com/science/article/pii/S0924271621000617.
+     Sens. Environ. 110, 275–286. https://doi.org/10.1016/j.rse.2007.02.018.
+                                                                                                          https://doi.org/10.1016/j.isprsjprs.2021.02.020.
+Bouchat, J., Tronquo, E., Orban, A., Verhoest, N.E.C., Defourny, P., 2022. Assessing the
+                                                                                                       Campbell, G., 1990. Derivation of an angle density function for canopies with ellipsoidal
+     potential of fully polarimetric mono- and bistatic Sar acquisitions in l-band for crop
+                                                                                                          leaf angle distributions. Agric. For. Meteorol. 49, 173–176.
+     and soil monitoring. IEEE J. Sel. Top. Appl. Earth Obs. Remote Sens. 15, 3168–3178.
+                                                                                                       Campos-Taberner, M., Moreno-Martínez, L., García-Haro, F.J., Camps-Valls, G.,
+     https://doi.org/10.1109/JSTARS.2022.3162911.
+                                                                                                          Robinson, N.P., Kattge, J., Running, S.W., 2018. Global estimation of biophysical
+
+
+
+                                                                                                  25
+Y. Zérah et al.                                                                                                                                  Remote Sensing of Environment 312 (2024) 114309
+
+     variables from google earth engine platform. Remote Sens. 10 https://doi.org/                             learning. Remote Sens. Environ. 231, 110959. URL: https://www.sciencedirect.co
+     10.3390/rs10081167.                                                                                       m/science/article/pii/S0034425718305030 https://doi.org/10.1016/j.rse.201
+Camps-Valls, G., Verrelst, J., Munoz-Mari, J., Laparra, V., Mateo-Jimenez, F., Gomez-                          8.11.002.
+     Dans, J., 2016. A survey on gaussian processes for earth-observation data analysis: a                Féret, J.B., Berger, K., de Boissieu, F., Malenovský, Z., 2021. Prospect-pro for estimating
+     comprehensive investigation. IEEE Geosci. Remote Sens. Mag. 4, 58–78. https://doi.                        content of nitrogen-containing leaf proteins and other carbon-based constituents.
+     org/10.1109/MGRS.2015.2510084.                                                                            Remote Sens. Environ. 252, 112173. URL: https://www.sciencedirect.com/science/
+Chen, Q., 2022. In-season phenotyping of crop growth via the integration of imaging,                           article/pii/S0034425720305460 https://doi.org/10.1016/j.rse.2020.112173.
+     modelling, and machine learning. Ph.D. thesis. URL. https://espace.library.uq.edu.                   Gallo, I., Boschetti, M., Rehman, A.U., Candiani, G., 2023. Self-supervised convolutional
+     au/view/UQ:a2c4a80.                                                                                       neural network learning in a hybrid approach framework to estimate chlorophyll
+Colin, J., Hagolle, O., Landier, L., Coustance, S., Kettig, P., Meygret, A., Osman, J.,                        and nitrogen content of maize from hyperspectral images. Remote Sens. 15, 4765.
+     Vermote, E., 2023. Assessment of the performance of the atmospheric correction                            https://doi.org/10.3390/rs15194765.
+     algorithm maja for sentinel-2 surface reflectance estimates. Remote Sens. 15 https://                GCOS, 2011. Systematic Observation Requirements for Satellite- Based Products for
+     doi.org/10.3390/rs15102665.                                                                               Climate 2011 Update: Supplemental Details to the Satellite-Based Component of the
+Combal, B., Baret, F., Weiss, M., Trubuil, A., Macé, D., Pragnère, A., Myneni, R.,                           Implementation Plan for the Global Observing System for Climate in Support of the
+     Knyazikhin, Y., Wang, L., 2003. Retrieval of canopy biophysical variables from                            Unfccc (2010 Update).
+     bidirectional reflectance: using prior information to solve the ill-posed inverse                    Gitelson, A.A., Viña, A., Ciganda, V., Rundquist, D.C., Arkebauer, T.J., 2005. Remote
+     problem. Remote Sens. Environ. 84, 1–15. URL. https://www.sciencedirect.com/sci                           estimation of canopy chlorophyll content in crops. Geophys. Res. Lett. 32.
+     ence/article/pii/S0034425702000354. https://doi.org/10.1016/S0034-4257(02)                           Goodman, L.A., 1960. On the exact variance of products. J. Am. Stat. Assoc. 55, 708–713.
+     00035-4.                                                                                                  URL. https://api.semanticscholar.org/CorpusID:120014324.
+Danson, F., Rowland, C., Baret, F., 2003. Training a neural network with a canopy                         Hagolle, O., Huc, M., Desjardins, C., Auerand Rudolf Richter, S., 2017. Maja algorithm
+     reflectance model to estimate crop leaf area index. Int. J. Remote Sens. 24,                              theoretical basis document. https://doi.org/10.5281/zenodo.1209633.
+     4891–4905.                                                                                           Hauser, L.T., Féret, J.B., An Binh, N., van der Windt, N., Sil, Ângelo F., Timmermans, J.,
+Darvishzadeh, R., Skidmore, A., Schlerf, M., Atzberger, C., 2008. Inversion of a radiative                     Soudzilovskaia, N.A., van Bodegom, P.M., 2021. Towards scalable estimation of
+     transfer model for estimating vegetation lai and chlorophyll in a heterogeneous                           plant functional diversity from sentinel-2: in-situ validation in a heterogeneous
+     grassland. Remote Sens. Environ. 112, 2592–2604. URL. https://www.sciencedirect.                          (semi-)natural landscape. Remote Sens. Environ. 262, 112505. URL. https://www.
+     com/science/article/pii/S0034425707004968. https://doi.org/10.1016/j.rse.200                              sciencedirect.com/science/article/pii/S0034425721002236. https://doi.
+     7.12.003. earth Observations for Terrestrial Biodiversity and Ecosystems Special                          org/10.1016/j.rse.2021.112505.
+     Issue.                                                                                               He, Chunmei, Sun, Jia, Chen, Yuwen, Wang, Shaoqiang, Wang, Lunche, Shi, Shuo,
+Darvishzadeh, R., Matkan, A.A., Ahangar, A.D., 2012. Inversion of a radiative transfer                         Qiu, Feng, Tagesson, Torbern, 2023. A new vegetation index combination for leaf
+     model for estimation of rice canopy chlorophyll content using a lookup-table                              carotenoid-to-chlorophyll ratio: minimizing the effect of their correlation. Int. J.
+     approach. IEEE J. Sel. Top. Appl. Earth Obs. Remote Sens. 5, 1222–1230.                                   Digit. Earth 16, 272–288. https://doi.org/10.1080/17538947.2023.2168772.
+Defourny, P., Bontemps, S., Bellemans, N., Cara, C., Dedieu, G., Guzzonato, E.,                           Heiskanen, J., Rautiainen, M., Stenberg, P., Mõttus, M., Vesanto, V.H., Korhonen, L.,
+     Hagolle, O., Inglada, J., Nicola, L., Rabaute, T., Savinaud, M., Udroiu, C., Valero, S.,                  Majasalmi, T., 2012. Seasonal variation in modis lai for a boreal forest area in
+     Bégué, A., Dejoux, J.F., El Harti, A., Ezzahar, J., Kussul, N., Labbassi, K.,                           Finland. Remote Sens. Environ. 126, 104–115.
+     Lebourgeois, V., Miao, Z., Newby, T., Nyamugama, A., Salh, N., Shelestov, A.,                        Higgins, I., Matthey, L., Pal, A., Burgess, C., Glorot, X., Botvinick, M., Mohamed, S.,
+     Simonneaux, V., Traore, P.S., Traore, S.S., Koetz, B., 2019. Near real-time agriculture                   Lerchner, A., 2017. beta-VAE: Learning basic visual concepts with a constrained
+     monitoring at national scale at parcel resolution: performance assessment of the                          variational framework. In: International Conference on Learning Representations.
+     sen2-agri automated system in various cropping systems around the world. Remote                           URL. https://openreview.net/forum?id=Sy2fzU9gl.
+     Sens. Environ. 221, 551–568. URL. https://www.sciencedirect.com/science/article/                     Houborg, R., McCabe, M.F., 2018. A hybrid training approach for leaf area index
+     pii/S0034425718305145. https://doi.org/10.1016/j.rse.2018.11.007.                                         estimation via cubist and random forests machine-learning. ISPRS J. Photogramm.
+Domenzain, L.M., Gómez-Dans, J., Lewis, P.P., 2019. Jgomezdans/Prosail: Pip Package                           Remote Sens. 135, 173–188. URL. https://www.sciencedirect.com/science/article/
+     Bug Fix Release. https://doi.org/10.5281/zenodo.2574925.                                                  pii/S0924271617303209. https://doi.org/10.1016/j.isprsjprs.2017.10.004.
+Doxani, G., Vermote, E.F., Roger, J.C., Skakun, S., Gascon, F., Collison, A., De                          Inglada, J., 2017. Sentinel-2 Agriculture Vegetation status DPM. Research Report.
+     Keukelaere, L., Desjardins, C., Frantz, D., Hagolle, O., Kim, M., Louis, J., Pacifici, F.,                CESBIO. URL. https://hal.science/hal-02874654.
+     Pflug, B., Poilvé, H., Ramon, D., Richter, R., Yin, F., 2023. Atmospheric correction                Jacquemoud, S., Baret, F., 1990. Prospect: a model of leaf optical properties spectra.
+     inter-comparison exercise, acix-ii land: An assessment of atmospheric correction                          Remote Sens. Environ. 34, 75–91. URL. https://www.sciencedirect.com/science/
+     processors for landsat 8 and sentinel-2 over land. Remote Sens. Environ. 285,                             article/pii/003442579090100Z. https://doi.org/10.1016/0034-4257(90)90100-Z.
+     113412. URL: https://www.sciencedirect.com/science/article/pii/S0034425                              Jacquemoud, S., Bacour, C., Poilvé, H., Frangi, J.P., 2000. Comparison of four radiative
+     722005181 https://doi.org/10.1016/j.rse.2022.113412.                                                      transfer models to simulate plant canopies reflectance: direct and inverse mode.
+Duan, S.B., Li, Z.L., Wu, H., Tang, B.H., Ma, L., Zhao, E., Li, C., 2014. Inversion of the                     Remote Sens. Environ. 74, 471–481. URL. https://www.sciencedirect.com/science/
+     prosail model to estimate leaf area index of maize, potato, and sunflower fields from                     article/pii/S0034425700001395. https://doi.org/10.1016/S0034-4257(00)
+     unmanned aerial vehicle hyperspectral data. Int. J. Appl. Earth Obs. Geoinf. 26,                          00139-5.
+     12–20. URL. https://www.sciencedirect.com/science/article/pii/S0303243413                            Jacquemoud, S., Verhoef, W., Baret, F., Bacour, C., Zarco-Tejada, P.J., Asner, G.P.,
+     000561. https://doi.org/10.1016/j.jag.2013.05.007.                                                        François, C., Ustin, S.L., 2009. Prospect+sail models: a review of use for vegetation
+Duncan, W.G., 1971. Leaf angles, leaf area, and canopy photosynthesis1. Crop Sci. 11                           characterization. Remote Sens. Environ. 113, S56–S66. URL. https://www.sciencedi
+     https://doi.org/10.2135/cropsci1971.0011183X001100040006x                                                 rect.com/science/article/pii/S0034425709000765. https://doi.org/10.1016/j.rse.
+     cropsci1971.0011183X001100040006x.                                                                        2008.01.026. imaging Spectroscopy Special Issue.
+Durbha, S.S., King, R.L., Younan, N.H., 2007. Support vector machines regression for                      Kamenova, I., Dimitrov, P., 2021. Evaluation of sentinel-2 vegetation indices for
+     retrieval of leaf area index from multiangle imaging spectroradiometer. Remote                            prediction of lai, fapar and fcover of winter wheat in Bulgaria. Eur. J. Remote Sens.
+     Sens. Environ. 107, 348–361. URL. https://www.sciencedirect.com/science/article/                          54, 89–108. https://doi.org/10.1080/22797254.2020.1839359.
+     pii/S0034425706004159. https://doi.org/10.1016/j.rse.2006.09.031. multi-angle                        Kergoat, L., Lafont, S., Douville, H., Berthelot, B., Dedieu, G., Planton, S., Royer, J.F.,
+     Imaging SpectroRadiometer (MISR) Special Issue.                                                           2002. Impact of doubled co2 on global-scale leaf area index and evapotranspiration:
+Estévez, J., Berger, K., Vicent, J., Rivera-Caicedo, J.P., Wocher, M., Verrelst, J., 2021.                    conflicting stomatal conductance and lai responses. J. Geophys. Res. Atmos. 107
+     Top-of-atmosphere retrieval of multiple crop traits using variational heteroscedastic                     https://doi.org/10.1029/2001JD001245. ACL 30–1–ACL 30–16.
+     gaussian processes within a hybrid workflow. Remote Sens. 13 https://doi.org/                        Kingma, D.P., Ba, Jimmy, 2015. Adam: A Method for Stochastic Optimization arXiv:
+     10.3390/rs13081589.                                                                                       1412.6980.
+Fang, H., Baret, F., Plummer, S., Schaepman-Strub, G., 2019. An overview of global leaf                   Kingma, D.P., Welling, M., 2014. Auto-encoding variational bayes. In: Bengio, Y.,
+     area index (lai): methods, products, validation, and applications. Rev. Geophys. 57,                      LeCun, Y. (Eds.), 2nd International Conference on Learning Representations, ICLR
+     739–799. https://doi.org/10.1029/2018RG000608.                                                            2014, Banff, AB, Canada, April 14-16, 2014, Conference Track Proceedings.
+Feret, J.B., de Boissieu, F., 2023. prospect: PROSPECT leaf radiative transfer model and                  Kuusk, A., 1985. The hot spot effect of a uniform vegetative cover. Sov. J. Remote. Sens.
+     inversion routines. URL. https://gitlab.com/jbferet/prospect. r package version                           3, 645–658.
+     1.3.0.                                                                                               Mokhtari, A., Noory, H., Vazifedoust, M., 2018. Improving crop yield estimation by
+Feret, J.B., François, C., Asner, G.P., Gitelson, A.A., Martin, R.E., Bidel, L.P., Ustin, S.L., le             assimilating lai and inputting satellite-based surface incoming solar radiation into
+     Maire, G., Jacquemoud, S., 2008. Prospect-4 and 5: advances in the leaf optical                           swap model. Agric. For. Meteorol. 250-251, 159–170. URL. https://www.sciencedi
+     properties model separating photosynthetic pigments. Remote Sens. Environ. 112,                           rect.com/science/article/pii/S0168192317306706. https://doi.org/10.1016/j.ag
+     3030–3043. URL. https://www.sciencedirect.com/science/article/pii/S0034425                                rformet.2017.12.250.
+     708000813. https://doi.org/10.1016/j.rse.2008.02.012.                                                Orban, A., Defrere, D., Barbier, C., 2021. Belsar : The first belgian airborne campaign for
+Féret, J.B., Gitelson, A., Noble, S., Jacquemoud, S., 2017. Prospect-d: towards modeling                      l-band, full polarimetric bistatic and interferometric sar acquisitions over an
+     leaf optical properties through a complete lifecycle. Remote Sens. Environ. 193,                          agricultural site in Belgium. In: EUSAR 2021; 13th European Conference on
+     204–215. URL. https://www.sciencedirect.com/science/article/pii/S0034425                                  Synthetic Aperture Radar, pp. 1–4.
+     717300962. https://doi.org/10.1016/j.rse.2017.03.004.                                                Origo, N., Gorroño, J., Ryder, J., Nightingale, J., Bialek, A., 2020. Fiducial reference
+Féret, J.B., le Maire, G., Jay, S., Berveiller, D., Bendoula, R., Hmimina, G., Cheraiet, A.,                  measurements for validation of sentinel-2 and proba-v surface reflectance products.
+     Oliveira, J., Ponzoni, F., Solanki, T., de Boissieu, F., Chave, J., Nouvellon, Y., Porcar-                Remote Sens. Environ. 241, 111690. URL: https://www.sciencedirect.com/science/
+     Castell, A., Proisy, C., Soudani, K., Gastellu-Etchegorry, J.P., Lefèvre-Fonollosa, M.J.,                article/pii/S0034425720300596 https://doi.org/10.1016/j.rse.2020.111690.
+     2019. Estimating leaf mass per area and equivalent water thickness based on leaf                     Panigrahi, N., Das, B.S., 2021. Evaluation of regression algorithms for estimating leaf
+     optical properties: potential and limitations of physical modeling and machine                            area index and canopy water content from water stressed rice canopy reflectance.
+
+
+                                                                                                     26
+Y. Zérah et al.                                                                                                                               Remote Sensing of Environment 312 (2024) 114309
+
+    Inform. Process. Agric. 8, 284–298. URL. https://www.sciencedirect.com/science/                   Verrelst, J., Malenovský, Z., Tol, C., Camps-Valls, G., Gastellu-Etchegorry, J.P., Lewis, P.,
+    article/pii/S2214317320301876. https://doi.org/10.1016/j.inpa.2020.06.002.                             North, P., Moreno, J., 2019. Quantifying vegetation biophysical variables from
+Raj, S., Roodbar, S., Brinkley, C., Wolfe, D.W., 2022. Food security and climate change:                   imaging spectroscopy data: a review on retrieval methods. Surv. Geophys. 40
+    differences in impacts and adaptation strategies for rural communities in the global                   https://doi.org/10.1007/s10712-018-9478-y.
+    south and north. Front. Sustain. Food Syst. 5 https://doi.org/10.3389/                            Wang, W.M., Li, Z.L., Su, H.B., 2007. Comparison of leaf angle distribution functions:
+    fsufs.2021.691191.                                                                                     effects on extinction coefficient and fraction of sunlit foliage. Agric. For. Meteorol.
+Rivera, J.P., Verrelst, J., Leonenko, G., Moreno, J., 2013. Multiple cost functions and                    143, 106–122. URL. https://www.sciencedirect.com/science/article/pii/S0168192
+    regularization options for improved retrieval of leaf chlorophyll content and lai                      30600390X. https://doi.org/10.1016/j.agrformet.2006.12.003.
+    through inversion of the prosail model. Remote Sens. 5, 3280–3304. URL.                           Wang, L., Good, S.P., Caylor, K.K., 2014. Global synthesis of vegetation control on
+    https://www.mdpi.com/2072-4292/5/7/3280. https://doi.org/10.3390/r                                     evapotranspiration partitioning. Geophys. Res. Lett. 41, 6753–6757. https://doi.org/
+    s5073280.                                                                                              10.1002/2014GL061439.
+Rouquié, B., Hagolle, O., Bréon, F.M., Boucher, O., Desjardins, C., Rémy, S., 2017. Using          Wang, J., Lopez-Lozano, R., Weiss, M., Buis, S., Li, W., Liu, S., Baret, F., Zhang, J., 2022.
+    copernicus atmosphere monitoring service products to constrain the aerosol type in                     Crop specific inversion of prosail to retrieve green area index (gai) from several
+    the atmospheric correction processor maja. Remote Sens. 9, 1230.                                       decametric satellites using a bayesian framework. Remote Sens. Environ. 278,
+Sehgal, V.K., Chakraborty, D., Sahoo, R.N., 2016. Inversion of radiative transfer model                    113085. URL. https://www.sciencedirect.com/science/article/pii/S0034425
+    for retrieval of wheat biophysical parameters from broadband reflectance                               722001997. https://doi.org/10.1016/j.rse.2022.113085.
+    measurements. Inform. Process. Agric. 3, 107–118. URL. https://www.sciencedirect.                 Weiss, Marie, Baret,Frédéric, 2016. S2ToolBox Level 2 products: LAI, FAPAR, FCOVER.
+    com/science/article/pii/S2214317316300075. https://doi.org/10.1016/j.inpa.20                           In: Technical report, ESA. URL: http://step.esa.int/docs/extra/ATBD_S2ToolBox
+    16.04.001.                                                                                             _V2.1.pdf.
+Srinet, R., Nandy, S., Patel, N., 2019. Estimating leaf area index and light extinction               Weiss, Marie, Baret, Frédéric, Myneni, Ranga B., Pragnère, Agnès, Knyazikhin, Youri,
+    coefficient using random forest regression algorithm in a tropical moist deciduous                     2000. Investigation of a model inversion technique to estimate canopy biophysical
+    forest, India. Eco. Inform. 52, 94–102.                                                                variables from spectral and directional reflectance data. Agronomie 20, 3–22.
+Svendsen, D.H., Martino, L., Campos-Taberner, M., García-Haro, F.J., Camps-Valls, G.,                      https://doi.org/10.1051/agro:2000105.
+    2018. Joint gaussian processes for biophysical parameter retrieval. IEEE Trans.                   Weiss, Marie, Baret, Frédéric, Leroy, Marc, Hautecoeur, Olivier, Bacour, Cédric,
+    Geosci. Remote Sens. 56, 1718–1727. https://doi.org/10.1109/                                           Prévot, Laurent, Bruguier, Nadine, 2002. Validation of neural net techniques to
+    TGRS.2017.2767205.                                                                                     estimate canopy biophysical variables from remote sensing data. Agronomie 22,
+Svendsen, D.H., Hernández-Lobato, D., Martino, L., Laparra, V., Moreno-Martínez, Á.,                     547–553. https://doi.org/10.1051/agro:2002036.
+    Camps-Valls, G., 2021. Inference over radiative transfer models using variational                 Weiss, M., Jacob, F., Duveiller, G., 2020. Remote sensing for agricultural applications: a
+    and expectation maximization methods. Mach. Learn. 112, 921–937. https://doi.                          meta-review. Remote Sens. Environ. 236, 111402. URL: https://www.sciencedirect.
+    org/10.1007/s10994-021-05999-4.                                                                        com/science/article/pii/S0034425719304213 https://doi.org/10.1016/j.rse.201
+Thomas, J., Gausman, H., 1977. Leaf reflectance vs. leaf chlorophyll and carotenoid                        9.111402.
+    concentrations for eight crops 1. Agron. J. 69, 799–802.                                          Xie, Q., Dash, J., Huete, A., Jiang, A., Yin, G., Ding, Y., Peng, D., Hall, C.C., Brown, L.,
+Tuia, D., Verrelst, J., Alonso, L., Perez-Cruz, F., Camps-Valls, G., 2011. Multioutput                     Shi, Y., Ye, H., Dong, Y., Huang, W., 2019. Retrieval of crop biophysical parameters
+    support vector regression for remote sensing biophysical parameter estimation. IEEE                    from sentinel-2 remote sensing imagery. Int. J. Appl. Earth Obs. Geoinf. 80,
+    Geosci. Remote Sens. Lett. 8, 804–808. https://doi.org/10.1109/                                        187–195. URL. https://www.sciencedirect.com/science/article/pii/S03032434193
+    LGRS.2011.2109934.                                                                                     01199. https://doi.org/10.1016/j.jag.2019.04.019.
+Tupin, F., Inglada, J., Nicolas, J.M., 2014. Remote Sensing Imagery. John Wiley & Sons.               Zeng, L., Wardlow, B.D., Xiang, D., Hu, S., Li, D., 2020. A review of vegetation
+Verhoef, W., 1984. Light scattering by leaf layers with application to canopy reflectance                  phenological metrics extraction using time-series, multispectral satellite data.
+    modeling: the sail model. Remote Sens. Environ. 16, 125–141. URL. https://www.sc                       Remote Sens. Environ. 237, 111511. https://doi.org/10.1016/j.rse.2019.111511.
+    iencedirect.com/science/article/pii/0034425784900579. https://doi.                                Zérah, Y., Valero, S., Inglada, J., 2023. Physics-driven probabilistic deep learning for the
+    org/10.1016/0034-4257(84)90057-9.                                                                      inversion of physical models with application to phenological parameter retrieval
+Verhoef, W., 1998. Theory of Radiative Transfer Models Applied in Optical Remote                           from satellite times series. IEEE Trans. Geosci. Remote Sens. 61, 1–23. https://doi.
+    Sensing of Vegetation Canopies. Ph.D. thesis. URL. https://books.google.fr/books?                      org/10.1109/TGRS.2023.3284992.
+    id=HWXXpwAACAAJ.                                                                                  Zhang, R., Yang, P., Liu, S., Wang, C., Liu, J., 2022. Evaluation of the methods for
+Verhoef, W., Jia, L., Xiao, Q., Su, Z., 2007. Unified optical-thermal four-stream radiative                estimating leaf chlorophyll content with spad chlorophyll meters. Remote Sens. 14
+    transfer theory for homogeneous vegetation canopies. IEEE Trans. Geosci. Remote                        https://doi.org/10.3390/rs14205144.
+    Sens. 45, 1808–1822. https://doi.org/10.1109/TGRS.2007.895844.                                    Zheng, G., Moskal, L.M., 2009. Retrieving leaf area index (lai) using remote sensing:
+Verrelst, J., Rivera, J.P., Moreno, J., Camps-Valls, G., 2013. Gaussian processes                          theories, methods and sensors. Sensors 9, 2719–2745. URL. https://www.mdpi.com
+    uncertainty estimates in experimental sentinel-2 lai and leaf chlorophyll content                      /1424-8220/9/4/2719. https://doi.org/10.3390/s90402719.
+    retrieval. ISPRS J. Photogramm. Remote Sens. 86, 157–167.                                         Zhu, X., Li, C., Lingli, T., 2018. Look-up-table approach for leaf area index retrieval from
+Verrelst, J., Rivera, J.P., Veroustraete, F., Muñoz-Marí, J., Clevers, J.G., Camps-Valls, G.,             remotely sensed data based on scale information. Opt. Eng. 57, 033104. https://doi.
+    Moreno, J., 2015. Experimental sentinel-2 lai estimation using parametric, non-                        org/10.1117/1.OE.57.3.033104.
+    parametric and physical retrieval methods – a comparison. ISPRS J. Photogramm.                    Zhu, X., Yang, Q., Chen, X., Ding, Z., 2023. An approach for joint estimation of grassland
+    Remote Sens. 108, 260–272. URL: https://www.sciencedirect.com/science/article/                         leaf area index and leaf chlorophyll content from uav hyperspectral data. Remote
+    pii/S0924271615001239 https://doi.org/10.1016/j.isprsjprs.2015.04.013.                                 Sens. 15 https://doi.org/10.3390/rs15102525.
+
+
+
+
+                                                                                                 27
+

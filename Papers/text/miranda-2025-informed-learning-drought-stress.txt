@@ -1,0 +1,594 @@
+                                            Informed Learning for Estimating Drought Stress at
+                                          Fine-Scale Resolution Enables Accurate Yield Prediction
+                                                   Miro Miranda a, b, c, * , Marcela Charfuelan a , Matias Valdenegro Toro c and Andreas Dengel a, b
+                                                              a German Research Center for Artificial Intelligence, Kaiserslautern, Germany
+                                                    b Department of Computer Science, University of Kaiserslautern-Landau, Kaiserslautern, Germany
+                                                                  c Bernoulli Institute, University of Groningen, Groningen, Netherlands
+
+
+
+                                         Abstract. Water is essential for agricultural productivity. Assess-       require careful calibration. Therefore, the application of simulation
+                                         ing water shortages and reduced yield potential is a critical factor in   models to large areas and high spatial resolution is limited. Further-
+                                         decision-making for ensuring agricultural productivity and food se-       more, simulation models are typically simplified representations
+
+
+
+
+arXiv:2510.18648v1 [cs.LG] 21 Oct 2025
+                                         curity. Crop simulation models, which align with physical processes,      of reality, relying on approximations or reference environments
+                                         offer intrinsic explainability but often perform poorly. Conversely,      to maintain computability [16]. This can result in inaccurate per-
+                                         machine learning models for crop yield modeling are powerful and          formances [20]. Therefore, to mitigate these limitations, machine
+                                         scalable, yet they commonly operate as black boxes and lack adher-        learning (ML) models are increasingly utilized for crop productivity
+                                         ence to the physical principles of crop growth. This study bridges        estimation [41]. Recent studies demonstrate impressive scalability
+                                         this gap by coupling the advantages of both worlds. We postulate          and accuracy, even at fine-scale resolution [12, 27]. ML models
+                                         that the crop yield is inherently defined by the water availability.      handle complex and multidimensional data efficiently [30, 22].
+                                         Therefore, we formulate crop yield as a function of temporal water        However, ML models are commonly criticized for their black-box
+                                         scarcity and predict both the crop drought stress and the sensitiv-       characteristics, limiting their transparency and explainability [6, 33].
+                                         ity to water scarcity at fine-scale resolution. Sequentially modeling     Additionally, ML models are seldomly designed to follow the
+                                         the crop yield response to water enables accurate yield prediction.       underlying physical principles of plant growth [10], which can cause
+                                         To enforce physical consistency, a novel physics-informed loss func-      a significant lack of trust and even invalid outcomes. Incorporating
+                                         tion is proposed. We leverage multispectral satellite imagery, me-        physical consistency remains essential for opening the black-box of
+                                         teorological data, and fine-scale yield data. Further, to account for     ML models, building trust in ML-based predictions, and finally for
+                                         the uncertainty within the model, we build upon a deep ensemble           decision-support in the agricultural sector. Consequently, there is a
+                                         approach. Our method surpasses state-of-the-art models like LSTM          growing demand to merge the strengths of data-driven approaches
+                                         and Transformers in crop yield prediction with a coefficient of de-       with the interpretability of simulation models [7, 16, 33, 44].
+                                         termination (R2 -score) of up to 0.82 while offering high explain-
+                                         ability. This method offers decision support for industry, policymak-        This study overcomes existing limitations by coupling inter-
+                                         ers, and farmers in building a more resilient agriculture in times        pretable simulation models and high-performance ML models. We
+                                         of changing climate conditions. The code is publicly available at         formulate crop yield as a function of water scarcity and sequen-
+                                         https://github.com/mmiranda-l/Yield-Loss.                                 tially learn the actual evapotranspiration, a proxy for drought and
+                                                                                                                   crop stress, and the crop susceptibility to water scarcity. This is used
+                                                                                                                   to derive the expected yield loss, by sequentially solving the crop
+                                         1    Introduction                                                         yield response to water function [8] at fine-scale resolution. Ad-
+                                         Closing the gap between potential and actual yields is an urgent task     ditionally, we enforce physical consistency using a novel physics-
+                                         to sustain global food security [9]. Extreme weather conditions like      informed loss function. The crop drought stress is approximated at
+                                         droughts and floodings are pressing challenges in the agricultural        10 × 10 m spatial resolution using multispectral satellite imagery
+                                         sector, directly affecting productivity and causing substantial yield     from the Sentinel-2 mission and coarse weather data. In detail, we
+                                         and economic losses every year [4, 25, 21]. The response of crop          present the following contributions:
+                                         yields to water scarcity has been a central focus of research for
+                                         decades, serving as a critical parameter in assessing crop resilience     • We explicitly consider that crop yield is a function of water
+                                         under extreme weather conditions [29]. Traditionally, simulation            scarcity by incorporating the crop yield response to water func-
+                                         models, also known as process-based models, have been commonly              tion into the loss term. Thus, we outperform several state-of-the-
+                                         employed to capture this relationship. Simulation models build upon         art methods in crop yield prediction while demonstrating physical
+                                         biological and physical principles and offer high explainability, sup-      consistency and explainability.
+                                         porting decision-making in areas such as irrigation, fertilization, and   • We demonstrate that the crop drought stress can be approximated
+                                         disease control. However, crop simulation models often struggle with        at 10 × 10 m spatial resolution. This represents a significant
+                                         large and multidimensional data, are computationally expensive, and         improvement over existing simulation models, which commonly
+                                                                                                                     lack spatial detail.
+                                         ∗ Corresponding Author. Email: miro.miranda_lorenz@dfki.de
+                                                                                                                   • We present a novel architecture based on a Long-Short-Term-
+    Training                                                                                                                  Inference
+      Data Layer          iML Model                                                                                                Data Layer                          iML Model
+
+
+
+                                             ℎ𝑡                                                                                                                                              ℎ𝑡
+
+
+
+
+                           Fusion Layer                                                                                                                                    Fusion Layer
+                                             ℎ𝑡                                                                                                                                              ℎ𝑡
+
+
+                                                      Yield
+                                             ℎ𝑡    Response
+                                                                                     Physics                                                                                                 ℎ𝑡           Yield
+                                                    to Water                          Loss
+                                                                                                                                                                                                       Response
+                                                                                                                                                                                                        to Water
+
+
+                                                                                                           Ground Truth
+
+                                      Simulation                                                                                                                                      Simulation
+                                        Model                                                                                                                                           Model
+
+
+
+
+                                                        Multispectral Satellite Imagery        Maximum Evapotranspiration       Actual Evapotranspiration   Weather Data                  Yield Data
+
+
+
+
+ Figure 1. Overview of the physics-guided method for crop yield prediction. The training (left) and the inference (right) are displayed. Highlight: The
+ Data is modeled pixel-wise by optimizing the model to approximate crop yield using the yield response to water function, which enhances the estimation of
+     actual evapotranspiration, an indicator of drought stress. Both components are estimated at fine-scale resolution. In contrast, the simulated maximum
+                                                             evapotranspiration lacks spatial detail.
+
+
+    Memory backbone with a temporal attention mechanism. Further-                                                         stress. However, the majority of studies focus on enriching the data
+    more, to explicitly account for the uncertainty in the model, we                                                      space with domain knowledge. For instance, Shuai and Basso [36]
+    leverage a deep ensemble approach.                                                                                    demonstrated a strong improvement by integrating a crop drought
+                                                                                                                          index into the data space of the ML model, thereby increasing the
+The results are demonstrated on a publicly available yield dataset for                                                    robustness to extreme weather conditions for maize yield prediction.
+cereal crops, collected in Switzerland between 2017-2021.                                                                 Other studies that demonstrate improved performance by enriching
+                                                                                                                          the data space under extreme weather conditions are evidenced in
+                                                                                                                          [35]. Likewise, Jahromi et al. [15] demonstrated that including the
+2     Related Work
+                                                                                                                          evapotranspiration into the data space is particularly important for
+Crop yield prediction using ML is an intensely studied field of re-                                                       improving crop yield predictions using ML.
+search [41], especially in Earth Observation (EO). With studies fo-                                                       Although several studies demonstrate the importance of domain
+cusing on various crop types, countries, model architectures, and in-                                                     knowledge, data space enrichment or data augmentation does not
+put features. For instance, Helber et al. [12] proposed an operational                                                    guarantee scientific consistency. In contrast, only a few studies ex-
+approach for crop yield prediction that is globally scalable for var-                                                     ist that particularly enforce scientific consistency through regulariza-
+ious crop types by relying solely on high-resolution multispectral                                                        tion. For instance, He et al. [10] presented a physics-guided approach
+satellite imagery and ground truth yield data with fine-scale reso-                                                       for crop yield prediction by acknowledging key components of the
+lution. This approach was subsequently extended by integrating ad-                                                        carbon cycle while enforcing spatial fairness. Similarly, He et al. [11]
+ditional data modalities, including weather, soil, and terrain eleva-                                                     presents an approach to extract physics-aware features from simula-
+tion, under various data fusion schemes and time series representa-                                                       tion data to estimate crop yield while preserving the physical fea-
+tions [27, 22, 23, 24]. Although, data-driven approaches represent a                                                      tures.
+step into scalable crop yield prediction, they still operate as black-                                                    To the best of our knowledge, no study exists that estimates the crop
+boxes and lack adherence to crop growth physical principles [10].                                                         yield response to water scarcity at the pixel level from coarse and
+Therefore, Najjar et al. [26] raised concerns about the transparency                                                      inaccurate simulation data while enforcing physical consistency and
+and interpretability of ML models in EO applications.                                                                     model interpretability.
+Several studies have focused on integrating prior knowledge into the
+learning algorithm, aiming to improve the model robustness, and ex-
+                                                                                                                          3     Background
+plainability [33]. Von Rueden et al. [44], provide a taxonomy for
+the explicit integration of prior knowledge into the learning pipeline,                                                   Water shortages significantly impact crop development. Conse-
+leading to the concept of informed machine learning (iML). The sci-                                                       quently, substantial effort is made to monitor and model water re-
+entific consistency of a model’s predictions is a fundamental require-                                                    quirements to enable timely interventions in the event of a water
+ment in the natural sciences, enforcing a plausible solution space that                                                   shortage. In an agricultural context, this usually involves estimating
+follows governing physical principles. Scientific consistency can be                                                      the crop evapotranspiration (ET).
+commonly enforced into ML models through regularization [33, 44],
+with physics-informed (PI) learning [34, 32] being a prominent ex-
+                                                                                                                          3.1        Evapotranspiration (ET)
+ample. Karpatne et al. [17] argued that scientific consistency must be
+considered as a performance measure in ML when deploying models                                                           The evapotranspiration (ET) is the sum of all biophysical processes
+into practice, especially in safety-critical applications.                                                                in which liquid water is converted to water vapor from various sur-
+Studies exist that integrate prior knowledge to enhance crop yield                                                        faces, including topsoil (evaporation) and vegetation (transpiration).
+prediction. Several of which acknowledge the importance of drought                                                        The ET is a direct indicator of crop health and crop stress [2, 15]
+and is closely correlated with crop growth and crop yield [3, 18].           3.2      Evapotranspiration & Yield Loss
+Consequently, ET is a core component for crop management, such
+as irrigation planning and crop water deficit mitigation, and is             In an earlier work, the FAO described the relationship between ET
+particularly important in water-scarce regions. The ET is reflected          and the relative yield loss [8], stating that the relative reduction in
+by various components, including temperature, solar radiation, soil,         ET is related to the relative reduction in yield:
+terrain elevation, and crop properties. For a reference environment, a
+detailed description of the biophysical processes is provided by the
+                                                                                                                                 
+                                                                                                            ya                  ETa
+Food and Agriculture Organization (FAO)-56 method [1], using the                            yl =       1−            = Ky    1−                  (4)
+                                                                                                            Yx                  ETx
+Penman-Monteith equation, recommended for daily ET [mm d−1 ]
+estimation:                                                                  where:
+                                           900
+                                                               !
+                 0.408∆(Rn − G) + γ T +273       u2 (es − ea )                yl : relative yield loss [%]
+       ETo =                                                     , (1)
+                             ∆ + γ (1 + 0.34u2 )                              ya : actual yield
+                                                                              Yx : potential maximum yield
+where:
+                                                                              Ky : yield response factor
+ ETo : reference evapotranspiration [mm day−1 ]
+ Rn : net radiation at the crop surface [MJ m−2 day−1 ]                      The dimensionless yield response factor Ky represents the effect of
+ G: soil heat flux density [MJ m−2 day−1 ]                                   a reduction in ET on the crop yield by capturing the complex rela-
+ T : mean daily temperature at 2m [°C]                                       tionship between ET and productivity. More specifically, Ky > 1 in-
+ u2 : wind speed at 2m [m s−1 ]                                              dicates high sensitivity to water deficits with a proportionally larger
+ es and ea : saturated and actual vapor pressure [kPa]                       yield reduction, and Ky < 1 indicates higher resilience to water
+ ∆ slope vapor pressure curve [kPa °C−1 ]                                    deficits. Different studies exist that have empirically estimated Ky
+ γ: psychrometric constant [kPa °C−1 ]                                       coefficients for various crops. However, often reporting discrepan-
+                                                                             cies, making the equation difficult to solve in practice. Furthermore,
+   In an agricultural context and for a specific crop type, Allen et al.     Ky values change over the growing period since many crops ex-
+[1] differentiates between the maximum ET (ETx ) and the actual              hibit variable susceptibility to water scarcity over the growing period.
+ET (ETa ). The maximum ET is defined under standard and non-                 This subsequently increases the difficulty of accurately estimating
+limiting environmental conditions and is solely defined by climate           the yield response factor. An approximation for various crop types
+conditions and crop-specific parameters, achieving full productivity,        is given in [39]. For example, cereal crops are reported with a Ky
+such as disease-free, well-fertilized, and under optimum soil water          value of approximately 0.5 during vegetative phases and 1.5 during
+conditions. The maximum ET is defined by:                                    flowering with an average value of 1.05.
+
+                          ETx = Kc · ETo ,                            (2)
+                                                                             3.2.1     Problem Definition & Hypothesis
+where Kc is a dimensionless coefficient, varying predominantly with
+crop-specific characteristics that distinguishes a specific crop type
+                                                                             More importantly, while ETx can be more or less accurately
+from the reference environment. Often Kc is separated into a dual
+                                                                             estimated by using simulation models, estimating the ETa with
+crop coefficient, one for crop transpiration and one for soil evapo-
+                                                                             high precision is challenging because of the complexity of an
+ration. In this study the dual crop coefficient is used. Note that the
+                                                                             agro-ecological environment. This makes Eq. 4 difficult to solve
+actual ET can be greater than the reference ET, depending on the Kc
+                                                                             accurately in practice. Accurately estimating ETa usually involves
+values.
+                                                                             field trials that are time-consuming, expensive, and not scalable over
+In contrast, the ETa represents actual ET under limiting environmen-
+                                                                             large areas [28]. Additionally, simulation models are often restricted
+tal conditions caused by low water potential, resulting in water stress
+                                                                             to coarse spatial resolution due to computational complexity and
+and a reduction in ET. The actual ET is defined by:
+                                                                             low-resolution weather data, making in-field management (e.g.,
+                        ETa = Ks · Kc · ETo ,                         (3)    irrigation) difficult.
+
+with Ks being a water stress coefficient that is determined by the              In this work, we address this limitation. We hypothesize that we
+crop type and the growth stage. Usually, the stress coefficient only         can estimate the actual ET (ETa ) and the susceptibility to water
+impacts the crop transpiration. This results in a reduction of the ET,       scarcity (Ky ) using a neural network (NN). This serves a dual pur-
+and ultimately causing a reduction in crop productivity. For instance,       pose. First, estimating ETa and Ky using a NN mitigates the lim-
+Ks < 1 for water-limiting environments, and Ks = 1 otherwise.                itations of the commonly used and inaccurate simulation models.
+Various factors cause productivity-limiting conditions, including soil       Thus, we can approximate ET at a higher spatial resolution than the
+infertility, soil salinity, limited soil water content, diseases, and poor   simulation models with high precision. Here, the multispectral satel-
+management. Nevertheless, the stress coefficient Ks is commonly              lite imagery and the ground truth yield data enable a form of super-
+idealized by simulation models and therefore may not accurately re-          resolution. Additionally, this data helps to capture the complex rela-
+flect the actual conditions in the field, particularly in water-scarce       tionship between crop yield and water stress. As demonstrated in [2],
+regions [2]. However, in the light of extreme weather conditions, the        ETa can be approximated using satellite imagery and remote sens-
+frequency of severe droughts and floodings is expected to increase,          ing technologies, which provides substance for our model. Secondly,
+causing either water scarcity or water abundance [16, 4]. Therefore,         by using the yield response to water function (Eq. 4), we enable yield
+accurate modeling of crop water stress is a fundamental challenge in         prediction with physical consistency, thereby addressing the limita-
+EO.                                                                          tion of commonly employed black-box ML models.
+4     Methodology                                                             by Perich et al. [30] and we refer to it as SwissYield. The data set
+                                                                              comprises 54,098 yield samples from 54 yield maps of cereal crops
+Given the input data x ∈ X , where x is a multivariate time se-               recorded in Switzerland between 2017 and 2021. The data is char-
+ries with T time steps, x = (xt )Tt=0 , the actual target yield data          acterized by georeferenced data points, collected by combine har-
+ya ∈ Ya , and the maximum evapotranspiration ETx ∈ ET x , given               vesters, containing information about the yield in tons/hectare [t/ha]
+as a time series with T time steps, ETx = (ETxt )Tt=0 . We aim to             in fine-scale resolution. After applying data preprocessing, Perich
+learn a function f θ (x) = [ETa , Ky ] by 
+                                           optimizing
+                                                  overthe model’s           et al. [30] rasterized the target data to 10 × 10 m pixel resolution
+                                ETa
+parameters θ, such that: Ky 1 − ET x
+                                     = 1 − Yyax . Note that                   using the geocube 2 package with linear interpolation. For more de-
+              t T               t T
+both ETa = (ETa )t=0 and Ky = (Ky )t=0 are estimated over time.               tails, we refer the reader to [30]. For simplicity, we define the maxi-
+The initial condition is defined by yl (0) = 0, and the final condition      mum yield sample as the maximum potential yield across the entire
+                                                                              dataset:
+                         
+is defined by yl (T ) = 1 − Yyax . The cumulative yield loss at the
+                                                                                                          Yx = max(Ya ).                         (10)
+end of the time series is then given as:
+          Z T                             T
+                                                                              Simulated Evapotranspiration For each field, we generate simu-
+                           ETat                       ETat
+                                                        
+    yl =      Kyt 1 −             dt ≈
+                                         X
+                                             K t
+                                                  1 −        ,  (5)           lation data for the crop ETx that is used for additional network regu-
+                                              y
+            0              ETxt          t=0
+                                                      ETxt                    larization. For the simulations, we employ the FAO paper-56 [1] that
+                                                                              simulates ETx over time. We use a publicly available Python imple-
+providing us with accurate and physically consistent estimations of
+                                                                              mentation 3 [40]. The relevant meteorological data that is described
+the relative yield loss. The final prediction of the actual yield is given
+                                                                              in Eq. 1 is acquired from the ERA5 global reanalysis program [13]
+by:
+                                                                              for every data sample. Features that are not available at 2 m height
+                              ŷa = yl · Yx .                           (6)
+                                                                              are adjusted following [1]. Relevant soil data is collected from the
+Therefore, optimizing the model to approximate ŷa improves its es-           SoilGrids [31] and Hihydrosoil [37] project for every sample. Crop-
+timations of ETa . We derive Yx in section 4.2.                               specific parameters are taken from [1, 28]. For detailed information
+                                                                              about the implementation, we refer to [40].
+4.1    Optimization                                                            Training Data As the model input, time series data from the
+We propose enforcing physical constraints, such that the reduction in         Sentinel-2 (S2) satellite mission is used. S2 data provides multispec-
+ET corresponds to the observed reduction in yield. We assume that             tral information in a wide range of the electromagnetic spectrum with
+simulated ETx values are sufficiently accurate. This is supported by          a high revisit time of approximately 5 days at the Equator and a spa-
+previous studies [5], allowing us to predict ETa and Ky to achieve            tial resolution of up to 10×10 m. S2 largely contributed to the recent
+an accurate solution. For this, ∀t ∈ [0, T ] : 0 ≤ ETat ≤ ETxt                success in EO by supporting services and applications of agriculture,
+must hold. We describe the process of generating ETx values with              land monitoring, climate change, and risk mapping.
+a simulation model in section 4.2. To estimate the yield reduction            Additionally, meteorological data is acquired per field and incorpo-
+at time step t as a function of a reduction in ET, a two-component            rated into the network to better account for extreme environmental
+loss term is proposed, consisting of a data-dependent part Ll and a           conditions. More specifically, the total precipitation and the mini-
+physics part Lphys :                                                          mum and maximum temperature are used, derived from ERA5 global
+                                                                              reanalysis [13]. Since meteorological and S2 data have different tem-
+            Ltotal = λ1 Ll + λ2 Lphys                                  (7)    poral and spatial resolutions, data preprocessing and data fusion are
+              Ll = E (ŷa − ya )2
+                                   
+                                                                       (8)    required. Data modalities are fused at the input level using the raw
+                      h                                                       time series of S2 images by aggregating weather features between
+            Lphys = E 1{ETa <0} · (ETa )2 +                                   S2 time steps, following [27]. The characteristics of the final data set
+                         |       {z     }
+                            lower bound penalty                               are given in Table 1. Figure 2 illustrates a time series of input data
+                                                                              and simulation data for a randomly selected field. Note that both the
+                        1{ETa >ETx } · (ETa − ETx )2 +
+                        |             {z           }                          meteorological and simulation data are characterized by daily mea-
+                                  upper bound penalty                         surements but lack spatial information. Moreover, S2 imagery has
+                                                             i                fewer time steps available compared to meteorological and simula-
+                        1{0≤ETa ≤ETx } · (ETa − ETx )2                 (9)
+                        |             {z             }                        tion data. Additionally, we highlight that ET correlates with the tem-
+                                    within bounds MSE                         perature and the vegetation that is depicted in the S2 images. More
+Here, 1{·} is an indicator function, which equals 1 if the condition          importantly, we emphasize that only minor differences are observed
+inside the braces is true and 0 otherwise. The data-dependent com-            between the maximum and actual ET, highlighting the challenge of
+ponent pushes the network to learn ETa such that by using Eq. 6 the           accurately solving the yield response to water function (Eq. 4) at
+predicted yield (ŷa ) is close to the actual yield (ya ) of the ground       fine-scale resolution using simulation models alone.
+truth data. The second component forces the network to maintain
+ETa values bounded between [0, ETx ] while consistently close to              4.3    Architecture
+ETx to solve Eq. 4. Moreover, λ1 and λ2 are hyperparameters that
+controls the weighting of both terms.                                         For the implementation, we leverage a recurrent neural network
+                                                                              (RNN) architecture, more specifically a long short-term memory
+                                                                              (LSTM) [14] backbone with 2 layers, where each hidden state is
+4.2    Dataset
+                                                                              passed to a sequential layer with 128 hidden units, incorporating a
+ Ground Truth Yield Data For training and evaluation, a pub-                  linear layer, batch normalization, and dropout of 0.2. Finally, two
+licly available yield data set is used 1 . This data set was presented        2 https://pypi.org/project/geocube/
+1 https://www.research-collection.ethz.ch/handle/20.500.11850/581023          3 https://github.com/kthorp/pyfao56
+                                                                    Table 1.    Overview of the yield dataset and its characteristics.
+
+       Dataset                           Countries         Crops            Years     Fields        Pixel-Level     Samples    Time Steps         Resolution        Features
+                                                                                                                                             Spatial   Temporal
+       SwissYield [30]                         1              1        2017–2021        54              ✓           54,098        16-55       10m       5 days         14
+
+
+                                          Time Series of Satellite Images                                   we perform a Leaf-One-Year-Out (LOYO) cross-validation scenario,
+                                                                                                            where one year is held out during training and used only for
+                                                                                                            evaluation to estimate the temporal transferability. To evaluate the
+       seeding                                                                         harvesting           yield prediction performance, standard regression metrics are used.
+                                           Time Series of Weather Data                                      This includes the coefficient of determination (R2 -score), mean
+  30       Mean Temperature [°C]                                                                            absolute error (MAE), mean absolute percentage error (MAPE),
+           Total Precipitation [mm]
+  20
+                                                                                                            root-mean-square error (RMSE), and the Bias. For qualitative
+  10
+   0                                                                                                        evaluation, we visually evaluate the predicted in-field variability, low
+       seeding                                                                        harvesting            spatial prediction error, and a match between predicted and target
+                                      Time Series of Evapotranspiration Data                                distributions. Additionally, we visually evaluate the predicted actual
+           ETa [mm/d]
+   4       ETx [mm/d]                                                                                       ET using agricultural experts.
+   2                                                                                                        We compare the PG approach against several state-of-the-art models
+   0                                                                                                        for crop yield prediction without any physical components and
+       seeding                                                                        harvesting
+                                                   Growing Period                                           regularization. This includes a LSTM and a Transformer architec-
+                                                                                                            ture. Moreover, we include a simple linear regression model. For
+ Figure 2. Example time series from seeding to harvesting of the training                                   the LSTM model, we implement the architecture as described in
+   and simulation data of a randomly selected field. Top: Time series of                                    [27]. The Transformer model is based on the Transformer Encoder
+  satellite images in RGB. Center: Time Series of meteorological data.                                      as introduced by [43] with two layers and a convolution operation
+    Bottom: Simulated maximum and actual evapotranspiration (ET).                                           that maps the input dimension to the hidden size of 128. Finally, a
+Takeaway: Maximum and actual ET values are almost consistently identical
+                                                                                                            multilayer perceptron with ReLU activation predicts the final yield.
+                   throughout the season in this example.
+                                                                                                            Between these operations, Layer Normalization is applied.
+linear layers are incorporated with a single output channel each,
+predicting Kyt and ETat , respectively. We refer to this network as                                            For all NN models, training is conducted using the ADAM op-
+physics-guided LSTM (PG-LSTM). LSTM networks have shown                                                     timizer for a maximum of 100 epochs. The learning rate is set to
+great performance in sequence forecasting even over Transformer                                             0.001, and the batch size is 512. A reduce-on-plateau learning rate
+models [38], also in crop yield prediction [12]. However, since                                             scheduler is employed during training. For regularization, early stop-
+LSTM models can struggle with very long and multidimensional                                                ping is applied if there is no improvement on the validation set for 10
+sequences, we evaluate the inclusion of an attention mechanism,                                             consecutive epochs.
+as proposed in [10]. More specifically, we employ the scaled
+dot-product attention [42], as it has been used in crop yield predic-
+tion [27]. We refer to this model as PG-LSTMattn . A schematic                                              4.5     Results
+overview of the training and inference scheme of the proposed                                               4.5.1    Yield Prediction
+method is given in Figure 1. The data is processed pixel-wise and
+fused at the input level. Moreover, simulated ETx values are used                                           We first investigate whether the proposed model is competitive in
+in the optimization loss to guide the training. At each time step, the                                      crop yield prediction by evaluating the yield prediction performance
+model produces an estimation of ETa and Ky which is then used                                               against state-of-the-art models. The quantitative results are presented
+to calculate the yield through the yield response to water function.                                        in Table 2. For our method, we use the last time steps for evalu-
+S2 images and ground truth yield data enable the estimation of ETa                                          ation and report the average across all ensemble members. Interest-
+and crop yield at the pixel resolution.                                                                     ingly, both PG models outperform all state-of-the-art models, includ-
+Uncertainty: Since we aim to estimate two components (ETa                                                   ing Transformer, LSTM, and Linear Regression by a great margin.
+and Ky ) this problem becomes ill-defined, increasing the solution                                          For instance, the PG-LSTMattn model improves 9 percentage points
+space and potentially introducing uncertainty in the predictions.                                           (p.p.) over the Transformer model in R2 -score and 2 p.p. over the
+Therefore, we must account for the uncertainty in the model. We do                                          standard LSTM model. As expected, the Linear Regression model
+so by using a deep ensembles approach [19]. Deep ensembles are a                                            exhibits the poorest performance but still achieves a noteworthy R2 -
+powerful tool for uncertainty estimation that affectively approximate                                       score of 0.7. Comparing both PG-LSTMattn and PG-LSTM, we ob-
+Bayesian marginalization while also improving accuracy and out-                                             serve only minor differences, however, with a slightly better perfor-
+of-distribution robustness. Deep ensembles are becoming the gold                                            mance of the PG-LSTMattn .
+standard in estimating well-calibrated predictive distributions [45].                                       A qualitative example field is depicted in Figure 3 for the PG-
+We train 10 separate ensemble members to estimate the uncertainty                                           LSTMattn . Notably, the model exhibits high in-field variability that
+in the proposed method.                                                                                     closely aligns with the target data.
+
+
+                                                                                                            4.5.2    Physical Consistency
+4.4       Experimental Setup
+                                                                                                            Furthermore, we highlight in Figure 3 that the predicted ETa values
+For each experiment, a K-fold cross-validation (K=10) is performed,                                         now have a spatial resolution of 10 × 10 m, compared to a single
+where we present the result as the average across folds. Moreover,                                          value before. We evaluate this for the entire time series. We notice
+ Table 2. Overview table of yield prediction performance of different          Table 3. Overview of the model performance without estimating the crop
+models. Highlight: The physics-guided models outperform state-of-the-art       susceptibility to water scarcity (Ky ). Takeway: Using constant Ky values
+                      methods on main metrics.                                       from previous research, still produces accurate yield estimates.
+
+                        R2 -score   MAE      MAPE      RMSE      BIAS                                       R2 -score          MAE            MAPE           RMSE       BIAS
+        Option                                                                          Option
+                            -       t/ha       %        t/ha      t/ha                                          -              t/ha             %             t/ha       t/ha
+   PG-LSTMattn           0.82       0.59      0.11      0.86     -0.01            PG-LSTMattn                0.26              1.28            0.21           1.73      -0.18
+   PG-LSTM               0.81       0.59      0.11      0.87     0.07             PG-LSTM                    0.74              0.72            0.14           1.02      0.13
+   Transformer           0.73       0.74      0.14      1.05     0.41
+   LSTM                   0.8       0.62      0.12       0.9     0.04
+   Linear Regression      0.7       0.81      0.17       1.1        0                 Table 4. Performance overview for the Leaf-One-Year-Out
+                                                                                   cross-validation scenario. Takeaway: All models struggle to predict
+                                                                                                              unknown years.
+
+                                                                                                                    R2 -score                                 RMSE
+                                                                                       Option                           -                                      t/ha
+                                                                                                     2017   2018     2019 2020        2021     2017   2018     2019   2020   2021
+                                                                                 PG-LSTMattn         0.09   -0.38    0.19      0.1    0.29     1.87   1.93      1.6   2.24   2.92
+                                                                                 PG-LSTM             0.14   0.04     0.41     -0.71   0.26     1.82   1.48     1.38   2.16   1.89
+                                                                                 Transformer         0.31    0.3     0.31     -0.31   -0.61    1.63   1.27     1.48   1.89   2.79
+                                                                                 LSTM                0.24   0.29     0.25     -0.68   -0.91    1.71   1.27     1.55   2.14   3.03
+                                                                                 Linear Regression   0.37   -0.36     -0.3    -1.63   -0.99    1.56   1.76     2.04   2.68    3.1
+
+
+
+                                                                               the fact that Ky acts as a free parameter, which can result in higher
+                                                                               uncertainties. We observe strong consistency between the simulated
+                                                                               ETx and predicted ETa values, following the conditions defined in
+                                                                               Sec. 4, indicating that the model captured important agronomic prop-
+                                                                               erties. ETa values are consistently lower than ETx , indicating yield-
+                                                                               limiting conditions, such as water scarcity. Nevertheless, a consistent
+                                                                               increase in ET over the growing period is observed, which correlates
+                                                                               with an increase in NDVI and Ky , indicating greater susceptibility
+                                                                               to water scarcity at later growth stages, as reported in [39].
+                                                                               In Figure 5 we display the simulated ETx and predicted ETa val-
+                                                                               ues averaged over the dataset. Additionally, the model performance
+                                                                               over time, expressed in R2 -score, is shown alongside the estimated
+                                                                               yield loss. We observe similar behavior as in the single field exam-
+                                                                               ple. A consistent increase in ET over the growing period is observed,
+                                                                               with a reduction in predicted yield loss and an improvement in yield
+                                                                               prediction performance. We highlight that the predicted yield loss
+                                                                               negatively correlates with the predicted ET, with a Pearson correla-
+  Figure 3. Example predictions of an entire field. Each row represents a
+single field. Left: Ground truth yield map, center: predicted yield map,
+                                                                               tion of -0.45. This indicates that the model learned the relationship
+  right: predicted actual ET. Highlight: The actual ET originally had no       between reduction in ET and the corresponding reduction in yield.
+   spatial resolution at the pixel level. Now we observe a clear correlation
+   between the actual ET and the predicted yield, such that high ET values
+                        correlate with high yield values.                      4.5.3      Ablation Studies
+that the predicted ETa values correlate significantly with the target          Assessing the importance of the yield response factor: To as-
+yield data at later time steps, suggesting that the model learned the          sess the importance of the free parameter Ky , we illustrate in Ta-
+relationship between yield and ET at the pixel-level. More specifi-            ble 3 the model performance of the PG methods that estimate only
+cally, high ETa values correlate with a higher yield as desired. Con-          the ETa values. For Ky a constant of 1.05 is defined as provided
+versely, areas with lower ETa correspond to lower yields, indicating           in [39]. Unexpectedly, the PG-LSTM significantly outperforms the
+crop stress. This is highlighted by the significant correlation of the         PG-LSTMattn by 48 p.p. in R2 and by 0.71 t/ha in RMSE. However,
+final prediction with the ground truth yield data. This underlines the         PG-LSTM still achieves competitive yield prediction performance
+capabilities of estimating the crop yield reduction over time through          with an R2 of 0.74, thereby outperforming the Transformer and Lin-
+learning the important features of the crop water use. In the fol-             ear Regression model, as evidenced before in Table 2. Moreover, this
+lowing, we evaluate the physical consistency of the proposed ap-               suggests that while the Ky is a meaningful parameter to estimate,
+proaches. In Figure 4 we illustrate the sequential estimations of the          previously reported values are still providing sufficient information
+simulated ETx and predicted ETa values for the same field as de-               to study the relationship between ET and yield reduction.
+picted in Figure 3. On the right, we show the estimated Ky values
+alongside the normalized difference vegetation index (NDVI). The                Temporal Transferability: Table 4 presents the temporal trans-
+NDVI is derived from the satellite imagery and serves as an indica-            ferability of all methods under the LOYO cross-validation scenario.
+tor of vegetation density and plant health. It can be used to evaluate         Notably, all methods exhibit significantly lower performance when
+the physical consistency of the models, as an increase in ET should            applied to unseen years, with a maximum R2 of 0.41 of the PG-
+be accompanied by high NDVI values until senescence. We display                LSTM in 2019. In particular, the Linear Regression model demon-
+the mean prediction for ETa and Ky of all ensemble members over                strates the poorest temporal transferability. In contrast, PG-LSTM
+all field samples, together with a buffer of ±2σ to assess the tem-            and PG-LSTMattn achieve competitive performance compared to ex-
+poral uncertainty. First, we notice that the uncertainty for the ETa           isting state-of-the-art methods, outperforming them in 2019 and
+values is lower compared to the Ky values. This can be explained by            2021.
+                 ETapred                                                        1.50                                                                   Ky
+           30    ETxsim                                                                                                                                NDVI
+                                                                                1.25
+           20                                                                   1.00
+ ET [mm]                                                                        0.75
+           10
+                                                                                0.50
+           0                                                                    0.25
+            seeding                                               harvesting        seeding                                                       harvesting
+
+ Figure 4. Single field example of the predicted agronomic properties. Left: Temporal visualization of the simulated maximum ETx and learned actual
+ETa . Right: Temporal visualization of the estimated susceptibility to water scarcity (Ky ) and the NDVI. Predictions are illustrated with ±2σ to account for
+                              uncertainty. Highlight: Learned actual ETa and Ky values follow key physical principles.
+
+
+
+
+           25    ETapred                                                         0.8       yield loss (%)
+                 ETxsim                                                                    R 2-Score
+           20                                                                    0.7                                                          State-of-the-art
+
+
+
+ ET [mm]
+           15                                                                    0.6
+           10
+                                                                                 0.5
+           5
+                                                                                 0.4
+           0
+            seeding                                                harvesting         seeding                                                     harvesting
+
+Figure 5. Visualization of agronomic properties of the entire dataset. Left: Temporal illustration of the simulated maximum (ETxsim ) and learned actual
+ (ETapred ) crop evapotranspiration (ET), an indicator of drought stress. Right: The reduction in ETa compared to ETx is used to derive the reduction in
+yield (yield loss) using the yield response to water function [8]. The model accuracy is expressed by the R2 -score over time. Predictions are illustrated with
+  ±2σ using a deep ensemble approach. Highlight: The estimated yield loss correlates with the learned drought stress while outperforming state-of-the-art
+                                                                           models.
+
+
+5          Discussion                                                             is challenging [28]. Therefore, more attention must be devoted to
+                                                                                  calibrating the employed methods to avoid miscalibration and con-
+This study investigated the inclusion of environmental water stress               sequently, model overfitting. Ground truth samples of the actual ET
+conditions into a ML to enhance crop yield prediction by ensuring                 are required to estimate the accuracy of this method. Future research
+physical consistency. While earlier studies have explored the inte-               should include more accurate ET values derived from field experi-
+gration of water stress into the data space, they have not explicitly             ments and satellite data, such as evidenced in [2] to further reduce
+enforced physical consistency through model regularization. In con-               the uncertainty in our method. However, this work aims for high re-
+trast, our work explicitly formulates crop yield as a function of wa-             producibility, and publicly available datasets are scarce.
+ter scarcity in the loss term. We find that this approach outperforms
+existing ML models for crop yield prediction [27]. Compared to pre-
+vious work, we demonstrated high explainability and that the model                6     Conclusion
+captured the complex relationship between crop stress and productiv-
+ity. Interestingly, we experimentally demonstrated that the estimation            Informed Neural Networks hold significant potential for crop yield
+of crop water stress can be approximated at fine-scale resolution us-             modeling, offering enhanced adaptability to challenging environ-
+ing multispectral satellite imagery and pixel-level yield data. The re-           mental conditions. We presented a novel approach to modeling
+sults indicate promising potential by overcoming limitations in both              crop productivity under environmental constraints and demonstrated
+simulation models and data-driven yield prediction methods.                       promising experimental outcomes. The presented approach supports
+Although this approach represents a step towards more explainable                 industry, policymakers, and farmers in achieving more sustainable
+and transparent yield prediction, limitations and simplifications re-             and resilient agriculture.
+main that must be considered. Most importantly, the size of the
+datasets impedes the development and evaluation of more powerful
+and scalable models. More data is required to deeply assess the im-               References
+portance of this work, particularly data from water scarce regions,                [1] R. G. Allen, L. S. Pereira, D. Raes, M. Smith, et al.             Crop
+including more crop types, regions, and years. Limited data can                        evapotranspiration-guidelines for computing crop water requirements-
+cause dramatic performance degradation, such as demonstrated in                        fao irrigation and drainage paper 56. Fao, Rome, 300(9):D05109, 1998.
+the LOYO cross-validation scenario (Table 4). This, moreover, un-                  [2] R. G. Allen, M. Tasumi, and R. Trezza. Satellite-based energy bal-
+                                                                                       ance for mapping evapotranspiration with internalized calibration (met-
+derscores the need for further research and the integration of addi-                   ric)—model. Journal of irrigation and drainage engineering, 133(4):
+tional transfer learning techniques [12]. Additionally, modeling ET                    380–394, 2007.
+ [3] R. G. Allen, L. S. Pereira, T. A. Howell, and M. E. Jensen. Evapo-           [25] A. Molotoks, P. Smith, and T. P. Dawson. Impacts of land use, popu-
+     transpiration information reporting: I. factors governing measurement             lation, and climate change on global food security. Food and Energy
+     accuracy. Agricultural Water Management, 98(6):899–920, 2011.                     Security, 10(1):e261, 2021.
+ [4] N. K. Arora. Impact of climate change on agriculture production and its      [26] H. Najjar, M. Miranda, M. Nuske, R. Roscher, and A. Dengel. Ex-
+     sustainable solutions. Environmental sustainability, 2(2):95–96, 2019.            plainability of sub-field level crop yield prediction using remote sens-
+ [5] J. Cai, Y. Liu, T. Lei, and L. S. Pereira. Estimating reference evapotran-        ing. IEEE Journal of Selected Topics in Applied Earth Observations
+     spiration with the fao penman–monteith equation using daily weather               and Remote Sensing, 2025.
+     forecast messages. Agricultural and Forest Meteorology, 145(1-2):22–         [27] D. Pathak, M. Miranda, F. Mena, C. Sanchez, P. Helber, B. Bischke,
+     35, 2007.                                                                         P. Habelitz, H. Najjar, J. Siddamsetty, D. Arenas, M. Vollmer, M. Char-
+ [6] D. Castelvecchi. Can we open the black box of ai? Nature News, 538                fuelan, M. Nuske, and A. Dengel. Predicting Crop Yield with Machine
+     (7623):20, 2016.                                                                  Learning: An Extensive Analysis of Input Modalities and Models on
+ [7] T. Dash, S. Chitlangia, A. Ahuja, and A. Srinivasan. A review of some             a Field and Sub-Field Level. In IGARSS- IEEE International Geo-
+     techniques for inclusion of domain-knowledge into deep neural net-                science and Remote Sensing Symposium, pages 2767–2770, 2023. doi:
+     works. Scientific Reports, 12(1):1040, 2022.                                      10.1109/IGARSS52108.2023.10282318.
+ [8] J. Doorenbos and A. Kassam. Yield response to water. Irrigation and          [28] L. Pereira, P. Paredes, D. Hunsaker, R. López-Urrea, and Z. M. Shad.
+     drainage paper, 33:257, 1979.                                                     Standard single and basal crop coefficients for field crops. updates and
+ [9] T. Fischer, D. Byerlee, and G. Edmeades. Crop yields and food security:           advances to the fao56 crop water requirements method. Agricultural
+     will yield increases continue to feed the world? In Capturing Opportu-            Water Management, 243:106466, 2021.
+     nities and Overcoming Obstacles in Australian Agronomy, 2012.                [29] L. S. Pereira, R. G. Allen, M. Smith, and D. Raes. Crop evapotran-
+[10] E. He, Y. Xie, L. Liu, W. Chen, Z. Jin, and X. Jia. Physics guided neural         spiration estimation with fao56: Past and future. Agricultural water
+     networks for time-aware fairness: an application in crop yield predic-            management, 147:4–20, 2015.
+     tion. In Proceedings of the AAAI Conference on Artificial Intelligence,      [30] G. Perich, M. O. Turkoglu, L. V. Graf, J. D. Wegner, H. Aasen, A. Wal-
+     volume 37, pages 14223–14231, 2023.                                               ter, and F. Liebisch. Pixel-based yield mapping and prediction from
+[11] E. He, Y. Xie, L. Liu, Z. Jin, D. Zhang, and X. Jia. Knowledge guided             Sentinel-2 using spectral indices and neural networks. Field Crops Re-
+     machine learning for extracting, preserving, and adapting physics-aware           search, 292:108824, 2023.
+     features. In Proceedings of the 2024 SIAM International Conference on        [31] L. Poggio, L. M. De Sousa, N. H. Batjes, G. Heuvelink, B. Kempen,
+     Data Mining (SDM), pages 715–723. SIAM, 2024.                                     E. Ribeiro, and D. Rossiter. SoilGrids 2.0: producing soil information
+[12] P. Helber, B. Bischke, P. Habelitz, C. Sanchez, D. Pathak, M. Miranda,            for the globe with quantified spatial uncertainty. Soil, 7(1):217–240,
+     H. Najjar, F. Mena, J. Siddamsetty, D. Arenas, et al. Crop yield predic-          2021.
+     tion: An operational approach to crop yield modeling on field and sub-       [32] M. Raissi, P. Perdikaris, and G. E. Karniadakis. Physics-informed neu-
+     field level with machine learning models. In IGARSS - IEEE Interna-               ral networks: A deep learning framework for solving forward and in-
+     tional Geoscience and Remote Sensing Symposium, pages 2763–2766.                  verse problems involving nonlinear partial differential equations. Jour-
+     IEEE, 2023.                                                                       nal of Computational physics, 378:686–707, 2019.
+[13] H. Hersbach, B. Bell, P. Berrisford, S. Hirahara, A. Horányi, J. Muñoz-      [33] R. Roscher, B. Bohn, M. F. Duarte, and J. Garcke. Explainable machine
+     Sabater, J. Nicolas, C. Peubey, R. Radu, D. Schepers, et al. The ERA5             learning for scientific insights and discoveries. Ieee Access, 8:42200–
+     global reanalysis. Quarterly Journal of the Royal Meteorological Soci-            42216, 2020.
+     ety, 146(730):1999–2049, 2020.                                               [34] S. H. Rudy, S. L. Brunton, J. L. Proctor, and J. N. Kutz. Data-driven
+[14] S. Hochreiter and J. Schmidhuber. Long Short-Term Memory. Neural                  discovery of partial differential equations. Science advances, 3(4):
+     Computation, 9(8):1735–1780, 1997. doi: 10.1162/neco.1997.9.8.1735.               e1602614, 2017.
+[15] M. N. Jahromi, S. Zand-Parsa, F. Razzaghi, S. Jamshidi, S. Didari,           [35] M. Shahhosseini, G. Hu, I. Huber, and S. V. Archontoulis. Coupling
+     A. Doosthosseini, and H. R. Pourghasemi. Developing machine learn-                machine learning and crop modeling improves crop yield prediction in
+     ing models for wheat yield prediction using ground-based data, satellite-         the us corn belt. Scientific reports, 11(1):1606, 2021.
+     based actual evapotranspiration and vegetation indices. European Jour-       [36] G. Shuai and B. Basso. Subfield maize yield prediction improves when
+     nal of Agronomy, 146:126820, 2023.                                                in-season crop water deficit is included in remote sensing imagery-
+[16] Y. Kang, S. Khan, and X. Ma. Climate change impacts on crop yield,                based models. Remote Sensing of Environment, 272:112938, 2022.
+     crop water productivity and food security–a review. Progress in natural      [37] G. Simons, R. Koster, and P. Droogers. Hihydrosoil v2. 0-high reso-
+     Science, 19(12):1665–1674, 2009.                                                  lution soil maps of global hydraulic properties. Future Works.[online]
+[17] A. Karpatne, G. Atluri, J. H. Faghmous, M. Steinbach, A. Banerjee,                Available from https://www. futurewater. eu/projects/hihydrosoil, 2020.
+     A. Ganguly, S. Shekhar, N. Samatova, and V. Kumar. Theory-guided             [38] I. Sonata and Y. Heryadi. Comparison of lstm and transformer for time
+     data science: A new paradigm for scientific discovery from data. IEEE             series data forecasting. In 2024 7th International Conference on In-
+     Transactions on knowledge and data engineering, 29(10):2318–2331,                 formatics and Computational Sciences (ICICoS), pages 491–495, 2024.
+     2017.                                                                             doi: 10.1109/ICICoS62600.2024.10636892.
+[18] A. Khan, C. O. Stöckle, R. L. Nelson, T. Peters, J. C. Adam, B. Lamb,        [39] P. Steduto, T. C. Hsiao, E. Fereres, D. Raes, et al. Crop yield response
+     J. Chi, and S. Waldo. Estimating biomass and yield using metric evapo-            to water, volume 1028. fao Rome, Italy, 2012.
+     transpiration and simple growth algorithms. Agronomy journal, 111(2):        [40] K. R. Thorp. pyfao56: Fao-56 evapotranspiration in python. SoftwareX,
+     536–544, 2019.                                                                    19:101208, 2022.
+[19] B. Lakshminarayanan, A. Pritzel, and C. Blundell. Simple and scalable        [41] T. Van Klompenburg, A. Kassahun, and C. Catal. Crop yield prediction
+     predictive uncertainty estimation using deep ensembles. Advances in               using machine learning: A systematic literature review. Computers and
+     neural information processing systems, 30, 2017.                                  Electronics in Agriculture, 177:105709, 2020.
+[20] G. Leng and J. W. Hall. Predicting spatial and temporal variability in       [42] A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N.
+     crop yields: an inter-comparison of machine learning, regression and              Gomez, L. Kaiser, and I. Polosukhin. Attention is all you need. In
+     process-based models. Environmental research letters: ERL [Web site],             Proceedings of the 31st International Conference on Neural Informa-
+     15(4):044027, 2020.                                                               tion Processing Systems, NIPS’17, page 6000–6010, Red Hook, NY,
+[21] G. S. Malhi, M. Kaur, and P. Kaushik. Impact of climate change on                 USA, 2017. Curran Associates Inc. ISBN 9781510860964.
+     agriculture and its mitigation strategies: A review. Sustainability, 13      [43] A. Vaswani, N. Shazeer, N. Parmar, J. Uszkoreit, L. Jones, A. N.
+     (3):1318, 2021.                                                                   Gomez, Ł. Kaiser, and I. Polosukhin. Attention is all you need. Ad-
+[22] F. Mena, D. Pathak, H. Najjar, C. Sanchez, P. Helber, B. Bischke, P. Ha-          vances in neural information processing systems, 30, 2017.
+     belitz, M. Miranda, J. Siddamsetty, M. Nuske, et al. Adaptive fusion of      [44] L. Von Rueden, S. Mayer, K. Beckh, B. Georgiev, S. Giesselbach,
+     multi-modal remote sensing data for optimal sub-field crop yield pre-             R. Heese, B. Kirsch, J. Pfrommer, A. Pick, R. Ramamurthy, et al. In-
+     diction. Remote Sensing of Environment, 318:114547, 2025.                         formed machine learning–a taxonomy and survey of integrating prior
+[23] M. Miranda, D. Pathak, M. Nuske, and A. Dengel. Multi-modal fusion                knowledge into learning systems. IEEE Transactions on Knowledge
+     methods with local neighborhood information for crop yield prediction             and Data Engineering, 35(1):614–633, 2021.
+     at field and subfield levels. In IGARSS 2024-2024 IEEE International         [45] A. G. Wilson and P. Izmailov. Bayesian deep learning and a proba-
+     Geoscience and Remote Sensing Symposium, pages 4307–4311. IEEE,                   bilistic perspective of generalization. Advances in neural information
+     2024.                                                                             processing systems, 33:4697–4708, 2020.
+[24] M. Miranda, F. Mena, M. Charfuelan, and A. Dengel. Informed learning
+     for efficient crop yield prediction. In IGARSS 2025-2026 IEEE Inter-
+     national Geoscience and Remote Sensing Symposium. IEEE, 2025.
+

@@ -1,0 +1,837 @@
+                                                                  Smart Agricultural Technology 14 (2026) 102391
+
+
+                                                                     Contents lists available at ScienceDirect
+
+
+                                                            Smart Agricultural Technology
+                                           journal homepage: www.journals.elsevier.com/smart-agricultural-technology
+
+
+
+
+Leveraging remote sensing data and machine learning method for assessing
+sugarcane yield variability to support smart agriculture
+Aryan Heidari Motlagh a , Shadman Veysi b,*, Amir Soltani Mohammadi a , Abd Ali Naseri a
+a
+    Irrigation and Drainage Department, Faculty of Water and Environmental Engineering, Shahid Chamran University of Ahvaz, Ahvaz, Iran
+b
+    Soil and Water Research Institute, Agricultural Research, Education and Extension Organization (AREEO), Karaj, Iran
+
+
+
+
+A R T I C L E I N F O                                       A B S T R A C T
+
+Keywords:                                                   Despite uniform climate and input management, sugarcane production in southwestern Iran exhibits substantial
+Yield gaps                                                  yield variability a persistent yield gap that challenges the predictive capacity of precision agriculture. This study
+Precision agriculture                                       developed an integrated remote sensing and machine learning framework to diagnose the primary drivers of this
+Interaction effects
+                                                            variability across 336 fields. Daily Crop Water Stress Index (CWSI) maps were derived from fused Landsat-MODIS
+Gridded dataset
+SDGs
+                                                            thermal data and combined with field-level datasets, including soil salinity, water table depth, soil texture, crop
+                                                            age, and crop variety. A Random Forest model (70:30 training–testing split) was utilized to quantify predictor
+                                                            importance, evaluate stress interactions, and predict sugarcane yield. The model achieved high predictive ac­
+                                                            curacy (R^2 = 0.93, RMSE= 5.38 tha− 1). Feature importance analysis identified water stress (CWSI) as the
+                                                            dominant driver of yield variability (40.6%), followed by soil salinity (27.1%) and crop age (9.0%). Furthermore,
+                                                            strong synergistic interactions were observed between water and salinity stresses, leading to disproportionate
+                                                            yield losses that accelerated markedly when high salinity coincided with elevated CWSI, particularly in ratoon
+                                                            fields. These findings demonstrate that integrating remote sensing with machine learning can uncover hidden
+                                                            subsurface stressors and support dynamic, zone-based precision management. The proposed framework offers a
+                                                            scalable diagnostic tool for optimizing water use, mitigating salinity impacts, and enhancing agricultural sus­
+                                                            tainability in water-limited environments.
+
+
+
+
+1. Introduction                                                                                  shape crop yields. In major producing countries, this combination ex­
+                                                                                                 plains more than half of the year-to-year changes in staple crop yields
+     Year-to-year and field-to-field variation in crop yield represents one                      [4].
+of the most persistent and economically significant challenges in agri­                              At the field-to-field scale, yield variability comes from a complex mix
+cultural production [1]. To systematically address this challenge, agro­                         of climate, soil properties, landscape position, and management prac­
+nomic variability must be evaluated through a multi-scale spatial                                tices [3,5]. In rainfed systems, the interaction between topography and
+hierarchy spanning global, regional, national, and within-field layers.                          weather especially rainfall has been identified as a major driver of
+     At the global level, food security is shaped by large climate patterns.                     within-field variability [6]. The choice of management system (con­
+One of the most important is the El Niño-Southern Oscillation, a cycle of                       ventional, reduced-input, or organic) also affects yield stability.
+ocean and atmosphere interactions. This single pattern explains about                            Different practices change soil quality, water retention, and nutrient
+one-third of the year-to-year changes in crop yields around the world                            availability, which in turn affects how crops respond to environmental
+[2]. These global climate patterns show up differently in each region.                           stress [7]. Managing this local-scale variability is a key challenge for
+For example, research on maize (corn) yields in France found that                                smart agriculture, which combines data from multiple sources, sensors,
+temperature and solar radiation in July and August had the biggest ef­                           and analytics to guide real-time, site-specific decisions.
+fect on yield, while rainfall normally expected to be a limiting factor had                          In intensive, irrigated cropping systems such as sugarcane, produc­
+little effect. This was because widespread irrigation in the region                              tion in arid and semi-arid regions the foundational agronomic assump­
+reduced the crop's dependence on rainfall [3]. At the national level,                            tion is that uniform application of water and fertilizers should
+weather extremes combine with government systems and policies to                                 homogenize yields across a cultivation unit. However, a stark and
+
+
+    * Corresponding author.
+      E-mail address: sh.veysi@areeo.ac.ir (S. Veysi).
+
+https://doi.org/10.1016/j.atech.2026.102391
+Received 9 May 2026; Received in revised form 11 July 2026; Accepted 12 July 2026
+Available online 13 July 2026
+2772-3755/© 2026 The Author(s). Published by Elsevier B.V. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+A.H. Motlagh et al.                                                                                                     Smart Agricultural Technology 14 (2026) 102391
+
+
+economically critical contradiction persists in real-world agricultural              altitude of approximately 7 m above sea level. The operational land­
+operations: even under carefully managed, uniform irrigation and                     scape of this agro-industry is subdivided into 400 fields, with each field
+fertilization regimes, sugarcane yields exhibit extreme spatial vari­                encompassing around 25 hectares. The irrigation streams are approxi­
+ability. For example, within the same agro-industrial unit in south­                 mately 1000 m long, and the furrows are 250 m in length. Based on
+western Iran, harvested sugarcane yields range from <40 to over 130 t                climatic classifications and data from the regional synoptic station, the
+ha− 1. This stark contradiction defines the "yield gap puzzle" under uni­            climate is semi-arid, with an annual cumulative rainfall of about
+form management.                                                                     198 mm [23,24]. Due to the lack of rainfall in the summer, the highest
+    Standard management templates assume a homogenous field base­                    water consumption occurs from June to September. Subsurface drainage
+line, thereby overlooking critical structural gradients such as hidden soil          has been installed on all fields to a depth of 1.8 m, and the soil texture in
+texture shifts, extreme spatial heterogeneity in root-zone soil salinity,            the area is mainly heavy to semi-heavy. The agricultural enterprise
+and shallow water tables that induce secondary soil salinization via                 functions with an intricate irrigation network comprising two main
+capillary rise [8,9]. Because traditional agronomic models and routine               channels and a complex of 20-second channels. The second channels
+field surveys rely on static, low-resolution data, they struggle to disen­           play a crucial role, each serving an area that ranges between 300 and
+tangle these co-occurring, non-linear subsurface stressors. Resolving this           600 ha for water distribution. (Fig. 1, Fig. 2)
+puzzle is essential for advancing precision agriculture, optimizing
+resource use particularly scarce water enhancing field profitability, and            2.2. Remote sensing data
+improving the sustainability of intensive production systems [10,11].
+    Traditional methods for diagnosing yield variability in sugarcane                2.2.1. Data acquisition and processing
+have relied heavily on field sampling, soil surveys, and classical statis­               Landsat 7, 8, and 9 imagery (July–September 2023) provided land
+tical models [12,13]. While valuable, these approaches are often costly,             surface temperature (LST) data derived from their thermal bands using a
+time-consuming, and limited in their spatial and temporal resolution.                single-channel algorithm [25]. To achieve a temporally dense dataset,
+Critically, they struggle to disentangle the dynamic, interacting effects            daily LST products (MOD11A1 and MYD11A1 at 1 km resolution) were
+of simultaneous stresses [14].                                                       integrated [26]. The overlapping paths of the Landsat series (paths
+    Remote sensing offers a powerful way to overcome these limitations.              39–165 and 38–166) enabled an 8‑day revisit interval for
+It provides frequent, wide-area, and low-cost observations of land sur­              higher-resolution thermal reference data. A total of thirty‑one
+face conditions [15], enabling continuous monitoring of crop status at               cloud‑free images were pre‑processed in Google Earth Engine (GEE) for
+meaningful spatial scales [16,17]. Combining data from multiple satel­               atmospheric correction, cloud masking, and index computation
+lite platforms (e.g., Landsat, Sentinel, and MODIS) can further improve              [27–31]. To generate a seamless daily, high-resolution LST time series,
+spatial and temporal resolution [18]. However, remote sensing data                   the Spatiotemporal Remote Sensing Fusion Model (STRFM) was applied,
+often show some bias compared to real ground values. Recent studies                  blending the temporal frequency of MODIS with the spatial detail of
+show that combining a small number of field measurements with ma­                    Landsat [32].
+chine learning methods can correct this bias, producing more reliable
+data for decision-making in smart agriculture.                                       2.2.2. Water status
+    Machine learning (ML) algorithms, particularly ensemble methods                     Daily, high-resolution LST maps generated from the fusion process
+like Random Forest (RF), have emerged as powerful tools for this task                were used to compute the CWSI on a per-pixel basis. The simplified
+[19]. They excel at identifying patterns in high-dimensional datasets,               empirical approach (Eq. (1)) was employed, where the daily maximum
+handling multi collinearity among predictors, and modeling complex                   and minimum LST values from well-identified vegetation pixels repre­
+interactions without a priori assumptions about the underlying func­                 sent the hot (non-transpiring) and cold (well-watered) baselines,
+tional form capabilities that are essential when dealing with multiple               respectively [33,34]. This provides a powerful tool for daily water stress
+interacting stressors [20,21]. RF models also provide robust estimates of            monitoring.
+variable importance, allowing researchers to rank the influence of
+                                                                                               Ts − TsCold
+different drivers, from water stress and salinity to soil texture and crop           CWSI =                                                                       (1)
+                                                                                              TsHot − TsCold
+age [22].
+    A significant research gap remains for irrigated sugarcane, despite                  Ts is the canopy temperature per pixel ( ◦ C), TsCold is the well-watered
+advances in combining field measurements, remote sensing data, and                   pixel ( ◦ C), TsHot is the pixel with the highest vegetation cover and
+machine learning. Previous studies have typically done one of two                    temperature ( ◦ C), and evapotranspiration is assumed to be zero. These
+things: quantified the effect of a single factor, or used remote sensing for         reference pixels should be selected from large, uniform areas that cover
+broad-scale yield estimates. Few studies have combined satellite-derived             multiple image pixels and have dimensions at the satellite pixel level,
+indices with field-measured subsurface data (such as soil salinity or                consistent with the spatial and temporal resolution of satellite imagery.
+water table depth) in a machine learning framework. As a result, the                 In addition, the land surface temperature (LST) value at each pixel is
+causes of extreme within-field yield variability under uniform manage­               assumed to represent the canopy temperature in that area. Satellite-
+ment remain poorly understood.                                                       based LST therefore enables crop stress detection [35,36]. The calcula­
+    To address this gap, we present an integrated remote sensing and                 tion of CWSI was intentionally constrained to the July–September
+machine learning framework. This study is guided by three primary                    temporal window. In the semi-arid environment of the study area, this
+objectives: (1) to identify and rank the key drivers influencing sugarcane           period coincides with the grand growth phase of sugarcane, when at­
+yield variability, (2) to quantify the interaction effects between the               mospheric water demand and crop evapotranspiration peak sharply
+dominant factors, and (3) to develop a robust yield prediction model by              amidst an absolute absence of summer precipitation. Consequently,
+integrating satellite-derived indices with ancillary field data.                     localized water stress during these critical three months acts as the
+                                                                                     primary determinant of final yield variability, while water stress outside
+2. Material and methods                                                              this window remains negligible due to lower temperatures and reduced
+                                                                                     crop water demands. This seasonal mean CWSI was subsequently
+2.1. Study area                                                                      aligned with the final harvested field yields for machine learning
+                                                                                     training.
+   Amirkabir Agro industry is one of the major specialized sugarcane
+cultivation and production units in Khuzestan Province. It is located                2.2.3. Soil status
+between 31◦ 15′ - 31◦ 40′ N latitude, and 48◦ 12′ - 48◦ 30′ E longitude, at an          Soil information (Sand, silt, and clay content) was obtained from the
+
+                                                                                 2
+A.H. Motlagh et al.                                                                                                       Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 1. Location of Amirkabir agro-industry, Khuzestan, Iran. Insets show the position of Iran within the region, Khuzestan Province within Iran, and the study area
+boundary within the province. The main map shows the boundaries of the experimental fields, the main irrigation channel, and the second-order distribution
+channels within the Amirkabir Agro-Industry Unit.
+
+
+
+
+Fig. 2. Specific pass and tasking schedule of cloud-free Landsat satellites (i.e., 7, 8, 9) over the designated study area, focusing on the Amirkabir sugarcane Agro-
+Industry fields in southwest Iran during the study period (July–September 2023). Colored icons denote individual overpass dates for each sensor between 22 June and
+19 September 2023. The right-hand panel shows a nested zoom sequence from a regional globe view, to the Southwest Iran/Khuzestan Province extent, to a close-up
+of the Amirkabir field boundaries.
+
+
+SoilGrids system, a global soil-mapping product based on machine                      learning and a vast dataset of soil profiles [37–39]. To match the field
+
+
+                                                                                  3
+A.H. Motlagh et al.                                                                                                           Smart Agricultural Technology 14 (2026) 102391
+
+
+measurement depth, a weighted average was calculated for the 0–30 cm                     2.3. Feature importanceand yieldprediction
+root zone using the first three SoilGrids layers (0–5, 5–15, and
+15–30 cm) within the GEE platform, following Eqs. (2)–4 [40].                                Machine learning framework was implemented on the R platform
+                                                                                         (v4.5.2) to model the complex, non-linear relationships influencing
+                 Clay0− 5cm + 2Clay5− 15cm + 3Clay15− 30cm
+Clay0− 30cm =                                                                  (2)       yield. Machine learning (ML) models have been developed and are
+                                    6
+                                                                                         popular in product forecasting due to their accuracy and ability to
+                Silt0− 5cm + 2Silt5− 15cm + 3Silt15− 30cm                                handle large amounts of data on powerful computing systems. The ca­
+Silt0− 30cm =                                                                  (3)       pabilities of the mentioned models were proven in complex soil-water
+                                    6
+                                                                                         relationships and hydrological modeling [44]. Random Forest (RF)
+                  Sand0− 5cm + 2and5− 15cm + 3and15− 30cm                                was chosen for its robustness against overfitting and ability to handle
+Sand0− 30cm =                                                                  (4)
+                                    6                                                    high-dimensional data [22]. For Yield Prediction, the inputs included
+    In addition, Soil salinity was measured weekly as a stress-                          CWSI, soil salinity, water table depth; Soil texture particles (sand, silt,
+aggravating factor. Soil samples were collected from the root zone                       and clay), varieties and age were fed into ML model.
+(0–90 cm depth). The electrical conductivity (EC) of the saturated paste
+extract was analyzed in the laboratory according to the standard US Soil                 2.4. Results validation
+Salinity Laboratory methods [41]. The measured EC values across all
+fields and sampling dates ranged from 1.7 to 8.0 ds.m− 1.                                    To rigorously evaluate the predictive performance of the Random
+    Water table depth was monitored weekly using a network of 128                        Forest (RF) model, four complementary statistical metrics were
+observation wells across the study area. The depth to Water table depth                  computed: the coefficient of determination (R², Eq. (5)), root mean
+was calculated as the difference between the measured water level in                     square error (RMSE, Eq. (6)), normalized RMSE (nRMSE, Eq. (7)), and
+each well and the corresponding soil surface level. After fitting the                    relative mean bias error (rMBE, Eq. (8)). These metrics were selected
+empirical variogram, soil salinity zoning was carried out using the                      jointly, rather than individually, because each captures a distinct and
+kriging interpolation method [42,43].                                                    non-redundant dimension of model performance. Relying on R² alone
+    Fig. 3 shows the locations of the experimental fields in the study area,             can be misleading, as a model may achieve a high R² while still exhib­
+the meteorological station, and the Amirkabir agricultural laboratory.                   iting a systematic over- or under-prediction bias that only rMBE and
+The layout of the sugarcane fields and the measurement points in each                    RMSE-based metrics would reveal [45–48]. These metrics were
+field are also shown.                                                                    computed as follows:
+
+
+
+
+Fig. 3. Spatial distribution of sugarcane fields, soil salinity sampling points, water table observation wells, the meteorological station, and the agricultural laboratory
+within the study area. Blue circles indicate the 128 combined soil-salinity/water-table observation wells, yellow markers indicate canopy-temperature (thermal
+calibration) sampling points, and the red marker indicates the on-site meteorological station; the right-hand panels show close-up satellite views of representative
+fields with sampling-point locations overlaid.
+
+                                                                                     4
+A.H. Motlagh et al.                                                                                                       Smart Agricultural Technology 14 (2026) 102391
+
+         ( ∑n                               )
+            (Oi − O)(Pi − P) ∧ 2                                                      training data. In addition to the four quantitative metrics, model per­
+R2 = ∑n i=1         2 ∑n           2
+                                                                            (5)       formance was assessed visually through scatterplots of observed versus
+      i=1 (O i − O)    i=1 (Pi − P)
+                                                                                      predicted yield overlaid with the 1:1 reference line, allowing identifi­
+       √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+       √                                                                              cation of any systematic deviation across the yield range (e.g., under-
+       √1 N  ∑
+RMSE = √             (Oi − Pi )2                                            (6)       prediction at high yield values), which is not always apparent from
+         N i=1                                                                        aggregate statistics alone.
+
+        √̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅̅
+         ∑n                           2
+              i=1 (Pi − Oi )               100                                        2.5. Conceptual workflow
+nRMSE =                                  ×                                  (7)
+                       n                    O
+              ∑n                                                                          As summarized in Fig. 4, the integrated methodology incorporates
+             1
+                 i=1 (Pi −    Oi )                                                    satellite-derived CWSI, field-measured soil salinity and water table
+rMBE =       n
+                                     × 100                                  (8)
+                      Oi                                                              depth, SoilGrids-based soil data (sand, silt, clay), and information on
+     Where Pi is the model prediction value, Oi is the observed value,                crop age, variety, vegetation, and ambient temperature. These param­
+                                                                                      eters were then utilized in a machine learning framework to rank the
+while, Oi and Pi signifies the average of observed and predicted values
+                                                                                      major drivers affecting sugarcane yield, investigate their interactions,
+and n is the number of observations. Model performance was interpreted
+                                                                                      and predict yield.
+using the following criteria, consistent with established thresholds in
+agricultural and hydrological modeling literature [45–48]: R² values
+above 0.75 were considered indicative of a strong predictive relation­                3. Results and discussion
+ship, values between 0.50 and 0.75 as moderate, and values below 0.50
+as weak. For nRMSE, model performance was classified as excellent                     3.1. Drivers of sugarcaneyield
+(nRMSE < 10%), good (10–20%), fair (20–30%), or poor (> 30%), with
+the 30% threshold representing the conventional cut-off beyond which                      The spatiotemporal characteristics of main drivers across the Amir­
+model predictions are considered unreliable for practical application.                kabir Agro-Industry Unit are presented in (Figs. 5–7). A critical finding
+For rMBE, values close to 0% indicate the absence of systematic bias,                 was the widespread prevalence of CWSI across the study area. Average
+while positive and negative values indicate overestimation and under­                 of CWSI from July -September ranged from 0.31 to 0.58, with values
+estimation, respectively; as a general guideline, |rMBE| values below                 exceeding the 0.5 threshold indicative of severe water deficit [49] being
+10% were considered acceptable for field-scale yield prediction                       common (Fig. 5a). Simultaneously, root-zone soil salinity (0–90 cm)
+[45–48].                                                                              exhibited considerable spatial heterogeneity, with values ranging from
+     Model validation followed a 70:30 train–test partitioning strategy,              2.93 to 4.35 ds.m− 1 (Fig. 5b). Pronounced salinity hotspots were iden­
+whereby performance metrics were calculated separately for the                        tified in the western, central, and southern regions. More critically, the
+training set (n = 236) and the independent test set (n = 100) to explicitly           mean salinity across all fields was significantly above the
+assess the model's generalization capacity and detect potential over­                 well-established sugarcane tolerance threshold of 1.7 ds.m− 1 [50]. At
+fitting. A close correspondence between training and test-set metrics was             these levels, salinity induces osmotic stress, which reduces the plant's
+interpreted as evidence of a well-generalized model, whereas a large                  ability to extract water and directly impairs physiological functions,
+discrepancy (e.g., substantially higher R² and lower RMSE on the                      leading to substantial yield loss [51,52].
+training set relative to the test set) would indicate overfitting to the                  Water table depth was found to be dangerously shallow, fluctuating
+                                                                                      between 82 cm and 116 cm, with a clear gradient towards shallower
+
+
+
+
+Fig. 4. Conceptual framework of the integrated methodology for identifying drivers and predicting sugarcane yield. Workflow proceeds from (1) data collection
+(field data on variety/age/water table depth, remote-sensing imagery from Landsat/MODIS/SoilGrids, and database records of actual yield (2) data preprocessing
+and enhancement satellite LST fusion to generate CWSI maps, and spatial interpolation of field data to generate salinity and water-table maps (3) feature integration
+and a 70/30 train–test split feeding a Random Forest model, and finally (4) model interpretation via feature-importance ranking and driver-interaction analysis,
+yielding the predicted sugarcane yield.
+
+                                                                                  5
+A.H. Motlagh et al.                                                                                                     Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 5. Seasonal mean (July–September 2023) maps of (a) Crop Water Stress Index (CWSI, dimensionless), (b) root-zone (0–90 cm) soil salinity, and (c) water table
+depth (cm) across the 336 study fields of the Amirkabir Agro-Industry Unit.
+
+
+depths in the eastern and northeastern sectors (Fig. 5c). This is likely due         (9.0%), while soil and variety had a minor influence. The ranking may
+to topographic convergence and seepage from the dense network of                     indicate relative differences in the contribution of various factors under
+irrigation canals. While a shallow water table can contribute to meeting             different conditions, but it does not imply that factors with lower
+crop evapotranspiration demands, it poses a severe risk of secondary                 rankings are unimportant. It is noteworthy that sugarcane varieties were
+salinization in arid and semi-arid regions [53]. Capillary rise draws                distributed across the agro-industrial unit based on commercial rotation
+water to the surface, where it evaporates and deposits salts in the root             templates rather than environmental traits, showing no systematic
+zone. This mechanism is a likely contributor to the high salinity                    spatial correlation with the baseline CWSI or salinity gradients, which
+observed in areas with a concurrently shallow water table. Therefore,                allowed the RF model to independently isolate their impacts.
+maintaining an optimal depth of 1.0 to 1.2 m is critical for balancing                   Addressing water deficit is the single most impactful lever for miti­
+water supply with salinity control.                                                  gating yield loss. The dominance of CWSI over salinity is particularly
+    Soil particle size distribution for the root zone (0–100 cm) was                 noteworthy. It implies that even under significant salt stress, improving
+sourced from the SoilGrids database and bias-corrected for local con­                water management to alleviate plant water deficit can yield greater
+ditions [54]. The analysis indicated a texture composition of 13–28%                 returns than focusing on salinity mitigation alone. This finding aligns
+clay, 42–53% silt, and 29–38% sand (Fig. 6). These properties directly               with the physiological understanding that water stress triggers imme­
+influence water retention and drainage, thereby modulating the in­                   diate stomatal closure, directly curtailing photosynthesis, while salinity
+tensity of the water and salinity stressors. Furthermore, the age and                stress operates through a combination of osmotic and ionic effects over
+variety of the sugarcane crops, which are key determinants of yield                  time.
+potential and stress tolerance, were incorporated as input features for
+the model (Fig. 7).                                                                  3.3. Single and interaction dynamics of co-occurringstresses
+
+3.2. Relative importance of yield predictors                                             After determine of important features, Initial analysis using one-
+                                                                                     dimensional Partial Dependence Plots (PDPs) confirmed that the re­
+    The RF feature importance analysis provided a definitive, quantita­              lationships between the input features (CWSI, salinity, plant age) as
+tive ranking of the factors governing yield loss in our study system                 important features and predicted yield were predominantly nonlinear
+(Fig. 8). CWSI as representative of sugarcane water status emerged as                (Fig. 9). The nonlinear relationships are partly because not all water
+the most influential parameter, contributing 40.6% to the model's pre­               available in the evapotranspiration process is fully utilized, and some is
+dictive power. This was followed by soil salinity (27.1%) and plant age              lost. Additionally, the portion of evapotranspiration that does not
+
+
+
+
+Fig. 6. Spatial distribution of soil texture components in the root zone (0–100 cm), weighted-average from the SoilGrids database (0–5, 5–15, and 15–30 cm layers):
+(a) sand content, (b) silt content, and (c) clay content.
+
+                                                                                 6
+A.H. Motlagh et al.                                                                                                     Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 7. Spatial distribution of (a) cultivated sugarcane varieties (CP48, CP57, CP69, CP73, IRC, SP70) and (b) crop age/ratoon cycle (Plant cane through Ratoon 4)
+across the 336 study fields.
+
+
+
+
+Fig. 8. Relative importance (%) of predictor variables for sugarcane yield as determined by the Random Forest model, ranked from highest to lowest contribution.
+
+
+contribute to crop growth changes during the crop life cycle [55]. For              and osmotic effects by limiting the plant's ability to dilute salts through
+instance, the yield response to increasing CWSI or salinity was not a               transpiration [60], underscoring the need for integrated management,
+simple linear decline but exhibited threshold effects and accelerating              particularly when irrigation water is scarce and water stress is high.
+rates of loss. This complexity validates the choice of a machine learning               The interaction between CWSI and plant age (Fig. 10b) showed that
+approach over traditional linear models, as RF is adept at capturing such           older sugarcane (Age 4–5) was considerably more vulnerable to water
+intricate, non-additive interactions [56].                                          stress than younger plants (Age 1–2), likely due to larger canopies with
+    The two- and three-dimensional partial dependence plots revealed                greater transpiration demand, less efficient root systems, and the cu­
+synergistic interactions between the top-ranked stressors that go beyond            mulative impact of stress across multiple ratoons [59]. This points to the
+simple one-dimensional rankings [57,58]. The interaction between                    need for age-specific irrigation strategies, with more frequent and pre­
+CWSI and salinity (Figs. 10 and 11) was strongly synergistic [59]: yield            cise watering prioritized in older fields. Similarly, the interaction be­
+declined only gradually with either stressor alone, but their combination           tween salinity and plant age (Fig. 10c) showed that the negative effect of
+produced disproportionately severe losses. For example, moderate                    salinity intensified with crop age, as older plants likely suffering from
+salinity (3.4 dS.m− 1) alone caused only a modest yield reduction, but              compromised root function and greater salt accumulation experienced
+when combined with high water stress (CWSI > 0.44), yield collapsed.                more severe yield losses than younger, more vigorous ones, supporting
+This nonlinear pattern suggests that water stress worsens ionic toxicity            the practice of shorter crop cycles in salinity-affected areas.
+
+
+                                                                                7
+A.H. Motlagh et al.                                                                                                          Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 9. One-dimensional Partial Dependence Plots (PDPs) showing the nonlinear relationship between Random-Forest-predicted sugarcane yield (y-axis, t ha⁻¹) and
+each of the top three predictor variables identified in the feature-importance analysis (Fig. 8): Each curve represents the marginal effect of the corresponding variable
+on predicted yield, averaged over the observed distribution of all other model predictors.
+
+
+
+
+Fig. 10. Two-dimensional Partial Dependence Plots (PDPs) illustrating the interaction effects on predicted yield (color scale, "yhat", t ha⁻¹) between (a) CWSI and soil
+salinity (dS m⁻¹), (b) CWSI and plant age (years), and (c) soil salinity and plant age, with contour lines indicating isoyield levels.
+
+
+     The combined effect of CWSI and salinity across different crop ages,               measured yield. The training-set nRMSE of 5.19% falls well within the
+shown in the 3D partial dependence plots (Fig. 11a–e), followed a                       "excellent" performance category (nRMSE < 10%), and the near-zero
+coherent but increasingly complex pattern. At Age Q1 (Fig. 11a), yield                  rMBE (0.06%) confirms the model is essentially unbiased on the
+was highest under low water and salinity stress, and while these fields                 training data. (Fig. 12b) on the independent test set the model retained
+were highly sensitive to water deficit, they showed relatively greater                  strong predictive skill (R² = 0.821; RMSE = 7.56; nRMSE=9.56%;
+tolerance to salinity. By Age Q2 (Fig. 11b), sensitivity to combined stress             rMBE=1.35%), demonstrating good generalization beyond the training
+peaked, driven by high water demand and vigorous growth, leaving                        samples. The test-set nRMSE (9.56%) still falls within the "excellent"
+little capacity to compensate for simultaneous stress. At Age Q3                        category by the same threshold, and the small positive rMBE (1.35%)
+(Fig. 11c), the interaction between the two stressors intensified further,              indicates a slight, practically negligible tendency toward over-
+producing a sharp, nonlinear yield decline that marks the stage of peak                 prediction on unseen fields. The modest reduction in R² and increase
+physiological sensitivity. At Age Q4 (Fig. 11d), yield loss became more                 in RMSE between training and test reflect expected sampling and mea­
+pronounced at high stress levels, with salinity sensitivity rising further              surement variability rather than severe overfitting. Specifically, the gap
+due to reduced water uptake efficiency and salt accumulation in plant                   between training and test R² (0.965 vs. 0.821, a decline of 0.144) and the
+tissue. By Age Q5 (Fig. 11e), yields were lowest under all conditions, and              corresponding RMSE increase (4.12 to 7.56 t ha⁻¹) are consistent with
+the flatter response to increasing stress indicated that the plant had                  the normal train–test divergence expected for ensemble tree-based
+entered a physiological aging stage with diminished capacity to respond                 models on field-scale agronomic data, rather than the large, order-of-
+to or compensate for stress.                                                            magnitude divergence that would indicate overfitting. A behavior
+                                                                                        consistent with the robustness of ensemble methods such as RF [61–64].
+                                                                                        Comparable RF-based yield prediction studies report a wide range of
+3.4. Sugarcane yield prediction
+                                                                                        accuracies depending on crop and forecast lead time: cotton yield pre­
+                                                                                        diction using RF achieved R² values of 0.39–0.81 depending on the
+   Fig. 12 shows, the sugarcane yield predictive capability of the RF
+                                                                                        pre-harvest forecast window [61], while RF models for winter wheat
+regression. Fig. 12a model exhibited excellent fit to the training data
+                                                                                        incorporating vegetation indices and climatic variables achieved
+(R² = 0.965; RMSE = 4.12; nRMSE=5.19%; rMBE=0.06%), indicating
+                                                                                        R² = 0.75–0.78 [63]. Ensemble tree-based methods (XGBoost) have
+that the RF captured the dominant relationships between predictors
+                                                                                        achieved R² as high as 0.92 for wheat yield estimation [62]. Against this
+(CWSI, soil and management variables, remote-sensing indices, etc.) and
+
+                                                                                    8
+A.H. Motlagh et al.                                                                                                     Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 11. Three-dimensional Partial Dependence Plots (PDPs) showing the combined effect of CWSI (x-axis) and soil salinity in dS m⁻¹ (y-axis) on predicted yield (t
+ha⁻¹, color scale) for five sugarcane age quantiles: (A) Q1, (B) Q2, (C) Q3, (D) Q4, and (E) Q5, where quantiles correspond to increasing ratoon age from youngest
+(Q1) to oldest (Q5).
+
+
+
+
+                                                                                9
+A.H. Motlagh et al.                                                                                                        Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 12. Performance of the Random Forest model in sugarcane yield prediction (t ha⁻¹) for the (a) training set (n = 236; R² = 0.965, RMSE = 4.12, nRMSE = 5.19%,
+rMBE = 0.06%) and (b) testing set (n = 100; R² = 0.821, RMSE = 7.56, nRMSE = 9.56%, rMBE = 1.35%). Dashed black line indicates the 1:1 line; colored line
+indicates the fitted regression.
+
+
+backdrop, the present model's test-set R² of 0.821 compares favorably                         Fig. 13 shows the relationship between actual and predicted yield,
+with previously reported RF-based yield prediction accuracy for irri­                    indicating that the model was able to reproduce the pattern of changes
+gated crops, despite the added complexity of jointly modeling water                      in the actual data with high accuracy. The concentration of data points
+stress, salinity, and ratoon-age effects [61,63]. RF exhibited robust                    near the 1:1 line indicates good agreement between the predicted and
+performance in scenarios with limited training data, thanks to their                     actual values over the entire range of yield changes. The high coefficient
+inherent capability to handle non-linear relationships and reduce over­                  of determination (R² = 0.93) indicates that the model explains most of
+fitting. Visual inspection of (Fig. 12) additionally shows a slight ten­                 the yield variance and that there is a strong linear relationship between
+dency for the test predictions to under predict the highest observed                     the data. By the classification thresholds in Section 2.4, an R² of 0.93
+yields (the test regression falls slightly below the 1:1 line), suggesting a             falls in the "strong" predictive category (R² > 0.75). Also, the relatively
+small bias at the upper range. This upper-range under-prediction is a                    low RMSE value (5.38 ton.ha− 1) and nRMSE = 6.8% indicate that the
+well-documented characteristic of tree-based ensemble models: because                    prediction error is limited compared to the actual scale of the data and is
+Random Forest predictions are generated by averaging across many                         practically acceptable. This nRMSE again falls within the excellent
+regression trees, extreme values at either tail of the response distribution             performance band (<10%), confirming consistent model reliability
+tend to be pulled toward the conditional mean, a phenomenon some­                        across the full field dataset (n = 336), not only within the training/test
+times referred to as "regression to the mean" or range compression [63,                  split evaluated in Fig. 12. A relative mean error (rMBE = 0%) also in­
+65–67]. Quantitatively, this is reflected in the narrower predicted yield                dicates the absence of systematic bias in the model, meaning the model
+range in Fig. 14b (44–127 t ha⁻¹) relative to the observed range in                      does not tend to overestimate or underestimate at different yield levels.
+Fig. 14a (40–134 t ha⁻¹), representing an approximate 8% compression                     Taken together, the four metrics (R², RMSE, nRMSE, rMBE) converge on
+at the upper bound and a 10% compression at the lower bound relative                     a consistent picture: the model is both accurate (low error magnitude)
+to the observed range. Overall, the RF model provides reliable yield                     and unbiased (no systematic direction of error), which is a stronger and
+estimates suitable for spatial and applied analyses.                                     more complete evidence of reliability than any single metric considered
+                                                                                         in isolation. In general, the uniform distribution of points around the
+                                                                                         fitting line and the agreement of relevant statistical indicator values
+                                                                                         indicate that the model had appropriate accuracy, stability, and reli­
+                                                                                         ability. Sample size and spatial distribution significantly affect the per­
+                                                                                         formance and robustness of machine learning models [65,68,69].
+                                                                                         Learning algorithms such as RF offer high accuracy and are less prone to
+                                                                                         overfitting because they average predictions across multiple decision
+                                                                                         trees, making them reliable for complex datasets [65]. Furthermore,
+                                                                                         traditional models such as RF, due to their relative simplicity, have
+                                                                                         built-in mechanisms for assessing the importance of input variables,
+                                                                                         which increase the interpretability and explainability of the results [70].
+                                                                                              Fig. 14a shows the actual yield sugarcane variations in 2023 across
+                                                                                         the study area, with values ranging from 40 to 134 ton.ha− 1, reflecting
+                                                                                         field heterogeneity and the combined effect of different factors. In
+                                                                                         contrast, the predicted yield map using the Random Forest model
+                                                                                         (Fig. 14b) has a range of 44 to 127 ton.ha− 1, which, although slightly
+                                                                                         more compact, reproduces the dominant spatial pattern of yield with
+                                                                                         high accuracy. This reduction in amplitude is attributed to the nature of
+Fig. 13. Comparison of actual (observed) and Random-Forest-predicted sug­                tree-based models and the averaging process in Random Forest, which
+arcane yield (t ha⁻¹) across all 336 study fields (R² = 0.93, RMSE = 5.38 t ha⁻¹,        typically results in the smoothing of extreme values [63,65–67]. How­
+nRMSE = 6.8%, rMBE = 0%). The dashed blue line represents the linear
+                                                                                         ever, the clear co-location of low-yielding and high-yielding areas in the
+regression fit between observed and predicted values.
+
+                                                                                    10
+A.H. Motlagh et al.                                                                                                   Smart Agricultural Technology 14 (2026) 102391
+
+
+
+
+Fig. 14. Spatial distribution maps of (a) actual (harvested) sugarcane yield (range: 40–134 t ha⁻¹) and (b) yield predicted by the Random Forest model (range:
+44–127 t ha⁻¹) for the 2023 growing season, illustrating the close spatial co-location of low- and high-yielding zones between the two maps.
+
+
+two maps indicates that the model correctly captured the complex                   framework provides an operational lead time of approximately 4 to 12+
+nonlinear relationships between input variables and crop yield, which              weeks before milling operations commence. At this look-ahead timeline,
+has been proposed as a key indicator of the success of yield prediction            the independent test set maintains high predictive reliability
+maps [71]. Therefore, it can be concluded that although the model's                (R^2 = 0.82, RMSE = 7.56 tha− 1). Agro‑industries can use such forecasts
+accuracy in representing marginal yield values has slightly decreased,             to adjust harvest logistics (labour, machinery, transport), negotiate
+the preservation of the spatial structure and pattern of yield changes             forward contracts, and optimize storage or milling schedules, thereby
+confirms the high efficiency of the RF model for management applica­               reducing post‑harvest waste and stabilizing supply chains [77]. While
+tions and spatial decision-making at the field scale.                              this study establishes a fixed seasonal baseline, future research will
+                                                                                   explore a rolling forecasting framework to evaluate how predictive ac­
+                                                                                   curacy changes dynamically at precise intervals (e.g., 2, 4, and 8 weeks)
+3.5. Implications for smartagriculture                                             prior to harvest.
+                                                                                       Although this study used satellite data exclusively, the framework
+    The findings of this study lead to several actionable implications for         can be integrated with in‑field IoT sensor networks. Low‑cost soil
+the design and operation of smart agricultural systems.                            moisture and salinity sensors can provide continuous validation for
+    Irrigation scheduling should shift from static to dynamic and used             CWSI estimates, correct local anomalies, and fill cloud‑cover gaps. In the
+satellite-derived CWSI maps as the primary control variable. Based on              future, hybrid satellite‑IoT systems could move from stress detection to
+our PDPs (Figs. 10, 11), we propose a field-age-based, tiered irrigation           autonomous corrective actions, such as opening irrigation valves or
+trigger system. Young fields are best irrigated at a CWSI of 0.40–0.45,            initiating leaching cycles without human intervention [78,79].
+while older fields (Ratoon 3–5) need earlier intervention, at 0.30–0.35,               The machine learning framework presented in this study successfully
+to prevent rapid, non-linear yield collapse. Traditional variable-rate             extracts, quantifies, and defines these age-differentiated CWSI thresh­
+irrigation relies on sparse sensors or static soil maps, which miss day-           olds empirically from large-scale field data, transforming them from
+to-day changes in crop water status [72]. Open-access platforms like               abstract agronomic concepts into concrete operational boundaries.
+Google Earth Engine now make near real-time, CWSI-driven irrigation                However, the active, real-world deployment of these parameters such as
+both feasible and scalable [23].                                                   engineering live telemetric software pipelines that ingest daily satellite
+    Smart decision dashboards should combine water and salinity stress             data and directly modulate automated variable-rate irrigation valves in
+into a fused index instead of using separate thresholds for each. When             real time remains a conceptual future direction. The quantitative pa­
+both stressors exceed critical levels, the dashboard should trigger inte­          rameters defined herein provide the necessary mathematical foundation
+grated mitigation protocols – such as precision leaching or a temporary            rules for developing such next-generation smart irrigation management
+increase in irrigation frequency – rather than treating water and salinity         systems.
+management independently [73,74].                                                      In operational practice, the proposed framework acts as a dual-tiered
+    Crop age must be embedded as a mandatory input parameter in                    decision support system that addresses environmental constraints across
+decision support algorithms. Older ratoon fields require dynamically               different temporal scales. For short-term, in-season management, real-
+tightened stress alert thresholds and more aggressive intervention                 time satellite-derived CWSI monitoring should be coupled with
+schedules. In practice, irrigation prioritization should shift toward older        variable-rate irrigation scheduling to dynamically alleviate acute water
+fields during peak stress periods, while younger fields can tolerate               deficits during peak growth stages. Simultaneously, for long-term,
+longer intervals [75].                                                             strategic planning, the machine learning framework's diagnostic ca­
+    The framework’s reliance on globally available data (Landsat/                  pacity should be utilized to pinpoint specific fields with chronic sub­
+MODIS, SoilGrids) and open‑source machine learning (Random Forest)                 surface liabilities such as severe root-zone salinity or restricted drainage
+makes it transferable to other regions and crops – such as maize, wheat,           profiles prior to planting. This allows management to execute targeted
+cotton, and rice – with minimal recalibration. This scalability offers a           pre-season drainage maintenance, field leveling, or precision salt-
+low‑cost pathway for deploying smart agriculture services in water‑li­             leaching applications, thereby addressing structural soil constraints
+mited environments worldwide [76].                                                 before the crop cycle begins.
+    The predictive accuracy of the model supports operational yield
+forecasting weeks before harvest. Because the remote sensing data
+collection is intentionally constrained to the peak grand growth phase             3.6. Recommendations for alignmentwith sustainabledevelopmentgoals
+ending in late September, and the commercial sugarcane harvest in
+Khuzestan typically begins in late autumn (October–November), the                     The findings of this study translate into targeted recommendations
+
+                                                                              11
+A.H. Motlagh et al.                                                                                                    Smart Agricultural Technology 14 (2026) 102391
+
+
+for the different stakeholders involved in irrigated sugarcane produc­              production: why yields vary so widely (40–134 t ha⁻¹) even under uni­
+tion, each of which also contributes toward specific United Nations                 form management. By integrating satellite-derived Crop Water Stress
+Sustainable Development Goals (SDGs).                                               Index (CWSI) and soil particles from SoilGrids dataset with field-
+    Field-level irrigation scheduling should be changed, and pre-season             measured salinity, water table depth and crop age within a Random
+soil-salinity surveys are essential. These actions directly support SDG 2           Forest framework, we show that this variability is driven primarily by
+(Zero Hunger), by protecting yield stability and food-system produc­                hidden subsurface stressors water deficit (40.6%), soil salinity (27.1%),
+tivity, and SDG 6.4 (substantially increase water-use efficiency),                  and crop age (9.0%) rather than by surface-level management
+through more efficient allocation of scarce irrigation water.                       differences.
+    Regional irrigation-district authorities should incorporate satellite-              The model achieved high predictive accuracy (R² = 0.93,
+derived CWSI monitoring into water-allocation planning for large                    RMSE = 5.38 t ha⁻¹) and, critically, revealed that water and salinity
+agro-industrial units, particularly in basins already facing competing              stress interact synergistically: their combined effect is far more
+demands. This supports SDG 13 (Climate Action), by building adaptive                damaging than either stress alone, and this vulnerability intensifies
+capacity to water-related climate risks in semi-arid production systems.            sharply in older ratoon fields. This finding reframes irrigation and
+    Future work should extend this framework to multi-year datasets,                salinity management as an integrated, age-specific problem rather than
+validate CWSI against ground-based plant-water-status measurements,                 two independent variables to be optimized separately.
+and test transferability to other irrigated crops and regions. This con­                Practically, this means smart agriculture systems can move beyond
+tributes to SDG 9 (Industry, Innovation and Infrastructure), by                     static, calendar-based scheduling toward dynamic, CWSI-driven, age-
+advancing open, transferable remote-sensing/ML diagnostic tools for                 differentiated irrigation trigger using daily satellite monitoring to detect
+precision agriculture.                                                              and act on stress before yield loss becomes irreversible.
+    The demonstrated reliance on freely available Landsat, MODIS, and                   Because the framework relies entirely on globally available data
+SoilGrids data supports the development of low-cost, scalable advisory              (Landsat, MODIS, SoilGrids) and open-source machine learning, it re­
+services for smallholder and mid-sized agro-industries that cannot afford           quires only minor recalibration to be applied to other irrigated crops
+proprietary sensor networks, in turn advancing SDG 9 and SDG 12                     (maize, wheat, cotton, rice) and other water-limited regions, offering a
+(Responsible Consumption and Production), by promoting more effi­                   low-cost, scalable diagnostic pathway well beyond this single agro-
+cient use of water and land resources in production systems. Because the            industrial unit.
+framework depends only on globally available data layers, it offers a                   This work shifts the paradigm from farming by uniform prescription
+low-cost diagnostic pathway that could be piloted in other water-                   to farming by dynamic stress zones turning a previously invisible source
+limited, salinity-affected irrigation schemes in developing regions fac­            of yield loss into an actionable, data-driven management target for
+ing similar yield-gap challenges, supporting SDG 2, SDG 6, and SDG 15               sugarcane and other water-limited cropping systems.
+(Life on Land), the latter through mitigation of secondary soil saliniza­
+tion, a recognized form of land degradation.                                        CRediT authorship contribution statement
+
+3.7. Limitations of research                                                            Aryan Heidari Motlagh: Data curation, Formal analysis, Visuali­
+                                                                                    zation, Writing – review & editing. Shadman Veysi: Conceptualization,
+    Several limitations should be considered when interpreting these                Methodology, Writing – original draft. Amir Soltani Mohammadi:
+findings. First, the analysis is based on a single growing season (2023) at         Investigation, Project administration, Resources, Writing – review &
+one agro-industrial unit; inter-annual climatic variability, and how                editing. Abd Ali Naseri: Funding acquisition, Supervision, Writing –
+driver rankings might shift under wetter or drier years, was not                    review & editing.
+captured. Second, the simplified empirical CWSI approach relies on
+identifying representative hot and cold pixels and assumes zero evapo­              Declaration of competing interest
+transpiration at the hot baseline; while operationally practical at scale,
+this is a simplification relative to full energy-balance models, and CWSI               The authors declare that they have no known competing financial
+values were not independently validated against ground-based crop                   interests or personal relationships that could have appeared to influence
+water-status measurements (e.g., stomatal conductance, stem water                   the work reported in this paper.
+potential). Third, the Landsat–MODIS thermal fusion (STRFM), while
+enabling daily coverage, introduces its own spatial-downscaling uncer­              Acknowledgements
+tainty, particularly at field edges where fields are smaller than the native
+MODIS pixel size. Fourth, SoilGrids-derived data, though globally                      The authors sincerely thank the management and field staff of the
+consistent, carry coarser resolution and greater local uncertainty than             Amirkabir Agro-industry Unit, Khuzestan, Iran, for their generous
+direct field sampling. Fifth, root-zone salinity and water table depth              cooperation, access to field data, and logistical support during this
+were interpolated from 128 wells across 336 fields via kriging, which               study. We are especially grateful to the agricultural engineering and
+may smooth localized extremes between observation points. Sixth, the                laboratory teams for their assistance with soil sampling, water table
+Random Forest feature-importance rankings and partial-dependence                    monitoring, and archive of yield data collection. Their dedication and
+interactions are associative rather than causal, and unmeasured agro­               local expertise were invaluable to the successful completion of this
+nomic factors, such as pest/disease pressure, nutrient status, and precise          research.
+fertilization or harvest timing, were not included and may explain re­
+sidual unexplained yield variance. Finally, the RF model's known ten­               Supplementary materials
+dency to compress extreme values limits its reliability for diagnosing the
+most extreme outlier fields, and the proposed cross-crop and cross-                    Supplementary material associated with this article can be found, in
+region transferability, while conceptually supported by the frame­                  the online version, at doi:10.1016/j.atech.2026.102391.
+work's reliance on globally available inputs, remains untested and re­
+quires field validation before operational deployment.                              Data availability
+
+4. Conclusion                                                                          Data will be made available on request.
+
+    This study resolves a persistent puzzle in irrigated sugarcane
+
+                                                                               12
+A.H. Motlagh et al.                                                                                                                           Smart Agricultural Technology 14 (2026) 102391
+
+
+References                                                                                         [24] S. Veysi, A. Heidari Motlagh, A.H. Nasrolahi, A.R. Safi, A new approach to estimate
+                                                                                                        daily evapotranspiration, based on Landsat data and FAO56 principles, Int. J.
+                                                                                                        Remote Sens. 44 (15) (2023) 4727–4752, https://doi.org/10.1080/
+ [1] R.G. Smith, K.L. Gross, Weed community and corn yield variability in diverse
+                                                                                                        01431161.2023.2237662.
+     management systems, Weed. Sci. 54 (1) (2006) 106–113, https://doi.org/10.1614/
+                                                                                                   [25] A.S.A. Nugraha, M. Kamal, S. Heru Murti, W. Widyatmanti, Accuracy assessment of
+     WS-05-108R.1.
+                                                                                                        land surface temperature retrievals from remote sensing imagery: pixel-based,
+ [2] D.K. Ray, J.S. Gerber, G.K. MacDonald, P.C. West, Climate variation explains a
+                                                                                                        single and multi-channel methods, Geomat. Nat. Hazards. Risk. 15 (1) (2024)
+     third of global crop yield variability, Nat. Commun. 6 (1) (2015) 5989, https://doi.
+                                                                                                        2324975.
+     org/10.1038/ncomms6989.
+                                                                                                   [26] M. El-Shirbeny, Validation of a simple MODIS land surface temperature-based
+ [3] A. Ceglar, A. Toreti, R. Lecerf, M. Van der Velde, F. Dentener, Impact of
+                                                                                                        model for potential evapotranspiration (PET) using long-term Global Dataset,
+     meteorological drivers on regional inter-annual crop yield variability in France,
+                                                                                                        J. Agrometeorol. 28 (1) (2026) 71–79.
+     Agric. Meteorol. 216 (2016) 58–67, https://doi.org/10.1016/j.
+                                                                                                   [27] M. Saboori, A. Mokhtari, Y. Afrasiabian, A. Daccache, S. Alaghmand,
+     agrformet.2015.10.004.
+                                                                                                        Y. Mousivand, Automatically selecting hot and cold pixels for satellite actual
+ [4] K. Frieler, B. Schauberger, A. Arneth, J. Balkovič, J. Chryssanthacopoulos,
+                                                                                                        evapotranspiration estimation under different topographic and climatic conditions,
+     D. Deryng, J. Elliott, M. Flores, O. Fortin, D. Gerten, J. Heinke, H. Hoang,
+                                                                                                        Agric. Water Manag. 248 (2021) 106763, https://doi.org/10.1016/j.
+     P. Hoffmann, S. Hook, R.C. Izaurralde, N. Khabarov, D. Lawrence, W. Liu, M. Lutz,
+                                                                                                        agwat.2021.106763.
+     H.J. Schellnhuber, Understanding the weather signal in national crop-yield
+                                                                                                   [28] J.G. Masek, M.A. Wulder, B. Markham, J. McCorkel, C.J. Crawford, J. Storey, D.
+     variability, Earths Future 5 (6) (2017) 605–616, https://doi.org/10.1002/
+                                                                                                        T. Jenstrom, Landsat 9: empowering open science and applications through
+     2016ef000525.
+                                                                                                        continuity, Remote Sens. Environ. 248 (2020) 111968, https://doi.org/10.1016/j.
+ [5] A.N. Kravchenko, G.P. Robertson, K.D. Thelen, R.R. Harwood, Management,
+                                                                                                        rse.2020.111968.
+     topographical, and weather effects on spatial variability of crop grain yields,
+                                                                                                   [29] S. Solgi, S.H. Ahmadi, S.J. Seidel, Remote sensing of canopy water status of the
+     Agron. J. 97 (2) (2005) 514–523, https://doi.org/10.2134/agronj2005.0514.
+                                                                                                        irrigated winter wheat fields and the paired anomaly analyses on the spectral
+ [6] B. Maestrini, B. Basso, Predicting spatial patterns of within-field crop yield
+                                                                                                        vegetation indices and grain yields, Agric. Water Manag. 280 (2023) 108226,
+     variability, Field. Crops. Res. 219 (2018) 106–112, https://doi.org/10.1016/j.
+                                                                                                        https://doi.org/10.1016/j.agwat.2023.108226.
+     fcr.2018.01.028.
+                                                                                                   [30] M.A. Wulder, T.R. Loveland, D.P. Roy, C.J. Crawford, J.G. Masek, C.E. Woodcock,
+ [7] A.S. Grandy, T.D. Loecke, S. Parr, G.P. Robertson, Long-term trends in nitrous
+                                                                                                        Z. Zhu, Current status of Landsat program, science, and applications, Remote Sens.
+     oxide emissions, soil nitrogen, and crop yields of till and no-till cropping systems,
+                                                                                                        Environ. 225 (2019) 127–147, https://doi.org/10.1016/j.rse.2019.02.015.
+     J. Environ. Qual. 35 (4) (2006) 1487–1495, https://doi.org/10.2134/
+                                                                                                   [31] T.R. Ferreira, M.S. Maguire, B.B. da Silva, C.M. Neale, E.A. Serrão, J.D. Ferreira, H.
+     jeq2005.0166.
+                                                                                                        F. Carvalho, Assessment of water demands for irrigation using energy balance and
+ [8] D. Mao, F. Riesbeck, H.R. Khodabakhshi, A. Mahjoobi, The impacts of irrigation
+                                                                                                        satellite data fusion models in cloud computing: a study in the Brazilian semiarid
+     and groundwater drainage induced salinity and overflooding of evaporation ponds
+                                                                                                        region, Agric. Water Manag. 281 (2023) 108260, https://doi.org/10.1016/j.
+     in Khuzestan, Iran, Front. Water 7 (2025) 1266089, https://doi.org/10.3389/
+                                                                                                        agwat.2023.108260.
+     frwa.2025.1266089.
+                                                                                                   [32] S. Bouaziz, A. Hafiane, R. Canals, R. Nedjai, Deep learning for spatio-temporal
+ [9] N. Shokri, A. Hassani, M. Sahimi, Multi-scale soil salinization dynamics from global
+                                                                                                        fusion in land surface temperature estimation: a comprehensive survey,
+     to pore scale: a review, Rev. Geophys. 62 (4) (2024), https://doi.org/10.1029/
+                                                                                                        experimental analysis, and future trends, Remote Sens. (Basel) 18 (2) (2026) 289.
+     2023RG000804 e2023RG000804.
+                                                                                                   [33] S. Veysi, E. Galehban, Land surface temperature and related issues, Remote Sens.
+[10] G.P. Robertson, S.M. Swinton, Reconciling agricultural productivity and
+                                                                                                        Soil Land Surf. Process (2024) 113–135, https://doi.org/10.1016/B978-0-443-
+     environmental integrity: a grand challenge for agriculture, Front. Front. Ecol.
+                                                                                                        15341-9.00017-4.
+     Environ. 3 (1) (2005) 38–46, https://doi.org/10.1890/1540-9295(2005)003
+                                                                                                   [34] S. Jamshidi, S. Zand-Parsa, D. Niyogi, Assessing crop water stress index of citrus
+     [0038:RAPAEI]2.0.CO;2.
+                                                                                                        using in-situ measurements, landsat, and sentinel-2 data, Int. J. Remote Sens. 42
+[11] D. Tilman, J. Fargione, B. Wolff, C. D'antonio, A. Dobson, R. Howarth,
+                                                                                                        (5) (2021) 1893–1916, https://doi.org/10.1080/01431161.2020.1846224.
+     D. Swackhamer, Forecasting agriculturally driven global environmental change,
+                                                                                                   [35] H. Hu, J. Zhang, X. Sun, X. Zhang, Estimation of leaf chlorophyll content of rice
+     Science 292 (5515) (2001) 281–284, https://doi.org/10.1126/science.1057544.
+                                                                                                        using image color analysis, Can. J. Remote Sens. 39 (2) (2013) 185–190, https://
+[12] S. Akbarian, M.R. Jamnani, C. Xu, W. Wang, S. Lim, Plot level sugarcane yield
+                                                                                                        doi.org/10.5589/m13-026.
+     estimation by machine learning on multispectral images: a case study of
+                                                                                                   [36] J.P.G. Rigon, S. Capuani, D.M. Fernandes, T.M. Guimarães, A novel method for the
+     Bundaberg, Aust. Inf. Process Agric. 11 (4) (2024) 476–487, https://doi.org/
+                                                                                                        estimation of soybean chlorophyll content using a smartphone and image analysis,
+     10.1016/j.inpa.2023.06.004.
+                                                                                                        Photosynthetica 54 (4) (2016) 559–566, https://doi.org/10.1007/s11099-016-
+[13] J. Som-ard, M.D. Hossain, S. Ninsawat, V. Veerachitt, Pre-harvest sugarcane yield
+                                                                                                        0214-x.
+     estimation using UAV-based RGB images and ground observation, Sugar. Tech. 20
+                                                                                                   [37] T. Hengl, J.G. Leenaars, K.D. Shepherd, M.G. Walsh, G. Heuvelink, T. Mamo, N.
+     (6) (2018) 645–657, https://doi.org/10.1007/s12355-018-0601-7.
+                                                                                                        A. Kwabena, Soil nutrient maps of Sub-Saharan Africa: assessment of soil nutrient
+[14] D.B. Lobell, The use of satellite data for crop yield gap analysis, Field. Crops. Res.
+                                                                                                        content at 250 m spatial resolution using machine learning, Nutr. Cycl.
+     143 (2013) 56–64, https://doi.org/10.1016/j.fcr.2012.08.008.
+                                                                                                        Agroecosyst. 109 (1) (2017) 77–102, https://doi.org/10.1007/s10705-017-9870-
+[15] Y. Xing, X. Liu, X. Wang, Integrating UAVs, satellite remote sensing, and machine
+                                                                                                        x.
+     learning in precision agriculture: pathways to sustainable food production,
+                                                                                                   [38] L. Poggio, L.M. De Sousa, N.H. Batjes, G.B. Heuvelink, B. Kempen, E. Ribeiro,
+     resource efficiency, and scalable innovation, Front. Agron. 7 (2025) 1670380,
+                                                                                                        D. Rossiter, SoilGrids 2.0: producing soil information for the globe with quantified
+     https://doi.org/10.3389/fagro.2025.1670380.
+                                                                                                        spatial uncertainty, Soil 7 (1) (2021) 217–240, https://doi.org/10.5194/soil-7-
+[16] S. Veysi, A.A. Naseri, S. Hamzeh, Relationship between field measurement of soil
+                                                                                                        217-2021.
+     moisture in the effective depth of sugarcane root zone and extracted indices from
+                                                                                                   [39] L. Lilburne, A. Helfenstein, G.B. Heuvelink, A. Eger, Interpreting and evaluating
+     spectral reflectance of optical/thermal bands of multispectral satellite images,
+                                                                                                        digital soil mapping prediction uncertainty: a case study using texture from
+     J. Indian Soc. Remote Sens. 48 (7) (2020) 1035–1044, https://doi.org/10.1007/
+                                                                                                        SoilGrids, Geoderma 450 (2024) 117052, https://doi.org/10.1016/j.
+     s12524-020-01135-2.
+                                                                                                        geoderma.2024.117052.
+[17] Y. Ma, Z. Zhang, Y. Kang, M. Özdoğan, Corn yield prediction and uncertainty
+                                                                                                   [40] D. Radočaj, M. Jurišić, I. Rapčan, F. Domazetović, R. Milošević, I. Plaščak, An
+     analysis based on remotely sensed variables using a bayesian neural network
+                                                                                                        independent validation of SoilGrids accuracy for soil texture components in
+     approach, Remote Sens. Environ. 259 (2021) 112408, https://doi.org/10.1016/j.
+                                                                                                        Croatia, Land 12 (5) (2023) 1034.
+     rse.2021.112408.
+                                                                                                   [41] L.A. Richards (Ed.), Diagnosis and Improvement of Saline and Alkali Soils (No. 60),
+[18] F. Gao, J. Masek, M. Schwaller, F. Hall, On the blending of the Landsat and MODIS
+                                                                                                        US Government Printing Office, 1954.
+     surface reflectance: predicting daily Landsat surface reflectance, IEEE Trans.
+                                                                                                   [42] R. Barideh, S. Veysi, N. Ebrahimipak, N. Davatgar, The challenge of reference
+     Geosci. Remote Sens. 44 (8) (2006) 2207–2218, https://doi.org/10.1109/
+                                                                                                        evapotranspiration between the WaPOR data set and geostatistical methods, Irrig.
+     TGRS.2006.872081.
+                                                                                                        Drain. 71 (5) (2022) 1268–1279, https://doi.org/10.1002/ird.2738.
+[19] G. Xiao, J. Huang, W. Zhuo, H. Huang, J. Song, K. Du, J. Wang, W. Yuan, L. Sun,
+                                                                                                   [43] H.T. Workneh, X. Chen, Y. Ma, E. Bayable, A. Dash, Comparison of IDW, Kriging
+     Y. Zeng, et al., Progress and perspectives of crop yield forecasting with remote
+                                                                                                        and orographic based linear interpolations of rainfall in six rainfall regimes of
+     sensing: a review, IEEE Geosci. Remote Sens. Mag. 13 (2025) 338–368, https://doi.
+                                                                                                        Ethiopia, J. Hydrol. Reg. Stud. 52 (2024) 101696, https://doi.org/10.1016/j.
+     org/10.1109/MGRS.2025.3571906.
+                                                                                                        ejrh.2024.101696.
+[20] Y. Cai, K. Guan, D. Lobell, A.B. Potgieter, S. Wang, J. Peng, B. Peng, Integrating
+                                                                                                   [44] M. Nouri, S. Veysi, CMIP6 multi-model ensemble projection of reference
+     satellite and climate data to predict wheat yield in Australia using machine
+                                                                                                        evapotranspiration using machine learning algorithms, Agric. Water Manag. 306
+     learning approaches, Agric. Meteorol. 274 (2019) 144–159, https://doi.org/
+                                                                                                        (2024) 109190, https://doi.org/10.1016/j.agwat.2024.109190.
+     10.1016/j.agrformet.2019.03.010.
+                                                                                                   [45] S. Arshad, J.H. Kazmi, M.G. Javed, S. Mohammed, Applicability of machine
+[21] X. Wang, H. Lei, J. Li, Z. Huo, Y. Zhang, Y. Qu, Estimating evapotranspiration and
+                                                                                                        learning techniques in predicting wheat yield based on remote sensing and climate
+     yield of wheat and maize croplands through a remote sensing-based model, Agric.
+                                                                                                        data in Pakistan, South Asia, Eur. J. Agron. 147 (2023) 126837, https://doi.org/
+     Water Manag. 282 (2023) 108294.
+                                                                                                        10.1016/j.eja.2023.126837.
+[22] L. Breiman, Random forests, Mach. Learn. 45 (1) (2001) 5–32, https://doi.org/
+                                                                                                   [46] O. Adeyemi, I. Grove, S. Peets, Y. Domun, T. Norton, Dynamic modelling of the
+     10.1023/a:1010933404324.
+                                                                                                        baseline temperatures for computation of the crop water stress index (CWSI) of a
+[23] F. Balouei, M. Kabolizadeh, H. Rabiei-Dastjerdi, A novel high-resolution soil-
+                                                                                                        greenhouse cultivated lettuce crop, Comput. Electr. Agric. 153 (2018) 102–114,
+     moisture mapping using Sentinel-1-imagery and optimization-based for a new
+                                                                                                        https://doi.org/10.1016/j.compag.2018.08.009.
+     precise remote sensing drought index, Int. J. Environ. Sci. Technol. 23 (2) (2026)
+                                                                                                   [47] M. Nouri, G. Hoogenboom, S. Veysi, Input uncertainty in CSM-CERES-wheat
+     123, https://doi.org/10.1007/s13762-025-06953-w.
+                                                                                                        modeling: dry farming and irrigated conditions using alternative weather and soil
+
+
+                                                                                              13
+A.H. Motlagh et al.                                                                                                                           Smart Agricultural Technology 14 (2026) 102391
+
+     data, Eur. J. Agron. 162 (2025) 127401, https://doi.org/10.1016/j.                             [65] T. Van Klompenburg, A. Kassahun, C. Catal, Crop yield prediction using machine
+     eja.2024.127401.                                                                                    learning: a systematic literature review, Comput. Electron. agric 177 (2020)
+[48] A. Rincon, O. Jorba, M. Frutos, L. Alvarez, F.P. Barrios, J.A. González, Bias                      105709, https://doi.org/10.1016/j.compag.2020.105709.
+     correction of global irradiance modelled with weather and research forecasting                 [66] X. Hou, J. Zhang, X. Luo, S. Zeng, Y. Lu, Q. Wei, Q. Li, Peanut yield prediction using
+     model over Paraguay, J. Sol. Energy 170 (2018) 201–211, https://doi.org/                            remote sensing and machine learning approaches based on phenological
+     10.1016/j.solener.2018.05.061.                                                                      characteristics, Comput. Electron. Agric. 232 (2025) 110084, https://doi.org/
+[49] K.C. DeJonge, S. Taghvaeian, T.J. Trout, L.H. Comas, Comparison of canopy                           10.1016/j.compag.2025.110084.
+     temperature-based water stress indices for maize, Agric. Water Manag. 156 (2015)               [67] K. Khechba, M. Belgiu, A. Laamrani, A. Stein, A. Amazirh, A. Chehbouni, The
+     51–62, https://doi.org/10.1016/j.agwat.2015.03.023.                                                 impact of spatiotemporal variability of environmental conditions on wheat yield
+[50] E.V. Maas, G.J. Hoffman, Crop salt tolerance—current assessment, J. Irrig. Drain                    forecasting using remote sensing data and machine learning, Int. J. Appl. Earth.
+     Div. 103 (2) (1977) 115–134, https://doi.org/10.1061/JRCEA4.0001137.                                Obs. Geoinf. 136 (2025) 104367, https://doi.org/10.1016/j.jag.2025.104367.
+[51] F. Blackburn, Sugarcane. Tropical Agricultural Series, Longman, New York, 1984,                [68] G.R. Jeffries, T.S. Griffin, D.H. Fleisher, E.N. Naumova, M. Koch, B.D. Wardlow,
+     pp. 47–52, https://doi.org/10.5555/19850521613.                                                     Mapping sub-field maize yields in Nebraska, USA by combining remote sensing
+[52] K. Whitney, E. Scudiero, H.M. El-Askary, T.H. Skaggs, M. Allali, D.L. Corwin,                       imagery, crop simulation models, and machine learning, Precis. Agric. 21 (3)
+     Validating the use of MODIS time series for salinity assessment over agricultural                   (2020) 678–694, https://doi.org/10.1007/s11119-019-09689-z.
+     soils in California, USA, Ecol. Indic. 93 (2018) 889–898, https://doi.org/10.1016/             [69] H. Meyer, E. Pebesma, Machine learning-based global maps of ecological variables
+     j.ecolind.2018.05.069.                                                                              and the challenge of assessing them, Nat. Commun. 13 (1) (2022) 2208, https://
+[53] M.A. Kahlown, A. Raoof, M. Zubair, W.D. Kemper, Water use efficiency and                            doi.org/10.1038/s41467-022-29838-9.
+     economic feasibility of growing rice and wheat with sprinkler irrigation in the                [70] M. Belgiu, L. Drăguţ, Random forest in remote sensing: a review of applications and
+     Indus Basin of Pakistan, Agric. Water Manag. 87 (3) (2007) 292–298, https://doi.                    future directions, ISPRS. J. Photogramm. Remote Sens. 114 (2016) 24–31, https://
+     org/10.1016/j.agwat.2006.07.011.                                                                    doi.org/10.1016/j.isprsjprs.2016.01.011.
+[54] Y. Dai, W. Shangguan, N. Wei, Q. Xin, H. Yuan, S. Zhang, F. Yan, A review of the               [71] K. Amankulova, N. Farmonov, K. Omonov, M. Abdurakhimova, L. Mucsi,
+     global soil property maps for Earth system models, Soil 5 (2) (2019) 137–158,                       Integrating the Sentinel-1, Sentinel-2 and topographic data into soybean yield
+     https://doi.org/10.5194/soil-5-137-2019.                                                            modelling using machine learning, Adv. Space Res. 73 (8) (2024) 4052–4066,
+[55] E. Fereres, M.A. Soriano, Deficit irrigation for reducing agricultural water use,                   https://doi.org/10.1016/j.asr.2024.01.040.
+     J. Exp. Bot. 58 (2) (2007) 147–159, https://doi.org/10.1093/jxb/erl165.                        [72] A. Hagverdi, G. Lässig, Site-specific irrigation systems, in: D.K. Shannon, D.E. Clay
+[56] F. Schierhorn, M. Hofmann, T. Gagalyuk, I. Ostapchuk, D. Müller, Machine                            (Eds.), Precision Agriculture Basics, Taylor & Francis, 2019, pp. 87–104.
+     learning reveals complex effects of climatic means and weather extremes on wheat               [73] G. Zhou, H. Wang, X. Li, Y. Liu, Optimizing wheat supplementary irrigation:
+     yields during different plant developmental stages, Clim. Change 169 (3) (2021)                     integrating soil stress and crop water stress index for smart scheduling, Agric.
+     39, https://doi.org/10.1007/s10584-021-03272-0.                                                     Water Manag. 302 (2024) 108975, https://doi.org/10.1016/j.agwat.2024.108975.
+[57] R.A. Ploschuk, R. Savin, G.A. Slafer, Dual stress, equivalent harm? Hypothesizing                   **.
+     on the type of interactions between waterlogging and high temperature, Front.                  [74] Y. Zhang, X. Li, F. Wang, Advancements and perspective in the quantitative
+     Front Plant Sci. 15 (2025) 1472665, https://doi.org/10.3389/fpls.2024.1472665.                      assessment of soil salinity utilizing remote sensing and machine learning
+[58] V. Ramegowda, A. Senthil, M. Senthil-Kumar, Stress combinations and their                           algorithms: a review, Remote Sens. 16 (23) (2024) 4521, https://doi.org/10.3390/
+     interactions in crop plants, Plant Physiol Rep 29 (1) (2024) 1–5.                                   rs16234521. **.
+[59] S.J. Gao, T. Javed, Interaction between sugarcane and environmental stressors:                 [75] P. Singh, M.P. Singh, R.N. Singh, Genetic, environmental and management
+     from identification to molecular mechanism, Plants 13 (14) (2024) 1973.                             contributions to ratoon decline in sugarcane, Field. Crops. Res. 149 (2013)
+[60] A. Tedeschi, X. Xue, Crop response to soil and water salinity, Soil. Syst. 9 (1) (2025)             149–158, https://doi.org/10.1016/j.fcr.2013.03.012. **.
+     27, https://doi.org/10.3390/soilsystems9010027.                                                [76] G. Pranuthi, R. Srikanth, S. Chaudhary, C.M. Biradar, S. Divakaran, M.S. Raval,
+[61] N.R. Prasad, N.R. Patel, A. Danodia, Crop yield prediction in cotton for regional                   Globally scalable and locally adaptable solutions for agriculture, in: S.
+     level using random forest approach, Spat. Inf. Res. 29 (2) (2021) 195–206, https://                 K. Balasundaram, R.N.S. Kumar (Eds.), Digital Ecosystem For Innovation in
+     doi.org/10.1007/s41324-020-00346-6.                                                                 Agriculture, Springer, 2023, pp. 45–62.
+[62] J.C.M. Sánchez, H.G.A. Mesa, A.T. Espinosa, S.R. Castilla, F.G. Lamont, Improving             [77] H. Cai, X. Shao, J. Wang, Accurate prediction of wheat yield under combined saline
+     wheat yield prediction through variable selection using support vector regression,                  water irrigation and arid stress: a comprehensive analysis of the FAO-AquaCrop
+     random forest, and extreme gradient boosting, Smart Agric. Technol. 10 (2025)                       model, Front. Front. Plant Sci. 16 (2025) 1523456, https://doi.org/10.3389/
+     100791, https://doi.org/10.1016/j.atech.2025.100791.                                                fpls.2025.1523456. **.
+[63] M. Haseeb, Z. Tahir, S.A. Mahmood, A. Tariq, Winter wheat yield prediction using               [78] D.J. Mulla, An overview of soil moisture and salinity sensors for digital agriculture
+     linear and nonlinear machine learning algorithms based on climatological and                        applications, in: M.R. Khosravi, R.K. Shyamasundar (Eds.), IoT and AI in
+     remote sensing data, Inf. Process Agric. 12 (2025) 431–444, https://doi.org/                        Agriculture: Smart Farming for Tomorrow, Intech Open, 2022, pp. 45–68, https://
+     10.1016/j.inpa.2025.02.004.                                                                         doi.org/10.5772/intechopen.102345.
+[64] X. Yang, Z. Hua, L. Li, X. Huo, Z. Zhao, Multi-source information fusion-driven corn           [79] V.I. Vinayaka, P.R.C. Prasad, G.A. Avinash, et al., Harnessing AI and remote
+     yield prediction using the Random forest from the perspective of agricultural and                   sensing for precision sugarcane farming: tackling water stress, salinity, and
+     forestry economic management, Sci. Rep. 14 (1) (2024) 4052, https://doi.org/                        nitrogen challenges, Front. Agron. 7 (2025) 1681294, https://doi.org/10.3389/
+     10.1038/s41598-024-54354-9.                                                                         fagro.2025.1681294. **.
+
+
+
+
+                                                                                               14
+

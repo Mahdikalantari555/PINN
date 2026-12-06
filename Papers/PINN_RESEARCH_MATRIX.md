@@ -9,6 +9,9 @@
 - **REJECT** — conflicts with the Truthfulness Contract or the validation-ladder rules.
 - **owner?** — requires a decision before implementation.
 
+
+> **Status revision (owner, 2026-12-06, supervisor consultation):** rows that mark weather/AGDD and Sentinel-1 as `BLOCK` are superseded by the staged data contract in `AGENTS.md` — Stage 1 (declared weather) and Stage 2 (declared Sentinel-1) are admissible extensions when explicitly added and verified. The zarr remains the Stage-0 verified source; METRIC-as-input and field labels remain absent until separately declared.
+
 **Claim legend.** `[LIT]` = reported by the paper; `[design-only]` = our proposal, not implemented; `[unvalidated]` = our current `cycles/` outputs; `absent` = not available in contract. No performance number in this file belongs to our fields.
 
 ---

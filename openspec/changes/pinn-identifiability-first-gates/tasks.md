@@ -1,68 +1,62 @@
-# Tasks
+# Tasks (`pinn-identifiability-first-gates` — Staged `PISSM` Contract, `G0` Approved)
 
 ## 1. Source and Specification Audit
 
-- [ ] 1.1 Audit the existing `thesis_implementation` capability `physics-hybrid-growth-anomaly-study` and its archived 2026-12-04 change; record a citation note in `references/external-capability-delta.md` confirming which assumptions are historical versus deprecated for M0.
-- [ ] 1.2 Reconcile Specification v2, Technical Review v2, and Phenology Acceptance Gate; record conflicts or "no conflict" in a dated note under `/home/mahdi/RS/Thesis/thesis_research/memory/` and verify every R1-R7 item is referenced.
-- [ ] 1.3 Record all conflicting assumptions between the previous RUE model and M0 in `references/external-capability-delta.md`; verify the list covers cycle dependence, `t_start`, seven-parameter fitting, and NDVI-as-state.
-- [ ] 1.4 Verify provenance of acquisition dates, optical channels and the thermal band by listing the actual sources inside the zarr (`time`, `bands`, `item_id`, attributes `grid.roi`) and the 159-row HLS cycle table; verify no `scene_inventory.parquet` dependency remains unresolved. (Corrected 2026-12-06: no weather series, METRIC names or 490-field cycle tables are part of the data.)
-- [ ] 1.5 Preserve the previous study and Finding 29 as historical L2 evidence by adding an explicit "historical evidence, not physiological identification" statement in the audit note.
+- [ ] 1.1 Cross-check local `../thesis_implementation/openspec/specs/physics-hybrid-growth-anomaly-study/` directly on the owner workstation against `references/external-capability-delta.md` (partial: delta & `Research/01_`/`README.md` evidence reconciled inside `PINN`; local sibling repo directory absent in cloud sandbox).
+- [x] 1.2 Reconcile Specification v2 (`06_`), Technical Review v2 (`07_`), Phenology Acceptance Gate (`08_`), Synthesis (`11_`), and `PISSM` (`14_`), referencing every `R1–R7`, `F1–F5`, and `C1–C5` item (`Research/15_Evaluation_Protocol_And_Preregistration.md` §2.1).
+- [x] 1.3 Record all conflicting assumptions between the previous 7-parameter RUE study and `PISSM`/M0 in `references/external-capability-delta.md` (cycle dependence, `t_start`, 7-parameter fitting, NDVI-as-state, staged weather).
+- [x] 1.4 Verify provenance of acquisition dates, optical channels, and thermal band (`cycles/provenance.json`, `cycles/extract_cycles.py`, `AGENTS.md`: `zarr_sha256`, `roi_sha256`, `315 L30`, `317 S30`, `57` dual dates, `10080` `lwir11` TOA BT stats, 1-px erosion counts `172–205`, no `scene_inventory.parquet` dependency; raw zarr `fmask` water-bit & gap distribution checks staged in `todo.md §B`).
+- [x] 1.5 Preserve Finding 29 (`8e99f51c`, `E1–E7`) explicitly as historical L2 evidence rather than physiological identification (`Research/15_` §2.2, `proposal.md`, `references/external-capability-delta.md`).
 
-## 2. Mathematical Identifiability (D1)
+## 2. Mathematical Identifiability (`D1`)
 
-- [ ] 2.1 Derive the latent-state scale invariance and record the transformation in a D1 note; verify the note states which parameter combinations are identifiable.
-- [ ] 2.2 Define candidate reduced parameterizations around kappa and record the chosen reporting form; verify `eps_RUE` is not reported as independently measured.
-- [ ] 2.3 Establish the admissible fPAR parameterization (fixed shape or absorbed) and record the source/assumption; verify the choice is cited or marked as an owner decision.
-- [ ] 2.4 Record `k_VPD` as not estimable: there is no weather series in the data (corrected 2026-12-06), so the VPD and radiation confounding analysis cannot be run; verify the record states this.
-- [ ] 2.5 Analyze harvest and senescence confounding and define the D5 comparison; verify the note states the condition that makes termination rate unidentifiable.
-- [ ] 2.6 Define constrained observation-function families for NDVI/SAVI/NDMI and training-only fitting; verify the family, bounds, and channel-information report fields are named.
-- [ ] 2.7 Define process-noise and initial-state uncertainty (`Q*Delta_d`, `B_0` anchor, clipping rule); verify missing observations cannot reduce uncertainty.
-- [ ] 2.8 Produce a parameter identifiability table (parameter, status, evidence, action) and verify every free M0 parameter appears once.
+- [x] 2.1 Derive latent-state scale invariance ($B' = c B$) and transformation table in `Research/15_` §3.1; verify identifiable combinations (`κ`, anchored $b_m B^{\beta_m}$, noise-normalized channels, bounded `α_{f,c}`).
+- [x] 2.2 Define reduced parameterization around `κ = ε_RUE · fPAR_max` + bounded causal cycle vigor `α_{f,c} ∈ [0.65, 1.35]` (`Research/14_` §2.1, `Research/15_` §3.1–3.2); verify `ε_RUE` is never reported independently.
+- [x] 2.3 Establish fPAR structural absorption inside $B(1-B)$ & `κ` (`Research/15_` §3.2; cited F1 resolution).
+- [x] 2.4 Specify staged `k_VPD` treatment (`Stage 0` absent/neutral `f_W ≡ 1`; `Stage 1` literature-fixed sensitivity unless `D2` training profile likelihood yields finite CI & `|ρ| ≤ 0.90`).
+- [x] 2.5 Analyze harvest/senescence confounding (`D5`) and specify joint `SWIR/NDTI + φ_min + pending` reset ablation (`Research/14_` §4.1, `Research/15_` §2.1 & §5.4).
+- [x] 2.6 Define constrained monotonic channel families (`SAVI`, `EVI2`, `NDMI`, `S30 NDRE`, `G5`-gated `L30 ΔT` / optional `IMW CWSI_LST`, zero `LAI`) fitted strictly on training folds with Fisher information reporting (`Research/14_` §3.1, `Research/15_` §3.2).
+- [x] 2.7 Define continuous-time process noise (`Q_B·Δt`, `Q_φ·Δt`, saturating OU `σ_{s,∞}²(1 − e^{−2Δt/τ_s})`), `[0, 1]` scale anchor, and strict non-decreasing gap uncertainty (`Research/14_` §2.1).
+- [x] 2.8 Produce complete `D1` analytical parameter identifiability table covering every free `PISSM` parameter (`Research/14_` §5, `Research/15_` §3.2).
 
 ## 3. Causal and Observation Model Review
 
-- [ ] 3.1 Formalize actual acquisition-time indexing (`tau_t`, `Delta_d`) in a model-note; verify examples cover missing days and dual-sensor dates.
-- [ ] 3.2 Correct sparse-observation emission notation (`L_d(k)=p(y_{tau_t}|k)` at acquisition else 1) and verify no daily fabricated observation remains in the notation.
-- [ ] 3.3 Define daily state propagation and uncertainty update for gaps; verify the equation includes the non-negative `Q*Delta_d` term.
-- [ ] 3.4 Separate nowcast and forecast information sets; verify forecast-only rule for early-warning claims is written into the protocol. (Corrected 2026-12-06: there is no weather input, so the forecast protocol has no exogenous information.)
-- [ ] 3.5 Define the causal future-perturbation invariance protocol using `G(Y_{1:T},t)=G(Y_{1:t-1},t)` (corrected 2026-12-06: there is no weather array `W` in the data); verify tolerance `epsilon` and date set are listed as owner pre-registration items.
-- [ ] 3.6 Specify treatment of missing and censored observations; verify missing, invalid, and censored cases are distinguished.
+- [x] 3.1 Formalize actual acquisition-time indexing (`t_k`, `Δt_k`) and same-day dual-sensor `L30/S30` single-epoch collapse (`R_dual`, `ρ ∈ [0.5, 1.0]`) without pseudo-replication (`Research/14_` §3.2, `Research/15_` §3.3).
+- [x] 3.2 Correct sparse emission notation (`L_d(θ) = p(y_{t_k} | x_{t_k}, θ)` at valid acquisition `t_k`, else `1`), verifying zero fabricated daily observations (`Research/15_` §3.3).
+- [x] 3.3 Define continuous/daily gap propagation, `Δt > 45 d` unassessable flag, and Dual-Filter (`Huber/Student-t` tracking + unweighted directional `CST_stress` + `SPRT/CUSUM`) 1-date discrimination (`Research/14_` §3.3, `Research/15_` §3.3).
+- [x] 3.4 Separate `causal_nowcast_early` (`y_{1:t}`, `w_{≤t}`) and `true_forecast_risk` (`x_{t|t}` + published `w_fcst_{t+1:t+h}` only; never future reanalysis) (`Research/14_` §1, `Research/15_` §1 & §5).
+- [x] 3.5 Define causal future-perturbation invariance protocol `||G(Y_{1:T}, W_{1:T}, t) − G(Y_{1:t−1}, W_{1:t}, t)||_∞ ≤ ε = 1e−6` (`Research/15_` §1 & §5).
+- [x] 3.6 Specify explicit taxonomy distinguishing `missing_no_pass`, `invalid_qa` (Fmask / erosion / cold-cloud veto), and `censored_saturated` observations (`Research/15_` §3.3).
 
-## 4. Numerical Pre-registration (Owner Decisions)
+## 4. Numerical Pre-registration (Owner Decisions — Frozen 2026-12-06)
 
-- [ ] 4.1 Record owner decision for D2 parameter-correlation threshold (0.9 proposed, unapproved) in a pre-registration note; verify the value is marked approved or rejected by owner.
-- [ ] 4.2 Record owner decision for D4 saturation/censoring threshold; verify the metric definition and threshold are both present.
-- [ ] 4.3 Record owner decision for D3 recovery-bias and interval-coverage criteria; verify simulation design and pass/fail rule are both present.
-- [ ] 4.4 Record owner decision for D6 cross-sensor agreement criterion; verify the sensor pair, dates, and statistic are named.
-- [ ] 4.5 Record owner decision for D8 preservation/baseline comparison criteria (including AC-20 minimum effect and alarm budget); verify each criterion has an owner-approved numeric or explicit qualitative rule.
-- [ ] 4.6 Record all thresholds, splits, parameter bounds, stopping rules, invariance epsilon, and date sets in one pre-registration artifact; verify the artifact states "frozen before execution".
+- [x] 4.1 Owner locked `D2` max pairwise correlation `|ρ| ≤ 0.90` + finite 95% profile-likelihood CI (`Research/15_` §1).
+- [x] 4.2 Owner locked `D4` saturation/censoring ceiling `≤ 25%` of active-season observation days (`Research/15_` §1).
+- [x] 4.3 Owner locked `D3` sparse-cadence recovery bias `≤ 15%` and empirical 95% CI coverage in `[88%, 98%]` (`Research/15_` §1).
+- [x] 4.4 Owner locked `D6` cross-sensor `L30/S30` agreement `r ≥ 0.85` across 57 paired dates (`Research/15_` §1).
+- [x] 4.5 Owner locked `FAR ≤ 5%` (budget `≤ 2.0` alerts/field-season), `AC-20 / D8` minimum effect (`ΔAUPRC ≥ +0.03` or `Δdelay ≤ −5 d` vs `A2`), `c(t) ≥ 15` valid fields, `Δt > 45 d` unassessable, `G5` thermal margin, 1-date coherence (`≥ 2/8`), and `SWIR/pending` reset rules (`Research/15_` §1).
+- [x] 4.6 Consolidated all thresholds, `LOFO/LOYO ±30 d` splits, non-circular injections, and stopping rules in `Research/15_Evaluation_Protocol_And_Preregistration.md` marked `FROZEN BEFORE EXECUTION` (`G0` Approved 2026-12-06).
 
-## 5. Feasibility Authorization and Diagnostic Evaluation
+## 5. Feasibility Authorization and Diagnostic Evaluation (`G1 → G2`)
 
-- [ ] 5.1 Complete the analytical D1 assessment and record pass/fail/inconclusive with evidence; verify every M0 parameter is classified.
-- [ ] 5.2 Obtain separate owner authorization for diagnostic-only work (G1) and record it; verify the authorization states production artifacts remain unchanged.
-- [ ] 5.3 Evaluate D2 on permitted training data only under G1 authorization; record profile-likelihood plots/intervals and verify no holdout/calibration data was used.
-- [ ] 5.4 Evaluate D3 with known simulated parameters and sparse acquisition sampling under G1; record recovery bias and interval coverage and verify sparse sampling matches archive cadence.
-- [ ] 5.5 Evaluate D4-D8 where prerequisites are available; record each diagnostic as PASS/FAIL/INCONCLUSIVE/BLOCKED with evidence paths.
-- [ ] 5.6 Produce a signed research feasibility report summarizing D1-D8, claim boundary, and uncertainties; verify it includes the L2 ceiling and no physiological-stress claim.
-- [ ] 5.7 Record the gate outcome for G2 (accepted/rejected/blocked) with owner decision; verify failed gates trigger fallback documentation, not parameter expansion.
+- [x] 5.1 Complete analytical `D1` assessment classifying every parameter (`Research/15_` §3.2).
+- [ ] 5.2 Obtain separate owner authorization (`G1`) for local zarr QC (`todo.md §B`) and diagnostic-only scripts (`D2–D8`), confirming production artifacts stay untouched.
+- [ ] 5.3 Evaluate `D2` on training folds only (`Stage 0` & `Stage 1`); record profile-likelihood plots/CIs without using holdout/calibration slices.
+- [ ] 5.4 Evaluate `D3` under `zarr`-matched sparse cadence (`bias ≤ 15%`, `95% CI coverage ∈ [88%, 98%]`).
+- [ ] 5.5 Evaluate `D4–D8`, `G4` harvest/negative controls, `G5` thermal admission, and `Early Warning` delay/ablation comparisons (`A2`, `PISSM`, `PISSM+BOCPD`, `>=2-pass`, `IMW CWSI_LST`, internal `Stage 1 EnKF`).
+- [ ] 5.6 Produce signed research feasibility report summarizing `D1–D8`, `L2` claim ceiling, and geographic/estate caveats.
+- [ ] 5.7 Record `G2` gate outcome (`accepted / rejected / blocked`) with owner decision; failed gates trigger simplification/fallback (`DOY/OU` or `A2`).
 
-## 6. Model-Family Decision (No Implementation)
+## 6. Model-Family Decision (Post-`G2`, No Implementation Here)
 
-- [ ] 6.1 Record the selected candidate family (mechanistic, statistical state-space, hybrid, or fallback A2) based on diagnostic evidence; verify the rationale cites D1-D8 outcomes.
-- [ ] 6.2 Confirm the reduced parameter vector and uncertainty model in a decision note; verify no non-identifiable parameter remains freely estimated.
-- [ ] 6.3 Confirm M0 data and observation contracts (sources, splits, missingness, censoring) in a decision note; verify contracts match verified provenance.
-- [ ] 6.4 Obtain explicit owner authorization for a separate implementation change if G2 passes; verify the authorization names the target repository and change ID.
-- [ ] 6.5 If feasibility fails, document fallback to A2 and the negative result; verify the report states no stronger physiological claim.
+- [ ] 6.1 Select final candidate arm (`PISSM`, `PISSM+BOCPD`, or fallback `A2`) citing `D1–D8` evidence.
+- [ ] 6.2 Confirm reduced parameter vector and uncertainty calibration specification in a decision note.
+- [ ] 6.3 Confirm staged data/observation contracts (`Stage 0` zarr + `Stage 1` Open-Meteo/station provenance) in a decision note.
+- [ ] 6.4 Obtain explicit owner authorization for a separate `G3` implementation change naming target repository and change ID.
+- [ ] 6.5 If feasibility fails, document negative result and `A2` fallback with zero inflated physiological claims.
 
-## 7. Prohibitions and Boundary Checks
+## 7. Prohibitions and Final Boundary Checks (Closure Gate)
 
-- [ ] 7.1 Confirm no production model implementation, detector modification, checkpoint replacement, training/full-archive run, cycle-table edit, or production pipeline modification occurred in this change; verify with `git status` in affected repos.
-- [ ] 7.2 Confirm no physiological or causal stress claim was added to research outputs; verify proposal/design/tasks/specs retain the L2 boundary.
-- [ ] 7.3 Confirm implementation authorization was not inferred from documentation completion; verify G1/G2/G3 decisions are explicit owner records.
-
-## Workflow follow-up
-
-- Archive this change only after the owner's review decision is recorded and any required diagnostic reports are linked.
-- If the owner approves amending `thesis_implementation/openspec/specs/physics-hybrid-growth-anomaly-study/spec.md`, create a separate OpenSpec change in `thesis_implementation` using `references/external-capability-delta.md` as input; do not archive that external delta from this PINN change.
-- Verify the archived result with `openspec status --change pinn-identifiability-first-gates`.
+- [ ] 7.1 Confirm zero unauthorized production/detector/checkpoint/cycle-table/split modifications via `git status` across `PINN` and sibling repos upon change closure.
+- [ ] 7.2 Confirm all outputs retain the `L2` boundary and `Stage` labels with zero unvalidated physiological stress claims.
+- [ ] 7.3 Confirm explicit owner records exist for `G1`, `G2`, and any subsequent `G3` change before archiving (`openspec status --change pinn-identifiability-first-gates`).

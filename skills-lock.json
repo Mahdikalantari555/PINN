@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "revealjs": {
+      "commit": "d0ccd344c4aaf9f045e5a15be6a2ab67b595796f",
+      "computedHash": "6c78087657d4fca2662421bcbceae50762a0dfb4acd5a7691646f7b78b1d909d",
+      "skillPath": "skills/revealjs/SKILL.md",
+      "source": "ryanbbrown/revealjs-skill",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

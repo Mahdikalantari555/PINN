@@ -6,6 +6,8 @@
 
 ## Captured vision (summary)
 
+*Historical record of the vision as stated on 2026-12-05. The inputs it names (LST, ETa, ETrF, weather, AGDD) are not in the data; see the compatibility notes below.*
+
 Owner-selected direction: develop a **Physics-Informed Self-Supervised Growth Anomaly Detection Framework** for sugarcane, with CPU-feasible first version and ablation-based evidence for the value of physical constraints.
 
 ### Proposed framing
@@ -55,15 +57,17 @@ Owner-selected direction: develop a **Physics-Informed Self-Supervised Growth An
 
 ## Compatibility notes (important)
 
-This vision was written when METRIC/Landsat archive + weather were assumed available. **Current available data declared by owner (2026-12-05):** only
-- `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr/` (32 farms, 2020-2025, L30+S30 HLS; L30 has `lwir11`; 57 dual L30/S30 dates), and
-- `Data/mpc_clear_farms_subset_2020_2025/` (raw HLS GeoTIFFs + Sentinel-1 VV/VH + manifest).
+This vision was written when METRIC/Landsat archive + weather were assumed available. **Current data (owner decision 2026-12-06, superseding the declaration of 2026-12-05):** only
+- `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` (32 farms, 2020-2025, L30+S30 HLS; L30 has `lwir11`; 57 dual L30/S30 dates).
 
-Therefore the following parts of the vision are **not currently supported by available data** and must be treated as extensions, not assumptions:
+The raw MPC GeoTIFF archive and Sentinel-1 that the 2026-12-05 declaration also listed are no longer data sources.
+
+Therefore the following parts of the vision are **not supported by the data**; they are out of contract and are not extensions:
 - METRIC ETa/ETrF/LST/CWSI products.
 - Daily weather/ET0/VPD/precipitation-driven forcing.
 - 490-field / 538-date full archive.
 - Independent irrigation/soil/management labels.
+- Sentinel-1 VV/VH (not in the zarr; allowed on 2026-12-05, withdrawn 2026-12-06).
 
 The following parts remain directly relevant now:
 - Do not defer the PINN/process-constrained line.
@@ -72,10 +76,11 @@ The following parts remain directly relevant now:
 - Keep reconstruction and physical inconsistency separate.
 - Use ablations to prove value of constraints.
 - CPU-first, small model, chunked data.
-- S1 and scaled L30 `lwir11` can be added (owner decision 2026-12-05).
+- Scaled L30 `lwir11` can be used (it is in the zarr). S1 was allowed on 2026-12-05 but is not in the zarr and is out of contract since 2026-12-06.
 
 ## Owner decision captured
 
 - Do not defer PINN.
 - S1 can be added.
 - `lwir11` can be scaled / no problem.
+- 2026-12-06: data = the zarr only, which supersedes "S1 can be added".

@@ -5,7 +5,7 @@
 - [ ] 1.1 Audit the existing `thesis_implementation` capability `physics-hybrid-growth-anomaly-study` and its archived 2026-12-04 change; record a citation note in `references/external-capability-delta.md` confirming which assumptions are historical versus deprecated for M0.
 - [ ] 1.2 Reconcile Specification v2, Technical Review v2, and Phenology Acceptance Gate; record conflicts or "no conflict" in a dated note under `/home/mahdi/RS/Thesis/thesis_research/memory/` and verify every R1-R7 item is referenced.
 - [ ] 1.3 Record all conflicting assumptions between the previous RUE model and M0 in `references/external-capability-delta.md`; verify the list covers cycle dependence, `t_start`, seven-parameter fitting, and NDVI-as-state.
-- [ ] 1.4 Verify provenance of acquisition dates, weather, optical channels, and cycle evidence by listing actual source paths (`zarr time/dates`, METRIC GeoTIFF names, `weather_shared.parquet`, cycle tables) in the audit note; verify no `scene_inventory.parquet` dependency remains unresolved.
+- [ ] 1.4 Verify provenance of acquisition dates, optical channels and the thermal band by listing the actual sources inside the zarr (`time`, `bands`, `item_id`, attributes `grid.roi`) and the 159-row HLS cycle table; verify no `scene_inventory.parquet` dependency remains unresolved. (Corrected 2026-12-06: no weather series, METRIC names or 490-field cycle tables are part of the data.)
 - [ ] 1.5 Preserve the previous study and Finding 29 as historical L2 evidence by adding an explicit "historical evidence, not physiological identification" statement in the audit note.
 
 ## 2. Mathematical Identifiability (D1)
@@ -13,7 +13,7 @@
 - [ ] 2.1 Derive the latent-state scale invariance and record the transformation in a D1 note; verify the note states which parameter combinations are identifiable.
 - [ ] 2.2 Define candidate reduced parameterizations around kappa and record the chosen reporting form; verify `eps_RUE` is not reported as independently measured.
 - [ ] 2.3 Establish the admissible fPAR parameterization (fixed shape or absorbed) and record the source/assumption; verify the choice is cited or marked as an owner decision.
-- [ ] 2.4 Analyze VPD and radiation confounding against the shared weather series; record whether `k_VPD` is removed, fixed, or sensitivity-only; verify the decision cites the one-point weather constraint.
+- [ ] 2.4 Record `k_VPD` as not estimable: there is no weather series in the data (corrected 2026-12-06), so the VPD and radiation confounding analysis cannot be run; verify the record states this.
 - [ ] 2.5 Analyze harvest and senescence confounding and define the D5 comparison; verify the note states the condition that makes termination rate unidentifiable.
 - [ ] 2.6 Define constrained observation-function families for NDVI/SAVI/NDMI and training-only fitting; verify the family, bounds, and channel-information report fields are named.
 - [ ] 2.7 Define process-noise and initial-state uncertainty (`Q*Delta_d`, `B_0` anchor, clipping rule); verify missing observations cannot reduce uncertainty.
@@ -24,8 +24,8 @@
 - [ ] 3.1 Formalize actual acquisition-time indexing (`tau_t`, `Delta_d`) in a model-note; verify examples cover missing days and dual-sensor dates.
 - [ ] 3.2 Correct sparse-observation emission notation (`L_d(k)=p(y_{tau_t}|k)` at acquisition else 1) and verify no daily fabricated observation remains in the notation.
 - [ ] 3.3 Define daily state propagation and uncertainty update for gaps; verify the equation includes the non-negative `Q*Delta_d` term.
-- [ ] 3.4 Separate nowcast and forecast information sets; verify forecast-only rule for early-warning claims is written into the protocol.
-- [ ] 3.5 Define the causal future-perturbation invariance protocol using `G(Y_{1:T},W_{1:T},t)=G(Y_{1:t-1},W_{1:t},t)`; verify tolerance `epsilon` and date set are listed as owner pre-registration items.
+- [ ] 3.4 Separate nowcast and forecast information sets; verify forecast-only rule for early-warning claims is written into the protocol. (Corrected 2026-12-06: there is no weather input, so the forecast protocol has no exogenous information.)
+- [ ] 3.5 Define the causal future-perturbation invariance protocol using `G(Y_{1:T},t)=G(Y_{1:t-1},t)` (corrected 2026-12-06: there is no weather array `W` in the data); verify tolerance `epsilon` and date set are listed as owner pre-registration items.
 - [ ] 3.6 Specify treatment of missing and censored observations; verify missing, invalid, and censored cases are distinguished.
 
 ## 4. Numerical Pre-registration (Owner Decisions)

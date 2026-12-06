@@ -5,6 +5,8 @@ Every threshold marked **proposed** must be fixed by the owner before any run.
 **Claim ceiling:** L2 for every readout (synthetic perturbations on the real archive; no stress
 ground truth). No output of these experiments may be called stress.
 
+**Data contract correction (2026-12-06, owner decision).** The only data source of this repository is `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`. This document was written on 2026-12-05 for the 490-field Landsat archive, its METRIC products and a district weather series; none of them is part of the data any more. **Consequence:** X0 (§4.1), X2 (§4.3) and the weather test of X3 (§4.4) cannot be run at all; X1 (§4.2) would need the 490-field harness of `thesis_implementation`, which is outside this repository. The document is kept as the design record and as external evidence; it defines no experiment on the zarr. Data lists and rules are corrected in place.
+
 ---
 
 ## 1. The question
@@ -15,11 +17,11 @@ cycle-phase template already gives, and if so, in which form?
 Three sub-questions, each with one experiment:
 
 - **Q1 — structure.** Is the hybrid arm's gain over the pure GRU due to the process model, or
-  to any cycle-phase baseline? (X1)
+  to any cycle-phase baseline? (X1; outside the zarr)
 - **Q2 — loss.** Does a soft constraint change detection when there is no structural baseline,
-  and does it depend on whether the constraint is always active? (X1, then X2)
+  and does it depend on whether the constraint is always active? (X1, then X2; both outside the zarr)
 - **Q3 — evapotranspiration.** Does an ET-consistency residual carry information that
-  vegetation indices and phase do not, and is the ET archive clean enough to use it? (X0)
+  vegetation indices and phase do not, and is the ET archive clean enough to use it? (X0; not evaluable on the zarr)
 
 ## 2. What is already established
 
@@ -37,12 +39,10 @@ Three sub-questions, each with one experiment:
 | B10 | Detection floor in the severity protocol | MDM80 above S6 for every deep arm; best 0.456; decision-relevant drop 0.165 | findings 25, 18; `scripts/build_mde_curve.py` | Readouts must be able to move at the floor |
 | B11 | Lightweight detectors | AUC-PR 0.147 (LOF), 0.141 (robust z), 0.125 (magnitude), 0.119 (Isolation Forest), spatial-block holdout, 3 seeds | `.scratch/robust-zscore-growth-ad/outputs/REPORT.md` | Simple detectors stay in every comparison |
 | B12 | Published soft-constraint result | AgriPINN: −9.0 % / −2.2 % RMSE vs strongest baseline, single seed; always-active residual | `02_Paper_Notes_AgriPINN.md` | Supervised regression only; shows an always-active residual is a different case |
-| B13 | ET archive quality | `ETaDaily` inflated 1.5–2× on ≈ 80 summer dates; Landsat-9 offset −1.41 mm d⁻¹ | session record 2026-11-28; report no longer on disk | X0 starts by regenerating the gate |
-| B14 | ET family kept out of every arm | `thermal_and_eta_inputs: excluded_by_design_anti_circularity` | `summary.json` | ET enters a model only after X0 passes |
-| B15 | Cycle boundaries carry known error | v3 audit failed on a fresh sample (2026-11-29 session record) | `../CropStress/03_…Protocol_v0.1.md` (draft) | Stage-conditioned quantities need a sensitivity run |
+| B14 | ET family kept out of every arm of the external study | `thermal_and_eta_inputs: excluded_by_design_anti_circularity` | `summary.json` | Not applicable on the zarr: no ET-family variable exists in the data |
+| B15 | Cycle boundaries carry known error | the 159-row HLS cycle table is unvalidated; the spatial check contradicts two of its boundaries (fields 191 and 192) | `../cycles/README.md`; `../cycles/spatial_check_191_192.md` | Stage-conditioned quantities need a sensitivity run |
 
-*Table 1. Evidence the experiments rest on. Paths are relative to `/home/mahdi/RS/Thesis/`;
-`summary.json` is `thesis_implementation/data/studies/physics_hybrid_growth/real_v1/summary.json`.*
+*Table 1. Evidence the experiments rest on. B1–B12 are historical results of the external 490-field study in `thesis_implementation`, kept as external evidence; they are not derived from the zarr. Paths are relative to `/home/mahdi/RS/Thesis/`; `summary.json` is that study's result file, `thesis_implementation/data/studies/physics_hybrid_growth/real_v1/summary.json`, not data of this repo.*
 
 ## 3. Design rules that follow
 
@@ -57,7 +57,8 @@ Three sub-questions, each with one experiment:
 5. **Separate history-free from history-conditioned predictors.** A template that never looks
    at the previous observation cannot absorb a slow decline; a GRU that does can.
 6. **Matched capacity, splits and scenarios** across arms; scenarios fixed with seed 42.
-7. **Keep `LST`, `ETa`, `CWSI` out of model inputs** unless X0 passes (§4.1).
+7. **No ET-family variable exists in the data.** `LST`, `ETa` and `CWSI` are not in the zarr
+   (corrected 2026-12-06).
 8. **No selection on labels that do not exist.** Loss weights follow a pre-registered grid and
    a rule fixed before the run (§8).
 
@@ -69,7 +70,10 @@ Three sub-questions, each with one experiment:
 vegetation indices and cycle phase do not, and whether the ET archive is clean enough. No model
 is trained.
 
-**Data.**
+**Status (2026-12-06): not runnable.** It needs METRIC ET products, the 490-field archive and a
+district weather series; none of them is part of the data. Kept as the record of the design.
+
+**Data it was designed for (none of it is part of the data since 2026-12-06).**
 
 - `Data/Metric/products/{ETrF,ETaDaily,CWSI_ET}/<product>_L{8,9}_L2SP_<path><row>_<date>_AOI.tif`
   (538 scenes each; 490-field archive; Landsat dates only).
@@ -127,6 +131,9 @@ with n. Stored under `thesis_implementation/reports/` through an openspec change
 
 **Purpose.** Q1 and Q2, inside the existing harness
 (`thesis_implementation/src/ssl_anomaly/physics_hybrid/`), with matched capacity.
+
+**Status (2026-12-06): outside this repository.** The harness reads the 490-field archive and a
+district weather series, which are not part of the data; nothing in X1 can be run on the zarr.
 
 The existing study covers three of the four combinations of "structural baseline" and "soft
 loss". The fourth, and two controls that the result of B2–B3 makes necessary, are missing.
@@ -191,6 +198,9 @@ than the hybrid-versus-GRU difference (0.0133), larger than hybrid-versus-templa
 
 ### 4.3 X2 — the ET residual as an always-active constraint (only if X0 passes)
 
+**Status (2026-12-06): not runnable.** It needs the ET products of X0, which are not part of the
+data.
+
 **Purpose.** Q2 for the always-active form, which is the one AgriPINN shows to matter.
 
 | Arm | Change | What it tests |
@@ -207,6 +217,8 @@ analysis, not as accuracy.
 
 ### 4.4 X3 — misspecification and input-perturbation tests
 
+**Status (2026-12-06): not runnable.** Every test needs inputs that are not part of the data.
+
 For whichever arm survives X1:
 
 - **Crop-coefficient misspecification** (X0, X2): mid-season `Kc` ±20 %, stage lengths ±25 %;
@@ -219,14 +231,14 @@ For whichever arm survives X1:
 
 | Proposal element | Status here | Experiment |
 |---|---|---|
-| Sentinel-2 inputs, 30 m grid, sensor-keyed dates | exists as HLS S30 for 32 fields, 2020–2025 | out of scope (archive join) |
-| Landsat thermal and ET inputs | exist only in the 490-field METRIC archive; excluded from every arm by design | X0 → X2 |
-| Weather with rolling sums, VPD, ET0 | already an input of every neural arm | — |
+| Sentinel-2 inputs, 30 m grid, sensor-keyed dates | exists in the zarr as HLS S30, 30 m, 32 fields, 2020–2025 | the only archive; no join |
+| Landsat thermal and ET inputs | `lwir11` (TOA brightness temperature, not LST) is in the zarr's L30 group; no ET input exists in the data (corrected 2026-12-06) | thermal: `Research/10_…`, `11_…`; ET: not evaluable |
+| Weather with rolling sums, VPD, ET0 | not in the data (corrected 2026-12-06); it was an input of the external study's arms | not evaluable |
 | Sensor-specific encoders, masked reconstruction | not built; not part of this harness | out of scope |
 | Shared GRU with temporal prediction | `E2_gru` and the hybrid arms | X1 |
-| ET constraint as soft loss | untested | X0 → X2 |
+| ET constraint as soft loss | untested; not evaluable on the zarr | X0 → X2 (not runnable) |
 | Phenology-aware growth constraint | already the base objective; constraint-like terms inactive (B5, B6) | X1 (`E6`) |
-| Energy balance | quality check only; METRIC closes it by construction | — |
+| Energy balance | not evaluable: `Rn`, `H`, `LE` and `G` are not in the data | — |
 | Fused score with weights w1–w3 | needs labels for the weights | X2b, sensitivity only |
 | Isolation Forest baseline | exists in the lightweight study (B11) | carry its number as a reference |
 | SSL GRU autoencoder baseline | patch arms of findings 23–25 and `E2_gru` | X1 |
@@ -248,20 +260,26 @@ No labelled validation target exists, so λ cannot be chosen as AgriPINN chooses
 
 ## 7. Data, splits and leakage controls
 
-- Chronological split as in the committed run manifest: 431 of 490 fields and 357 of 538 dates
-  admitted (3,744 aligned cycles); spatial-holdout fields and dates from 2024-01-01 excluded
-  fail-closed.
-- Injections only inside the evaluation slice (asserted in `evaluate.py`); training and
-  calibration slices untouched.
-- Alarm threshold from the calibration year only (95th percentile; 14,635 calibration
-  observations; achieved alarm rate 0.0500).
-- X0 quantities (quality flags, `c`, the V2 envelope) estimated on training dates only.
-- Cycle error: report the share of evaluation events that fall in cycles the v3 audit marked
-  suspect, and rerun once without them.
-- The 32-field multi-sensor benchmark is a different archive with a different grid; nothing in
-  X0–X3 reads it.
+*Corrected 2026-12-06: the data is the zarr alone.*
+
+- **Data:** `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`; 32 fields; `L30` 315 and
+  `S30` 317 scenes with 57 dual dates (575 unique dates), 2020-01-05 → 2025-12-30. No weather,
+  no ET products, no other archive.
+- The chronological split of the external 490-field study (train to 2020-12-31, calibration 2021,
+  evaluation 2022–2023) belongs to that study and is recorded in `01_` §4.1.
+- The 32 fields are two parallel rows of one estate unit: a field-level split does not remove
+  neighbour dependence (shared management, irrigation and scene effects), and no spatially
+  independent holdout exists.
+- Scenes with a same-day L30 and S30 overpass are held out together.
+- Injections are made only in the evaluation fold; the alarm threshold comes from the calibration
+  fold only.
+- Cycle error: the 159-row cycle table is unvalidated; report the share of evaluation events that
+  fall in cycles the spatial check disputed, and rerun once without them.
 
 ## 8. Compute (CPU, `geo` environment, 4 threads)
+
+*Corrected 2026-12-06: the figures below belong to the external 490-field study. X0 is not
+runnable, so its estimate is void.*
 
 - Measured unit cost of the existing study: 70–73 s per trained arm and seed in the causal
   protocol; the committed run took 1,752.5 s for 24 units plus the deterministic baselines,
@@ -290,7 +308,7 @@ detector found, and that neural arms add detection of abrupt drops only.
 
 ## 11. Out of scope
 
-Joining the HLS archive with the METRIC archive; latent physical states (the proposal's
+Any data other than the zarr (corrected 2026-12-06); latent physical states (the proposal's
 Approach B); pixel-level scoring beyond the existing single-scene export utility; foundation
 models; any L3 or L4 claim; the CropStress multi-method benchmark.
 
@@ -299,6 +317,10 @@ models; any L3 or L4 claim; the CropStress multi-method benchmark.
 - Three openspec changes in `thesis_implementation`, one per experiment: X0; X1 with the
   severity ladder, score export and bootstrap; X2, created only if X0 passes. The archived
   spec `physics-hybrid-growth-anomaly-study` needs the new requirements added.
+
+*Corrected 2026-12-06: suspended. None of these changes can be created for this repository while
+the data is the zarr alone; `thesis_implementation` is a different repository with a different
+data contract.*
 - Unit tests for every new arm and for the ladder; `--smoke` end to end; then the exact
   command is handed to the owner. The agent launches no long run.
 - Before X1 runs, the finding-29 corrections listed in `01_` §11 should be recorded, so that

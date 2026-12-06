@@ -6,6 +6,8 @@
 > for any future implementation. This file is retained as the v1 review record; nothing in it
 > has been implemented.
 
+> **Data-contract correction (2026-12-06).** This v1 record was written when daily weather, METRIC products and the 490-field archive were still allowed. The owner has since fixed the data to the zarr alone. Every input below that names weather (`weather_shared.parquet`, `point_01_features.parquet`), GDD or AGDD, VPD, ET0, radiation, METRIC, LST, ET or CWSI products, `Farms.geojson`, `cycles_490_v2/v3.parquet` or "the 490-field Landsat archive" is **not available**. The components that depend on them (the weather input of the emission model in §3.2, the GDD clock of §4.1, the process prior of §4.2, the ET gate of §7.4) cannot be run on the zarr. Tables §0, §2.2 and §11 are corrected in place; the rest of the text is kept as the review record.
+
 **Date:** 2026-12-05
 **Status:** DESIGN ONLY — OPEN, not a decision, not implemented, not run.
 **Package:** `thesis_research/PINN/` (EXPLORATORY). `CropStress/` remains the active primary
@@ -30,8 +32,8 @@ prerequisite** with soft phenology and a preserved temporal residual.
 | `../cycles/detect_savi.py`, `extract_cycles.py` | Unchanged. No detector is modified or rerun by this document. |
 | `thesis_implementation/` detectors, training pipelines, results | Unchanged. No openspec change, no code, no run. |
 | `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` | Read-only source. No value is written back. |
-| `Data/Metric/products/` (ETaDaily, ETrF, CWSI_ET, …) | Read-only; still excluded from model inputs until the X0 gate of `04_Experiment_Basis.md` passes. |
-| Cycle tables `cycles_490_v2/v3.parquet` | Read-only; usable only as **noisy duration evidence**, never as labels (§3.4). |
+| METRIC products (ETaDaily, ETrF, CWSI_ET, …) | Not part of the data (corrected 2026-12-06); never an input. |
+| Cycle tables of the 490-field archive (`cycles_490_v2/v3.parquet`) | Not part of the data (corrected 2026-12-06). The only cycle table here is the 159-row HLS table above: **noisy duration evidence**, never labels (§3.4). |
 
 Anything marked **proposed** below needs owner sign-off and a pre-registered value before a run.
 Naming a method here does not promote it to a decision.
@@ -90,7 +92,7 @@ only independent agronomic evidence moves a claim to L4.
 | $h_{i,t}\in\{0,1\}$ | latent management/harvest event indicator |
 | $\gamma_{i,t}=P(s_{i,t}=k\mid \cdot)$ | soft state posterior |
 | $d_k(\ell)$ | duration distribution of state $k$, $\ell\in\{1..\ell_{\max}\}$ |
-| $w_t$ | weather forcing shared by all fields (one point) |
+| $w_t$ | weather forcing; not in the data (corrected 2026-12-06) |
 | $\mathcal{N}_i$ | adaptive spatial neighbourhood of $i$ |
 | $\sigma_{k,c}$ | robust residual scale of channel $c$ in state $k$, estimated on training data only |
 
@@ -103,11 +105,11 @@ quality masking, not double-counted (57 such dates in the 32-field zarr).
 
 | Quantity / parameter | Class | Basis and limit |
 |---|---|---|
-| Reflectances, NDVI, SAVI, NDMI, Fmask | **Observable** | HLS zarr, verbatim scaled values; `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` (32 fields) and the 490-field archive. |
-| $T_{\min},T_{\max}$, VPD, ET0, rainfall, radiation, soil moisture | **Observable** | `Data/Processed/weather/weather_shared.parquet` (5,003 daily rows) and `Data/Weather/features/point_01_features.parquet`. One district point for **all** fields: field-local forcing differences are unobservable. |
-| Variety, ratoon class, `Farm`, polygon geometry | **Observable** | `Data/RoI/Farms.geojson`, `Farms_subset.geojson`. |
+| Reflectances, NDVI, SAVI, NDMI, Fmask | **Observable** | HLS zarr, verbatim scaled values; `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` (32 fields); the only data. |
+| $T_{\min},T_{\max}$, VPD, ET0, rainfall, radiation, soil moisture | **Absent** | Not in the zarr (corrected 2026-12-06). No forcing variable exists. |
+| Polygon geometry | **Observable** | The farm-boundary geometry the zarr attributes name. Variety and ratoon class are not part of the data (corrected 2026-12-06). |
 | Harvest dates, irrigation dates, ECe, yield per field | **Absent** | No independent label at L4; not estimable from this dataset. |
-| LST / ET / CWSI as model input | **Gated, currently excluded** | HLS S30 has no thermal band; L30 `lwir11` is TOA brightness temperature, not LST. METRIC ET products are model outputs; using them as a constraint is circular until gate X0 passes (`04_Experiment_Basis.md` §4.1). |
+| LST / ET / CWSI as model input | **Absent** | Not in the zarr (corrected 2026-12-06). HLS S30 has no thermal band; L30 `lwir11` is TOA brightness temperature, not LST. |
 | $T_{base},T_{opt},T_{max}$ (12/30/42 °C) | **Literature assumption** | Present in `physics_hybrid/physics.py`; sugarcane cardinal temperatures, site-specific values not measured here. Sensitivity arm required. |
 | $\varepsilon_{RUE}, k_{VPD}, \gamma_{sen}, gdd_{sen}$ | **Learnable, weakly identifiable** | Fitted on training cycles with contamination trimming; current fit puts $k_{VPD}$ at its lower bound and $gdd_{sen}$ at its upper bound (`04_` B7) — the prior behaves as a cycle-age template, not a stress response. |
 | State durations $d_k(\ell)$, expected $\mu_k$ | **Derived + partially learnable** | FAO-56 Table 11/12 stage lengths (ratoon 25/70/135/50 d at low latitudes; plant 35/60/190/120 d; tropics 30/50/180/60 and 50/70/220/140), GDD stage anchors 300/850/1850 °C·d (`physics.py:163`), cycle tables as noisy censored observations, high-cadence 32-field HLS. Fallow duration weakly identifiable; boundaries censored. |
@@ -150,8 +152,8 @@ $$ \ell_{i,t} = \phi_\theta\big(\{y_{i,t-\Delta:t}\circ m_{i,t-\Delta:t}\},\ \De
 Design rules:
 
 - $\Delta y$ uses **observed** differences only; a gap produces no difference, not a zero.
-- Weather enters because it explains *coherent* phenological shifts (Zhao et al. 2025). Because
-  $w_t$ is one point, it cannot explain farm-local events by construction.
+- Weather would enter because it explains *coherent* phenological shifts (Zhao et al. 2025).
+  It is not in the data (corrected 2026-12-06), so this input does not exist.
 - The emission branch and the residual branch are separate (§5.4). The emission branch sees
   smoothed/aligned historical context; it does **not** see the current residual $r_{i,t}$ used
   for scoring.
@@ -197,10 +199,9 @@ Evidence is combined hierarchically; no single source is treated as truth.
 1. **Literature prior [PHYSIO/MGMT]** — FAO-56 stage lengths for sugarcane (§2.2), stated as
    *generic*, with low-latitude vs tropical alternatives kept as two variants.
 2. **Process prior [PHYSIO]** — GDD stage anchors in `physics.py` (300 / 850 / 1850 °C·d).
-   Thermal time is site-observed from the shared weather point; it aligns years but does not
-   carry field-local information.
-3. **Noisy duration observations [DATA]** — `cycles_490_v2/v3.parquet`, the 159-row HLS table
-   and the 32-field high-cadence store. These are treated as *censored, error-prone* observations
+   Not computable on the zarr (corrected 2026-12-06): there is no temperature data for thermal time.
+3. **Noisy duration observations [DATA]** — the 159-row HLS table and the 32-field zarr
+   (the 490-field cycle tables are not part of the data; corrected 2026-12-06). These are treated as *censored, error-prone* observations
    of segment length. Specifically, the 159-row table's disputed boundaries (fields 191/192)
    are down-weighted, never used as labels. A sensitivity arm with and without this table is
    mandatory (§12 A11).
@@ -241,7 +242,7 @@ baseline at the **same growth stage**, not the same calendar day. Three time axe
 
 - DOY: $b_c(\mathrm{DOY})$;
 - days after detected green-up $V$: $b_c(\mathrm{DOY}-V)$;
-- accumulated GDD after green-up: $b_c(\mathrm{DOY}-V,\ \mathrm{AGDD})$, with
+- accumulated GDD after green-up (not computable: no temperature data; corrected 2026-12-06): $b_c(\mathrm{DOY}-V,\ \mathrm{AGDD})$, with
   $\mathrm{GDD}_t=\max(0,\min((T_{\max}+T_{\min})/2 - T_{base}, T_{cap}-T_{base}))$ and
   $\mathrm{AGDD}_i=\sum_{k\le i}\mathrm{GDD}_k$.
 
@@ -255,7 +256,8 @@ eq. 8–9) — aggregating before the residual hides asynchronous within-field h
 ### 4.2 Reference B — process prior [LAW + PHYSIO], differentiable
 
 The existing RUE canopy recurrence (`physics_hybrid/physics.py`) is used as a *prior trajectory*,
-not a law that observations must obey:
+not a law that observations must obey. It is not runnable on the zarr (no weather; corrected
+2026-12-06) and is kept as the design record:
 
 $$ \mathrm{GDD}_d=\mathrm{clip}(T_{mean,d}-T_{base},\,0,\,T_{cap}-T_{base}) $$
 $$ f_T(T)=\left(\frac{T-T_{base}}{T_{opt}-T_{base}}\right)
@@ -274,7 +276,7 @@ read; future dates and cycle ends never enter.
 ### 4.3 Reference C — SSL expected trajectory [STAT]
 
 A masked temporal encoder predicts held-out channel blocks from observed context, conditioned on
-$\gamma_{i,t}$ and weather. The prediction $z^{SSL}_{i,t}$ is a learned expected value; training
+$\gamma_{i,t}$ (the original design also used weather, which is not in the data since 2026-12-06). The prediction $z^{SSL}_{i,t}$ is a learned expected value; training
 uses contamination trimming (Ruff et al. 2021; AnomalyBERT / MIM-AD style degradation) with
 synthetic families disjoint from evaluation families. No colour jitter (Paul 2025; SeCo
 seasonal-invariance warning).
@@ -343,9 +345,10 @@ This is the decisive design constraint from the owner's critique.
    a fit-year set different from the scoring-year set; the split is hashed and recorded.
 5. **Synthetic-family disjointness.** Degradation families used for contamination training are
    disjoint from the injection families used for evaluation (§12).
-6. **No ET/CWSI as input before X0.** Otherwise the residual would be checked against a
-   quantity derived from the same model inputs (§7.4).
-7. **Cycle tables are not labels.** Neither the 159-row table nor the 490-field cycle tables
+6. **No ET/CWSI as input: none exists in the data** (corrected 2026-12-06). The original
+   reason was circularity (§7.4).
+7. **Cycle tables are not labels.** Neither the 159-row table nor any other cycle table (those of
+   the 490-field archive are not part of the data)
    provide target states; they only supply weak duration observations with error bars (§3.4).
 
 ---
@@ -396,7 +399,7 @@ than as a spurious anomaly.
 
 | Tag | Kind | Examples here | How it may enter the loss |
 |---|---|---|---|
-| **[LAW]** | Conservation/bookkeeping identity | $R_n=R_{ns}-R_{nl}$; $LE+H+G=R_n$ (METRIC); $\mathrm{APAR}=\mathrm{fPAR}\cdot\mathrm{PAR}$ | As an equality check on **proxy products**, never as an independent model constraint while those products are derived from the same inputs. METRIC closes the balance by construction; calling agreement "physical consistency" overstates it. |
+| **[LAW]** | Conservation/bookkeeping identity | $R_n=R_{ns}-R_{nl}$; $LE+H+G=R_n$ (METRIC); $\mathrm{APAR}=\mathrm{fPAR}\cdot\mathrm{PAR}$ | As an equality check on **proxy products**, never as an independent model constraint while those products are derived from the same inputs. METRIC closes the balance by construction, and none of these products is in the data; calling agreement "physical consistency" overstates it. |
 | **[PHYSIO]** | Empirical physiological approximation | $f_T(T)$ cardinal curve, $f_W(\mathrm{VPD})$, $g_{sen}(\mathrm{GDD}_{cum})$, FAO-56 $K_c$ curve, $\mathrm{fPAR}(V)$ | As a **soft, always-active residual** on the dynamics; parameters fitted with intervals; sensitivity arms required. |
 | **[STAT]** | Statistical regularisation | Huber $\rho$, duration prior $-\log d_k(\ell)$, robust trimming, scale estimation | Weighted loss terms; weights normalised so no term is numerically inactive. |
 | **[MGMT]** | Management rule | harvest/recovery transition, ratoon reset, fallow duration, exclusion of short green episodes | Prior mass on transitions and durations, never a hard boundary; estimated from records where available, otherwise OPEN. |
@@ -437,8 +440,9 @@ reconstruction RMSE: the committed study showed the lowest RMSE arm has near-cha
 
 ### 7.4 Energy/ET gate
 
-$R_n$, LE and $K_c\cdot ET_0$ enter only as **validation residuals**, not as inputs, until
-gate X0 (`04_Experiment_Basis.md` §4.1) passes: quality flags on ≥70 % of scenes, $R^2$ of the
+*Not applicable since 2026-12-06: none of $R_n$, LE, ET0 or CWSI is part of the data; there is
+nothing to gate. Original text kept as record.* $R_n$, LE and $K_c\cdot ET_0$ enter only as
+**validation residuals**, not as inputs, until gate X0 (`04_Experiment_Basis.md` §4.1) passes: quality flags on ≥70 % of scenes, $R^2$ of the
 ET residual on phase/month/NDVI/NDMI ≤ 0.50, lag-1 Spearman ρ ≥ 0.40, and agreement with
 independent evidence. Until then `LST`, `ETa`, `CWSI` stay excluded by design
 (`thermal_and_eta_inputs: excluded_by_design_anti_circularity`). HLS `lwir11` remains TOA
@@ -490,7 +494,8 @@ round number. Before calibration exists, the system reports the four axes and la
 `uncalibrated` — it does not invent a probability.
 
 **Type vs detection.** Nothing in this output distinguishes water from salinity stress. Typing
-requires ECe, independent CWSI/ET evidence after X0, or blind expert labels; until then the
+requires ECe, independent CWSI/ET evidence (none of which is in the data), or blind expert labels;
+until then the
 output is *growth anomaly at L2* with its validation rung printed on every report.
 
 ---
@@ -520,10 +525,10 @@ series but must be labelled `offline`. Any early-warning claim uses the causal v
 
 ## 11. Data requirements and provenance manifest
 
-**Inputs required for a future run:** HLS zarr L30/S30 (or the 490-field Landsat archive) with
-Fmask; polygon geometry; weather parquet with GDD/VPD/ET0; training/calibration/evaluation
-splits with hashed membership; weak duration observations from cycle tables; synthetic injection
-specification. Optional after gates: ET/CWSI products, harvest records, ECe, blind labels.
+**Inputs required for a future run (corrected 2026-12-06):** the HLS zarr L30/S30 with Fmask
+(`lwir11` in L30 only); farm-boundary geometry; training/calibration/evaluation splits with
+hashed membership; weak duration observations from the 159-row cycle table; synthetic injection
+specification. Nothing else: no weather, no METRIC products, no other archive.
 
 **Every run manifest must carry** `data_source`, git SHA, split hashes, seeds, device and thread
 count, wall time, peak memory, number of fields/pixels/dates and observations per cell, positive
@@ -550,6 +555,8 @@ placeholder/NaN-filled metrics are defects.
 | A9 | full, but observation smoothed before residual | quantifies signal lost by smoothing (A3 requirement) |
 | A10 | hinge-form vs always-active growth loss | reproduces the known inactive-term failure |
 | A11 | duration priors with vs without the 159-cycle / v3 tables | does the disputed boundary evidence help or hurt |
+
+*Data-contract note (2026-12-06): the AGDD axis of A2 and the GDD stage of A4 need temperature data that is not in the zarr; those two variants are not runnable as written.*
 
 **Readouts (all with n, positive rate and field-cluster bootstrap CIs; seeds paired across arms):**
 

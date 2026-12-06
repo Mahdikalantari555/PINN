@@ -4,7 +4,7 @@
 
 Define falsifiable research requirements for deciding whether a physics-guided sugarcane growth
 model is structurally identifiable, practically estimable, uncertainty-aware, and scientifically
-defensible using the available remote-sensing and meteorological archive. This capability
+defensible using the available data (the HLS zarr only; no meteorological data exists). This capability
 governs research gates only; it does not authorize production implementation.
 
 ## ADDED Requirements
@@ -33,8 +33,8 @@ reparameterized, or removed.
 
 #### Scenario: VPD response
 
-- **WHEN** the shared district weather series cannot provide sufficient independent variation
-  to identify a field-local VPD response
+- **WHEN** there is no weather series in the data (corrected 2026-12-06), or a shared district
+  series cannot provide sufficient independent variation to identify a field-local VPD response
 - **THEN** k_VPD SHALL be removed from the learnable M0 parameter vector or fixed using a cited
   external prior with a sensitivity analysis.
 
@@ -55,7 +55,7 @@ SHALL be represented as a fabricated observation.
 
 #### Scenario: Missing acquisition
 
-- **WHEN** daily weather is available but no satellite observation exists
+- **WHEN** no satellite observation exists on a day
 - **THEN** the latent state and its uncertainty SHALL propagate without adding an observation
   likelihood.
 
@@ -65,7 +65,7 @@ Observation functions SHALL be specified independently of the latent-state defin
 constrained to an explicitly documented parametric family. Their parameters SHALL be fitted
 using training data only. The framework SHALL report channel-wise residual and information
 contributions for NDVI, SAVI, and NDMI. A channel with insufficient information SHALL be
-excluded or explicitly marked non-identifiable. METRIC-derived LAI SHALL NOT be treated as
+excluded or explicitly marked non-identifiable. No LAI or biomass product is part of the data; nothing SHALL be treated as
 independent biomass or LAI ground truth.
 
 ### Requirement: Relative latent growth interpretation
@@ -83,14 +83,16 @@ imputation rule.
 
 ### Requirement: Causal nowcast and forecast separation
 
-Every prediction SHALL declare its information protocol. The nowcast protocol MAY use weather
-observations through the current acquisition date. The forecast protocol SHALL use only weather
-available at the decision time or an explicitly issued forecast. Only the forecast protocol MAY
-support an early-warning claim.
+Every prediction SHALL declare its information protocol. There is no weather input in the data
+(corrected 2026-12-06), so both protocols are defined by optical and thermal observations alone.
+The nowcast protocol MAY use observations through the current acquisition date. The forecast
+protocol SHALL use only observations available at the decision time; it has no exogenous input
+unless the owner later changes the data contract. Only the forecast protocol MAY support an
+early-warning claim.
 
 #### Scenario: Future perturbation invariance
 
-- **WHEN** future satellite observations or weather are changed while the permitted information
+- **WHEN** future satellite observations are changed while the permitted information
   set remains unchanged
 - **THEN** the causal prior at the tested time SHALL remain invariant within an owner-pre-registered
   numerical tolerance.

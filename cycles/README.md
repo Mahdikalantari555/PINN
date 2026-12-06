@@ -5,6 +5,10 @@ Reproducible extraction from
 32 fields in `Data/RoI/Farms_subset.geojson`). Built 2026-12-05 in the `geo`
 environment. No R, no phenofit/TIMESAT.
 
+**Data (owner decision 2026-12-06): the zarr above is the only data source.** Farm-boundary
+geometry comes from the file the zarr attributes name; no other archive, weather or Sentinel-1
+is read.
+
 > **SUPERSEDED INTERPRETATION — owner review 2026-12-05.** The cycle boundaries
 > below are **not validated** and two reviewed examples are contradicted by the
 > spatial check (`spatial_check_191_192.md`): the 2022-11-01 dip in field 191 and
@@ -31,8 +35,8 @@ records wall time, hashes, parameters and limits.
 ## Method
 
 `detect_savi.py` is a **subset-specific** detector adapted from the reviewed
-design in `ssl_anomaly.phenology.mini`. It is **not** the deployed fused-v3
-detector behind `cycles_490_v2.parquet`; no parity or v1⊆v2 subset claim is made.
+design in `ssl_anomaly.phenology.mini`. It reads the zarr only and is **not** any detector
+deployed elsewhere; no cross-archive parity is claimed.
 
 1. Hampel-free Whittaker smoothing (CV-tuned λ, separate for NDVI and SAVI) on
    one daily grid per field.

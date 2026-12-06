@@ -7,6 +7,8 @@ That document stays on disk as the review record; this one is the version to eva
 **Trigger:** reviewer critique of v1 (same date). The architecture direction is retained; the
 formulation is corrected before any code.
 
+> **Data-contract correction (2026-12-06).** This specification was written when a daily weather series and the 490-field archive were still allowed. The owner has since fixed the data to the zarr alone, which holds reflectances, `lwir11` and Fmask. Consequences: the daily RUE dynamics of §4 (GDD, PAR, $f_T$, $f_W$), the weather-conditioned prior of §6 and the clock discussion of §7 and the AGDD-aligned comparator A2 (§8, §15) cannot be fitted or run on the zarr and stay as the record of the v2 design. §0, §3.1, §4, §5 item 3, §6.2 and the identifiability table of §13 are corrected in place.
+
 ## خلاصه اجرایی
 
 این نسخه چهار ایراد بنیادی نسخه قبل را اصلاح می\u200cکند. نخست، مدل HSMM با فرمول قطعه\u200cای بازنویسی شده است: احتمال هر قطعه شامل انتقال، دوام و احتمال مشاهدات همان قطعه است. دوم، فنولوژی به دو برآورد تقسیم شده است: «پیشین» تنها از تاریخچه پیش از مشاهده فعلی و هواشناسی استفاده می\u200cکند و مرجع تشخیص ناهنجاری است؛ «پسین» فقط برای بازبینی آفلاین به کار می\u200cرود. سوم، متغیر رشد نهفته جدا از NDVI تعریف شده است؛ معادله RUE روی زیست\u200cتوده\u200cنمای نهفته اعمال می\u200cشود و NDVI و SAVI مشاهدات آن هستند، نه خود رشد. چهارم، قید مکانی از تابع زیان حذف شده و تنها در آمار تشخیص و اطمینان باقی می\u200cماند.
@@ -34,9 +36,9 @@ No change to detectors, cycle rows, training pipelines, results, openspec change
 ## 1. Scope and non-modification pledge
 
 Same as v1 §0: `../cycles/cycles_hls_32.parquet` (159 rows) stays unchanged as L2
-candidate/reference data; no detector is modified; the HLS zarr and METRIC products stay
-read-only; cycle tables are weak duration evidence, never labels. ET/CWSI remain excluded
-from inputs until gate X0 in `04_Experiment_Basis.md` passes.
+candidate/reference data; no detector is modified; the HLS zarr stays
+read-only; cycle tables are weak duration evidence, never labels. No ET or CWSI product is
+part of the data (corrected 2026-12-06).
 
 An item marked **proposed** still needs owner sign-off and a pre-registered value. A named
 method is not a decision.
@@ -68,7 +70,7 @@ having similar residuals.
 | Component | M0 definition | Parameters |
 |---|---|---|
 | Growth state | latent normalised biomass/cover $B_{i,d}$, daily | initial $B_{i,0}$ per field/pixel, treated as a local nuisance parameter estimated from its own early training observations |
-| Growth dynamics | RUE recurrence with GDD, cardinal temperature, VPD and senescence (§4) | $\varepsilon_{RUE},\ k_{VPD},\ \gamma_{sen},\ gdd_{sen},\ s_{sen}$ global; $T_{base},T_{opt},T_{max}$ fixed from literature with sensitivity arms |
+| Growth dynamics | RUE recurrence with GDD, cardinal temperature, VPD and senescence (§4); not fittable on the zarr, which has no weather (corrected 2026-12-06) | $\varepsilon_{RUE},\ k_{VPD},\ \gamma_{sen},\ gdd_{sen},\ s_{sen}$ global; $T_{base},T_{opt},T_{max}$ fixed from literature with sensitivity arms |
 | Observations | $y_{i,t,c}=g_c(B_{i,t},\psi_c)+\varepsilon_{i,t,c}$ for NDVI, SAVI, NDMI, reflectance channels (§5) | 2–3 per channel, shared globally |
 | Phenology | soft state-space prior driven by GDD and weather, with duration hazards fitted from training (§6.1) | $K=4$–$6$ transition hazards, no neural emission |
 | Residual | $r_{i,t,c}=y_{i,t,c}-\hat y_{i,t,c}$, Huber loss on model prediction, raw residual kept for scoring | robust scale $\sigma_c$ from training MAD |
@@ -99,7 +101,8 @@ value from M1 or M2.
 ## 4. Time: daily dynamics, sparse observations
 
 Let $d=1..D$ index calendar days and $t=1..T$ index **actual acquisition dates** $\tau_t$.
-Weather $w_d$ (temperature, VPD, ET0, radiation) exists daily from the single district point;
+Weather $w_d$ (temperature, VPD, ET0, radiation) **is not part of the data** (corrected
+2026-12-06), so the daily update below has no forcing on the zarr;
 optical observations exist only at $\tau_t$, with irregular gaps.
 
 **Daily update [PHYSIO]:**
@@ -150,8 +153,8 @@ Candidate observation functions [PHYSIO/STAT], fitted on training data only:
    Absolute biomass in t/ha is **unidentifiable** without harvest/yield records.
 2. NDVI saturation at high $B$ means peak biomass is weakly identified from NDVI alone; SAVI
    and NDMI help but do not remove the limit. The fitted $\alpha_N$ and its interval are reported.
-3. `Data/Metric/products/LAI` exists but is itself a METRIC model output. It can be used only
-   as a validation residual, never as independent ground truth, and only after the X0-style gate.
+3. No LAI product is part of the data (corrected 2026-12-06); nothing in the zarr can serve as
+   an external scale or validation residual for $B$.
 4. Cardinal temperatures are literature constants with site sensitivity arms; $k_{VPD}$ was at
    its lower bound in the committed fit (`04_` B7), so it is reported as weakly identifiable.
 5. A channel whose $g_c$ fit has a wide interval is down-weighted, not silently trusted.
@@ -185,8 +188,8 @@ $$ P(s_{t}=k\mid s_{t-1}=k')=
 
 $\lambda_k$ is a duration hazard estimated from training data (literature stage lengths, GDD
 anchors 300/850/1850 °C·d, and noisy cycle tables with error bars). No emission from $y_t$.
-Weather supplies forcing, not the anomaly; because it is one district point, it cannot explain
-farm-local drops.
+Weather would supply forcing, not the anomaly; none is in the data (corrected 2026-12-06), so
+this prior has no exogenous input on the zarr.
 
 ### 6.3 Emission lag rule
 
@@ -362,7 +365,7 @@ real archive, not from a round number.
 
 | Quantity | Class | Limit |
 |---|---|---|
-| Reflectances, indices, Fmask, weather, geometry, variety | **Observable** | HLS zarr, METRIC archive, weather parquet, RoI. |
+| Reflectances, indices, Fmask, `lwir11`, farm-boundary geometry | **Observable** | The HLS zarr and the boundary geometry it names. Weather, METRIC products, variety and ratoon class are not in the data (corrected 2026-12-06). |
 | Harvest / irrigation dates, ECe, per-field yield | **Absent** | No L4 evidence; stress type unidentifiable. |
 | Latent $B$ | **Derived, relative only** | Scale fixed by training NDVI percentiles; absolute biomass unidentifiable. |
 | $\varepsilon_{RUE}$ | **Learnable, scale-confounded** | Confounded with $B$ scale; report interval and sensitivity. |

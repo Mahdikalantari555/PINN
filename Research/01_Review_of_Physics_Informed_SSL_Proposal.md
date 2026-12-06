@@ -4,6 +4,8 @@
 not decided. **Claim ceiling of every number quoted below:** L2 (synthetic perturbations on the
 real archive; no stress ground truth).
 
+**Data contract correction (2026-12-06, owner decision).** The only data source of this repository is `Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`. §4 quotes results of an external study on the 490-field Landsat archive (kept as external evidence); §5 assesses an ET constraint whose inputs are not in the data; §6 is replaced by a zarr-only data table.
+
 ---
 
 ## 1. What was proposed
@@ -44,7 +46,7 @@ The direction is legitimate, but the proposal as written should not be adopted:
    the severity protocol, and AUPRC without the positive rate is unreadable at these effect
    sizes (§4.3).
 4. **Its ET constraint is under-specified**: with a free `Ks` it is an identity; with `Ks = 1` it
-   is a crop-coefficient residual that the existing `CWSI_ET` products already approximate (§5).
+   is a crop-coefficient residual that `CWSI_ET` products, which are not in the data (§5), already approximate.
 
 What is worth keeping: the anomaly-not-cause wording, the 30 m grid, real observation dates
 with masks, soft rather than hard constraints, the ablation logic, and Approach A before B.
@@ -60,6 +62,8 @@ with masks, soft rather than hard constraints, the ablation logic, and Approach 
 - Approach B (latent physical states) is deferred rather than attempted first.
 
 ## 4. Evidence in this project that bears on it
+
+*External evidence. The study below ran on the 490-field Landsat archive with a district weather series. None of that data is part of this repository's data (owner decision 2026-12-06). The numbers are quoted as historical results and cannot be reproduced here.*
 
 ### 4.1 The same question was run on 2026-12-04
 
@@ -186,6 +190,8 @@ bounded step change, physical bounds) are the inactive ones of §4.2 point 3.
 
 ## 5. Assessment of the proposed constraints
 
+*Corrected 2026-12-06: none of the quantities discussed in this section (`ETa`, `ETrF`, `CWSI_ET`, `LST`, ET0, weather) is in the zarr. The ET constraint is therefore not evaluable in this repository. The assessment is kept as the record of why it was rejected for this project.*
+
 **ET versus atmospheric demand (`ETa ≈ Ks·Kc·ET0`).**
 
 - *Specification gap.* If `Ks` is free per pixel and date, the relation holds by definition
@@ -215,43 +221,46 @@ reference. The stage depends on cycle boundaries: the 2026-11-29 session record 
 the audit of `cycles_490_v3` failed on a fresh stratified sample (two confirmed bad panels,
 fields 172 and 331; not re-verified for this review), and a replacement protocol is still a
 draft (`../CropStress/03_Crop_Growth_Cycle_Extraction_Protocol_v0.1.md`). Any
-stage-conditioned quantity inherits that error.
+stage-conditioned quantity inherits that error. That table belongs to the 490-field archive,
+which is not part of the data; the zarr's own 159-row cycle table is likewise unvalidated
+(`04_` B15).
 
-**Energy balance.** `Rn`, `H`, `LE` and `G` all exist in the METRIC product archive, but METRIC
-closes the balance by construction. The residual is a quality-assurance check on METRIC, not a
+**Energy balance.** `Rn`, `H`, `LE` and `G` existed in the METRIC product archive outside this
+repo (not part of the data since 2026-12-06), and METRIC closes the balance by construction. The residual is a quality-assurance check on METRIC, not a
 constraint on a learning model. The proposal is right to defer it.
 
 **Other points.**
 
-- Weather is one district point shared by all fields (`weather_shared.parquet`), so ET0 and VPD
-  cannot separate fields on the same date; they only explain date-to-date variation.
+- There is no weather in the data (corrected 2026-12-06). The district series that existed on
+  2026-12-05 was one point shared by all fields, so ET0 and VPD could not have separated fields on
+  the same date.
 - Water and salinity stress both close stomata and reduce ET. ET-type constraints cannot
   disentangle them, which is the promise in the thesis title.
 - The fused score `w1·E_rec + w2·E_pred + w3·E_phys` needs weights tuned on labels that do not
   exist; tuned on synthetic injections it would be tuned on its own evaluation target.
 
-## 6. Data facts checked on 2026-12-05
+## 6. Data facts (the zarr, checked 2026-12-06)
 
 | Fact | Value | Source |
 |---|---|---|
-| Sentinel-2 | Already on disk as HLS S30 at 30 m: 317 scenes, 2020-01-06 → 2025-12-30, bands blue, green, red, red-edge 5/6/7, NIR (B8, B8A), SWIR 16/22, Fmask | `Data/mpc_clear_farms_subset_2020_2025/S30/` |
-| Landsat | HLS L30: 315 scenes, 2020-01-05 → 2025-12-21, with `lwir11` thermal | `…/L30/` |
-| Sentinel-1 | 364 scenes, VV/VH | `…/S1/` |
-| Coverage of that archive | 32 fields, 2020–2025; no ET, ETrF or CWSI product in it | archive listing |
-| ET-family products | `ETrF`, `ETaDaily`, `CWSI_ET`, `LST`: 538 GeoTIFFs each, Landsat dates, 490-field archive; also `Rn`, `H`, `LE`, `G`, `Rnl`, `RsDown`, `Albedo`, `LAI`, `FVC` | `Data/Metric/products/` |
-| Field-level ET series | `stats.zarr` (used by finding 29) has 7 optical/thermal bands and no ET variable; `stats_current.zarr` holds `cwsi_et` and `weather_et0` for 32 fields × 539 dates | `Data/Processed/satellite/` |
-| Weather | One point, 5,003 daily rows 2012-12-31 → 2026-09-11; `et0_sum` annual means 6.78–7.91 mm d⁻¹; VPD, precipitation, soil moisture with 3/7/14-day windows; `point_01_features.parquet` already has 3/7/30-day rain and ET0 sums and `water_balance_7d/30d` (P − ET0, no irrigation) | `Data/Processed/weather/`, `Data/Weather/features/` |
-| Farm attributes | Variety for 403 of 490 fields (CP69-1062 239, CP73-21 58, CP48-103 44, CP57-614 24, IRC99-02 18, SP70-1143 16, IR01-412 3, one malformed entry); age class P 105, R01 106, R02 91, R03 40, R04 20, R05 17, R06 12, R07 6, R08 1, R09 2, R10 2, R11 1; the 87 fallow fields carry neither. Snapshot values, not histories. No planting, harvest or irrigation records. | `Data/RoI/Farms.geojson` |
-| Cycle table | 5,271 cycles with `t_start`, `t_end`, `kind` (plant/ratoon), `ratoon_no`; 3,744 align to the study panel, 2,275 complete training cycles (1,934 kept after trimming) | `growth_anomaly/working/cycles_490_v3.parquet`; `summary.json` |
-| Phenology in the 32-field benchmark | The committed output (written 11:24) still uses the day-of-year fallback (`cycle_id` null; tau = 33/365 on 2020-01-03). The fix that calls the real cycle extractor was committed by a parallel session (`62197e5`, `75f4a86`). A rerun into `reports/mpc_benchmark_cycles` started at 13:40 on 2026-12-05 and had reached the score stage at 13:55 when this was written; no result yet | `cropstress_agent/backend/app/detection/benchmark.py` lines 959–1003; `reports/mpc_benchmark/`; `reports/mpc_benchmark_cycles/progress.jsonl` |
-| Stale path | `../AGENTS.md` names `Data/Weather/weather_combined.csv`, which does not exist | file check |
+| Location | `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`, groups `L30` and `S30`; the only data of this repository | owner decision 2026-12-06 |
+| Grid and extent | EPSG:32639, 30 m, 100 × 164; bounding box of the 32 farm polygons plus a 210 m buffer; not polygon-masked | zarr attributes `grid` |
+| Dates | 2020-01-05 → 2025-12-30; `L30` 315 scenes, `S30` 317, 57 dates in both (575 unique) | zarr `time` |
+| Bands | `L30`: blue, green, red, nir08, swir16, swir22, lwir11. `S30`: blue, green, red, nir08, nir08a, rededge05, rededge06, rededge07, swir16, swir22 | zarr `bands` |
+| Values | `data` float32, already scaled upstream (×0.0001); `lwir11` stored verbatim; no NaN anywhere in the store | zarr `data`; checked 2026-12-06 |
+| QA | `fmask`: bit-packed HLS QA stored as float32 (cast to uint8 before bit tests; 255 = nodata); no nodata over farm pixels | zarr `fmask`; checked 2026-12-06 |
+| Cadence | median gap 5 days (`S30`) and 7 days (`L30`); longest 35 and 57 days | zarr `time`; checked 2026-12-06 |
+| Scene selection | clear scenes only: upstream cloud fraction at most 0.10 (largest in the store 0.093 for `L30`, 0.081 for `S30`) | zarr `cloud_fraction` |
+| Not in the store | weather of any kind; ET, ETrF, CWSI, LST and LAI products; Sentinel-1; farm attributes (variety, ratoon class); harvest, irrigation, yield and ECe labels; validated cycle boundaries | — |
+| Farm boundaries | the one auxiliary file: the boundary geometry the zarr attributes name (`grid.roi`, with sha256); used for geometry only | zarr attributes |
+| Derived tables in this repository | 159-row cycle table, unvalidated; two of its boundaries are contradicted by the spatial check | `../cycles/README.md`, `../cycles/spatial_check_191_192.md` |
 
-*Table 5. Data facts. Paths are relative to `/home/mahdi/RS/Thesis/` unless stated.*
+*Table 5. Data facts. The table of 2026-12-05 described archives that are outside the data
+contract since 2026-12-06 and has been removed.*
 
-Consequences: the proposal's phase 1 (Sentinel-2 ingestion, 30 m alignment, sensor-keyed
-timing) largely exists for 32 fields; "multi-sensor plus physics" means joining the two
-archives on Landsat dates, because ET products exist only in the 490-field archive; variety
-and ratoon class are available and the proposal assumed they were not.
+Consequences: the proposal's phase 1 (Sentinel-2 ingestion, 30 m alignment, sensor-keyed timing)
+already exists inside the zarr. Its ET and weather inputs have no counterpart in the data, and
+variety and ratoon class are not part of the data either.
 
 ## 7. Approach A versus Approach B
 
@@ -261,7 +270,8 @@ loss without one (§4.2). That does not rule out a soft constraint in general: A
 process residual is always active (the time derivative of biomass against a growth equation)
 and changes training for every sample. The two forms must not be confused. An always-active
 ET residual, `ETa − Kc(stage)·ET0` with `Ks = 1`, pulls the model toward a crop-coefficient
-index; whether that helps detection is the open question, and it is testable (`04_`, X1).
+index; whether that would help detection is an open question that cannot be tested here: `ETa` and ET0
+are not in the data (corrected 2026-12-06; `04_`, X0–X2 are suspended).
 
 **Approach B (latent `Ks`).** Keep it deferred. All three closest papers either admit that the
 latent states are not identifiable (Shi et al., 2026; Miranda et al., 2025) or avoid the issue
@@ -282,7 +292,7 @@ shown.
 
 Not a five-module framework. Two facts and two questions:
 
-- A first physics-guided experiment exists. Under the causal protocol the hybrid arm scores
+- A first physics-guided experiment exists (external study on the 490-field archive). Under the causal protocol the hybrid arm scores
   above the pure GRU (0.0927 vs 0.0794 mean AUPRC), but its gain over the best simple
   cycle-phase template is +0.0013, the soft physics loss contributes nothing, and on slow
   growth stalls the simple template detects 56.5 % of events against the hybrid's 11.6 %.

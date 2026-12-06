@@ -11,11 +11,10 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 
 ## Data (Critical)
 
-- **No METRIC products available.** Do not reference or depend on METRIC/ETa/CWSI/ETrF/LAI, the 490-field archive, harvest/irrigation/ECe/biomass/yield labels, or validated cycle boundaries.
-- Use only these two sources:
-  - `../Data/Processed/satellite/hls_farms_subset_2020_2025.zarr/` — preferred ready-to-use HLS v2 L30+S30, 32 farms (`Data/RoI/Farms_subset.geojson`), EPSG:32639 30 m, 100x164, 2020-01-05..2025-12-30; L30 315 scenes (7 bands incl. `lwir11`), S30 317 scenes (10 bands), 57 dual-sensor dates. Values are already sr_scaled reflectance; NaN preserved; not polygon-masked.
-  - `../Data/mpc_clear_farms_subset_2020_2025/` — raw source GeoTIFFs (same HLS scenes + Sentinel-1 GRD vv/vh + `manifest.csv`); use when zarr lacks a needed signal (e.g. S1).
-- Treat weather/ERA5 as absent unless explicitly added; declare it as a contract extension before using it.
+- **Single data source (owner decision 2026-12-06): `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`, and nothing else.** Do not read, list as an input, or depend on any other data: METRIC products (ETa, ETrF, CWSI, LST, LAI, Rn/H/LE/G), the 490-field Landsat archive and its cycle tables, weather or ERA5 of any kind (temperature, ET0, VPD, radiation, precipitation), Sentinel-1 VV/VH, the raw MPC GeoTIFF archive and its `manifest.csv`, farm attribute tables (variety, age or ratoon class), or harvest/irrigation/ECe/biomass/yield labels. No validated cycle boundaries exist.
+- **What the zarr holds:** HLS v2 L30+S30, EPSG:32639, 30 m, 100x164, 2020-01-05..2025-12-30; group `L30` 315 scenes (7 bands incl. `lwir11`), group `S30` 317 scenes (10 bands), 57 dual-sensor dates (575 unique dates). `data` is already sr_scaled reflectance, `lwir11` is stored verbatim, `fmask` is bit-packed HLS QA stored as float32 (cast to uint8 before bit tests; 255 = nodata). Scene metadata (`time`, `bands`, `item_id`, `cloud_fraction`, `scene_res`, `resampled_to_grid`, `status`) is inside the zarr.
+- **Farm boundaries are the one auxiliary file.** The zarr is bbox-clipped, not polygon-masked, and its own attributes name the boundary geometry (`grid.roi`, with sha256). Use that file for geometry only; its attribute columns are not data of this repo.
+- **Upstream provenance is not a data source.** The zarr attributes record where it was built from; that archive and its manifest must not be opened. Weather is not an extension that can be declared: that option was withdrawn on 2026-12-06.
 
 ## Environment & Commands
 

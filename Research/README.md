@@ -10,6 +10,10 @@ claim. It does not edit `CropStress/01_Open_Questions_Register.md`.
 **Companion implementation:** `../../thesis_implementation/` (`src/ssl_anomaly/physics_hybrid/`,
 `docs/findings/29_physics_hybrid_v2_fixed.md`).
 
+**Data contract (owner decision 2026-12-06):** the only data source of this repository is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`.
+Documents written before that date mention other sources; each carries a correction block dated
+2026-12-06.
+
 ---
 
 ## Why the folder is called PINN and the documents say "physics-guided"
@@ -19,9 +23,9 @@ or **process-constrained**, for two reasons. First, nothing here solves or penal
 differential equation: the relations involved are an empirical crop-coefficient curve
 (FAO-56) and a light-use-efficiency canopy model, which Willard et al. (2022) class as
 hybrid / residual modelling rather than physics-informed learning in the PINN sense.
-Second, the evapotranspiration products that would drive an ET constraint are themselves
-model outputs of METRIC, so a claim of "physical consistency" must be worded as agreement
-with a process-based proxy.
+Second, no equation residual exists to enforce on the data: the relations involved are empirical
+growth relations, and the evapotranspiration products an ET constraint would need are not part of
+this repository's data.
 
 ## Documents
 
@@ -30,7 +34,7 @@ with a process-based proxy.
 | `01_Review_of_Physics_Informed_SSL_Proposal.md` | What the external proposal says, the reviewer's verdict, the project evidence that bears on it, and the data facts checked on 2026-12-05 | Written 2026-12-05; owner has not decided |
 | `02_Paper_Notes_AgriPINN.md` | Full-text note on Shi et al. (2026), *Smart Agricultural Technology* 15:102539 | Peer-reviewed; supervised biomass regression; limited transfer |
 | `03_Paper_Notes_DatePalm_Preprint.md` | Full-text note on Mujeeb (2026), SSRN 6889918, with a verification log of what was checked in the PDF | Unreviewed preprint; **do not cite as evidence** |
-| `04_Experiment_Basis.md` | Question, hypotheses, arms, readouts, statistics, decision rules and compute for the experiments that would settle the open claims | Design only; nothing implemented |
+| `04_Experiment_Basis.md` | Question, hypotheses, arms, readouts, statistics, decision rules and compute for the experiments that would settle the open claims | **Suspended 2026-12-06** under the single-source data contract (it needs the 490-field archive); design record only, nothing implemented |
 | `05_Design_Spec_Soft_Phenology_Residual_Anomaly.md` | First full design specification; retained as the v1 review record | **Superseded 2026-12-05** by reviewer critique; nothing implemented |
 | `06_Design_Spec_v2_Identifiable_Physics_Guided_Baseline.md` | Revised specification: segment-based HSMM, prior/posterior phenology split, latent biomass state, spatial context as readout only, daily dynamics with sparse observations, two calibration outputs, and a small identifiable M0 baseline first | Written 2026-12-05; OPEN, design only, nothing implemented |
 | `07_Technical_Review_v2.md` | Independent adversarial review of v2 on identifiability, probabilistic correctness and archive estimability; findings F1–F5, C1–C5, D1–D8 | Written 2026-12-05; review only, **v2 not approved for implementation** |
@@ -42,7 +46,15 @@ with a process-based proxy.
 
 *Table 1. Contents of the package. Source: this repository.*
 
+Documents `00`, `01`, `04` to `11`, `../AGENTS.md`, `../todo.md` and the openspec change carry a
+*Data contract correction (2026-12-06)*.
+
 ## Evidence at a glance
+
+**External evidence.** The numbers below are results of the 490-field Landsat study in
+`../../thesis_implementation/` (finding 29 and related). That archive is not part of this
+repository's data (owner decision 2026-12-06): nothing here is derived from the zarr or can be
+reproduced from it. The numbers are kept because design decisions in this package rest on them.
 
 Every number below is an **L2** result: synthetic perturbations on the real archive, no stress
 ground truth. "AUPRC" is mean average precision over four perturbation families; "lift" is
@@ -66,12 +78,10 @@ that mean minus the chance level (mean positive rate 0.0751).
    exist only in a session record are labelled as such.
 2. **Claim ceiling L2.** Synthetic sensitivity is not stress detection. The word "stress" is
    not used for any output of these experiments.
-3. **ET-family variables are a design decision, not a feature.** `LST`, `ETa` and `CWSI` are
-   excluded from every arm of the existing study on purpose
-   (`thermal_and_eta_inputs: excluded_by_design_anti_circularity`). Putting them into a model
-   removes them as quasi-independent evidence. Experiment X0 in `04_` must pass before any
-   arm does that.
-4. **One openspec change per experiment**, in `../../thesis_implementation/openspec/`, before any
+3. **No ET-family variable exists in the data.** `LST`, `ETa` and `CWSI` are not in the zarr, so
+   no arm of this repository can use them. The external 490-field study excluded them by design
+   (`thermal_and_eta_inputs: excluded_by_design_anti_circularity`); see `01_` §5.
+4. **One openspec change per experiment**, in `../openspec/`, before any
    code. Long runs are handed to the owner as exact commands after unit tests and `--smoke`.
 5. **OPEN stays OPEN.** Naming an experiment here is not a decision to run it or to make
    this line the thesis core.
@@ -87,7 +97,8 @@ None of these is recorded anywhere else yet.
   the line is kept: (F1) does a soft process constraint add detection value without a
   structural anchor; (F2) is the hybrid's gain due to process physics or to cycle-phase
   conditioning; (F3) does the ET-consistency residual carry information not recoverable from
-  vegetation indices and phase. They are **not** written to the register.
+  vegetation indices and phase. F3 is withdrawn under the single-source data contract (no ET
+   products in the zarr). F1 and F2 are **not** written to the register.
 - **D3 — Minimum effect sizes** in `04_Experiment_Basis.md` §6 are proposals and must be fixed
   by the owner before any run.
 - **D4 — Report corrections** in `thesis_implementation` that follow from this package
@@ -99,3 +110,4 @@ None of these is recorded anywhere else yet.
 - The original proposal text (pasted into chat on 2026-12-05, in Persian); only a summary is kept in `01_`.
 - The two PDFs, which stay in `/home/mahdi/RS/Thesis/new_papers/` (PDFs are never committed here).
 - Any result of Experiments X0–X3.
+- Any data other than the zarr (owner decision 2026-12-06).

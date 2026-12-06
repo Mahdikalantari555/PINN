@@ -28,16 +28,16 @@ next-generation M0 pathway.
 
 ### MODIFIED Requirement: Research archive admission and cycle independence
 
-The next-generation M0 pathway SHALL use actual satellite acquisition dates and the verified
-daily meteorological archive. Exact crop-cycle boundaries SHALL NOT be mandatory inputs for M0.
-The existing cycle tables MAY be used as noisy auxiliary duration evidence in separately
-declared experiments. They SHALL NOT be treated as independently verified harvest or planting
+The next-generation M0 pathway SHALL use actual satellite acquisition dates from the zarr; there
+is no meteorological archive in the data (corrected 2026-12-06). Exact crop-cycle boundaries SHALL NOT be mandatory inputs for M0.
+The 159-row HLS cycle table in `PINN/cycles/` MAY be used as noisy auxiliary duration evidence in
+separately declared experiments. They SHALL NOT be treated as independently verified harvest or planting
 ground truth. Existing archive admission, holdout isolation, and provenance requirements SHALL
 remain in force.
 
 #### Scenario: M0 without exact cycle extraction
 
-- **WHEN** M0 is evaluated using valid satellite observations and daily weather
+- **WHEN** M0 is evaluated using valid satellite observations
 - **THEN** it SHALL be possible to propagate the latent growth state without requiring exact
   SOS, POS, or EOS boundaries.
 
@@ -71,9 +71,9 @@ SHALL explicitly distinguish missing observations from observed values.
 ### MODIFIED Requirement: Causal and retrospective protocols
 
 The existing causal and retrospective protocol distinction SHALL be retained and strengthened.
-The causal nowcast SHALL exclude current optical observations from its prior and SHALL use only
-the permitted weather information set. A separate forecast protocol SHALL be required for
-early-warning claims. The retrospective protocol SHALL remain non-operational and SHALL NOT be
+The causal nowcast SHALL exclude current optical observations from its prior. A separate forecast
+protocol SHALL be required for early-warning claims; with no weather in the data it has no
+exogenous input (corrected 2026-12-06). The retrospective protocol SHALL remain non-operational and SHALL NOT be
 used as evidence of early-warning capability.
 
 ### ADDED Requirement: Adaptive model selection

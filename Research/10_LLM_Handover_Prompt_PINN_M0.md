@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-05
 **Status:** Ready to hand over. Owner answer pending.
-**Purpose:** Self-contained prompt for another LLM to design a defensible PINN/process-constrained M0 research plan using only the available HLS + S1 data.
+**Purpose:** Self-contained prompt for another LLM to design a defensible PINN/process-constrained M0 research plan using only the HLS zarr (S1 was removed from the data on 2026-12-06).
 
 ## Context to give the LLM
 
@@ -13,7 +13,7 @@ You are helping with an MSc thesis (remote sensing / precision agriculture, Khuz
 - **No METRIC.** No ETa, CWSI_ET, CWSI_LST, ETrF, or METRIC LAI.
 - **No ground truth.** No independent harvest dates, irrigation logs, soil salinity (ECe), biomass, yield, or field-management labels.
 - **No validated cycle boundaries.** A 159-row cycle table exists from an earlier HLS subset pass, but spatial checks showed some boundaries are false; treat it as weak candidate evidence only, never ground truth.
-- **Weather may be unavailable.** Do not assume daily ERA5/weather is present. If weather is needed, mark it as an explicit contract extension and also provide a no-weather fallback.
+- **No weather.** There is no weather or reanalysis data and no extension procedure; do not design a weather input.
 - **Claim ceiling = L2.** Allowed: growth/trajectory anomaly sensitivity under controlled evaluation. Not allowed: confirmed water stress, salinity stress, disease, biomass, yield, or causal attribution.
 - **Scientific honesty:** distinguish observation, derivation, model inference, and assumption. Do not fabricate data, labels, thresholds, or citations.
 
@@ -30,21 +30,18 @@ You are helping with an MSc thesis (remote sensing / precision agriculture, Khuz
    - Arrays: `data` (time, band, y, x) float32 surface reflectance already scaled (sr_scale=0.0001, do not scale again); `fmask` uint8 bit-packed HLS QA (255 nodata); per-scene metadata (`dates`, `item_id`, `cloud_fraction`, `resampled_to_grid`, `scene_res`, `status`).
    - Values are raw copies (NaN preserved, no smoothing/filling/interpolation). Indices are not stored.
 
-2. **MPC clear farms subset GeoTIFFs (raw source)**
-   - Path: `Data/mpc_clear_farms_subset_2020_2025/`
-   - Same HLS scenes as GeoTIFFs (L30/S30 scene folders with band `.tif`, `fmask.tif`, `MTL.json`, `roi.geojson.gz`).
-   - Sentinel-1 GRD folders are present with `vv.tif`, `vh.tif` (plus metadata files). `manifest.csv` has 996 scene rows total.
-   - Product quicklooks in `products/`.
+2. **No second source (corrected 2026-12-06)**
+   - The zarr above is the only data. There is no raw GeoTIFF archive, no Sentinel-1 and no `manifest.csv` to read.
 
 3. **Owner-provided implementation notes (assume feasible, but verify in design)**
-   - Sentinel-1 can be added to the model/design.
    - `lwir11` can be scaled/used (thermal handling must still be specified and unit-checked).
+   - (Removed 2026-12-06: "Sentinel-1 can be added" is superseded; S1 is not in the zarr.)
 
 ## Research question
 
 Design the best defensible **PINN/process-constrained M0** for this data, without deferring to a pure empirical-only model as the main proposal.
 
-The design must use available HLS optical data, include a clear role for L30 `lwir11` thermal, and include Sentinel-1 (`VV/VH`) as an input or coupled diagnostic branch. It must remain identifiable/estimable under missing weather and missing labels.
+The design must use the HLS optical data of the zarr and include a clear role for L30 `lwir11` thermal. It must remain identifiable/estimable with no weather and no labels.
 
 Please answer with this structure:
 
@@ -57,7 +54,6 @@ Please answer with this structure:
 - Exact preprocessing: farm masking, 1 px erosion, `fmask` decoding/checks, valid-pixel fraction, per-field zonal aggregation.
 - Index/feature set from L30/S30 (NDVI/SAVI/NDWI/NBR/EVI2 as needed) and how they are computed.
 - L30 thermal contract: how `lwir11` is scaled/converted, QC, and used (brightness-temperature anomaly/constraint), with explicit unit checks.
-- Sentinel-1 contract: VV/VH preprocessing, speckle/normalization, temporal alignment to optical dates, and how S1 enters M0 (state input, constraint, or parallel likelihood).
 - How to handle 57 L30/S30 same-day pairs (cross-calibration, merge rule, anti-pseudo-replication).
 - Output table schema (field, date, sensor, features, QA/support, mask).
 
@@ -65,10 +61,10 @@ Please answer with this structure:
 - Give equations/pseudocode for a small M0 with:
   - latent state (relative growth/greenness/structure state; no absolute biomass claim),
   - process constraints (bounds, smoothness, non-negative/regrowth/reset behavior, gap-aware uncertainty),
-  - observation model for optical, thermal, and S1 channels,
+  - observation model for optical and thermal channels,
   - anomaly residual definition.
 - List all parameters, which are fixed/learned, priors/bounds, and identifiability status.
-- Provide a no-weather version (default) and a weather-extension version (explicitly optional).
+- Provide the no-weather version only (there is no weather data).
 - Explain how harvest/reset is handled without validated cycle labels.
 
 ### 4. Training/calibration/inference protocol
@@ -84,7 +80,7 @@ Please answer with this structure:
 - Propose G0-G5 gates with pass/fail logic (numbers may be placeholders but must be clearly marked as owner-pre-registered).
 
 ### 6. Risks and fallback
-- Main identifiability/confounding risks (weather absent, small cohort, management vs anomaly, thermal ambiguity, S1 speckle/misalignment).
+- Main identifiability/confounding risks (weather absent, small cohort, management vs anomaly, thermal ambiguity).
 - What would make M0 invalid.
 - Fallback only if M0 fails gates (simpler constrained baseline), while preserving the L2 claim boundary.
 
@@ -101,6 +97,8 @@ Please answer with this structure:
 ## Answer space
 
 ### LLM answer
+
+> **Data-contract correction (2026-12-06).** This answer was written for the 2026-12-05 prompt, which still allowed Sentinel-1. The owner has since fixed the data to the zarr alone, so every S1/VH element is out of contract and must not be used: the S1 clause of the proposed M0, the "Sentinel-1 contract" block, the `VH` observation equation and its parameters (`b`, `a_orbit`, `tau_v`, `sigma_S`), the S1 columns of the output table, the S1 injections and controls, the S1 items of the must-verify list and step 5, and the S1 mentions of the claims ledger. The structure state `v` then has no observer and drops out. The weather-extension block is out of contract as well. The text below is left as the record of what was answered, with tags at the affected blocks.
 
 **Proposed M0:** a process-constrained latent-growth state-space model, with a deterministic regime-ordered growth reference and a mean-reverting deviation state. It uses an event-time multi-sensor likelihood: NDVI, cohort-relative `lwir11`, and S1 VH. It has an explicit reset hypothesis for harvest. Anomaly is the deviation of the data-informed state from an open-loop reference, not the filter's innovation, so a persistent drop is not absorbed as normal. Thermal and S1 enter the likelihood only if they pass pre-registered admission tests. Otherwise they stay as coupled diagnostic branches. Either outcome meets the "include S1 and thermal" requirement.
 
@@ -152,7 +150,7 @@ Only NDVI enters the likelihood. The others are diagnostic residual channels, wh
 5. Use zonal means only. Heavy-tailed noise.
 6. Absolute temperature is never used. There is no air temperature or emissivity, so it is not LST or CWSI **[M]**.
 
-**Sentinel-1 contract** (all unit and geometry checks are **[A]**)
+**[OUT OF CONTRACT 2026-12-06: S1 is not in the zarr; this block does not apply]** Sentinel-1 contract (all unit and geometry checks are **[A]**)
 1. Classify `vh.tif`/`vv.tif` values as DN amplitude, linear σ⁰, or dB. Check grid and resolution, and recover relative orbit and direction from the manifest or metadata.
 2. If calibration is not applied, a fixed field position within one relative orbit has a constant calibration factor. A per-orbit intercept absorbs it exactly **[D]**.
 3. Aggregate over eroded polygons at native resolution. Average linear power first, then convert to dB. Do no pixel-level speckle filtering.
@@ -167,11 +165,11 @@ Only NDVI enters the likelihood. The others are diagnostic residual channels, wh
 4. Hold out both sensors together in every fold.
 
 **Output table (long format)**
-- **Keys:** `field_id`, `date`, `event_id`, `sensor_set`, `orbit_id`, `merged_flag`.
+- **Keys:** `field_id`, `date`, `event_id`, `sensor_set`, `merged_flag`.
 - **Pixel counts:** `n_px`, `n_valid`, `vf`, `cloud_fraction`.
 - **Optical:** zonal `ndvi`, `savi`, `evi2`, `ndwi`, `nbr`, `pixel_mad_ndvi`.
 - **Thermal:** `bt_raw`, `dT_cohort`.
-- **S1:** `vh_db`, `vv_db`, `vvvh_db`, `s1_npx`.
+- **S1:** [out of contract 2026-12-06] `vh_db`, `vv_db`, `vvvh_db`, `s1_npx`.
 - **QA and support:** `qa_flags`, `support` (valid observations in window, max gap), `mask_hash`, `scale_hash`.
 
 ## 3. M0 specification
@@ -191,8 +189,8 @@ c(t) = leave-field-out median of concurrent cohort deviations (same date only)
 ```
 NDVI:  y = N0 + (N1−N0)·g + δ_S30 + ε_O,    Var = σ_O² + σ_pix²/n_valid
 ΔT:    ΔT = u_f^T + κ(g − g̃_t) + ε_T,       κ ∈ [κ_min, 0]
-VH:    VH_dB = a_orbit + b·v + ε_S,          b ≥ 0   (censored at noise floor)
-diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
+VH:    [OUT OF CONTRACT 2026-12-06] VH_dB = a_orbit + b·v + ε_S,          b ≥ 0   (censored at noise floor)
+diagnostic (not feeding g): [OUT OF CONTRACT 2026-12-06] VV, VV−VH with own intercepts and slopes
 ```
 
 **Anomaly residual** **[M]**
@@ -211,10 +209,10 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 | N0, N1 | Fixed from pooled quantiles | — | By definition |
 | σ_O, δ_S30 | Learned | Pairs anchor them | Good |
 | κ, u_f^T, σ_T | Learned | κ ≤ 0 | Weak; admission-gated |
-| b, a_orbit, τ_v, σ_S | Learned | b ≥ 0, τ_v bounded | Weak early season (soil moisture) |
+| b, a_orbit, τ_v, σ_S | [OUT OF CONTRACT 2026-12-06] | b ≥ 0, τ_v bounded | No observer: S1 is not in the zarr |
 | Reset hazard, p* | Placeholder | Owner pre-registers | Not learnable without labels |
 
-**Weather extension (optional)** **[A]**
+**Weather extension** **[OUT OF CONTRACT 2026-12-06: there is no weather data and no extension under the current data contract]**
 - Replace age with accumulated thermal time. This needs Tmax/Tmin and a base temperature supplied by the owner, which I will not assert from memory.
 - A rain flag inflates σ_S.
 - This helps year-to-year effects only, since the area is smaller than one weather cell.
@@ -222,7 +220,7 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 
 **Reset without validated labels** **[M]**
 1. Each step runs a continue-vs-reset mixture. Reset means a jump to the bare level.
-2. Declare reset only when a drop reaches the bare level and persists at least two observations, or one observation with coherent multi-channel evidence: lower VH and higher ΔT.
+2. Declare reset only when a drop reaches the bare level and persists at least two observations, or one observation with coherent multi-channel evidence: lower VH [out of contract 2026-12-06] and higher ΔT.
 3. A partial drop remains an anomaly.
 4. Reset is declared late, so there is a pending state.
 5. The 159-row cycle table only initializes τ_c and is compared descriptively. It never enters training or validation.
@@ -232,7 +230,7 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 **Calibration without labels**
 1. Fit the sensor offsets and N0/N1 on calibration folds only.
 2. Profile τ_c on a grid. Fit cohort parameters by trimmed marginal likelihood from the Kalman/UKF filter, iterating until the change falls below a pre-registered tolerance. Trimming guards against contamination, which costs sensitivity rather than creating false alarms **[A]**.
-3. Test-fold fields and years are excluded from the parameters, the cohort reference, the quantile anchors, and the thresholds. Hold-out blocks carry a buffer equal to the S1 revisit interval (placeholder).
+3. Test-fold fields and years are excluded from the parameters, the cohort reference, the quantile anchors, and the thresholds. Hold-out blocks carry a buffer (placeholder).
 4. c(t) uses concurrent cohort observations only. This matches operational monitoring, and an ablation without c(t) is reported **[M]**.
 
 **Causal vs retrospective**
@@ -244,7 +242,7 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 - Phase uncertainty enters through the τ_c mixture, with scores under each plausible τ, weighted or worst-case.
 - Scores whose gap exceeds a limit are "not assessable".
 
-**Budget.** About 1,000 events per field, 32 fields, a small τ grid, and a 2–3 dimensional UKF **[D]**. This should run in seconds to minutes on CPU **[A]**.
+**Budget.** About 575 optical events per field [corrected 2026-12-06: optical only], 32 fields, a small τ grid, and a 2–3 dimensional UKF **[D]**. This should run in seconds to minutes on CPU **[A]**.
 
 **Stopping.** Marginal-likelihood convergence, few parameters at bounds, and whitened innovations.
 
@@ -252,7 +250,7 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 
 **Injection.** Absolute NDVI/SAVI drops at reflectance level (red and nir modified so the zonal index drops by Δ), acute and persistent, at several onset phases. The index-drop-only family is a declared limitation **[M]**.
 
-**S1 and thermal in injections.**
+**S1 and thermal in injections.** *(The S1 part is out of contract since 2026-12-06; thermal was never perturbed either.)*
 - They are not perturbed. Responses derived from the model's own links (b, κ) would be circular and are disallowed as evidence **[M]**.
 - Optical-only injection is a conservative stress test, because S1 and thermal may disagree with the injected drop.
 - Their real-data tests are the cross-sensor predictive check and real harvest events, which are weak coherence evidence only.
@@ -267,12 +265,12 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 
 | Gate | Test | Pass |
 |---|---|---|
-| G0 | QA, unit, and mask checks (thermal scale, S1 units, `fmask`) | All resolved; coverage resolves a season |
+| G0 | QA, unit, and mask checks (thermal scale, [S1 units: out of contract 2026-12-06], `fmask`) | All resolved; coverage resolves a season |
 | G1 | Identifiability: profile likelihood, few parameters at bounds | Fewer than X at bounds |
 | G2 | Calibration: FAR, 80/95% coverage, PIT, whiteness | Within tolerance Y across folds |
 | G3 | MDM curve and delay | Exists; censoring reported, not extrapolated |
 | G4 | Controls | Null FAR nominal; shuffles show no gain; reset confusion < Z |
-| G5 | Channel admission and M0 vs the empirical fallback | Thermal and S1 enter the likelihood only if held-out cross-sensor prediction improves and MDM is not degraded by margin; otherwise they stay diagnostic |
+| G5 | Channel admission and M0 vs the empirical fallback | Thermal [and S1, out of contract 2026-12-06] enters the likelihood only if held-out cross-sensor prediction improves and MDM is not degraded by margin; otherwise they stay diagnostic |
 
 ## 6. Risks and fallback
 
@@ -280,7 +278,7 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 - Absent weather and a small cohort (about 32 fields) limit reference quality.
 - Management vs anomaly: partial harvest or burn.
 - Thermal ambiguity, because wet soil and irrigation timing mimic canopy effects.
-- S1 soil-moisture and orbit effects, and S1 noise-floor and speckle limits.
+- [Out of contract 2026-12-06] S1 soil-moisture and orbit effects, and S1 noise-floor and speckle limits.
 - Persistent anomalies shifting the cohort reference.
 
 **M0 is invalid if** κ and b are unidentifiable, reset vs anomaly confusion is high, calibration fails across folds, or it cannot beat its own fallbacks. In that last case claim only "no demonstrated advantage" **[M]**.
@@ -296,8 +294,8 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 1. Zarr integrity and reflectance scale.
 2. `fmask` bits, including the water-bit check.
 3. `lwir11` units and scale.
-4. S1 value type, calibration, resolution, and orbits.
-5. Manifest accounting for the 996 rows.
+4. [Removed 2026-12-06: S1 is not in the zarr.]
+5. [Removed 2026-12-06: the upstream manifest is not a data source.]
 6. Pixel counts per farm.
 
 **Modeling**
@@ -305,9 +303,9 @@ diagnostic (not feeding g): VV, VV−VH with own intercepts and slopes
 2. Soft phase alignment on 32 × ~5 cycles. The cycle table has about 5 candidates per field **[D]**. Stop if alignment fails widely, and fall back to rung 2.
 3. Optical-only M0: fit, calibrate, and freeze. Check G1 and G2.
 4. Injection harness and controls. Check G3 and G4.
-5. Add thermal, then S1, each under its admission test.
-6. Run the real-data diagnostics: spatial coherence, QA proximity, L30-only vs S30-only agreement, and the S1 cross-sensor check.
-7. Write up with the claims ledger. Decide a weather extension only afterward.
+5. Add thermal under its admission test. [S1 removed 2026-12-06: not in the zarr.]
+6. Run the real-data diagnostics: spatial coherence, QA proximity, L30-only vs S30-only agreement. [The S1 cross-sensor check is removed: out of contract 2026-12-06.]
+7. Write up with the claims ledger. [Out of contract 2026-12-06: there is no weather data to decide on.]
 
 Gate numbers and the severity ladder must be fixed in writing before step 4.
 
@@ -317,11 +315,11 @@ Gate numbers and the severity ladder must be fixed in writing before step 4.
 - Observations: dataset facts above **[O]**.
 - Derivations: indices, zonal aggregates, offsets **[D]**.
 - Model inferences: field-level departures of the multi-sensor trajectory below its phase-expected level at a pre-registered FAR, and the detectable index-drop magnitude at that FAR **[M]**.
-- Assumptions to verify: HLS bit layout and thermal scale, S1 processing level, S1 manifest composition, contamination level, reset logic **[A]**.
+- Assumptions to verify: HLS bit layout and thermal scale, [S1 items out of contract 2026-12-06,] contamination level, reset logic **[A]**.
 
 **Not claimed**
 - Water or salinity stress, disease, biomass, yield, or causal attribution.
-- That S1 and thermal add detection power, unless G5 shows it.
+- That thermal [and S1, out of contract 2026-12-06] adds detection power, unless G5 shows it.
 - That reset reflects harvest. It is a model state, not a validated event.
 - That the 159-row cycle table is ground truth.
 

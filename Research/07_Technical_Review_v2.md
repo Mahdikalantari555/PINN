@@ -5,6 +5,8 @@
 run, no decision. No v3 is issued by this document.
 **Subject:** `06_Design_Spec_v2_Identifiable_Physics_Guided_Baseline.md`
 **Reviewer stance:** adversarial. The three questions are answered separately; a finding is
+
+> **Data-contract correction (2026-12-06).** This review was written when daily weather and the 490-field archive were still allowed. The owner has since fixed the data to the zarr alone (reflectances, `lwir11`, Fmask). Section 3.1 is replaced below. F2, the termination analysis and every statement that assumes a daily weather series describe a model that cannot be fitted on the zarr; the identifiability arguments themselves are unaffected.
 reported even when it weakens the proposed architecture.
 
 ## خلاصه اجرایی
@@ -17,7 +19,8 @@ reported even when it weakens the proposed architecture.
 
 Checked: the equations in v2 §§4–7 and §10; the existing implementation
 `thesis_implementation/src/ssl_anomaly/physics_hybrid/physics.py:240-334`; the data facts in
-`PINN/01_` §6 and `04_Experiment_Basis.md` §§2, 4, 7; the 490-field archive inventory. No new
+`01_` §6 and `04_Experiment_Basis.md` §§2, 4, 7 as they stood on 2026-12-05, and the inventory of
+the archives that existed then (outside the data contract since 2026-12-06). No new
 experiment was run. Statements about identifiability are analytical; statements about the
 committed fit are read from the cited code and finding 29.
 
@@ -56,7 +59,7 @@ $\kappa$ is censored. No threshold for "large" is fixed here; it must be pre-reg
 
 ### 1.3 $k_{VPD}$ is not identifiable from this archive
 
-Weather is one district point shared by every field (`weather_shared.parquet`; `PINN/01_` §6).
+No weather series is part of the data (corrected 2026-12-06), so $k_{VPD}$ cannot be estimated at all. The original argument, for the district series that existed on 2026-12-05, was that weather is one point shared by every field.
 $k_{VPD}$ therefore has no cross-field variation to identify it, and VPD is strongly correlated
 with season and radiation, which already enter $f_T$ and PAR. The committed least-squares fit put
 $k_{VPD}$ at its lower bound $0.01$ and $gdd_{sen}$ at its upper bound (`04_` B7;
@@ -80,8 +83,8 @@ state. If the two fits disagree materially, mark $\gamma_{sen}$ unidentifiable.
 ### 1.5 Observation function
 
 With 2–3 free parameters per channel and no external LAI/biomass, $g_c$ is identified only
-relative to the chosen $B$ scale. `Data/Metric/products/LAI` is a METRIC model output, not an
-independent measurement; it can only provide a validation residual. Multi-channel fitting helps
+relative to the chosen $B$ scale. No LAI product is part of the data (corrected 2026-12-06); the METRIC LAI that existed
+outside this repo was a model output and could only have provided a validation residual. Multi-channel fitting helps
 because NDVI, SAVI and NDMI have different soil/saturation behaviour, but it does not create an
 external scale.
 
@@ -91,7 +94,7 @@ information. A channel with negligible information is dropped, not retained as d
 
 ### 1.6 Sampling frequency
 
-The 490-field archive is 16-day Landsat; the 32-field HLS store has 2–4-day revisit. Fast
+The zarr's clear-scene cadence is a median of 5 days for S30 and 7 days for L30, with longest gaps of 35 and 57 days (measured 2026-12-06). Fast
 transients (the single-date dip in field 191) are aliased in Landsat and can only be studied in
 the HLS subset. Process noise between acquisitions is therefore a real parameter of the
 observation model, not a nuisance to be ignored.
@@ -110,7 +113,8 @@ gaps must be fixed before it can be called a valid causal formulation.**
 
 - Conditioning $\gamma^{prior}_{i,t}$ on $y_{i,\tau_1:\tau_{t-1}}$, $w_{\le \tau_t}$ and excluding
   $y_{i,\tau_t}$ is the right structural fix for the reviewer's circularity objection. Weather is
-  exogenous; including same-day weather is legitimate for nowcasting.
+  exogenous; including same-day weather is legitimate for nowcasting (where a weather series
+  exists; none is in the data since 2026-12-06).
 - The segment weight $A_{k'k}\,d_k(\ell)\,\prod_{d=a}^{b}p(y_{d}\mid k)$ has exactly the three
   required factors. Making $\alpha$ a probability over *completed* segments means the previous
   segment's duration is included, fixing defect A of v1.
@@ -174,20 +178,21 @@ unvalidated. It is a process-shaped statistical model, not a measured physical m
 
 ### 3.1 What the archive actually supports
 
-| Need | Available | Enough? |
+| Need | Available in the zarr (corrected 2026-12-06) | Enough? |
 |---|---|---|
-| Optical time series | 490 fields × 539 Landsat dates; 32-field HLS L30/S30 zarr with 632 scenes and 57 dual dates | Yes for fitting and cross-sensor checks |
-| Daily weather forcing | 5,003 days, one district point, GDD/VPD/ET0/rain/soil moisture windows | Yes for forcing; no for field-local attribution |
-| Field attributes | `Farms.geojson`: variety, ratoon class, polygon | Yes for stratification |
-| Replication | 431 training fields, 357 training dates, 34,383 observations in the committed study (`04_` B4, §7) | Yes for global parameters with per-series nuisance $B_0$ |
-| Cycle starts | 5,271 cycles (2,275 complete training cycles), but disputed by the 2026-12-05 spatial check | **No** as inputs; only as noisy duration evidence |
+| Optical time series | 32 fields; `L30` 315 and `S30` 317 scenes, 57 dual dates (575 unique dates), 2020-01-05 → 2025-12-30 | Yes for fitting and L30/S30 cross-sensor checks; there is no other archive |
+| Daily weather forcing | None | No: no GDD, VPD, ET0, radiation or rain |
+| Field attributes (variety, ratoon class) | None; only farm-boundary geometry | No stratification by variety or ratoon class |
+| Replication | 32 contiguous fields in two parallel rows of one estate unit | Weak: no spatially independent holdout exists |
+| Cycle starts | 159-row candidate table in `../cycles/`, two of its boundaries contradicted by the spatial check | **No** as inputs; only as noisy duration evidence |
+| Thermal | `L30` `lwir11`, TOA brightness temperature, not LST | Only as a scene-relative diagnostic |
 | Harvest / irrigation dates | Absent | No |
-| Biomass / LAI ground truth | Absent; METRIC LAI is a model output | No |
+| Biomass / LAI ground truth | Absent | No |
 | ECe / yield / blind labels | Absent | No |
 
 ### 3.2 The existing fit does not transfer to M0
 
-`physics.py:241-260` builds training segments from `sp.start_date` of the cycle table and
+`physics.py:241-260` builds training segments from `sp.start_date` of a cycle table of the 490-field archive (outside the data contract since 2026-12-06) and
 `physics.py:284-289` fits `pred - obs_y` where `obs_y` is **NDVI**. Both decisions are now
 rejected: cycle starts are disputed, and NDVI is no longer the growth state. Therefore no
 already-fitted parameter value can be carried into M0 as an estimate. The committed fit proves
@@ -202,7 +207,7 @@ only that the optimisation is computationally feasible, not that M0's parameters
 - **Initial state $B_0$**: estimable only with a prior anchored at observed bare-soil percentiles.
   Using the minimum NDVI of a field-year as an anchor is biased low by noise; this bias must be
   propagated, not ignored.
-- **Field-local VPD response**: not estimable (one weather point).
+- **Field-local VPD response**: not estimable (there is no weather in the data; and even with the district series of 2026-12-05, one point).
 - **Physiological interpretation of $\gamma_{sen}$**: not estimable without harvest dates.
 - **Absolute biomass**: not estimable; report relative $B$ only.
 - **External validation**: none possible today. Internal checks only: residual whiteness,
@@ -275,8 +280,8 @@ than strengthening the physics story.
 - v1 specification and reviewer critique: `PINN/05_...md`, conversation record 2026-12-05.
 - Implemented fit: `thesis_implementation/src/ssl_anomaly/physics_hybrid/physics.py:240-334`
   (cycle-start conditioning, NDVI-as-state, Huber two-pass trimming, bound hits).
-- Data facts: `PINN/01_Review_of_Physics_Informed_SSL_Proposal.md` §6;
-  `04_Experiment_Basis.md` §§2, 4, 7, 9; `../cycles/spatial_check_191_192.md`.
+- Data facts: `01_` §6 (zarr-only table, corrected 2026-12-06);
+  `../cycles/spatial_check_191_192.md`.
 - Zhao et al. (2025), *IJAEOG* 139:104526 — phenological alignment and pixel-first residual.
 - FAO-56 constants and Yan & Hunt temperature response — as implemented in `physics.py`.
 - HSMM segment recursions written from first principles; **[UNVERIFIED]** as prior-art citation.

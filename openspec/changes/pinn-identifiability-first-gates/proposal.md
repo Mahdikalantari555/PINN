@@ -5,6 +5,8 @@
 **Reference research documents:** ``Research/05_...` through `08_...` (moved into this repository)
 **Status:** Draft. Owner approval required. No implementation authorization.
 
+**Data contract (owner decision 2026-12-06):** the only data is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`. There is no weather, no METRIC product, no 490-field archive and no Sentinel-1. Tasks and requirements that assumed a daily weather series are marked corrected or not evaluable.
+
 ## Repository correction
 
 An earlier draft named `thesis_implementation` as the destination repository. That was wrong.
@@ -30,7 +32,8 @@ The archive has no independent harvest, irrigation, soil salinity (ECe), biomass
 measurements. Physiological interpretation and causal stress attribution therefore cannot be
 assumed. Exact crop-cycle extraction is not a prerequisite for the initial latent growth model
 M0; M0 instead needs actual observation dates, daily environmental forcing, a relative latent
-growth state, and explicit uncertainty propagation.
+growth state, and explicit uncertainty propagation. (Corrected 2026-12-06: the daily environmental
+forcing named in the original draft is not part of the data.)
 
 This change establishes an identifiability-first research framework before selecting or
 implementing the next model architecture.

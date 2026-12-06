@@ -13,9 +13,10 @@ identification.
 Current constraints that shape the design:
 
 - The archive has no independent harvest, irrigation, ECe, biomass, or yield labels.
-- Weather forcing is one district-scale shared series (`weather_shared.parquet`); it cannot
-  identify a field-local VPD response.
-- Satellite observations are sparse and irregular (16-day Landsat archive; 2-4 day HLS subset).
+- There is no weather forcing in the data (owner decision 2026-12-06); `k_VPD` cannot be estimated
+  at all.
+- Satellite observations are sparse and irregular (the zarr: median gap 5 days for S30 and 7 days
+  for L30; longest gaps 35 and 57 days).
 - Existing cycle tables are L2 candidate evidence, not validated harvest/planting truth.
 - The earlier draft wrongly targeted `thesis_implementation`. The external capability
   implications are recorded only in `references/external-capability-delta.md`.
@@ -66,11 +67,12 @@ Alternatives considered:
 - Use NDVI directly as the growth state (v1/N1 pattern): rejected because it collapses the
   observation model into the state and makes the residual circular.
 - Estimate absolute biomass/LAI: rejected because no independent biomass or LAI ground truth
-  exists; METRIC LAI is a model output.
+  exists; METRIC LAI is a model output, and no LAI or biomass product is in the data.
 
 ### 3. Reduced RUE parameterization around kappa
 
-The candidate daily transition is:
+The candidate daily transition (kept as the v2 record; it is not fittable on the zarr, which has
+no PAR, temperature or VPD — corrected 2026-12-06):
 
 `B_i(d+1) = clip(B_i(d) + DeltaB_i(d) - gamma_sen g_sen(d) B_i(d) + eta_i(d), 0, B_max)`
 
@@ -78,21 +80,23 @@ The candidate daily transition is:
 
 where `kappa = eps_RUE * fPAR_max` (or an equivalent absorbed form). `eps_RUE` is not reported
 as an independently measured physiological parameter. `k_VPD` is excluded from the learnable M0
-vector unless a profile-likelihood interval is finite under the shared weather series; the
+vector unless a profile-likelihood interval is finite (there is no weather series in the data, so
+this cannot be tested); the
 default proposal is literature-fixed sensitivity or removal. The termination term is reported as
 phenomenological until D5 resolves harvest confounding.
 
 Alternatives considered:
 - Fit seven free RUE parameters as in the previous study: rejected for scale ambiguity and
   bound-hit signatures.
-- Keep `k_VPD` learnable by default: rejected because one district weather series gives no
-  field-local VPD identification.
+- Keep `k_VPD` learnable by default: rejected: there is no weather series in the data, and the district series that existed on
+  2026-12-05 gave no field-local VPD identification.
 - Interpret senescence as physiological: rejected until a harvest-termination arm is stable.
 
 ### 4. Daily propagation, sparse likelihoods
 
-The state propagates every day on weather forcing. Observation likelihood is evaluated only at
-actual valid acquisition dates `tau_t`:
+The state would propagate every day on weather forcing, which the data does not contain
+(corrected 2026-12-06). Observation likelihood is evaluated only at actual valid acquisition
+dates `tau_t`:
 
 `L_d(k) = p(y_{i,tau_t} | k, B_i(tau_t), phi) if d == tau_t else 1`
 
@@ -107,13 +111,14 @@ Alternatives considered:
 
 ### 5. Causal nowcast and forecast are separate protocols
 
-The causal prior at time `t` may condition on `y_{1:t-1}` and `w_{<=t}` and is labelled
-`nowcast`. Early-warning claims require a `forecast` protocol that uses weather only up to the
+The causal prior at time `t` may condition on `y_{1:t-1}` (there is no weather `w` in the data;
+corrected 2026-12-06) and is labelled `nowcast`. Early-warning claims require a `forecast` protocol that uses weather only up to the
 decision time or an issued forecast. The repaired invariance test is:
 
 `G(Y_{1:T}, W_{1:T}, t) = G(Y_{1:t-1}, W_{1:t}, t)` for all pre-registered `t`.
 
-Tolerance `epsilon` and the date set are owner-pre-registered values.
+The formula keeps `W` for the day a weather input exists; today none does. Tolerance `epsilon`
+and the date set are owner-pre-registered values.
 
 Alternatives considered:
 - Keep future arrays as function arguments while claiming they are unused: rejected as
@@ -143,8 +148,7 @@ empirical A2 baseline, and document the negative result.
 
 ## Risks / Trade-offs
 
-- [Shared weather removes field-local stress identification] -> keep k_VPD fixed/removed,
-  report district-scale forcing only, never claim local water/salinity attribution.
+- [No weather in the data] -> keep k_VPD out entirely; never claim local water/salinity attribution.
 - [Sparse observations make process noise important] -> require Q*Delta_d and D3 recovery under
   sparse sampling; reject interpolation.
 - [Phenological delay can look like stress] -> add `phenological_shift` as a separate residual
@@ -174,5 +178,6 @@ Rollback: withdraw the draft change before archive; no runtime behavior exists t
   invariance epsilon and pre-registered date set.
 - Scale anchor for `B`: training NDVI percentile or literature fPAR convention.
 - `k_VPD`: literature-fixed sensitivity or removed from M0.
-- HSMM clock for a later M1: day clock with GDD covariate (recommended) or GDD clock.
+- HSMM clock for a later M1: day clock with GDD covariate (recommended) or GDD clock. (A GDD clock
+  needs temperature data that is not in the data.)
 - Nowcast/forecast label acceptance for early-warning claims.

@@ -1,6 +1,6 @@
 # AGENTS.md — PINN (Physics-Guided Growth Anomaly, Research + Implementation)
 
-Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/process-constrained growth-anomaly line on sugarcane remote sensing (Khuzestan, 32 fields). It is a **research notebook + future PINN implementation/experiments** (owner decision 2026-12-05). It is not `../thesis_implementation` (main `ssl_anomaly` codebase) and not `../thesis_research/SSL_Proposal` (frozen record). Read `/home/mahdi/RS/Thesis/AGENTS.md` for project-wide rules; this file adds PINN-specific constraints.
+Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/process-constrained line on sugarcane remote sensing (Khuzestan, 32 fields). The thesis topic is **stress detection**; per supervisor instruction this line explores what physics-based/process models can contribute to stress detection (and what they require). It is a **research notebook + future PINN implementation/experiments** (owner decision 2026-12-05). It is not `../thesis_implementation` (main `ssl_anomaly` codebase) and not `../thesis_research/SSL_Proposal` (frozen record). Read `/home/mahdi/RS/Thesis/AGENTS.md` for project-wide rules; this file adds PINN-specific constraints.
 
 ## Truthfulness Contract (Binding)
 
@@ -11,10 +11,10 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 
 ## Data (Critical)
 
-- **Single data source (owner decision 2026-12-06): `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`, and nothing else.** Do not read, list as an input, or depend on any other data: METRIC products (ETa, ETrF, CWSI, LST, LAI, Rn/H/LE/G), the 490-field Landsat archive and its cycle tables, weather or ERA5 of any kind (temperature, ET0, VPD, radiation, precipitation), Sentinel-1 VV/VH, the raw MPC GeoTIFF archive and its `manifest.csv`, farm attribute tables (variety, age or ratoon class), or harvest/irrigation/ECe/biomass/yield labels. No validated cycle boundaries exist.
+- **Staged data contract (owner revision 2026-12-06, superseding the earlier same-day single-source-only restriction).** The verified Stage-0 source is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` alone. Two declared extensions are admissible **when explicitly added with provenance before use** (source, resolution, coverage, units/scale, alignment — and labelled by stage in every output): **Stage 1 — weather** (daily Tmax/Tmin/Tmean, humidity/VPD, precipitation, radiation, wind; station network or ERA5-Land reanalysis) enabling thermal-time/AGDD forcing, FAO-56 ET0 and dual-Kc soil-water balance, and process-model drivers; **Stage 2 — Sentinel-1 GRD VV/VH** (event-time, per-orbit handling) for SAR structure/waterlogging features. Until an extension is actually added and verified it stays `absent` and no result may assume it. Still absent until separately declared: ready-made METRIC products as inputs (ETa, ETrF, CWSI, LST — model-derived products must never be both input and validation reference), the 490-field Landsat archive and its cycle tables, the raw MPC GeoTIFF archive and its `manifest.csv` as a silent data source, farm attribute tables (variety, age or ratoon class), and harvest/irrigation/ECe/biomass/yield labels. No validated cycle boundaries exist.
 - **What the zarr holds:** HLS v2 L30+S30, EPSG:32639, 30 m, 100x164, 2020-01-05..2025-12-30; group `L30` 315 scenes (7 bands incl. `lwir11`), group `S30` 317 scenes (10 bands), 57 dual-sensor dates (575 unique dates). `data` is already sr_scaled reflectance, `lwir11` is stored verbatim, `fmask` is bit-packed HLS QA stored as float32 (cast to uint8 before bit tests; 255 = nodata). Scene metadata (`time`, `bands`, `item_id`, `cloud_fraction`, `scene_res`, `resampled_to_grid`, `status`) is inside the zarr.
 - **Farm boundaries are the one auxiliary file.** The zarr is bbox-clipped, not polygon-masked, and its own attributes name the boundary geometry (`grid.roi`, with sha256). Use that file for geometry only; its attribute columns are not data of this repo.
-- **Upstream provenance is not a data source.** The zarr attributes record where it was built from; that archive and its manifest must not be opened. Weather is not an extension that can be declared: that option was withdrawn on 2026-12-06.
+- **Upstream provenance is not a data source.** The zarr attributes record where it was built from; that archive and its manifest must not be opened as a silent input. Declared Stage-1/Stage-2 extensions (weather, Sentinel-1) need their own provenance record and verification; they are not inherited from the zarr's upstream archive. (Revision 2026-12-06: the earlier withdrawal of the weather-extension option is superseded — see the staged data contract above.)
 
 ## Environment & Commands
 
@@ -26,9 +26,24 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
   - Spatial coherence audit (read-only): `/home/mahdi/micromamba/envs/geo/bin/python -X utf8 PINN/cycles/spatial_check.py`
 - Long runs (>~2 min): do not launch yourself; after smoke passes hand the owner an exact command with cwd/env/args/expected time/output paths. Use `--resume` for resumable jobs.
 
+## Engineering Discipline (Ponytail + Smart Parallelism)
+
+Adapted from `DietrichGebert/ponytail` (`full` mode) and tailored to this CPU-only scientific workspace (`i7-12700H`, 23 GiB RAM):
+
+- **Smallest complete change:** solve the verified task with the least new code. Skip unrequested abstractions, wrappers, config layers, boilerplate, or "for later" scaffolding; keep values in the native array/file form already used. Deletion beats addition.
+- **Scope & root cause first:** before editing, read the task, callers, specs/gates, tests, and blast radius. When fixing a bug, inspect every caller and fix the root cause once in shared code.
+- **Reuse before adding:** prefer existing repo helpers, Python stdlib, and already-installed `geo` packages (`numpy`, `scipy`, `xarray`, `zarr`, `pytest`); never add a dependency for a few lines.
+- **Tests & explicit shortcuts:** every new non-trivial script/kernel/filter/parser must leave a fast `pytest` unit/smoke check runnable in `geo`. Any bounded approximation must carry a `# shortcut: <limit>, <upgrade trigger>` comment. Never cut trust-boundary validation, anti-leakage checks, data-contract guards, or data-loss protection.
+- **Honest closing note:** end implementation/experiment replies with 1–2 lines stating what was skipped or not checked and any residual risk.
+- **Living Memory & Task Ledger (`MEMORY.md`, `todo.md`, `done.md`):** keep `MEMORY.md` continuously updated whenever scope, data contracts, gates, architecture, or key decisions change. Keep `todo.md` **strictly for future/open tasks only** — whenever any item is completed (`[x]`), move it out of `todo.md` into `done.md` with its completion date and artifact path.
+- **Agent & compute parallelism:**
+  - *Agent workflow:* keep single-track or dependent steps in the main context; batch independent tool reads/searches together and launch `2+` parallel subagents only on genuinely disjoint tracks/files (never `1` subagent, never concurrent edits to the same file).
+  - *Python/CPU execution:* vectorize pixel/time kernels in NumPy/SciPy first. Use worker pools (`ProcessPoolExecutor` over independent field/chunk partitions) only when vectorized runtime meaningfully benefits, pin `OMP_NUM_THREADS=1`, `OPENBLAS_NUM_THREADS=1`, `MKL_NUM_THREADS=1` inside worker processes to prevent BLAS thread oversubscription, cap `max_workers` (`<= 6–8`), and chunk zarr reads within the 23 GiB RAM envelope.
+
 ## Repo Map & Boundaries
 
-- `Research/` — design/review notes (`01`-`09`, `README.md`). `Research/09_Research_Question_Prompt.md` is the LLM handover prompt; keep it consistent with the data constraint.
+- `MEMORY.md`, `todo.md`, `done.md` — living project memory (always keep updated), future/open tasks (`todo.md` only), and dated completed-task ledger (`done.md`).
+- `Research/` — design/review notes (`00`–`15`, `README.md`), including `12_Early_Warning_Proposal.md`, `13_External_Search_Literature_Log.md`, `14_PISSM_Mathematical_Formulation.md`, and `15_Evaluation_Protocol_And_Preregistration.md`. `Research/09_Research_Question_Prompt.md` is an older handover prompt kept consistent with the data constraint.
 - `cycles/` — reproducible HLS 32-field extraction (`extract_cycles.py`, `detect_savi.py`, parquet/json/md/png outputs). Subset-specific; not the deployed v2 detector.
 - `openspec/` — spec-driven research gates (`openspec/config.yaml`: no production implementation/detector/checkpoint changes in research gates; exact cycle extraction is not an M0 prerequisite).
 - `Papers/` — local paper assets (PDFs/gitignored patterns apply). Do not cite unread/unverified papers as evidence.
@@ -37,7 +52,8 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 ## Scientific / Data Traps
 
 - `cycles/` boundaries are **unvalidated** and spatial checks contradict reviewed examples (field 191 2022-11-01, field 192 2021-05-05). Never treat cycle tables as ground truth or stress labels; unresolved intervals are evidence, not cycles.
-- HLS `lwir11` is sr_scale-recovered TOA brightness temperature (`BT_K = (raw / 0.0001) * 0.01 + 273.15`), **not LST**; no emissivity/atmospheric correction available.
+- HLS `lwir11` is sr_scale-recovered TOA brightness temperature (`BT_K = (raw / 0.0001) * 0.01 + 273.15`), **not LST**; no emissivity/atmospheric correction available. An energy-balance/CWSI route therefore requires derived LST plus Stage-1 weather — TOA BT alone, or a cohort-relative `ΔT` proxy, is not LST/CWSI evidence.
+- Physics-based stress variables (e.g. `Ks`, ET deficit, canopy-temperature depression from FAO-56/AquaCrop/APSIM-style models or SEBAL/METRIC/TSEB) are **model-derived proxies**, not ground-truth stress labels. Never validate a model-derived product against itself or against products derived from the same forcing/model family (circularity); L4 stress claims still require independent field evidence.
 - 57 dual L30/S30 same-day observations must be collapsed/weighted, not double-counted; hold out both sensors together in splits.
 - Zarr is bbox-clipped, not polygon-masked. Apply `Farms_subset.geojson` mask + 1 px erosion and `valid_frac`/Fmask rules before aggregation.
 - S1-S4 states are VI-progress derivations, not observed phenology/stress. Candidate boundaries can be the anomaly signal, not segmentation truth.

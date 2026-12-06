@@ -1,658 +1,760 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>مشاوره علمی استاد</title>
-
-  <!-- Reveal.js core -->
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reset.css">
+  <title>همفکری با استاد راهنما — مدل فضای‌حالت فیزیک‌آگاه برای پایش تنش نیشکر</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.css">
-
-  <!-- Font Awesome for icons -->
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-
-  <!-- Custom styles -->
   <style>
-@import url('https://fonts.googleapis.com/css2?family=Vazirmatn:wght@300;400;500;600;700;800&display=swap');
+    :root {
+      --bg: #F6F3EB;
+      --card: #FFFDF8;
+      --soft: #E9EEE6;
+      --ink: #1F2D24;
+      --muted: #5A6B60;
+      --accent: #2E5E4E;
+      --soil: #A65E33;
+      --gold: #C49A3A;
+      --border: #D5D2C6;
+      --warn-bg: #FBF0E4;
+      --warn-bd: #C4763E;
+      --dark: #1E352A;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Vazirmatn', 'IRANSans', Tahoma, sans-serif;
+    }
+    .reveal {
+      font-family: 'Vazirmatn', 'IRANSans', Tahoma, sans-serif;
+      color: var(--ink);
+      font-size: 20px;
+    }
+    .reveal .slides { text-align: right; }
+    .reveal .slides section {
+      box-sizing: border-box;
+      width: 1280px;
+      height: 720px;
+      padding: 30px 46px 24px 46px;
+      background: var(--bg);
+      display: flex !important;
+      flex-direction: column;
+      justify-content: flex-start;
+      overflow: hidden;
+    }
+    .reveal h1, .reveal h2, .reveal h3, .reveal p, .reveal li, .reveal td, .reveal th {
+      font-family: 'Vazirmatn', 'IRANSans', Tahoma, sans-serif;
+      text-transform: none;
+      letter-spacing: 0;
+    }
+    .kicker-top {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 4px 0;
+    }
+    .reveal h2 {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--dark);
+      margin: 0 0 14px 0;
+      padding-bottom: 6px;
+      border-bottom: 2px solid var(--border);
+      line-height: 1.3;
+    }
+    .reveal h3 {
+      font-size: 17.5px;
+      font-weight: 700;
+      color: var(--accent);
+      margin: 0 0 7px 0;
+    }
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .grid4 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 13px 16px;
+      box-shadow: 0 1px 4px rgba(31,45,36,0.05);
+    }
+    .card.accent-right { border-right: 4px solid var(--accent); }
+    .card.accent-soil { border-right: 4px solid var(--soil); }
+    .soft {
+      background: var(--soft);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 15px;
+    }
+    .reveal ul, .reveal ol { margin: 0; padding: 0 18px 0 0; }
+    .reveal li { margin: 5px 0; line-height: 1.55; font-size: 16.5px; }
+    .small, .small li { font-size: 15px; line-height: 1.5; }
+    .tiny, .tiny li { font-size: 13px; line-height: 1.44; }
+    .muted { color: var(--muted); }
+    .footnote { font-size: 13px; color: var(--muted); margin: 4px 0 0 0; line-height: 1.45; }
+    .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      display: inline-block;
+      font-family: ui-monospace, 'SFMono-Regular', Consolas, monospace;
+      font-size: 0.88em;
+    }
+    .flow {
+      display: grid;
+      grid-template-columns: 1fr 34px 1fr 34px 1fr;
+      align-items: stretch;
+      gap: 6px;
+    }
+    .flow-arrow {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--accent);
+    }
+    .step-num {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: var(--dark);
+      color: #FFF;
+      font-size: 13.5px;
+      font-weight: 800;
+      margin-left: 6px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: var(--card);
+      border-radius: 8px;
+      overflow: hidden;
+      font-size: 14.5px;
+    }
+    th {
+      background: var(--dark);
+      color: #F7F4EC;
+      font-weight: 700;
+      text-align: right;
+      padding: 8px 10px;
+      border: 1px solid var(--dark);
+    }
+    td {
+      padding: 7px 10px;
+      border: 1px solid var(--border);
+      vertical-align: top;
+      line-height: 1.45;
+    }
+    tr:nth-child(even) td { background: #FBF9F4; }
+    .tag {
+      display: inline-block;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--soft);
+      color: var(--accent);
+      border: 1px solid #C6D4CA;
+      margin-left: 4px;
+    }
+    .tag.soil { background: var(--warn-bg); color: var(--soil); border-color: #E0B292; }
 
-:root {
-  --background-color: #F7F4EC;
-  --section-divider-bg: #223A2E;
-  --heading-font: "Vazirmatn", "Tahoma", sans-serif;
-  --body-font: "Vazirmatn", "Tahoma", sans-serif;
-  --base-font-size: 32px;
-  --text-size: 16pt;
-  --h1-size: 44pt;
-  --h2-size: 29pt;
-  --h3-size: 20pt;
-  --footnote-size: 11pt;
+    section.cover {
+      background: linear-gradient(135deg, #1A3025 0%, #27483A 100%) !important;
+      color: #F7F4EC;
+      justify-content: center !important;
+      padding: 52px 68px !important;
+    }
+    section.cover h1 {
+      color: #F7F4EC;
+      font-size: 37px;
+      font-weight: 800;
+      line-height: 1.35;
+      margin: 0 0 14px 0;
+    }
+    section.cover .sub {
+      color: #DCE6DE;
+      font-size: 19px;
+      line-height: 1.65;
+      margin: 0 0 26px 0;
+      max-width: 960px;
+    }
+    section.cover .meta {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+    }
+    section.cover .meta > div {
+      background: rgba(255,255,255,0.08);
+      border: 1px solid rgba(255,255,255,0.18);
+      border-radius: 9px;
+      padding: 12px 16px;
+      font-size: 14.8px;
+      line-height: 1.55;
+    }
 
-  --primary-color: #2E5E4E;
-  --secondary-color: #B86B3C;
-  --accent-color: #C8A24A;
-  --text-color: #1F2D24;
-  --muted-color: #5F7165;
-  --line-color: #D8DFD5;
-  --card-bg: #FFFDF8;
-  --soft-bg: #E9EEE6;
-  --slide-padding: 54px;
-  --slide-padding-top: 38px;
-  --content-gap: 22px;
-  --box-radius: 10px;
-}
+    .q-ask {
+      background: #EEF3EE;
+      border: 1px solid #C7D6CB;
+      border-right: 4px solid var(--accent);
+      border-radius: 9px;
+      padding: 10px 14px;
+      font-size: 16.5px;
+      font-weight: 600;
+      color: var(--dark);
+      line-height: 1.55;
+    }
 
-.reveal {
-  font-family: var(--body-font);
-  font-size: var(--base-font-size);
-  direction: rtl;
-  color: var(--text-color);
-}
-.reveal-viewport { background-color: var(--background-color); }
-.reveal-viewport.is-section-divider .slide-background.present {
-  background-color: var(--section-divider-bg) !important;
-}
-.reveal .slides { direction: rtl; text-align: right; }
-.reveal .slides section {
-  padding: var(--slide-padding-top) var(--slide-padding);
-  text-align: right;
-  direction: rtl;
-  box-sizing: border-box;
-}
-.reveal h1, .reveal h2, .reveal h3, .reveal h4, .reveal h5, .reveal h6 {
-  font-family: var(--heading-font);
-  font-weight: 700;
-  color: var(--primary-color);
-  text-transform: none;
-  text-align: right;
-  line-height: 1.25;
-  margin: 0 0 12px 0;
-}
-.reveal h1 { font-size: var(--h1-size); }
-.reveal h2 { font-size: var(--h2-size); }
-.reveal h3 { font-size: var(--h3-size); color: var(--secondary-color); }
-.reveal p, .reveal li, .reveal td, .reveal th {
-  font-family: var(--body-font);
-  font-size: var(--text-size);
-  line-height: 1.5;
-  color: var(--text-color);
-  text-align: right;
-}
-.reveal ul, .reveal ol { margin: 0 0 8px 0; padding-right: 26px; display: block; }
-.reveal li { margin-bottom: 5px; }
-.reveal strong { font-weight: 700; color: var(--primary-color); }
-.reveal em { color: var(--secondary-color); font-style: normal; font-weight: 600; }
-.reveal a { color: var(--primary-color); }
-.reveal .content { display: flex; flex-direction: column; gap: var(--content-gap); }
-.reveal .slide-num {
-  position: absolute; left: 54px; top: 30px; font-size: 11pt;
-  color: var(--muted-color); font-weight: 600;
-}
-.reveal .footnote { font-size: var(--footnote-size); color: var(--muted-color); margin-top: 4px; }
-.reveal .muted { color: var(--muted-color); }
-.reveal .small { font-size: 13pt; }
-.reveal .tiny { font-size: 11.5pt; }
-.reveal .text-xl { font-size: 20pt; }
-.reveal .text-2xl { font-size: 24pt; }
-.reveal .text-3xl { font-size: 28pt; }
-.reveal .text-center { text-align: center; }
+    /* Feedback strip */
+    .fb-strip {
+      margin-top: auto;
+      background: #EFECE2;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 9px 12px;
+      display: grid;
+      grid-template-columns: 160px 1.45fr 0.85fr auto;
+      gap: 9px;
+      align-items: end;
+    }
+    .fb-field label {
+      display: block;
+      font-size: 11.8px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-bottom: 3px;
+    }
+    .fb-strip select, .fb-strip input, .fb-strip textarea {
+      width: 100%;
+      box-sizing: border-box;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 5px 8px;
+      border: 1px solid #C5C1B4;
+      border-radius: 6px;
+      background: #FFFDF9;
+      color: var(--ink);
+    }
+    .fb-strip textarea { height: 36px; resize: vertical; min-height: 36px; }
+    .fb-actions { display: flex; flex-direction: column; gap: 4px; align-items: stretch; }
+    button {
+      font-family: inherit;
+      font-size: 12.8px;
+      font-weight: 700;
+      padding: 6px 11px;
+      border: 0;
+      border-radius: 6px;
+      background: var(--accent);
+      color: #FFF;
+      cursor: pointer;
+    }
+    button:hover { filter: brightness(1.07); }
+    button.soil { background: var(--soil); }
+    button.ghost { background: #ECE9DE; color: var(--ink); border: 1px solid var(--border); }
+    button.danger { background: #8E312B; }
+    .save-state { font-size: 11px; color: var(--accent); text-align: center; opacity: 0; transition: opacity 0.25s; }
+    .save-state.visible { opacity: 1; }
 
-/* Section dividers */
-.reveal .section-divider h1,
-.reveal .section-divider h2,
-.reveal .section-divider p { color: #F7F4EC; text-align: center; }
-.reveal .section-divider .kicker { color: var(--accent-color); font-size: 15pt; font-weight: 700; }
-.reveal .section-divider .rule { width: 160px; height: 3px; background: var(--accent-color); margin: 18px auto; }
+    /* Export & modal */
+    .export-box { display: grid; grid-template-columns: 1.5fr 260px; gap: 14px; flex: 1; min-height: 0; }
+    #export-preview {
+      width: 100%;
+      height: 410px;
+      box-sizing: border-box;
+      font-family: 'Vazirmatn', monospace;
+      font-size: 13px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      background: var(--card);
+      color: var(--ink);
+      resize: none;
+    }
+    .export-actions { display: flex; flex-direction: column; gap: 9px; }
+    .count-badge { display: inline-block; background: var(--dark); color: #FFF; padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
 
-/* Cards and panels */
-.reveal .card, .reveal .panel {
-  background: var(--card-bg);
-  border: 1px solid var(--line-color);
-  border-radius: var(--box-radius);
-  padding: 14px 18px;
-  box-shadow: 0 2px 10px rgba(31, 45, 36, 0.05);
-}
-.reveal .card h3 { margin-bottom: 6px; font-size: 16pt; }
-.reveal .card p, .reveal .card li { font-size: 14pt; line-height: 1.45; }
-.reveal .soft {
-  background: var(--soft-bg); border-radius: var(--box-radius); padding: 10px 16px;
-}
-.reveal .accent-right {
-  border-right: 5px solid var(--primary-color); padding-right: 14px;
-}
-.reveal .accent-soil {
-  border-right: 5px solid var(--secondary-color); padding-right: 14px;
-}
-.reveal .tag {
-  display: inline-block; background: var(--soft-bg); color: var(--primary-color);
-  border-radius: 20px; padding: 2px 12px; font-size: 11pt; font-weight: 700;
-  margin-left: 6px;
-}
-.reveal .tag.warn { background: #F6E7D8; color: var(--secondary-color); }
-.reveal .tag.gold { background: #F3E9CC; color: #7A5B13; }
-
-/* Tables, equations, code */
-.reveal table { width: 100%; border-collapse: collapse; font-size: 13pt; }
-.reveal th {
-  background: var(--primary-color); color: #fff; font-weight: 700;
-  padding: 7px 10px; text-align: right;
-}
-.reveal td { padding: 6px 10px; border-bottom: 1px solid var(--line-color); text-align: right; }
-.reveal tr:nth-child(even) td { background: #FBF8F1; }
-.reveal .eq {
-  direction: ltr; unicode-bidi: isolate; text-align: center;
-  font-family: "Cambria Math", "Times New Roman", serif;
-  font-size: 17pt; background: var(--soft-bg); border-radius: 8px; padding: 8px 12px;
-  color: var(--text-color); margin: 6px 0;
-}
-.reveal code, .reveal .code {
-  direction: ltr; unicode-bidi: isolate; font-family: "Consolas", monospace;
-  font-size: 12pt; background: #ECEDE8; padding: 1px 5px; border-radius: 4px;
-}
-.reveal .ltr { direction: ltr; unicode-bidi: isolate; display: inline-block; }
-.reveal blockquote {
-  border-right: 4px solid var(--accent-color); border-left: none;
-  padding-right: 16px; margin: 10px 0; background: none; box-shadow: none;
-  width: 100%; font-size: 15pt; color: var(--muted-color);
-}
-
-/* Feedback strip on question slides */
-.reveal .fb-strip {
-  margin-top: auto;
-  border-top: 1px dashed var(--line-color);
-  padding-top: 10px;
-  display: grid;
-  grid-template-columns: 1fr 260px auto;
-  gap: 12px;
-  align-items: end;
-}
-.reveal .fb-field label {
-  display: block; font-size: 10.5pt; color: var(--muted-color);
-  font-weight: 700; margin-bottom: 3px;
-}
-.reveal .fb-field textarea,
-.reveal .fb-field input,
-.discussion textarea {
-  width: 100%; box-sizing: border-box; direction: rtl; text-align: right;
-  font-family: var(--body-font); font-size: 11pt; color: var(--text-color);
-  background: #FFFDF8; border: 1px solid var(--line-color); border-radius: 6px;
-  padding: 6px 8px; resize: none;
-}
-.reveal .fb-field textarea { height: 46px; }
-.reveal .fb-field input { height: 32px; }
-.reveal .fb-field textarea:focus,
-.reveal .fb-field input:focus,
-.discussion textarea:focus { outline: 2px solid var(--primary-color); outline-offset: 0; }
-.reveal .fb-actions { display: flex; flex-direction: column; gap: 5px; }
-.reveal button, .discussion button {
-  font-family: var(--body-font); font-size: 11pt; font-weight: 700;
-  border: none; border-radius: 6px; padding: 7px 12px; cursor: pointer;
-  background: var(--primary-color); color: #fff;
-}
-.reveal button.ghost, .discussion button.ghost {
-  background: var(--soft-bg); color: var(--primary-color); border: 1px solid var(--line-color);
-}
-.reveal button.soil, .discussion button.soil { background: var(--secondary-color); }
-.reveal .save-state { font-size: 10pt; color: var(--muted-color); min-height: 13pt; }
-
-/* Discussion modal (outside the slide deck) */
-#discussion-overlay {
-  display: none; position: fixed; inset: 0; z-index: 9999;
-  background: rgba(31, 45, 36, 0.55); align-items: center; justify-content: center;
-  direction: rtl;
-}
-#discussion-overlay.open { display: flex; }
-.discussion {
-  width: min(760px, 92vw); max-height: 86vh; overflow: auto;
-  background: var(--card-bg); border-radius: 12px; padding: 24px 28px;
-  box-shadow: 0 16px 48px rgba(0,0,0,0.25);
-}
-.discussion h2 { font-size: 22pt; margin-bottom: 4px; }
-.discussion .thread { display: flex; flex-direction: column; gap: 10px; margin: 16px 0; }
-.discussion .entry {
-  background: var(--soft-bg); border-right: 4px solid var(--primary-color);
-  border-radius: 8px; padding: 10px 14px; font-size: 12pt; line-height: 1.5;
-}
-.discussion .entry .meta { font-size: 10pt; color: var(--muted-color); margin-bottom: 3px; }
-.discussion .composer { display: flex; flex-direction: column; gap: 8px; }
-.discussion .composer textarea { height: 90px; }
-.discussion .row { display: flex; gap: 8px; justify-content: flex-end; }
-.discussion .empty { color: var(--muted-color); font-size: 12pt; }
-
-/* Final export slide */
-.reveal .export-box { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
-.reveal .export-box textarea {
-  width: 100%; height: 300px; box-sizing: border-box; direction: rtl; text-align: right;
-  font-family: var(--body-font); font-size: 11pt; padding: 10px; border-radius: 8px;
-  border: 1px solid var(--line-color); background: #FFFDF8; color: var(--text-color);
-}
-.reveal .export-actions { display: flex; flex-direction: column; gap: 8px; }
-.reveal .export-actions button { font-size: 13pt; padding: 10px 14px; }
-.reveal .count-badge {
-  background: var(--secondary-color); color: #fff; border-radius: 20px;
-  padding: 3px 12px; font-size: 11pt; font-weight: 700; display: inline-block;
-}
-
+    #discussion-overlay {
+      position: fixed; inset: 0; background: rgba(20,30,24,0.55);
+      display: none; align-items: center; justify-content: center; z-index: 999;
+    }
+    #discussion-overlay.open { display: flex; }
+    .discussion {
+      width: min(680px, 92vw); max-height: 82vh; overflow-y: auto;
+      background: var(--card); border-radius: 12px; padding: 20px 24px;
+      box-shadow: 0 12px 36px rgba(0,0,0,0.28); direction: rtl; text-align: right;
+    }
+    .discussion h2 { margin: 0 0 4px 0; font-size: 20px; color: var(--dark); }
+    .thread { margin: 10px 0; display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow-y: auto; }
+    .thread-item { background: var(--soft); border-radius: 8px; padding: 8px 11px; font-size: 13.5px; }
+    .thread-meta { font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+    .composer textarea { width: 100%; height: 68px; box-sizing: border-box; font-family: inherit; padding: 8px; border-radius: 7px; border: 1px solid var(--border); }
+    .composer-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; gap: 8px; }
+    .reveal .slide-number { font-size: 13px; color: var(--muted); background: transparent; }
   </style>
-
-  <!-- Chart.js for data visualization -->
-  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 </head>
 <body>
   <div class="reveal">
     <div class="slides">
 
-      <section id="title" class="section-divider" data-state="is-section-divider">
-        <p class="kicker">پایاننامه کارشناسی ارشد · بنیان‌های پژوهش و راهنمایی علمی</p>
-        <h1>مشاوره علمی استاد</h1>
-        <div class="rule"></div>
-        <p>آشکارسازی ناهنجاری رشد نیشکر با مدل‌های هدایت‌شده با فرآیند</p>
-        <p class="small">چارچوبی برای بحث علمی درباره داده، فرآیندهای فیزیکی و معماری مدل</p>
-      </section>
-
-      <section id="slide-2">
-        <h2>دستور جلسه</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px;">
-            <div class="card">
-              <p>۱. هدف جلسه و معرفی مسئله</p>
-              <p>۲. شناخت فیزیولوژی و زراعت نیشکر</p>
-              <p>۳. فنولوژی و چرخه رشد</p>
-              <p>۴. فیزیک و فرآیندهای رشد گیاه</p>
-              <p>۵. مدل‌سازی ریاضی و معادلات حاکم</p>
-            </div>
-            <div class="card">
-              <p>۶. مرور روش‌های پیشین</p>
-              <p>۷. مرور مقالاتی که خودم پیدا کرده‌ام</p>
-              <p>۸. ایده‌های تلفیقی و مسیرهای پژوهشی</p>
-              <p>۹. پرسش‌های باز و بازخورد استاد</p>
-              <p>۱۰. جمع‌بندی، منابع و اقدامات بعدی</p>
-            </div>
-          </div>
-          <p class="footnote">خروجی موردنظر: بازخورد مکتوب استاد بر هر پرسش، همراه با منبع پیشنهادی.</p>
+      <!-- ==================== ۱. جلد ==================== -->
+      <section id="title" class="cover">
+        <p style="color:#E2C16E;font-weight:700;font-size:15px;margin:0 0 10px 0;">جلسهٔ همفکری با استاد راهنما · ۱۴۰۵ / ۲۰۲۶</p>
+        <h1>با مدل‌های فیزیک‌مبنا برای کشف تنش نیشکر چه کارهایی می‌شود کرد؟</h1>
+        <p class="sub">چکیدهٔ سریع منابع مرتبط (<span class="ltr">PINN</span> و فضای‌حالت)، معرفی رویکرد پیشنهادی <strong>«فضای‌حالت فیزیک‌آگاه»</strong> و هشدار زودهنگام، و ۶ پرسش کوتاه برای تصمیم‌گیری</p>
+        <div class="meta">
+          <div><strong>هدف مسئله</strong><br>کشف ناهنجاری و هشدار زودهنگام تنش نیشکر (خوزستان) در سطح پیکسل و مزرعه؛ با خروجی <span class="ltr">anomaly_score</span> کنار تایم‌لاین</div>
+          <div><strong>داده‌ها</strong><br>تصاویر نامنظم <span class="ltr">HLS</span> (اپتیکال + <span class="ltr">SWIR</span> + حرارتی)؛ آمادگی افزودن هواشناسی، رادار و در آینده داده‌های میدانی</div>
+          <div><strong>ویژگی رویکرد</strong><br>سبک و قابل‌اجرا روی <span class="ltr">CPU</span>، بدون نیاز به برچسب <span class="ltr">LAI</span> یا تفکیک علت تنش در این فاز</div>
         </div>
       </section>
 
-      <section id="slide-3">
-        <h2>۱. هدف جلسه و معرفی مسئله</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
+      <!-- ==================== ۲. نمای کلی ۳۰ ثانیه‌ای ==================== -->
+      <section id="overview">
+        <p class="kicker-top">تصویر کلی در یک نگاه</p>
+        <h2>دستور جلسه — ۳ محور کوتاه</h2>
+        <div class="content" style="justify-content:center;">
+          <div class="grid3">
             <div class="card accent-right">
-              <h3>پرسش پژوهش</h3>
-              <p>چگونه می‌توان انحراف از الگوی رشد را در نیشکر آشکارسازی کرد، بدون آنکه برچسب تنش در اختیار باشد؟</p>
+              <h3>۱ · درس‌های منابع (اسلاید ۳ تا ۵)</h3>
               <ul class="small">
-                <li>هدف، تشخیص ناهنجاری <strong>مرحله‌ای</strong> است، نه قضاوت بر اساس مقدار مطلق شاخص.</li>
-                <li>میدان مطالعاتی: ۳۲ مزرعه خوزستان، تصاویر <span class="ltr">HLS</span> با تفکیک ۳۰ متر، سال‌های ۲۰۲۰ تا ۲۰۲۵.</li>
+                <li>چرا <span class="ltr">PINN</span> کلاسیک در داده‌های پراکندهٔ کشاورزی افت تعمیم دارد</li>
+                <li>چه الگوهایی واقعاً جواب داده‌اند (ساعت رشد، پیشین کراندار، فضای‌حالت روی <span class="ltr">Δt</span>)</li>
+                <li>تله‌های اختصاصی نیشکر خوزستان و حرارتی ماهواره</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>۲ · پیشنهاد مدل‌سازی (اسلاید ۶ تا ۸)</h3>
+              <ul class="small">
+                <li>مدل <strong>فضای‌حالت فیزیک‌آگاه</strong> چیست و چرا فیزیک‌مبناست؟</li>
+                <li>مدیریت فاصلهٔ نامنظم تصاویر (<span class="ltr">Δt</span>) و کشف تنش گذرای ۱-تاریخی</li>
+                <li>هشدار زودهنگام با <span class="ltr">Thermal / SWIR / Red-Edge</span> و مکان دوسطحی</li>
               </ul>
             </div>
             <div class="card accent-soil">
-              <h3>مرزهای کار</h3>
+              <h3>۳ · ۶ پرسش تصمیم (اسلاید ۹ تا ۱۵)</h3>
               <ul class="small">
-                <li>هیچ برچسب معتبری برای تنش آبی یا شوری وجود ندارد.</li>
-                <li>محصولات <span class="ltr">METRIC</span>، هواشناسی و دمای سطحی در قرارداد داده‌ها نیستند.</li>
-                <li>«هدایت‌شده با فرآیند» در اینجا به معنای قید و باقیمانده فرآیند است، نه حل معادله دیفرانسیل.</li>
+                <li>تقویم نیشکر بدون رقم/راتون و قیدهای فیزیولوژیک</li>
+                <li>تأیید معماری، تنش ۱-تاریخی و ماژول هشدار زودهنگام</li>
+                <li>تکلیف مسیر حرارتی، هواشناسی و چارچوب ارزیابی</li>
               </ul>
             </div>
           </div>
-          <div class="fb-strip" data-feedback="q1">
-            <div class="fb-field"><label for="note-q1">توضیح استاد</label><textarea id="note-q1" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q1">منبع پیشنهادی</label><input id="src-q1" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q1','۱. هدف جلسه و معرفی مسئله')">تبدیل به بحث</button><div class="save-state" data-save="q1">خودکار ذخیره شد</div></div>
-          </div>
+          <p class="footnote">هر اسلاید سؤال در پایین خود نوار ثبت نظر دارد؛ پاسخ‌ها خودکار ذخیره و در اسلاید آخر به‌صورت فایل <span class="ltr">TXT</span> خروجی گرفته می‌شوند.</p>
         </div>
       </section>
 
-      <section id="slide-4">
-        <h2>۲. شناخت فیزیولوژی و زراعت نیشکر</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="card">
-              <h3>آنچه مدل <span class="ltr">APSIM-Sugarcane</span> می‌گوید</h3>
-              <ul class="small">
-                <li>گیاه <span class="ltr">C4</span> است و جذب تابش را به ماده خشک تبدیل میکند.</li>
-                <li>راندمان تابش <span class="ltr">RUE</span> برابر ۱٫۸۰ برای کشت اصلی و ۱٫۶۵ گرم بر مگاژول برای راتون است.</li>
-                <li>ضریب خاموشی تاج ۰٫۳۸ و دماهای مبنا ۹، بهینه ۳۲ و حداکثر ۴۵ درجه سلسیوس است.</li>
-                <li>آب ساقه از ۱۰ به ۴٫۵ گرم آب به ازای گرم ماده خشک تغییر میکند.</li>
-              </ul>
-            </div>
-            <div class="soft">
-              <h3>پیامد برای ما</h3>
-              <p class="small">تنش آبی تنها سبزینگی را کاهش نمی‌دهد؛ بر گسترش برگ، فتوسنتز و تقسیمبندی بیوماس اثر میگذارد و می‌تواند ساکارز ساقه را افزایش دهد.</p>
-              <p class="small"><strong>بنابراین «سبزینگی کمتر» معادل «تنش» نیست.</strong></p>
-            </div>
-          </div>
-          <div class="fb-strip" data-feedback="q2">
-            <div class="fb-field"><label for="note-q2">توضیح استاد</label><textarea id="note-q2" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q2">منبع پیشنهادی</label><input id="src-q2" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q2','۲. شناخت فیزیولوژی و زراعت نیشکر')">تبدیل به بحث</button><div class="save-state" data-save="q2">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-5">
-        <h2>۳. فنولوژی و چرخه رشد</h2>
-        <div class="content">
-          <div class="card">
-            <h3>مراحل و محور زمان</h3>
-            <ul class="small">
-              <li>پنج مرحله: کاشت، جوانهزنی، سبز شدن، آغاز رشد ساقه و گلدهی؛ گلدهی در مدل مرجع غیرفعال است.</li>
-              <li>مقایسه بین سالها بر اساس روز تقویمی، جابجایی فنولوژی را با تنش اشتباه میگیرد.</li>
-              <li>جایگزینها: روز پس از سبز شدن <span class="ltr">DAE</span> و درجهروز تجمعی‌شده <span class="ltr">AGDD</span>.</li>
-              <li>شناسایی سبز شدن درون فصل با الگوریتم <span class="ltr">WISE</span> روی تصاویر ۳۰ متر امکانپذیر است.</li>
-            </ul>
-            <p class="footnote">چرخههای استخراج‌شده در مخزن ما معتبرسازی نشدهاند و نمی‌توانند به‌عنوان برچسب مرحله به کار روند.</p>
-          </div>
-          <div class="fb-strip" data-feedback="q3">
-            <div class="fb-field"><label for="note-q3">توضیح استاد</label><textarea id="note-q3" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q3">منبع پیشنهادی</label><input id="src-q3" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q3','۳. فنولوژی و چرخه رشد')">تبدیل به بحث</button><div class="save-state" data-save="q3">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-6">
-        <h2>۴. فیزیک و فرآیندهای رشد گیاه</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="card">
-              <h3>تنش آبی در مدل مرجع</h3>
-              <ul class="small">
-                <li>دو عامل <span class="ltr">SWDEF-PHOTO</span> و <span class="ltr">SWDEF-EXPANSION</span> به ترتیب روی راندمان فتوسنتز و گسترش برگ اثر میگذارند.</li>
-                <li>هر دو از نسبت عرضه آب ریشه به تقاضای تعرق بدست میآیند.</li>
-                <li>راندمان مصرف آب ۸ گرم بر کیلوگرم در فشار بخار ۱ کیلوپاسکال است.</li>
-              </ul>
-            </div>
-            <div class="card">
-              <h3>محدودیت‌های موجود</h3>
-              <ul class="small">
-                <li>روتین غرقابی شدن «مقدماتی» است و هیچ داده‌های برای آن بهکار نرفته است.</li>
-                <li>نیتروژن با غلظتهای بحرانی ۱٫۲ تا ۰٫۵ درصد در برگ مدل‌سازی می‌شود.</li>
-                <li>باند <span class="ltr">lwir11</span> در <span class="ltr">HLS</span> دمای روشنایی بالای اتمسفر است، نه دمای سطحی.</li>
-              </ul>
-            </div>
-          </div>
-          <div class="fb-strip" data-feedback="q4">
-            <div class="fb-field"><label for="note-q4">توضیح استاد</label><textarea id="note-q4" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q4">منبع پیشنهادی</label><input id="src-q4" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q4','۴. فیزیک و فرآیندهای رشد گیاه')">تبدیل به بحث</button><div class="save-state" data-save="q4">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-7">
-        <h2>۵. مدل‌سازی ریاضی و معادلات حاکم</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="soft">
-              <p class="eq">EVI2 = 2.5 (NIR − Red) / (NIR + 2.4 Red + 1)</p>
-              <p class="eq">fIPAR = 1 − exp(−k · LAI),  k = 0.38</p>
-              <p class="eq">GDD = (Tmax + Tmin)/2 − Tbase</p>
-            </div>
-            <div class="soft">
-              <p class="eq">A(t) = VI(t) − Baseline(tb)</p>
-              <p class="eq">L_demand = L_supply(Σ GPP)</p>
-              <p class="tiny">قید‌ها: یکنواختی زمان حرارتی، کران بالای منحنی تاج، و محدود بودن پارامتر‌های فیزیکی به بازه مرجع.</p>
-            </div>
-          </div>
-          <p class="footnote">خط پایه نرمال ۵ تا ۶ ساله است و بهجای نمره استاندارد، تفاضل ساده بهکار میرود؛ میانگینگیری پیش از محاسبه ناهنجاری، هم‌ترازی سطح پیکسل را از بین میبرد.</p>
-          <div class="fb-strip" data-feedback="q5">
-            <div class="fb-field"><label for="note-q5">توضیح استاد</label><textarea id="note-q5" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q5">منبع پیشنهادی</label><input id="src-q5" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q5','۵. مدل‌سازی ریاضی و معادلات حاکم')">تبدیل به بحث</button><div class="save-state" data-save="q5">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-8">
-        <h2>۶. مرور روش‌های پیشین</h2>
+      <!-- ==================== ۳. ادبیات PINN ==================== -->
+      <section id="lit-pinn">
+        <p class="kicker-top">بخش ۱ · خلاصهٔ ادبیات مرتبط</p>
+        <h2>هستهٔ منابع <span class="ltr">PINN</span> در کشاورزی: دستاوردها و تله‌ها</h2>
         <div class="content">
           <table>
-            <tr><th>خانواده روش</th><th> آنچه می‌دهد</th><th>آنچه نمی‌دهد</th></tr>
-            <tr><td>مدل فرآیندی <span class="ltr">APSIM</span></td><td>ساختار رشد، تنش و تقسیمبندی بیوماس</td><td>برچسب تنش برای تصاویر ماهوارهای</td></tr>
-            <tr><td>شاخص‌ها و بیلان انرژی</td><td><span class="ltr">CWSI</span>، <span class="ltr">SEBAL</span>، <span class="ltr">SAVI</span> و شاخص‌های رد‌لبه</td><td>جداسازی تنش هم‌زمان، نیاز به دمای سطحی و هواشناسی</td></tr>
-            <tr><td>ناهنجاری فنولوژیک</td><td>هم‌ترازی مرحله‌ای و حذف اثر جابجایی کاشت</td><td>اعتبار سطح ۳۰ متر بدون مشاهدات میدانی</td></tr>
-            <tr><td>یادگیری هدایت‌شده</td><td>قراردادن فیزیک داخل معماری و تابع زیان</td><td>تعمیم بیرون از توزیع بدون برچسب مستقل</td></tr>
+            <tr><th style="width:23%">منبع</th><th style="width:29%">سازوکار فیزیک‌مبنا</th><th style="width:22%">شاهد کلیدی</th><th>درس مستقیم برای ما</th></tr>
+            <tr>
+              <td><strong>Cao et al. (2026)</strong><br><span class="tiny muted">Eur. J. Agron.</span></td>
+              <td>ساختار <span class="ltr">GPP</span> + زیان بقا و انحراف از پیشین در شبکهٔ <span class="ltr">LSTM-CNN</span></td>
+              <td>حذف فیزیک خطا را <span class="ltr">+21%</span> افزایش داد</td>
+              <td>فیزیک باید در <strong>ساختار و پیشین کراندار</strong> بنشیند</td>
+            </tr>
+            <tr>
+              <td><strong>Miranda et al. (2025)</strong><br><span class="tiny muted">arXiv:2501 &amp; 2510</span></td>
+              <td>قید <span class="ltr">0 ≤ ETa ≤ ETx</span> از <span class="ltr">FAO-56</span> در آموزش شبکه</td>
+              <td>درون‌نمونه <span class="ltr">R²=0.82</span> ولی در سال جدید <strong><span class="ltr">0.41</span></strong></td>
+              <td>ارزیابی بین‌سالی (<span class="ltr">LOYO</span>) و بین‌مزرعه‌ای اجباری است</td>
+            </tr>
+            <tr>
+              <td><strong>Tanveer et al. (2026)</strong><br><span class="tiny muted">Land 15:1822</span></td>
+              <td>پیشین <span class="ltr">FAO-56</span> + باقیماندهٔ کراندار + ماندگاری در شکاف (<span class="ltr">τ≈14d</span>)</td>
+              <td>آزمون کوتاه‌مدت: <span class="ltr">NSE=−5.04</span> رغم <span class="ltr">RMSE</span> کم</td>
+              <td>الگوی «پیشین + باقیماندهٔ کراندار + حافظهٔ شکاف» دقیقاً مناسب است</td>
+            </tr>
+            <tr>
+              <td><strong>Zérah et al. (2024)</strong><br><span class="tiny muted">RSE (PROSAIL-VAE)</span></td>
+              <td>خودنظارتی بی‌برچسب با رمزگشای فیزیکی مشتق‌پذیر</td>
+              <td>بازیابی ویژگی‌ها بدون برچسب با متغیرهای کراندار</td>
+              <td>الهام برای بازسازی بدون برچسب، ولی بدون تکیه به <span class="ltr">LAI</span></td>
+            </tr>
+            <tr>
+              <td><strong>Shi et al. (2025, 2026)</strong><br><span class="tiny muted">AgriPINN · Willard 2022</span></td>
+              <td>مقایسهٔ <span class="ltr">PBM-informed DL</span> با <span class="ltr">DL-informed PBM</span></td>
+              <td>برتری یک قالب قطعی نیست؛ تابع نویز و کم‌نمونگی است</td>
+              <td>مقایسهٔ ساده و حذف تدریجی اجزا در ارزیابی ضروری است</td>
+            </tr>
           </table>
-          <div class="fb-strip" data-feedback="q6">
-            <div class="fb-field"><label for="note-q6">توضیح استاد</label><textarea id="note-q6" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q6">منبع پیشنهادی</label><input id="src-q6" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q6','۶. مرور روش‌های پیشین')">تبدیل به بحث</button><div class="save-state" data-save="q6">خودکار ذخیره شد</div></div>
+          <div class="soft">
+            <p class="small"><strong>هشدار زودهنگام چندوجهی — AgriFM (2026):</strong> مشروط‌کردن مدل به فاز فنولوژی، پیش‌دستی هشدار تنش را از <span class="ltr">18</span> به <span class="ltr">24</span> روز رساند و <span class="ltr">AUROC</span> مکانی را از <span class="ltr">0.821</span> به <span class="ltr">0.879</span> بهبود داد.</p>
           </div>
         </div>
       </section>
 
-      <section id="slide-9">
-        <h2>۷. مرور مقالاتی که خودم پیدا کرده‌ام</h2>
+      <!-- ==================== ۴. ادبیات نیشکر، فضای حالت، حرارتی ==================== -->
+      <section id="lit-domain">
+        <p class="kicker-top">بخش ۱ · ادبیات نیشکر، سری زمانی نامنظم و پیش‌نمایشگرها</p>
+        <h2>نکته‌های کلیدی از مقالات نیشکر، فضای‌حالت و حرارتی ماهواره</h2>
+        <div class="content" style="justify-content:center;">
+          <div class="grid3">
+            <div class="card accent-right">
+              <h3>نیشکر و اقلیم خوزستان</h3>
+              <ul class="small">
+                <li><strong>Keating (1999):</strong> دمای کاردینال <span class="ltr">9/32/45°C</span>؛ کم‌آبی خفیف ساکارز را می‌افزاید؛ خطای مدل بالای <span class="ltr">LAI&gt;5</span>.</li>
+                <li><strong>امیرکبیر (عابدین‌زاده ۱۴۰۰؛ حیدری‌مطلق ۲۰۲۶):</strong> وزن <span class="ltr">CWSI 40.6%</span> و شوری <span class="ltr">27.1%</span> در عملکرد؛ پوش تاجِ خوب الزاماً نشانهٔ سلامت رطوبت ریشه نیست.</li>
+                <li><strong>طیف و تقویم (<span class="ltr">Bégué</span>؛ <span class="ltr">El Hajj 2009</span>):</strong> برداشت ۵ماهه و کندی زمستانه؛ تفکیک کاه از خشکی فقط با <strong><span class="ltr">SWIR/NDTI</span></strong> ممکن است.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>زمان پیوسته و فاصلهٔ <span class="ltr">Δt</span></h3>
+              <ul class="small">
+                <li><strong>کالمن ساختاری / <span class="ltr">S-CCD</span> / <span class="ltr">SDE (2025)</span>:</strong> عبور پیوسته روی تاریخ‌های نامنظم بدون درون‌یابیِ جعلیِ شکاف ابر.</li>
+                <li><strong>ساعت فنولوژی (<span class="ltr">FCR 2023; Zhao 2025</span>):</strong> هم‌ترازی بر پایهٔ <span class="ltr">AGDD &gt; DAE &gt; DOY</span> و اصلاح هم‌زمان ساعت رشد در ناهمگنی مزارع.</li>
+                <li><strong>فیلتر دوتایی مقاوم (<span class="ltr">Aerospace 2026</span>):</strong> جداسازی ردیابیِ مقاوم از آمارهٔ پایش برای حفظ حساسیت به شوکِ تک‌گام و راندمان تدریجی (<span class="ltr">CST + SPRT</span>).</li>
+              </ul>
+            </div>
+            <div class="card accent-soil">
+              <h3>حرارتی <span class="ltr">HLS</span> و پیش‌نمایشگر</h3>
+              <ul class="small">
+                <li><strong>پیش‌دستی حرارتی و <span class="ltr">SWIR</span>:</strong> بسته‌شدن روزنه تاج را <span class="ltr">2–5 K</span> گرم می‌کند و آب برگ را روزها پیش از افت <span class="ltr">NDVI</span> پایین می‌آورد.</li>
+                <li><strong><span class="ltr">IMW LST (Wang 2015)</span>:</strong> تبدیل تک‌باند حرارتی لندست با گسیلندگی <span class="ltr">NDVI</span> + دمای هوا و بخار آب (<span class="ltr">ERA5</span>)؛ اما در رطوبت بالا (<span class="ltr">PWV&gt;2</span>) و خاک لخت <span class="ltr">2–3+ K</span> خطا دارد (<span class="ltr">Windahl 2016; Tardy 2017</span>).</li>
+                <li><strong>رادار <span class="ltr">S1</span> (<span class="ltr">Xinavane 2023</span>):</strong> عبور از ابر و پایش آبگرفتگی زیر تاج.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۵. فهرست کامل منابع ==================== -->
+      <section id="lit-refs">
+        <p class="kicker-top">بخش ۱ · کتاب‌شناسی</p>
+        <h2>فهرست کامل منابع استنادی</h2>
         <div class="content">
-          <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
-            <div class="card"><h3>مدل Keating ۱۹۹۹</h3><p class="tiny">مدل <span class="ltr">APSIM-Sugarcane</span>؛ ۳۵ مجموعه داده، ضریب تعیین ۰٫۹۳ برای بیوماس و ۰٫۸۳ برای ساکارز؛ خودآوری محدودیت کالیبراسیون را پذیرفته است.</p></div>
-            <div class="card"><h3>مرور Vinayaka ۲۰۲۵</h3><p class="tiny">مروری بر شاخص‌های تنش آبی، شوری و نیتروژن در نیشکر؛ فهرست شاخص‌ها مفید است،اما اعتبارسنجی مرحله‌ای ندارد.</p></div>
-            <div class="card"><h3>روش Zhao ۲۰۲۵</h3><p class="tiny">ناهنجاری <span class="ltr">EVI2</span> هم‌تراز با مرحله رشد؛ هم‌ترازی <span class="ltr">AGDD</span> بهترین نتیجه را در ذرت و سویا داشته است.</p></div>
-            <div class="card"><h3>مدل Cao ۲۰۲۶</h3><p class="tiny">مدل ترکیبی با لایه‌های فیزیکی و زیان فیزیکی؛ در آزمون‌های حذف استان و سال، خطا تا ۱۵ درصد کاهش یافته است.</p></div>
-          </div>
-          <div class="fb-strip" data-feedback="q7">
-            <div class="fb-field"><label for="note-q7">توضیح استاد</label><textarea id="note-q7" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q7">منبع پیشنهادی</label><input id="src-q7" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q7','۷. مرور مقالاتی که خودم پیدا کرده‌ام')">تبدیل به بحث</button><div class="save-state" data-save="q7">خودکار ذخیره شد</div></div>
+          <div class="grid2">
+            <div class="card">
+              <h3>الف · <span class="ltr">PINN</span>، یادگیری فیزیک‌مبنا و نیشکر</h3>
+              <ul class="tiny">
+                <li><strong>Cao et al. (2026)</strong>, <em>Eur. J. Agron.</em> 172:127850 (<span class="ltr">10.1016/j.eja.2025.127850</span>).</li>
+                <li><strong>Miranda et al. (2024, 2025)</strong>, <span class="ltr">arXiv:2501.00502</span> &amp; <span class="ltr">arXiv:2510.18648</span>.</li>
+                <li><strong>Tanveer et al. (2026)</strong>, <em>Land</em> 15:1822 (<span class="ltr">10.3390/land15101822</span>).</li>
+                <li><strong>Zérah et al. (2024)</strong>, <em>Remote Sens. Environ.</em> 312:114309 (<span class="ltr">PROSAIL-VAE</span>).</li>
+                <li><strong>Shi et al. (2025)</strong>, <span class="ltr">arXiv:2504.16141</span>؛ <strong>Shi et al. (2026)</strong>, <em>Smart Agric. Technol.</em> 15:102539.</li>
+                <li><strong>Willard et al. (2022)</strong>, <em>ACM Comput. Surv.</em> (<span class="ltr">10.1145/3514228</span>).</li>
+                <li><strong>AgriFM (2026)</strong>, <em>Front. Plant Sci.</em> (<span class="ltr">10.3389/fpls.2026.1883297</span>).</li>
+                <li><strong>Keating et al. (1999)</strong>, <em>Field Crops Res.</em> 61:253–271 (<span class="ltr">APSIM-Sugarcane</span>).</li>
+                <li><strong>عابدین‌زاده و همکاران (۱۴۰۰)</strong>، <em>مجله علوم آب و خاک</em> ۲۵(۳): ۹۵–۱۱۴ (<span class="ltr">AquaCrop</span> امیرکبیر).</li>
+                <li><strong>Heidari-Motlagh et al. (2026)</strong>, <em>Smart Agric. Technol.</em> 14:102391.</li>
+                <li><strong>Vinayaka et al. (2025)</strong>, <em>Front. Agron.</em> 7:1681294 (<span class="ltr">SWSI</span>).</li>
+                <li><strong>El Hajj et al. (2009)</strong>, <em>RSE</em>؛ <strong>Bégué et al. (2010)</strong>, <em>HAL</em>؛ <span class="ltr">RS 2020 (12:4080)</span>.</li>
+              </ul>
+            </div>
+            <div class="card">
+              <h3>ب · فضای‌حالت پیوسته‌زمان، حرارتی و سنجش‌ازدور</h3>
+              <ul class="tiny">
+                <li><strong>Zhao et al. (2025)</strong>, <em>IJAEOG</em> 139:104526 (<span class="ltr">10.1016/j.jag.2025.104526</span>).</li>
+                <li><strong>Remote Sens. (2020)</strong>, 12(19):3135 (کالمن پیوسته‌زمان + <span class="ltr">CUSUM</span>).</li>
+                <li><strong>Ye et al. (<span class="ltr">S-CCD</span>)</strong>, <em>Clark Univ.</em>؛ <strong>Sedano et al. (2014)</strong>, <em>RS</em> 6:12381.</li>
+                <li><strong>Field Crops Res. (2023)</strong> (<span class="ltr">S0378429023000400</span>، تنظیم ساعت فنولوژی).</li>
+                <li><strong>Taylor &amp; Francis (2025)</strong> (<span class="ltr">10.1080/27684830.2025.2572194</span>، رشد <span class="ltr">SDE</span> با گام نامساوی).</li>
+                <li><strong>H-IAR (2026)</strong> <span class="ltr">arXiv:2609.06866</span>؛ <strong>BOCPD HLS</strong> <span class="ltr">arXiv:2112.12899</span>؛ <strong>BSSAD</strong> <span class="ltr">arXiv:2301.13031</span>.</li>
+                <li><strong>Dual-Filter &amp; CST/SPRT (2026)</strong>, <em>Aerospace</em> 13(8):740؛ <em>Aerosp. Sci. Technol.</em> 2026.</li>
+                <li><strong>Remote Sens. (2024)</strong> 16:4716 (فیلتر مخلوط مقاوم)؛ <strong>RS (2026)</strong> 18:4118.</li>
+                <li><strong>Wang et al. (2015)</strong>, <em>RS</em> 7:4268 (<span class="ltr">IMW LST</span>)؛ <strong>Windahl (2016)</strong>؛ <strong>Tardy (2017)</strong>.</li>
+                <li><strong>Allen et al. (1998)</strong> <span class="ltr">FAO-56</span>؛ <strong>RS (2019)</strong> 11:1240 &amp; <em>IJAEO</em> (2016) (پیش‌نمایشگر).</li>
+                <li><strong>Xinavane S1</strong>, <em>RSE</em> (2023) &amp; <em>Front. Remote Sens.</em> (2021).</li>
+              </ul>
+            </div>
           </div>
         </div>
       </section>
 
-      <section id="slide-10">
-        <h2>۸. ایده‌های تلفیقی و مسیرهای پژوهشی</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
-            <div class="card"><h3>مسیر صفر</h3><p class="tiny">خط پایه آماری: سبز شدن، هم‌ترازی <span class="ltr">DAE</span>، تفاضل ساده، حدود کنترل. شفاف و ارزان.</p></div>
-            <div class="card accent-right"><h3>مسیر پیشنهادی</h3><p class="tiny">رمزگذار زمانی کوچک، باز‌سازی مسیر مورد انتظار، ناهنجاری = باقیمانده، همراه با قید‌های فرآیند.</p></div>
-            <div class="card"><h3>مسیر آتی</h3><p class="tiny">لایه‌های فیزیکی مشتقپذیر کامل؛ نیازمند هواشناسی و <span class="ltr">FPAR</span> و اصلاح معادلات <span class="ltr">C4</span>.</p></div>
-          </div>
-          <p class="footnote">پیشنهاد من: مسیر صفر به‌عنوان مرجع اجباری و مسیر پیشنهادی به‌عنوان خط اصلی.</p>
-          <div class="fb-strip" data-feedback="q8">
-            <div class="fb-field"><label for="note-q8">توضیح استاد</label><textarea id="note-q8" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q8">منبع پیشنهادی</label><input id="src-q8" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q8','۸. ایده‌های تلفیقی و مسیرهای پژوهشی')">تبدیل به بحث</button><div class="save-state" data-save="q8">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-11">
-        <h2>۹. پرسش‌های باز و بازخورد استاد</h2>
+      <!-- ==================== ۶. توضیح مدل فضای حالت ==================== -->
+      <section id="what-ssm">
+        <p class="kicker-top">بخش ۲ · آشنایی با چارچوب پیشنهادی</p>
+        <h2>مدل فضای‌حالت (<span class="ltr">State-Space Model</span>) چیست و چگونه کار می‌کند؟</h2>
         <div class="content">
           <div class="soft">
-            <p class="small">۱. آیا هواشناسی وارد قرارداد داده‌ها می‌شود تا بتوان از <span class="ltr">AGDD</span> استفاده کرد؟</p>
-            <p class="small">۲. آیا باند راداری <span class="ltr">Sentinel-1</span> اکنون وارد مکعب تحلیل شود یا در مرحله آزمون حذف؟</p>
-            <p class="small">۳. خط پایه پنجساله بهازای سال آزمون حذفشود، یا سال ۲۰۲۵ به‌تنهایی آزمون باشد؟</p>
-            <p class="small">۴. کدام انحرافهای مصنوعی به‌عنوان شواهد سطح دوم پذیرفتنیاند؟</p>
-            <p class="small">۵. آیا تمام خروجیها تا زمان وجود شاهد مستقل، سطح دوم باقی بمانند؟</p>
+            <p class="small">به‌جای تحلیلِ مستقیمِ شاخص‌های پرنویز ماهواره، مدل فرض می‌کند درون مزرعه یک <strong>حالت واقعیِ پنهان</strong> جریان دارد که پیوسته در زمان حرکت می‌کند و تصاویر پراکندهٔ ماهواره فقط «اندازه‌گیری‌های ناقص و با تأخیرِ زمانی نامنظم» از آن حالت هستند.</p>
           </div>
-          <div class="fb-strip" data-feedback="q9">
-            <div class="fb-field"><label for="note-q9">توضیح استاد</label><textarea id="note-q9" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q9">منبع پیشنهادی</label><input id="src-q9" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q9','۹. پرسش‌های باز و بازخورد استاد')">تبدیل به بحث</button><div class="save-state" data-save="q9">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-12">
-        <h2>۱۰. جمع‌بندی، منابع و اقدامات بعدی</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-            <div class="card"><h3>منابع پیشنهادی</h3><p class="tiny">منابع: Keating و همکاران (۱۹۹۹)؛ Vinayaka و همکاران (۲۰۲۵)؛ Zhao و همکاران (۲۰۲۵)؛ Cao و همکاران (۲۰۲۶). متن کامل همگی در پوشه مقالات ذخیره شده است.</p></div>
-            <div class="card"><h3>اقدام بعدی</h3><p class="tiny">تصمیم درباره هواشناسی و رادار، سپس ساخت مکعب تحلیل، آشکارسازی سبز شدن، خط پایه و آزمون‌های حذف مزرعه و سال.</p></div>
-          </div>
-          <p class="footnote">هیچ نتیجه یا برچسبی فعلاً برای مزارع تولید نشده است؛ تمام معماریها در حد طراحیاند.</p>
-          <div class="fb-strip" data-feedback="q10">
-            <div class="fb-field"><label for="note-q10">توضیح استاد</label><textarea id="note-q10" placeholder="نظر یا اصلاح خود را بنویسید"></textarea></div>
-            <div class="fb-field"><label for="src-q10">منبع پیشنهادی</label><input id="src-q10" type="text" placeholder="مقاله، کتاب یا لینک"></div>
-            <div class="fb-actions"><button type="button" onclick="openDiscussion('q10','۱۰. جمع‌بندی، منابع و اقدامات بعدی')">تبدیل به بحث</button><div class="save-state" data-save="q10">خودکار ذخیره شد</div></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-13" class="section-divider" data-state="is-section-divider">
-        <p class="kicker">بخش دوم · سنتز ادبیات</p>
-        <h1>چهار مقاله، چهار نقش</h1>
-        <div class="rule"></div>
-        <p>ساختار فیزیولوژیک، کاتالوگ شاخص‌ها، هم‌ترازی فنولوژیک و معماری ترکیبی</p>
-      </section>
-
-      <section id="slide-14">
-        <h2>چهار مقاله در یک نگاه</h2>
-        <div class="content">
-          <table>
-            <tr><th>مقاله</th><th>مقیاس</th><th>سهم برای کار ما</th><th>محدودیت</th></tr>
-            <tr><td>Keating ۱۹۹۹</td><td>مدل روزانه، ۳۵ مجموعه داده</td><td>ساختار فرآیند نیشکر</td><td>کالیبره شده بر همان داده‌ها</td></tr>
-            <tr><td>Vinayaka ۲۰۲۵</td><td>مرور ۷۲ منبع</td><td>فهرست شاخص‌ها و هشدارها</td><td>بدون ارزیابی کیفیت مطالعات</td></tr>
-            <tr><td>Zhao ۲۰۲۵</td><td>۳۰ متر، ۱۴ شهرستان</td><td>ناهنجاری هم‌تراز با مرحله</td><td>بدون شاهد میدانی سطح مزرعه</td></tr>
-            <tr><td>Cao ۲۰۲۶</td><td>سطح شهرستان، ۲۰ سال</td><td>قراردادن فیزیک در شبکه</td><td>نیاز به عملکرد رسمی و هواشناسی</td></tr>
-          </table>
-          <p class="footnote">اعداد و ارقام این جدول از متن کامل مقالات در پوشه Papers/text استخراج شدهاند.</p>
-        </div>
-      </section>
-
-      <section id="slide-15">
-        <h2>مدل Keating ۱۹۹۹: فیزیولوژی به‌عنوان فرضیه</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="card">
-              <h3>ساختار</h3>
+          <div class="flow">
+            <div class="card accent-right">
+              <h3><span class="step-num">۱</span> حالت پنهان ۳تایی گیاه</h3>
               <ul class="small">
-                <li>زمان حرارتی، گسترش تاج، ریشه، فتوسنتز مبتنی بر تابش و تقسیمبندی به پنج مخزن.</li>
-                <li>دو عامل تنش آبی با حساسیت متفاوت برای فتوسنتز و گسترش برگ.</li>
-                <li>آب ساقه و جابه‌جایی ساکارز،منتهی به ترکیب محصول تجاری.</li>
+                <li><strong>بنیه و پوشش نسبی (<span class="ltr">B<sub>t</sub></span>):</strong> مقدار رشد واقعی گیاه (بدون نیاز به <span class="ltr">LAI</span>).</li>
+                <li><strong>ساعت رشد (<span class="ltr">φ<sub>t</sub></span>):</strong> پیشرفت فنولوژیک از زمان سبزشدن.</li>
+                <li><strong>عامل تضعیف/تنش (<span class="ltr">s<sub>t</sub></span>):</strong> میزان سرکوب رشد نسبت به شرایط طبیعی.</li>
+              </ul>
+            </div>
+            <div class="flow-arrow">←</div>
+            <div class="card">
+              <h3><span class="step-num">۲</span> پیش‌بینی پیوسته در شکاف <span class="ltr">Δt</span></h3>
+              <ul class="small">
+                <li>در فاصلهٔ دو تصویر (<span class="ltr">Δt</span> متغیر)، حالت با <strong>دینامیک پیوسته</strong> پیش می‌رود.</li>
+                <li>در روزهای ابری هیچ تصویر مصنوعی ساخته نمی‌شود؛ عدم‌قطعیت طبیعی با <span class="ltr">Δt</span> افزایش می‌یابد.</li>
+              </ul>
+            </div>
+            <div class="flow-arrow">←</div>
+            <div class="card accent-soil">
+              <h3><span class="step-num">۳</span> مقایسه و امتیازدهی (<span class="ltr">Score</span>)</h3>
+              <ul class="small">
+                <li>با رسیدن تصویر جدید (<span class="ltr">SAVI, NDMI, Red-Edge, ΔT</span>)، پیش‌بینی با واقعیت سنجیده می‌شود.</li>
+                <li>انحراف غیرمنتظره و هم‌راستا با تنش <span class="ltr">←</span> <strong><span class="ltr">anomaly_score</span></strong> و به‌روزرسانی مقاوم حالت.</li>
+              </ul>
+            </div>
+          </div>
+          <div class="card">
+            <p class="small"><strong>تفکیک هوشمند ابر از تنش واقعی با «فیلتر دوتایی»:</strong> به‌روزرسانی حالت از وزن مقاوم (<span class="ltr">Huber / Student-t</span>) استفاده می‌کند تا یک ابرِ جاافتاده حافظهٔ گیاه را خراب نکند؛ اما <em>امتیاز پایش</em> روی پیش‌بینیِ بی‌وزن سنجیده می‌شود تا یک تنش آبی واقعیِ تک‌تاریخی هم پنهان نشود.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۷. توضیح فیزیک‌آگاه بودن مدل ==================== -->
+      <section id="why-pinn">
+        <p class="kicker-top">بخش ۲ · پیوند مستقیم با رویکرد <span class="ltr">PINN</span></p>
+        <h2>چه چیزی این مدل را «فیزیک‌آگاه» (<span class="ltr">Physics-Informed</span>) می‌کند؟</h2>
+        <div class="content">
+          <div class="soft">
+            <p class="small">تفاوت اصلی با شبکه‌های عصبیِ جعبه‌سیاه این است که به‌جای افزودن یک جریمهٔ نرم و شکننده به انتهای تابع زیان، <strong>قوانین بیوفیزیکی مستقیماً در معادلات گذار و نگاشت مشاهدات</strong> نشانده شده‌اند — هم سبک روی <span class="ltr">CPU</span> و هم تفسیرپذیر.</p>
+          </div>
+          <div class="grid4">
+            <div class="card accent-right">
+              <h3>۱ · فیزیک رشد و ساعت حرارتی</h3>
+              <p class="small">نرخ رشد <span class="ltr">dB/dt</span> از تابع لجستیک اشباع‌شونده، دماهای کاردینال نیشکر (<span class="ltr">9/32/45°C</span>) و پیری طبیعی پیش از برداشت پیروی می‌کند؛ پس کندی سرمای زمستان تنش کاذب نمی‌سازد.</p>
+            </div>
+            <div class="card accent-right">
+              <h3>۲ · فیزیک روزنه‌ای، رطوبت و حرارت</h3>
+              <p class="small">بسته‌شدن روزنه‌ها باعث گرم‌شدن تاج (<span class="ltr">ΔT &gt; 0</span>) و افت رطوبت (<span class="ltr">NDMI/SWIR</span>) پیش از زردشدن برگ می‌شود؛ در معادلهٔ مشاهده، جهتِ اثر تنش <span class="ltr">s<sub>t</sub></span> روی این باندها مقید و فیزیکی است.</p>
+            </div>
+            <div class="card">
+              <h3>۳ · فیزیک بیلان آب و حافظهٔ تنش</h3>
+              <p class="small">با افزودن هواشناسی، <span class="ltr">ET0 / VPD</span> و کسری آب ریشه به‌عنوان پیشینِ برون‌زای تنش عمل می‌کنند و پایداری تنش بین تصاویر با فرآیند بازگشت-به‌میانگین پیوسته روی <span class="ltr">Δt</span> مدل می‌شود.</p>
+            </div>
+            <div class="card accent-soil">
+              <h3>۴ · فیزیک جداسازی مدیریت و برداشت</h3>
+              <p class="small">برداشت و آیش نه به‌صورت سوئیچ دلخواه، بلکه با امضای فیزیکی بقایای کاه/خاک در <span class="ltr">SWIR</span> همراه با سن رشد مدل می‌شوند تا عملیات عادی مزرعه به نام تنش ثبت نشود.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۸. پیشنهاد جامع و Early Warning ==================== -->
+      <section id="prop-overview">
+        <p class="kicker-top">بخش ۲ · طرح پیشنهادی پایان‌نامه</p>
+        <h2>چه کارهایی با مدل فیزیک‌مبنا انجام می‌دهیم؟ (معماری و هشدار زودهنگام)</h2>
+        <div class="content">
+          <div class="grid2">
+            <div class="card accent-right">
+              <h3>ستون‌های اصلی <span class="ltr">PISSM</span> (روی <span class="ltr">CPU</span>)</h3>
+              <ul class="small">
+                <li><strong>مدل‌سازی پیکسلی + خروجی دوسطحی:</strong> تخمین در هر پیکسل، تجمیع برای مزرعه (میانه، صدک بالا، درصد سطح درگیر) کنار تایم‌لاین.</li>
+                <li><strong>تکمیل مرحله‌ای با داده:</strong> شروع با تصاویر نامنظم اپتیکال/حرارتی <span class="ltr">←</span> افزودن ساعت حرارتی <span class="ltr">AGDD</span> و <span class="ltr">VPD/ET0</span> هواشناسی <span class="ltr">←</span> آمادگی برای رادار <span class="ltr">S1</span> و دادهٔ مزرعه.</li>
+                <li><strong>همسایگی دوسطحی:</strong> ابتدا مقایسهٔ هر پیکسل با مسیر فیزیکیِ خودش، سپس بررسی همسایه‌ها (حذف نویز تک‌پیکسل بدون پاک‌کردن تنشِ کل مزرعه).</li>
+                <li><strong>تفکیک ابر از تنش ۱-تاریخی:</strong> تنش گذرا با هم‌راستایی افت <span class="ltr">SWIR/Red-Edge</span> + گرم‌شدن <span class="ltr">ΔT</span> + تأیید همسایه پذیرفته می‌شود؛ ابر سرد رد می‌شود.</li>
               </ul>
             </div>
             <div class="card accent-soil">
-              <h3>نتیجه و هشدار</h3>
+              <h3>ماژول هشدار زودهنگام و مسیر حرارتی</h3>
               <ul class="small">
-                <li>ضریب تعیین ۰٫۷۹ برای <span class="ltr">LAI</span>، ۰٫۹۳ برای بیوماس، ۰٫۸۳ برای ساکارز و ۰٫۸۶ برای نیتروژن.</li>
-                <li>در شرایط دیم، ساکارز به‌شدت کمتر از مشاهده پیشبینی شد.</li>
-                <li>نویسندگان صریحا میگویند مدل قابل اثبات نیست، بلکه قابل ابطال است و اعتبار آن به جمعیت داده‌ها محدود است.</li>
+                <li><strong>حالت ۱ — پیش‌نمایشگر لحظه‌ای:</strong> کشف تنش پیش از سقوط <span class="ltr">NDVI</span> با تلفیق گرم‌شدن تاج (<span class="ltr">ΔT &gt; 0</span>)، <span class="ltr">SWIR/NDMI</span> و لبهٔ قرمز <span class="ltr">S30</span> (و <span class="ltr">CUSUM</span> برای افت تدریجی).</li>
+                <li><strong>حالت ۲ — ریسک پیش‌بینی بین تصاویر:</strong> با پیش‌بینی هواشناسی، ریسک تنش تا گذر بعدی ماهواره برآورد می‌شود (بدون نشت اطلاعات آینده).</li>
+                <li><strong>مسیر حرارتی سبک (بدون <span class="ltr">METRIC</span>):</strong> تکیهٔ پایه روی <span class="ltr">ΔT</span> هم‌زمان بین مزارع؛ به‌علاوه گزینهٔ فرعی تبدیل باند حرارتی <span class="ltr">HLS</span> با الگوریتم تک‌پنجره (<span class="ltr">IMW LST → CWSI</span>) با هواشناسی.</li>
               </ul>
             </div>
+          </div>
+          <div class="fb-strip" data-feedback="qprop">
+            <div class="fb-field"><label>نظر استاد دربارهٔ پیشنهاد</label><select id="dec-qprop"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-qprop">اصلاح یا نظر کلی دربارهٔ طرح پیشنهادی</label><textarea id="note-qprop" placeholder="نظر کلی دربارهٔ فضای‌حالت فیزیک‌آگاه و هشدار زودهنگام"></textarea></div>
+            <div class="fb-field"><label for="src-qprop">منبع پیشنهادی</label><input id="src-qprop" type="text" placeholder="مقاله یا لینک"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('qprop','طرح پیشنهادی فضای‌حالت فیزیک‌آگاه و هشدار زودهنگام')">تبدیل به بحث</button><div class="save-state" data-save="qprop">خودکار ذخیره شد</div></div>
           </div>
         </div>
       </section>
 
-      <section id="slide-16">
-        <h2>دو مرور: Vinayaka ۲۰۲۵ و Zhao ۲۰۲۵</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="card">
-              <h3>کاتالوگ شاخص‌ها در Vinayaka</h3>
-              <p class="tiny"><span class="ltr">CWSI</span>، <span class="ltr">SEBAL</span>، <span class="ltr">SAVI</span>، <span class="ltr">NDWI</span> و خانواده شاخص‌های رد‌لبه برای نیتروژن. مطالعات خوزستان از Hyperion و Sentinel-2 همراه با نمونه خاک بهره بردهاند.</p>
-              <p class="tiny"><strong>هشدار:</strong> شاخص <span class="ltr">SWSI</span> هم شوری و هم تنش آبی را دربر میگیرد و یک عدد نمی‌تواند دو تنش را جدا کند.</p>
-            </div>
+      <!-- ==================== ۹. Q1 ==================== -->
+      <section id="q1">
+        <p class="kicker-top">بخش ۳ · پرسش ۱ از ۶</p>
+        <h2>تقویم پیچیدهٔ نیشکر خوزستان بدون برچسب رقم و سن راتون</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li>در خوزستان ارقام مختلف، کشت تازه و راتون‌ها با طول فصل متفاوت، کندی رشد در زمستان و بازهٔ طولانی برداشت هم‌زمان کنار هم وجود دارند؛ در عمل برچسب رقم و شمارهٔ راتون برای مزارع در دسترس نیست.</li>
+              <li>پیشنهاد ما این است که به جای تقویم ثابت سالانه، ساعت رشد را به‌صورت خودکار از سبزشدنِ هر چرخه با دمای تجمعی (<span class="ltr">AGDD</span>) دنبال کنیم و یک ضریب بنیهٔ محدود برای تفاوت طبیعی کشت تازه و راتون در نظر بگیریم.</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا از نظر زراعی، نداشتن برچسب رقم و شمارهٔ راتون مانع اساسی می‌سازد، یا دنبال‌کردن ساعت فیزیولوژیکِ خود-سازگار از مسیر هر مزرعه کافی است؟</div>
+          <div class="fb-strip" data-feedback="q1">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q1"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q1">نظر استاد</label><textarea id="note-q1" placeholder="پاسخ کوتاه شما..."></textarea></div>
+            <div class="fb-field"><label for="src-q1">منبع پیشنهادی</label><input id="src-q1" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q1','Q1 — تقویم نیشکر بدون رقم و راتون')">تبدیل به بحث</button><div class="save-state" data-save="q1">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۰. Q2 ==================== -->
+      <section id="q2">
+        <p class="kicker-top">بخش ۳ · پرسش ۲ از ۶</p>
+        <h2>قیدهای فیزیولوژیک نیشکر و بی‌نیازی از برآورد <span class="ltr">LAI</span></h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li><strong>قطع آبیاری پیش از برداشت:</strong> کم‌آبی کنترل‌شده در پایان فصل برای افزایش قند ساکارز طبیعی است و نباید تنش تلقی شود.</li>
+              <li><strong>اشباع شاخص‌ها در پوشش متراکم (<span class="ltr">LAI &gt; 4</span>) و تداخل شوری با خشکی:</strong> پیشنهاد ما ترکیب باندهای <span class="ltr">Red-Edge</span>، رطوبت <span class="ltr">SWIR</span> و دمای تاج به‌جای برآورد مستقیم <span class="ltr">LAI</span> است (با تمرکز فعلی بر کشف تنش مشکوک بدون تفکیک علت).</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا چشم‌پوشی از برآورد <span class="ltr">LAI</span> و اتکا به ترکیب <span class="ltr">Red-Edge + SWIR + حرارتی</span> به‌همراه قیدِ ملایم پیری انتهای فصل، برای رفتار فیزیولوژیک نیشکر خوزستان کفایت می‌کند؟</div>
+          <div class="fb-strip" data-feedback="q2">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q2"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q2">نظر استاد</label><textarea id="note-q2" placeholder="قیدهای ضروری و نظر درباره حذف LAI..."></textarea></div>
+            <div class="fb-field"><label for="src-q2">منبع پیشنهادی</label><input id="src-q2" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q2','Q2 — فیزیولوژی نیشکر و حذف LAI')">تبدیل به بحث</button><div class="save-state" data-save="q2">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۱. Q3 ==================== -->
+      <section id="q3">
+        <p class="kicker-top">بخش ۳ · پرسش ۳ از ۶</p>
+        <h2>جایگاه فیزیک در معماری مدل</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li>تجربهٔ ادبیات نشان می‌دهد صرفِ اضافه‌کردن یک جریمهٔ فیزیکیِ نرم به شبکهٔ عصبی یا اتکای تنها به مدل‌های زراعی پرپارامتر، در مزارع با دادهٔ محدود و نامنظم ناپایدار است.</li>
+              <li>ما جایگاه فیزیک را مستقیماً درون <strong>معادلات فضای‌حالت</strong> (رشد حرارتی، واکنش روزنه/حرارت و جداسازی برداشت با <span class="ltr">SWIR</span>) قرار داده‌ایم که هم <span class="ltr">CPU</span>-پسند است و هم قابل‌تفسیر.</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا انتخاب «مدل فضای‌حالت فیزیک‌آگاه» به‌عنوان معماری اصلی پایان‌نامه (در کنار مقایسه با خط مبناهای سادهٔ هم‌تراز) مورد تأیید جناب‌عالی است، یا افزودن بخش عصبی دیگری هم مدنظر دارید؟</div>
+          <div class="fb-strip" data-feedback="q3">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q3"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q3">نظر استاد</label><textarea id="note-q3" placeholder="نظر دربارهٔ ساختار فضای‌حالت فیزیک‌آگاه..."></textarea></div>
+            <div class="fb-field"><label for="src-q3">منبع پیشنهادی</label><input id="src-q3" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q3','Q3 — جایگاه فیزیک در معماری مدل')">تبدیل به بحث</button><div class="save-state" data-save="q3">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۲. Q4 ==================== -->
+      <section id="q4">
+        <p class="kicker-top">بخش ۳ · پرسش ۴ از ۶</p>
+        <h2>فاصلهٔ تصاویر <span class="ltr">Δt</span>، تنش ۱-تاریخی، مکان و هشدار زودهنگام</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li><strong>پاسخ به فاصلهٔ نامنظم تصاویر (<span class="ltr">Δt</span>):</strong> شرط خشک «حداقل ۲ گذر متوالی» می‌تواند تنش‌های کوتاه آبی بین شکاف‌های ابری را جا بیندازد؛ در طرح جدید، تنش ۱-تاریخی با شواهد هم‌زمان (<span class="ltr">SWIR</span> + تاج گرم + همدوسی همسایه) قابل‌تشخیص است.</li>
+              <li><strong>همسایگی دوسطحی و هشدار زودهنگام:</strong> ارزیابی اولیه با مسیرِ خود پیکسل انجام می‌شود تا تنش کل مزرعه پاک نشود؛ خروجی نیز شامل <span class="ltr">anomaly_score</span> و ریسک زودهنگام کنار تایم‌لاین خواهد بود.</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا منطق پذیرش تنش گذرای ۱-تاریخی (با فیلتر ابر سرد)، مقایسهٔ مکانی دوسطحی و افزودن ماژول هشدار زودهنگام در هستهٔ مدل مورد تأیید است؟</div>
+          <div class="fb-strip" data-feedback="q4">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q4"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q4">نظر استاد</label><textarea id="note-q4" placeholder="نظر دربارهٔ تنش ۱-تاریخی، مکان و هشدار زودهنگام..."></textarea></div>
+            <div class="fb-field"><label for="src-q4">منبع پیشنهادی</label><input id="src-q4" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q4','Q4 — فاصله تصاویر و هشدار زودهنگام')">تبدیل به بحث</button><div class="save-state" data-save="q4">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۳. Q5 ==================== -->
+      <section id="q5">
+        <p class="kicker-top">بخش ۳ · پرسش ۵ از ۶</p>
+        <h2>مسیر حرارتی روی <span class="ltr">HLS</span> (بدون دادهٔ <span class="ltr">Level-2</span> و <span class="ltr">METRIC</span>)</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li>باند حرارتی <span class="ltr">HLS</span> فقط دمای روشنایی بالای اتمسفر (<span class="ltr">TOA BT</span>، تفکیک ۱۰۰ متر) است؛ بدون محصول آماده، دو راه سبک داریم:</li>
+              <li><strong>(الف) مسیر پایه:</strong> اختلاف دمای نسبی با مزارع هم‌زمان (<span class="ltr">ΔT</span>) که اثر جو را خنثی می‌کند؛ <strong>(ب) گزینهٔ فرعی:</strong> محاسبهٔ <span class="ltr">LST</span> با الگوریتم تک‌پنجره (<span class="ltr">IMW</span> با گسیلندگی <span class="ltr">NDVI</span> و بخار آب/دمای هواشناسی) برای شاخص <span class="ltr">CWSI</span>، با پذیرش خطای <span class="ltr">1–3 K</span> در تابستان مرطوب.</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا تمرکز اصلی روی <span class="ltr">ΔT</span> نسبی و نگه‌داشتن <span class="ltr">IMW LST → CWSI</span> فقط به‌عنوان یک آزمایش فرعیِ اختیاری، انتخاب منطقی‌تری است؟</div>
+          <div class="fb-strip" data-feedback="q5">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q5"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q5">نظر استاد</label><textarea id="note-q5" placeholder="ΔT نسبی فقط یا تست IMW هم؟"></textarea></div>
+            <div class="fb-field"><label for="src-q5">منبع پیشنهادی</label><input id="src-q5" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q5','Q5 — مسیر حرارتی و CWSI')">تبدیل به بحث</button><div class="save-state" data-save="q5">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۴. Q6 ==================== -->
+      <section id="q6">
+        <p class="kicker-top">بخش ۳ · پرسش ۶ از ۶</p>
+        <h2>داده‌های تکمیلی و شیوهٔ ارزیابی تا پیش از دریافت دادهٔ میدانی</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="card">
+            <ul>
+              <li><strong>هواشناسی و آینده:</strong> استفاده از دادهٔ <span class="ltr">Open-Meteo / ERA5</span> برای ساعت حرارتی و بیلان آب تا زمانی که آمار ایستگاه یا رادار سنتینل-۱ و داده‌های مزرعه (آبیاری، برداشت، شوری یا عملکرد) برسند.</li>
+              <li><strong>ارزیابی تا پیش از دادهٔ مزرعه:</strong> سنجش دقت روی تزریق‌های مصنوعیِ تنش (تدریجی و ۱-تاریخی)، پایداری بین مزارع و سال‌های ندیده، و مقایسهٔ صادقانه با خط مبنای ساده.</li>
+            </ul>
+          </div>
+          <div class="q-ask">پرسش: آیا این مسیرِ ارزیابی و خروجی‌ها تا زمان دریافت داده‌های میدانی، برای رسیدن به یک نتیجهٔ قابل‌ارائه و دفاع علمی در پایان‌نامه قابل‌قبول است؟ و چه حداقل دادهٔ میدانی پیگیری شود؟</div>
+          <div class="fb-strip" data-feedback="q6">
+            <div class="fb-field"><label>تصمیم</label><select id="dec-q6"><option value="">— انتخاب کنید —</option><option>پذیرفته</option><option>نیازمند اصلاح</option><option>رد</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-q6">نظر استاد</label><textarea id="note-q6" placeholder="منبع هواشناسی، داده میدانی و چارچوب ارزیابی..."></textarea></div>
+            <div class="fb-field"><label for="src-q6">منبع پیشنهادی</label><input id="src-q6" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('q6','Q6 — داده و ارزیابی پیش از داده میدانی')">تبدیل به بحث</button><div class="save-state" data-save="q6">خودکار ذخیره شد</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================== ۱۵. جمع‌بندی ==================== -->
+      <section id="q-decision">
+        <p class="kicker-top">جمع‌بندی جلسه</p>
+        <h2>تأیید جهت‌گیری و گام بعدی</h2>
+        <div class="content" style="justify-content:center;gap:16px;">
+          <div class="grid2">
             <div class="card accent-right">
-              <h3>حذف اثر فنولوژی در Zhao</h3>
-              <p class="tiny">سه محور زمانی <span class="ltr">DOY</span>، <span class="ltr">DAE</span> و <span class="ltr">AGDD</span> مقایسه شد. هم‌ترازی سبز شدن، ناهنجاری‌های کاذب ناشی از تأخیر کاشت را حذف کرد.</p>
-              <p class="tiny">در سال ۲۰۱۹ هم‌ترازی با گزارشهای انسانی کمتر سازگار شد، چون ناظران خود از تاریخ تقویمی قضاوت میکنند.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-17">
-        <h2>معماری ترکیبی Cao ۲۰۲۶</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 18px;">
-            <div class="card">
-              <h3>سه راه ورود فیزیک</h3>
+              <h3>خلاصهٔ تصمیم‌های جلسه</h3>
               <ul class="small">
-                <li>لایه‌های عصبی حاوی معادلات فتوسنتز بهینه‌محور.</li>
-                <li>زیان فیزیکی برپایه تعادل کربن بین تقاضا و عرضه برگ.</li>
-                <li>زیان دانش‌پیشین که پارامترها را در بازه مدل مرجع نگه میدارد.</li>
-              </ul>
-            </div>
-            <div class="card accent-soil">
-              <h3>شواهد و حدود</h3>
-              <ul class="small">
-                <li>خطای نرمال‌شده ۸٫۹ درصد در آزمون تصادفی و ۱۹ درصد در حذف استان.</li>
-                <li>حذف تمام ساختارهای فیزیکی، خطا را ۲۱ درصد افزایش داد.</li>
-                <li>منبع عملکرد رسمی، <span class="ltr">ERA5-Land</span> و <span class="ltr">FPAR</span> در کار ما موجود نیستند.</li>
-              </ul>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-18">
-        <h2>معماری پیشنهادی: سه مسیر قابل مقایسه</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px;">
-            <div class="card">
-              <h3>مسیر صفر · خط پایه</h3>
-              <p class="tiny">سبز شدن ← هم‌ترازی <span class="ltr">DAE</span> ← خط پایه ← تفاضل ساده. بدون یادگیری.</p>
-              <p class="tag">مرجع شفاف</p>
-            </div>
-            <div class="card accent-right">
-              <h3>مسیر یک · پیشنهادی</h3>
-              <p class="tiny">رمزگذار زمانی کوچک، باز‌سازی مسیر مورد انتظار، ناهنجاری به‌عنوان باقیمانده، قید‌های فرآیند و پارامتر‌های کراندار.</p>
-              <p class="tag gold">خط اصلی</p>
-            </div>
-            <div class="card">
-              <h3>مسیر دو · آتی</h3>
-              <p class="tiny">لایه‌های فیزیکی مشتقپذیر کامل با پارامتر‌های پویا. منوط به ورود هواشناسی و اصلاح معادلات <span class="ltr">C4</span>.</p>
-              <p class="tag warn">مسدود فعلاً</p>
-            </div>
-          </div>
-          <p class="footnote">رمزگذار می‌تواند <span class="ltr">GRU</span> ساده یا یک بلوک <span class="ltr">Mamba</span> کوچک باشد؛ این انتخاب از دید من جزئیات پیاده‌سازی است.</p>
-        </div>
-      </section>
-
-      <section id="slide-19">
-        <h2>جریان داده و زیانها</h2>
-        <div class="content">
-          <div class="soft" style="direction: rtl; text-align: right;">
-            <p class="small"><span class="ltr">HLS zarr</span> ← پوشش مزرعه و حذف ۱ پیکسل ← <span class="ltr">valid_frac / Fmask</span> ← ادغام ۵۷ تاریخ دو حسگری ← توالی هفتگی پیکسل</p>
-            <p class="small"><span class="ltr">EVI2 / SAVI / NDWI</span> ← آشکارسازی سبز شدن ← محور <span class="ltr">DAE</span> ← رمزگذار زمانی ← مسیر مورد انتظار ← باقیمانده</p>
-          </div>
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-            <div class="card"><h3>زیانها</h3><p class="tiny">باز‌سازی پوشش‌شده + نقض زمان حرارتی + کران منحنی تاج + قید عرضه و تقاضا + نزدیکی پارامتر به بازه مرجع.</p></div>
-            <div class="card"><h3>آزمون‌ها</h3><p class="tiny">تقسیم تصادفی، حذف مزرعه، حذف سال؛ هر تاریخ دوحسگری با هم نگه داشته می‌شود. حذف تک تک قید‌ها اجباری است.</p></div>
-          </div>
-        </div>
-      </section>
-
-      <section id="slide-20">
-        <h2>نتایج مورد انتظار و سقف ادعا</h2>
-        <div class="content">
-          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 16px;">
-            <div class="card accent-right">
-              <h3>آنچه انتظار داریم</h3>
-              <ul class="small">
-                <li>کاهش ناهنجاری‌های کاذب ناشی از جابجایی کاشت در مقایسه با محور تقویمی.</li>
-                <li>پایداری بیشتر در آزمون حذف مزرعه و حذف سال نسبت به خط پایه.</li>
-                <li>افزایش خطا هنگام حذف قید‌های فیزیکی، به‌عنوان شواهد نقش فیزیک.</li>
+                <li>تأیید چارچوب <strong>فضای‌حالت فیزیک‌آگاه</strong> روی فاصلهٔ <span class="ltr">Δt</span></li>
+                <li>تأیید تنش ۱-تاریخی، همسایگی دوسطحی و ماژول هشدار زودهنگام</li>
+                <li>وضعیت مسیر حرارتی (<span class="ltr">ΔT</span> و گزینهٔ <span class="ltr">IMW</span>) و هواشناسی</li>
               </ul>
             </div>
             <div class="card">
-              <h3>آنچه ادعا نمیکنیم</h3>
+              <h3>گام بعدی بلافاصله پس از تأیید</h3>
               <ul class="small">
-                <li>هیچ تشخیص تنش آبی یا شوری بدون شاهد مستقل.</li>
-                <li>هیچ اعتبارسنجی در سطح چهارم یا پنجم.</li>
-                <li>هیچ عدد عملکردی قبل از اجرای آزمون‌ها و ثبت بذر، تقسیمها و مسیرها.</li>
+                <li>نهایی‌کردن جزئیات معادلات و پروتکل آزمایش</li>
+                <li>تولید نخستین خروجی <span class="ltr">anomaly_score</span> و ریسک روی تایم‌لاین مزارع برای ارائهٔ جلسهٔ بعد</li>
               </ul>
             </div>
           </div>
-          <p class="footnote">سقف صادقانه فعلی: سطح اول و سپس سطح دوم، با انحرافهای کنترلشده و انسجام مکانی.</p>
+          <div class="fb-strip" data-feedback="qdecision">
+            <div class="fb-field"><label>جمع‌بندی</label><select id="dec-qdecision"><option value="">— انتخاب کنید —</option><option>تأیید برای گام بعدی</option><option>نیازمند اصلاح</option><option>باز</option></select></div>
+            <div class="fb-field"><label for="note-qdecision">دستور و اولویت استاد راهنما</label><textarea id="note-qdecision" placeholder="اولویت‌ها و توصیه‌های پایانی..."></textarea></div>
+            <div class="fb-field"><label for="src-qdecision">منبع پیشنهادی</label><input id="src-qdecision" type="text" placeholder="اختیاری"></div>
+            <div class="fb-actions"><button type="button" onclick="openDiscussion('qdecision','جمع‌بندی و گام بعدی')">تبدیل به بحث</button><div class="save-state" data-save="qdecision">خودکار ذخیره شد</div></div>
+          </div>
         </div>
       </section>
 
-      <section id="slide-21">
-        <h2>خروجی موردنظر: بازخورد استاد</h2>
+      <!-- ==================== ۱۶. خروجی ==================== -->
+      <section id="export">
+        <p class="kicker-top">خروجی جلسه</p>
+        <h2>ذخیره و دانلود پاسخ‌های استاد (فایل <span class="ltr">TXT</span>)</h2>
         <div class="content">
           <div class="export-box">
             <div>
-              <p class="small">پاسخ‌های و بحثها به‌صورت خودکار در مرورگر ذخیره میشوند و در هر زمان قابل صدور به فایل متنیاند.</p>
-              <textarea id="export-preview" readonly placeholder="پس از باز‌سازی، متن کامل پاسخ‌های اینجا نمایش داده می‌شود"></textarea>
+              <p class="small">تمام انتخاب‌ها و یادداشت‌ها خودکار در مرورگر ذخیره شده‌اند. با دکمهٔ پایین می‌توانید صورت‌جلسه را دانلود یا کپی کنید.</p>
+              <textarea id="export-preview" readonly placeholder="پیش‌نمایش متن بازخوردها..."></textarea>
             </div>
             <div class="export-actions">
-              <div><span class="count-badge" id="answer-count">۰ پاسخ</span></div>
-              <button type="button" onclick="refreshExport()">باز‌سازی متن</button>
+              <div><span class="count-badge" id="answer-count">۰ / ۸ مورد</span></div>
+              <button type="button" onclick="refreshExport()">بازسازی متن</button>
               <button type="button" class="soil" onclick="downloadFeedback()">صادر کردن فایل TXT</button>
               <button type="button" class="ghost" onclick="copyFeedback()">کپی متن</button>
-              <p class="tiny" id="export-status"></p>
+              <button type="button" class="danger" onclick="clearFeedback()">پاک کردن پاسخ‌ها</button>
+              <p class="tiny muted" id="export-status"></p>
             </div>
           </div>
         </div>
@@ -662,7 +764,6 @@
   </div>
 
   <script src="https://cdn.jsdelivr.net/npm/reveal.js@5.1.0/dist/reveal.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/reveal.js-plugins@latest/chart/plugin.js"></script>
   <script>
     Reveal.initialize({
       width: 1280,
@@ -670,19 +771,11 @@
       margin: 0,
       controls: true,
       progress: true,
-      slideNumber: false,
+      slideNumber: 'c/t',
       hash: true,
       rtl: true,
       transition: 'slide',
-      center: false,
-      plugins: [ RevealChart ],
-      chart: {
-        defaults: Object.assign({
-          color: 'rgba(0, 0, 0, 0.8)',
-          borderColor: 'rgba(0, 0, 0, 0.8)',
-          devicePixelRatio: 2
-        }, window.location.search.includes('export') ? { animation: false } : {})
-      }
+      center: false
     });
   </script>
 
@@ -692,208 +785,209 @@
       <p class="tiny muted" id="discussion-subtitle"></p>
       <div class="thread" id="discussion-thread"></div>
       <div class="composer">
-        <label class="tiny" for="discussion-input">نظر جدید</label>
-        <textarea id="discussion-input" placeholder="پرسش، اعتراض یا پیشنهاد منبع را بنویسید"></textarea>
-        <div class="row">
-          <button type="button" class="ghost" onclick="closeDiscussion()">بستن</button>
-          <button type="button" onclick="addDiscussionEntry()">افزودن به بحث</button>
+        <label class="tiny" for="discussion-input">یادداشت جدید</label>
+        <textarea id="discussion-input" placeholder="نکته یا پیشنهاد را بنویسید..."></textarea>
+        <div class="composer-row">
+          <div>
+            <button type="button" onclick="addThreadNote()">افزودن</button>
+            <button type="button" class="ghost" onclick="closeDiscussion()">بستن</button>
+          </div>
+          <span class="tiny muted">خودکار در خروجی TXT ذخیره می‌شود</span>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    (function () {
-      var KEY = 'pinn_supervisor_feedback_v1';
-      var ITEMS = [
-        ['q1', '۱. هدف جلسه و معرفی مسئله'],
-        ['q2', '۲. شناخت فیزیولوژی و زراعت نیشکر'],
-        ['q3', '۳. فنولوژی و چرخه رشد'],
-        ['q4', '۴. فیزیک و فرآیندهای رشد گیاه'],
-        ['q5', '۵. مدل‌سازی ریاضی و معادلات حاکم'],
-        ['q6', '۶. مرور روش‌های پیشین'],
-        ['q7', '۷. مرور مقالاتی که خودم پیدا کرده‌ام'],
-        ['q8', '۸. ایده‌های تلفیقی و مسیرهای پژوهشی'],
-        ['q9', '۹. پرسش‌های باز و بازخورد استاد'],
-        ['q10', '۱۰. جمع‌بندی، منابع و اقدامات بعدی']
+    (function(){
+      const STORE_KEY = 'pinn_supervisor_feedback_v4';
+      const ITEMS = [
+        ['qprop', 'پیشنهاد — مدل فضای‌حالت فیزیک‌آگاه و هشدار زودهنگام'],
+        ['q1', 'Q1 — تقویم نیشکر خوزستان بدون رقم و سن راتون'],
+        ['q2', 'Q2 — قیدهای فیزیولوژیک نیشکر و حذف LAI'],
+        ['q3', 'Q3 — جایگاه فیزیک در معماری مدل'],
+        ['q4', 'Q4 — فاصلهٔ تصاویر Δt، تنش ۱-تاریخی، مکان و هشدار زودهنگام'],
+        ['q5', 'Q5 — مسیر حرارتی ماهواره (ΔT در برابر IMW CWSI)'],
+        ['q6', 'Q6 — داده‌های تکمیلی و شیوهٔ ارزیابی پیش از دادهٔ میدانی'],
+        ['qdecision', 'جمع‌بندی و گام بعدی']
       ];
-      var state = { notes: {}, sources: {}, threads: {} };
-      var activeId = null;
 
-      function load() {
-        try {
-          var raw = localStorage.getItem(KEY);
-          if (raw) {
-            var parsed = JSON.parse(raw);
-            state.notes = parsed.notes || {};
-            state.sources = parsed.sources || {};
+      let state = { fields: {}, threads: {} };
+      try {
+        const raw = localStorage.getItem(STORE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.fields = parsed.fields || {};
             state.threads = parsed.threads || {};
           }
-        } catch (e) { /* keep empty state */ }
-      }
+        }
+      } catch (e) {}
+
       function persist() {
-        try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {}
+        try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch (e) {}
       }
-      function titleOf(id) {
-        for (var i = 0; i < ITEMS.length; i++) { if (ITEMS[i][0] === id) { return ITEMS[i][1]; } }
-        return id;
-      }
-      function markSaved(id) {
-        var el = document.querySelector('[data-save="' + id + '"]');
-        if (el) { el.textContent = 'ذخیره شد'; }
-      }
-      function wireFields() {
-        ITEMS.forEach(function (item) {
-          var id = item[0];
-          var note = document.getElementById('note-' + id);
-          var src = document.getElementById('src-' + id);
-          if (note) {
-            note.value = state.notes[id] || '';
-            note.addEventListener('input', function () { state.notes[id] = note.value; persist(); markSaved(id); });
-          }
-          if (src) {
-            src.value = state.sources[id] || '';
-            src.addEventListener('input', function () { state.sources[id] = src.value; persist(); markSaved(id); });
-          }
-        });
-        document.querySelectorAll('textarea, input').forEach(function (el) {
-          el.addEventListener('keydown', function (e) { e.stopPropagation(); });
-        });
+      function flashSaved(id) {
+        const el = document.querySelector(`[data-save="${id}"]`);
+        if (!el) return;
+        el.classList.add('visible');
+        setTimeout(() => el.classList.remove('visible'), 1200);
       }
 
-      window.openDiscussion = function (id, title) {
-        activeId = id;
-        document.getElementById('discussion-title').textContent = title;
-        document.getElementById('discussion-subtitle').textContent = 'بحث مربوط به همین پرسش، همراه با تاریخ و منبع.';
-        renderThread();
-        var ov = document.getElementById('discussion-overlay');
-        ov.classList.add('open');
-        ov.setAttribute('aria-hidden', 'false');
-        setTimeout(function () { document.getElementById('discussion-input').focus(); }, 30);
-      };
-      window.closeDiscussion = function () {
-        var ov = document.getElementById('discussion-overlay');
-        ov.classList.remove('open');
-        ov.setAttribute('aria-hidden', 'true');
-        activeId = null;
-      };
+      ITEMS.forEach(([id]) => {
+        const dec = document.getElementById(`dec-${id}`);
+        const note = document.getElementById(`note-${id}`);
+        const src = document.getElementById(`src-${id}`);
+        const saved = state.fields[id] || {};
+        if (dec && saved.dec) dec.value = saved.dec;
+        if (note && saved.note) note.value = saved.note;
+        if (src && saved.src) src.value = saved.src;
+
+        const saveHandler = () => {
+          state.fields[id] = {
+            dec: dec ? dec.value : '',
+            note: note ? note.value : '',
+            src: src ? src.value : ''
+          };
+          persist();
+          flashSaved(id);
+          updateBadge();
+        };
+        if (dec) dec.addEventListener('change', saveHandler);
+        if (note) note.addEventListener('input', saveHandler);
+        if (src) src.addEventListener('input', saveHandler);
+      });
+
+      function answeredCount() {
+        return ITEMS.filter(([id]) => {
+          const f = state.fields[id] || {};
+          const th = state.threads[id] || [];
+          return (f.dec && f.dec.trim()) || (f.note && f.note.trim()) || (f.src && f.src.trim()) || th.length > 0;
+        }).length;
+      }
+      function updateBadge() {
+        const b = document.getElementById('answer-count');
+        if (b) b.textContent = `${answeredCount()} / ${ITEMS.length} مورد ثبت‌شده`;
+      }
+      updateBadge();
+
+      let activeId = null;
       function renderThread() {
-        var box = document.getElementById('discussion-thread');
+        const box = document.getElementById('discussion-thread');
         box.innerHTML = '';
-        var rows = state.threads[activeId] || [];
-        if (!rows.length) {
-          var p = document.createElement('p');
-          p.className = 'empty';
-          p.textContent = 'هنوز بحثی ثبت نشده است.';
-          box.appendChild(p);
+        const list = state.threads[activeId] || [];
+        if (!list.length) {
+          box.innerHTML = '<p class="tiny muted">هنوز یادداشتی ثبت نشده است.</p>';
           return;
         }
-        rows.forEach(function (row) {
-          var div = document.createElement('div');
-          div.className = 'entry';
-          var meta = document.createElement('div');
-          meta.className = 'meta';
-          meta.textContent = row.time;
-          var body = document.createElement('div');
-          body.textContent = row.text;
-          div.appendChild(meta);
-          div.appendChild(body);
+        list.forEach((item, idx) => {
+          const div = document.createElement('div');
+          div.className = 'thread-item';
+          div.innerHTML = `<div class="thread-meta">${item.time} · <a href="#" style="color:#8E312B" data-del="${idx}">حذف</a></div><div>${item.text.replace(/</g,'&lt;')}</div>`;
+          div.querySelector('[data-del]').addEventListener('click', (e) => {
+            e.preventDefault();
+            state.threads[activeId].splice(idx, 1);
+            persist(); renderThread(); updateBadge();
+          });
           box.appendChild(div);
         });
       }
-      window.addDiscussionEntry = function () {
-        var input = document.getElementById('discussion-input');
-        var text = input.value.trim();
-        if (!text || !activeId) { return; }
-        if (!state.threads[activeId]) { state.threads[activeId] = []; }
-        state.threads[activeId].push({ time: new Date().toLocaleString('fa-IR'), text: text });
-        input.value = '';
-        persist();
+
+      window.openDiscussion = function(id, label) {
+        activeId = id;
+        document.getElementById('discussion-title').textContent = 'یادداشت و بحث';
+        document.getElementById('discussion-subtitle').textContent = label;
+        document.getElementById('discussion-overlay').classList.add('open');
+        document.getElementById('discussion-overlay').setAttribute('aria-hidden', 'false');
         renderThread();
-        markSaved(activeId);
+      };
+      window.closeDiscussion = function() {
+        document.getElementById('discussion-overlay').classList.remove('open');
+        document.getElementById('discussion-overlay').setAttribute('aria-hidden', 'true');
+      };
+      window.addThreadNote = function() {
+        if (!activeId) return;
+        const inp = document.getElementById('discussion-input');
+        const txt = (inp.value || '').trim();
+        if (!txt) return;
+        if (!state.threads[activeId]) state.threads[activeId] = [];
+        state.threads[activeId].push({ text: txt, time: new Date().toLocaleString('fa-IR') });
+        inp.value = '';
+        persist(); renderThread(); updateBadge();
       };
 
-      function buildText() {
-        var lines = [];
-        lines.push('بازخورد علمی');
-        lines.push('پایاننامه کارشناسی ارشد · بنیانهای پژوهش و راهنمایی علمی');
-        lines.push('');
-        var answered = 0;
-        ITEMS.forEach(function (item) {
-          var id = item[0];
-          var note = (state.notes[id] || '').trim();
-          var src = (state.sources[id] || '').trim();
-          var rows = state.threads[id] || [];
-          if (!note && !src && !rows.length) { return; }
-          answered++;
-          lines.push('========================================');
-          lines.push(item[1]);
-          lines.push('========================================');
-          if (note) { lines.push('توضیح استاد:'); lines.push(note); lines.push(''); }
-          if (src) { lines.push('منبع پیشنهادی:'); lines.push(src); lines.push(''); }
-          if (rows.length) {
-            lines.push('بحث:');
-            rows.forEach(function (row, i) { lines.push((i + 1) + '. [' + row.time + '] ' + row.text); });
-            lines.push('');
+      function buildExportText() {
+        const lines = [];
+        lines.push('====================================================================');
+        lines.push('صورت‌جلسهٔ مشاوره با استاد راهنما');
+        lines.push('موضوع: مدل فضای‌حالت فیزیک‌آگاه برای کشف و هشدار زودهنگام تنش نیشکر');
+        lines.push(`زمان ثبت: ${new Date().toISOString()}`);
+        lines.push('====================================================================\n');
+
+        const unanswered = [];
+        ITEMS.forEach(([id, title]) => {
+          const f = state.fields[id] || {};
+          const th = state.threads[id] || [];
+          const hasAny = (f.dec && f.dec.trim()) || (f.note && f.note.trim()) || (f.src && f.src.trim()) || th.length > 0;
+          if (!hasAny) { unanswered.push(title); return; }
+          lines.push(`--- ${title} ---`);
+          if (f.dec) lines.push(`تصمیم: ${f.dec}`);
+          if (f.note) lines.push(`نظر استاد: ${f.note.trim()}`);
+          if (f.src) lines.push(`منبع پیشنهادی: ${f.src.trim()}`);
+          if (th.length) {
+            lines.push('یادداشت‌ها:');
+            th.forEach(t => lines.push(`  - [${t.time}] ${t.text}`));
           }
+          lines.push('');
         });
-        if (!answered) {
-          lines.push('هنوز پاسخی ثبت نشده است.');
+
+        if (unanswered.length) {
+          lines.push('--- موارد بی‌پاسخ ---');
+          unanswered.forEach(u => lines.push(`  • ${u}`));
         }
-        lines.push('');
-        lines.push('پایان بازخورد');
         return lines.join('\n');
       }
-      window.refreshExport = function () {
-        var text = buildText();
-        document.getElementById('export-preview').value = text;
-        var count = 0;
-        ITEMS.forEach(function (item) {
-          var id = item[0];
-          if ((state.notes[id] || '').trim() || (state.sources[id] || '').trim() || (state.threads[id] || []).length) { count++; }
-        });
-        document.getElementById('answer-count').textContent = count + ' پاسخ';
-        document.getElementById('export-status').textContent = 'آخرین باز‌سازی: ' + new Date().toLocaleTimeString('fa-IR');
-        return text;
-      };
-      window.downloadFeedback = function () {
-        var text = window.refreshExport();
-        var blob = new Blob(['\uFEFF' + text], { type: 'text/plain;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'supervisor_feedback.txt';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      };
-      window.copyFeedback = function () {
-        var text = window.refreshExport();
-        var ta = document.getElementById('export-preview');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () {
-            document.getElementById('export-status').textContent = 'متن کپی شد.';
-          }, function () { ta.select(); document.execCommand('copy'); });
-        } else { ta.select(); document.execCommand('copy'); }
-      };
 
-      document.addEventListener('DOMContentLoaded', function () {
-        load();
-        wireFields();
-        refreshExport();
-        if (window.Reveal && Reveal.on) {
-          Reveal.on('ready', refreshExport);
+      window.refreshExport = function() {
+        document.getElementById('export-preview').value = buildExportText();
+        document.getElementById('export-status').textContent = 'متن به‌روز شد.';
+      };
+      window.downloadFeedback = function() {
+        const txt = buildExportText();
+        document.getElementById('export-preview').value = txt;
+        const blob = new Blob(['\uFEFF' + txt], { type: 'text/plain;charset=utf-8' });
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob);
+        a.download = 'supervisor_consultation_feedback.txt';
+        a.click();
+        URL.revokeObjectURL(a.href);
+        document.getElementById('export-status').textContent = 'فایل TXT دانلود شد.';
+      };
+      window.copyFeedback = function() {
+        const txt = buildExportText();
+        document.getElementById('export-preview').value = txt;
+        if (navigator.clipboard) {
+          navigator.clipboard.writeText(txt).then(() => {
+            document.getElementById('export-status').textContent = 'کپی شد.';
+          });
         }
-      });
-      document.addEventListener('keydown', function (e) {
-        if (e.key === 'Escape' && document.getElementById('discussion-overlay').classList.contains('open')) {
-          closeDiscussion();
-        }
-      });
-      document.getElementById('discussion-overlay').addEventListener('click', function (e) {
-        if (e.target === this) { closeDiscussion(); }
-      });
+      };
+      window.clearFeedback = function() {
+        if (!confirm('همهٔ پاسخ‌ها پاک شوند؟')) return;
+        state = { fields: {}, threads: {} };
+        try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+        ITEMS.forEach(([id]) => {
+          const d = document.getElementById(`dec-${id}`);
+          const n = document.getElementById(`note-${id}`);
+          const s = document.getElementById(`src-${id}`);
+          if (d) d.value = '';
+          if (n) n.value = '';
+          if (s) s.value = '';
+        });
+        document.getElementById('export-preview').value = '';
+        updateBadge();
+        document.getElementById('export-status').textContent = 'پاسخ‌ها پاک شدند.';
+      };
     })();
   </script>
 </body>

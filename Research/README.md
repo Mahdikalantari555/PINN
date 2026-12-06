@@ -10,7 +10,7 @@ claim. It does not edit `CropStress/01_Open_Questions_Register.md`.
 **Companion implementation:** `../../thesis_implementation/` (`src/ssl_anomaly/physics_hybrid/`,
 `docs/findings/29_physics_hybrid_v2_fixed.md`).
 
-**Data contract (owner decision 2026-12-06):** the only data source of this repository is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`.
+**Data contract (owner decision 2026-12-06):** the only data source of this repository is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`. **Revision (owner, 2026-12-06, supervisor consultation): staged contract — Stage 0 = the zarr alone; Stage 1 = declared weather extension; Stage 2 = declared Sentinel-1 extension (see `../AGENTS.md`). Documents below that say S1/weather are simply out predate the revision and are kept as record.**
 Documents written before that date mention other sources; each carries a correction block dated
 2026-12-06.
 
@@ -43,6 +43,10 @@ this repository's data.
 | `09_Research_Question_Prompt.md` | Handover prompt for data-constrained M0 design plus external LLM answer | Written 2026-12-05; answer recorded, not validated |
 | `10_LLM_Handover_Prompt_PINN_M0.md` | Handover prompt requiring non-deferred PINN M0 with S1 + scaled `lwir11`; includes external LLM answer | Written 2026-12-05; answer recorded, not validated |
 | `11_Synthesis_M0_Review_And_Decision.md` | Critical synthesis of answers against review/gates/data reality; M0 candidate accepted with revisions, not execution-approved | Written 2026-12-05; research-only decision record |
+| `12_Early_Warning_Proposal.md` | Design proposal for a staged Physics-Informed State-Space Early Warning model (pre-visual red-edge/SWIR/thermal cues, irregular-$\Delta t$ single-date coherence, causal nowcast vs true forecast risk, optional Stage-1 IMW `LST → CWSI_LST`) | Written 2026-12-06; `[design-only]` proposal, not execution-approved |
+| `13_External_Search_Literature_Log.md` | Curated log of external literature searches with exact URLs/DOIs (PGML/PINN, continuous-time state-space & SDE/Kalman, robust dual-filter CST+SPRT, HLS thermal / IMW LST, Open-Meteo, Khuzestan sugarcane phenology & SWIR harvest separation) | Written 2026-12-06; reference log only |
+| `14_PISSM_Mathematical_Formulation.md` | Frozen `[design-only]` continuous-time 3-state `PISSM` equations (`B, φ, s` + causal cycle vigor `α_{f,c}`), irregular-`Δt` dynamics, `Stage0/1`, 57 dual-sensor L30/S30 handling, dual-filter 1-date `CST+SPRT`, harvest/fallow gates, two-level spatial aggregation, `D1` table, `EnKF` comparator note, CPU worker plan & OpenSpec sync checklist | Written 2026-12-06; `[design-only]`, `G0` approved |
+| `15_Evaluation_Protocol_And_Preregistration.md` | Owner-frozen pre-registration values (`2026-12-06`), `R1–R7`/`F1–F5`/`C1–C5` & provenance audit, analytical `D1` scale-invariance proof, sparse likelihood calculus, staged pixel/zonal tensor schema, and falsifiable `LOFO/LOYO` + injection/ablation/gate (`G0–G5`) protocol | Written 2026-12-06; `FROZEN BEFORE EXECUTION` (`G0` approved, `G1` pending) |
 
 *Table 1. Contents of the package. Source: this repository.*
 

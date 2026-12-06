@@ -1,154 +1,89 @@
-# PINN Identifiability-First Research Gates
+# PINN Identifiability-First Research Gates (`PISSM` Staged Contract)
 
-**Change ID:** `pinn-identifiability-first-gates`
-**Repository:** `PINN` (local git repository at `/home/mahdi/RS/Thesis/PINN`)
-**Reference research documents:** ``Research/05_...` through `08_...` (moved into this repository)
-**Status:** Draft. Owner approval required. No implementation authorization.
+**Change ID:** `pinn-identifiability-first-gates`  
+**Repository:** `PINN` (`/home/mahdi/RS/Thesis/PINN`)  
+**Reference research documents:** `Research/05_...` through `Research/15_Evaluation_Protocol_And_Preregistration.md`  
+**Status:** **`G0` Spec & Pre-Registration APPROVED by Owner (2026-12-06)**. Diagnostic execution (`G1`) still requires separate owner authorization; production implementation (`G3`) remains forbidden.
 
-**Data contract (owner decision 2026-12-06):** the only data is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`. There is no weather, no METRIC product, no 490-field archive and no Sentinel-1. Tasks and requirements that assumed a daily weather series are marked corrected or not evaluable.
+**Data contract (Staged Contract — owner revision 2026-12-06, `AGENTS.md`):**
+- **Stage 0 (Verified):** `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` alone (`L30` 315, `S30` 317, 57 dual-sensor dates, `lwir11` TOA BT).
+- **Stage 1 (Declared Weather Extension):** `Open-Meteo Historical Weather` (`ERA5-Land / IFS`: `Tmax/Tmin/Tmean`, `RH/VPD`, radiation, wind, precip, `tcwv`, `FAO-56 PM ET0` for `w_{≤t}` across 2020–2025; replaceable by Amir Kabir station data) + **`Open-Meteo Previous Runs / Single Runs` (`ECMWF IFS HRES` 1–7 d leads from March 2024+)** + live Forecast API for leak-free `true_forecast_risk` (`2020–2023` stays `causal_nowcast_early` or explicit `forecast_proxy_perturbed`). Also enables optional secondary `IMW LST → CWSI_LST` (staying on MPC HLS `lwir11`; **no METRIC**).
+- **Stage 2 (Declared Sentinel-1 Extension):** Event-time per-orbit `S1 GRD VV/VH` when explicitly verified.
+- **Stage 3 (Future Field Data):** Harvest/irrigation/ECe/yield records (currently `absent`; keeps claim ceiling at **L2** until acquired).
 
-## Repository correction
+## Repository boundary
 
-An earlier draft named `thesis_implementation` as the destination repository. That was wrong.
-This change is created in `PINN` only. No file in `thesis_implementation/` or
-`thesis_research/` is modified by it. The existing `physics-hybrid-growth-anomaly-study`
-capability remains in `thesis_implementation/openspec/specs/` and is treated here as an
-external reference, not as a modified capability of this repository.
+This change lives in `PINN` only. No file in `thesis_implementation/` or `thesis_research/` is modified by it. The existing `physics-hybrid-growth-anomaly-study` capability in `thesis_implementation/openspec/specs/` remains an external reference (`references/external-capability-delta.md`).
 
 ## Why
 
-The existing physics-hybrid study shows that a process-shaped RUE prior can improve causal
-synthetic growth-anomaly detection under the evaluated L2 protocol. It does not establish that
-the fitted parameters are independently identifiable physiological quantities. The gap between
-those two claims is the reason for this change.
+The previous physics-hybrid study (Finding 29, `8e99f51c`, `E1–E7`) showed a process-shaped RUE prior can match or slightly improve causal L2 sensitivity over GRU, yet failed on early-warning gradual stalls (`E3`: `0.116 / 65d` vs `0.565 / 39d` for `E1_gdd_phase`) and soft physics loss had zero ablation impact (`E4: Δ=0.0000`). Review of Specification v2 (`Research/07`) and the Phenology Acceptance Gate (`Research/08`) exposed structural scale ambiguity (`F1`), weather/VPD confounding (`F2`), senescence-vs-harvest confounding (`F3`), missing gap-uncertainty propagation (`F5`), daily-vs-sparse likelihood errors (`C1–C5`), and `AC-01–AC-20` / `R1–R7` requirements.
 
-The independent technical review of Specification v2 found structural scale ambiguity between
-RUE and the observation functions, practical non-identifiability of the VPD response,
-confounding between senescence and harvest, and the need to carry process uncertainty across
-sparse satellite acquisitions. The Phenology Module Acceptance Gate added a further set of
-AC-01–AC-20 criteria and seven corrections R1–R7.
+Owner decisions on `2026-12-06` consolidated the research direction into a CPU-light **Physics-Informed State-Space Model (`PISSM`)** (`Research/14_PISSM_Mathematical_Formulation.md`) with:
+1. Continuous-time 3-state pixel dynamics `(B_{p,t}, φ_{p,t}, s_{p,t})` across irregular `Δt`, plus population-regularized `κ` and bounded causal cycle-vigor modifier `α_{f,c}`;
+2. Dual-Filter monitoring (`Huber/Student-t` robust tracking + unweighted directional `CST_stress` + `SPRT/CUSUM` + cold-cloud veto) enabling valid **1-date transient stress** without `≥2`-pass blindness;
+3. Two-level spatial readout (self-trajectory residual first; `≥2/8` neighborhood coherence filter without cancelling whole-field drought);
+4. Staged `Early Warning` (`causal_nowcast_early` vs `true_forecast_risk`) and explicit `SWIR/NDTI + φ_min + pending` harvest/reset impulse (no discrete "regime-switching" framing).
 
-The archive has no independent harvest, irrigation, soil salinity (ECe), biomass, or yield
-measurements. Physiological interpretation and causal stress attribution therefore cannot be
-assumed. Exact crop-cycle extraction is not a prerequisite for the initial latent growth model
-M0; M0 instead needs actual observation dates, daily environmental forcing, a relative latent
-growth state, and explicit uncertainty propagation. (Corrected 2026-12-06: the daily environmental
-forcing named in the original draft is not part of the data.)
-
-This change establishes an identifiability-first research framework before selecting or
-implementing the next model architecture.
-
-## Architecture decisions recorded so far
+## Architecture decisions recorded
 
 | Topic | Decision |
 |---|---|
-| Development strategy | Sequential |
-| Model paradigm | Adaptive |
-| Implementation policy | Strict |
-| First objective | Identifiability and feasibility |
-| Primary scientific target | Growth anomaly |
-| Cycle extraction | Not a prerequisite for M0 |
-| Neural architecture | Undecided |
-| Phenology | Probabilistic, optional extension |
-| Validation | Fail-closed research gates |
-
-Adaptive means the final model is not predetermined as a classical PINN, a state-space model,
-a hybrid neural network, or a mechanistic model. Three candidate families are research options,
-not approved architectures:
-
-1. Mechanistic daily growth dynamics.
-2. Statistical state-space latent growth with sparse emissions.
-3. Hybrid physics-guided ML with a bounded learned residual.
+| Development strategy | Sequential, gated (`G0 → G1 → G2 → G3`) |
+| Model paradigm | Staged `PISSM` (candidate 1) + `PISSM + BOCPD` (candidate 2), compared against `A2` (`Zhao 2025`) and internal `Stage 1 EnKF` benchmark (`Research/14` §5) |
+| Implementation policy | Strict (diagnostics isolated from production; no production changes) |
+| Primary scientific target | Pixel- and field-level growth/stress `anomaly_score` + `Early Warning` timeline |
+| Cycle extraction | Probabilistic / SWIR-gated reset impulse; exact SOS/POS/EOS not a prerequisite |
+| Neural architecture | Avoided for core M0 (CPU-light biophysical state-space first) |
+| Validation | Fail-closed `D1–D8` + `G0–G5` research gates; `L2` ceiling until Stage 3 |
 
 ## What Changes
 
-- Add a dedicated identifiability and feasibility capability for the next-generation
-  physics-guided growth model.
-- Reparameterize the RUE dynamics around an identifiable reduced parameter such as
-  κ = ε_RUE × fPAR_max rather than treating ε_RUE as independently measured.
-- Require explicit treatment of parameter confounding, saturation, process noise, and sparse
-  satellite observations.
-- Establish causal nowcast and forecast as separate operational protocols.
-- Define probabilistic phenology as an optional subsequent capability, not a prerequisite for M0.
-- Establish pre-registered diagnostic gates D1–D8 and a strict authorization boundary before
-  production implementation.
-- Require comparison against the existing A2 empirical baseline and preserve the previous
-  physics-hybrid study and Finding 29 as historical L2 evidence.
+- Defines the staged `physics-model-identifiability-gates` capability covering both `Stage 0` (`zarr` alone) and `Stage 1` (declared `Open-Meteo` / station weather).
+- Reparameterizes growth dynamics around identifiable `κ = ε_RUE × fPAR_max` plus bounded causal cycle vigor `α_{f,c}` (`D1` scale proof recorded in `Research/15`).
+- Enforces sparse acquisition likelihood (`L_d = 1` on missing days), gap-proportional uncertainty (`Q·Δt`, saturating OU), and joint same-day `L30/S30` covariance (no double counting across the 57 dual dates).
+- Separates `causal_nowcast_early` (`y_{1:t}, w_{≤t}`) from `true_forecast_risk` (`x_{t|t}` + published forecast `w_fcst`), with `AC-16` future-perturbation invariance `ε = 1e-6`.
+- Freezes all owner pre-registration thresholds (`FAR ≤ 5%`, `|ρ| ≤ 0.90`, `D3` `95% CI` `[88%, 98%]` & bias `≤ 15%`, `D4 ≤ 25%`, `D6 r ≥ 0.85`, `AC-20 ΔAUPRC ≥ +0.03` or `Δdelay ≤ −5d`, `c(t) ≥ 15`, `Δt > 45d` unassessable) in `Research/15_Evaluation_Protocol_And_Preregistration.md`.
 
 ## New Capabilities
 
-- `physics-model-identifiability-gates`: structural identifiability, practical parameter
-  estimation, uncertainty, simulation recovery, and research authorization.
+- `physics-model-identifiability-gates`: structural identifiability, sparse continuous-time uncertainty, dual-filter 1-date early warning, staged protocol governance, and pre-registered research gates.
 
 ## Modified Capabilities
 
-None in this repository.
-
-**External reference, not modified here:** `thesis_implementation` capability
-`physics-hybrid-growth-anomaly-study`. Its cycle-dependent and physiological-parameter
-assumptions are documented as deprecated for the M0 pathway in
-`references/external-capability-delta.md`. Amending that capability requires a separate change
-in `thesis_implementation`; this change does not do it.
+None in this repository. (`thesis_implementation/openspec/specs/physics-hybrid-growth-anomaly-study/spec.md` stays unmodified as external historical reference.)
 
 ## Non-Goals
 
-- No immediate implementation of M0.
-- No replacement of the existing detector or frozen checkpoints.
-- No automatic acceptance of the previous RUE parameter estimates.
-- No exact SOS/POS/EOS extraction requirement.
-- No immediate HSMM implementation.
-- No water-versus-salinity causal classification.
-- No claim of independently measured biomass, LAI, or physiological RUE.
-- No changes to existing cycle rows, production data, holdout manifests, or any file in
-  `thesis_implementation/` or `thesis_research/`.
+- No immediate code implementation (`G1` execution authorization still pending).
+- No replacement of production detectors, checkpoints, frozen splits, or `cycles/` tables.
+- No `LAI`, `METRIC`, or Landsat C2 L2 `ST_B10` dependencies.
+- No causal water-vs-salinity attribution or unvalidated biomass/yield claims.
 
 ## Scientific Claim Boundary
 
-The maximum supported claim remains L2 until independent agronomic validation becomes
-available. The model may estimate relative growth dynamics and detect departures from expected
-growth trajectories. It must not report confirmed water stress, salinity stress, disease, or
-independently measured biomass from the current archive alone.
-
-## Implementation Authorization
-
-Production implementation is prohibited until owner-approved numerical pre-registration is
-complete and the required feasibility diagnostics have passed. Diagnostic-only research work,
-if separately authorized, must remain isolated from production models, detectors, checkpoints,
-and pipeline artifacts.
+Maximum claim ceiling remains **L2** until `Stage 3` independent field records arrive. `PISSM` emits relative canopy/stress anomaly scores and early-warning risk timelines; model-derived `Ks` / `IMW CWSI_LST` in `Stage 1` remain L2 proxies, never ground truth.
 
 ## Authorization gates
 
 | Gate | Meaning | Status in this change |
 |---|---|---|
-| G0 — Specification approval | Approve proposal, delta specs, equations, data sources, pre-registered values | Draft, awaiting owner approval |
-| G1 — Diagnostic authorization | Separate authorization for identifiability analysis and diagnostic-only tools | Not granted |
-| G2 — Feasibility acceptance | D1–D3 pass, uncertainty treatment accepted | Not evaluated |
-| G3 — M0 implementation | Separate implementation change after gates and owner approval | Forbidden |
+| **`G0`** — Specification & Pre-registration | Approve proposal, staged spec, `14_PISSM` equations, `15_` protocol & pre-registered numbers | **APPROVED by Owner (2026-12-06)** |
+| **`G1`** — Diagnostic execution authorization | Separate owner approval to run `todo.md §B` local zarr QC & `D2–D8` diagnostic scripts | **Not granted** |
+| **`G2`** — Feasibility acceptance | `D1–D8` evaluation pass and uncertainty acceptance | **Not evaluated** |
+| **`G3`** — M0/PISSM implementation | Separate implementation change after `G2` | **Forbidden** |
 
-D2 and D3 require numerical work. Strict therefore means no production implementation before
-feasibility is accepted; it does not mean that an independently authorized diagnostic script is
-impossible. If the owner intends to forbid all code, including diagnostic tools, D2 and D3
-cannot be evaluated and the framework must say so explicitly.
+## Pre-registered Values Locked by Owner (`2026-12-06`, `Research/15` §1)
 
-## Scope decision pending confirmation
-
-The owner recommended a **design-only comparison** of the three candidate families: define all
-three, but run no experimental comparison until D1–D3 have passed. This is recorded as the
-proposed scope. The alternatives are M0-first (only a minimal state-space candidate) or a
-diagnostic comparison of all three families during G1. This draft does not choose among them
-without owner confirmation.
-
-## Values deliberately not fixed by the agent
-
-| Item | Status |
+| Item | Frozen Owner Value |
 |---|---|
-| D2 maximum parameter correlation | Proposed 0.9, unapproved |
-| D4 saturated-day fraction threshold | Undecided |
-| D3 recovery-bias and interval-coverage criteria | Requires pre-registration |
-| D6 cross-sensor agreement criterion | Undecided |
-| AC-20 minimum effect size | Undecided |
-| Alarm budget | Undecided |
-| Final model family | Adaptive, undecided |
-
-These values are not chosen from the observed results. They must be fixed by the owner before
-execution.
+| `D2` max parameter correlation | `|ρ| ≤ 0.90` + finite 95% profile-likelihood CI |
+| `D3` recovery & CI coverage | Relative bias `≤ 15%`; empirical 95% CI coverage `∈ [88%, 98%]` |
+| `D4` saturated-day ceiling | `≤ 25%` of active-season observation days |
+| `D6` cross-sensor `L30/S30` agreement | `r ≥ 0.85` (57 dual dates held out together) |
+| `AC-20 / D8` minimum effect vs `A2` | `ΔAUPRC ≥ +0.03` OR `Δdelay ≤ −5 d` |
+| `FAR` & alert budget | `FAR ≤ 5%` on negative controls; `≤ 2.0` alerts / field-season |
+| Cohort `c(t)` floor & max gap | `≥ 15` valid fields; `Δt > 45 d` flagged `unassessable_gap` |
+| `AC-16` causal invariance & splits | `ε = 1e-6`; `LOFO + LOYO` (`≥ 30 d` buffer) |
+| `G5` thermal admission | `ΔAUPRC ≥ 0.0` AND (`≥ 5%` lower MDM or `≤ −2 d` lead) |
+| Reset & 1-date rules | Dual-filter `CST` + cold-cloud veto + `≥ 2/8` neighbors; `SWIR/NDTI` + `φ_min` + `pending` 2-date / `≥ 35%` swath |

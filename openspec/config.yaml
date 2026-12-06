@@ -1,23 +1,25 @@
 schema: spec-driven
 
 context: |
-  This repository is a research-only notebook for physics-guided sugarcane growth-anomaly
-  methodology. The scientific claim ceiling is L2 (sensitivity to controlled synthetic
-  deviations on the real archive); no water or salinity stress diagnosis is supported.
-  Development strategy: sequential. Model paradigm: adaptive; no model family is approved
-  before identifiability diagnostics. Implementation policy: strict; production code,
-  detectors, checkpoints, cycle tables, splits and canonical data are out of scope for
-  research gates. Exact crop-cycle extraction is not a prerequisite for M0.
-  Research documents 05-08 live in Research/ (moved from thesis_research/PINN) and are cited by path.
+  This repository is a research-only notebook for physics-informed state-space sugarcane
+  growth-anomaly and early-warning methodology (`PISSM`, staged data contract Stage 0–3).
+  The scientific claim ceiling is L2 (sensitivity to controlled synthetic deviations and
+  cross-sensor/held-out stability on the real HLS archive) until Stage-3 field labels exist;
+  no causal water vs salinity stress diagnosis is supported.
+  Development strategy: sequential. Model paradigm: staged adaptive (PISSM / PISSM+BOCPD
+  plus A2 and Stage-1 EnKF research comparators). Implementation policy: strict; production
+  code, detectors, checkpoints, cycle tables, splits and canonical data remain out of scope
+  until G2 feasibility passes and G3 is separately authorized.
+  Research documents 05-15 live in Research/ and are cited by path.
 
 rules:
   proposal:
-    - State the claim ceiling and the implementation authorization boundary explicitly.
+    - State the staged data contract (Stage 0-3), L2 claim ceiling, and G0-G3 gate boundary explicitly.
     - Keep production implementation and detector changes in Non-Goals.
   design:
-    - Separate identifiable combinations from unidentifiable physiological parameters.
-    - Distinguish daily latent propagation from sparse acquisition likelihoods.
-    - Do not select a neural architecture before feasibility diagnostics.
+    - Separate identifiable combinations from unidentifiable physiological parameters (D1-D2).
+    - Distinguish continuous/daily latent propagation from sparse acquisition likelihoods (Q*Delta_t).
+    - Maintain strict separation between causal_nowcast_early and true_forecast_risk.
   tasks:
-    - Record diagnostics and authorizations, never production implementation steps.
-    - Record numeric pre-registration items as owner decisions, not agent defaults.
+    - Separate specification/analytical/pre-registration work (G0) from diagnostic runs requiring G1.
+    - Record owner-approved numeric pre-registration items explicitly with date and source.

@@ -2,127 +2,100 @@
 
 ## Purpose
 
-Define falsifiable research requirements for deciding whether a physics-guided sugarcane growth
-model is structurally identifiable, practically estimable, uncertainty-aware, and scientifically
-defensible using the available data (the HLS zarr only; no meteorological data exists). This capability
-governs research gates only; it does not authorize production implementation.
+Define falsifiable research requirements for deciding whether the staged Physics-Informed
+State-Space sugarcane model (`PISSM`, across verified `Stage 0` HLS zarr and declared `Stage 1`
+weather extensions) is structurally identifiable, practically estimable, uncertainty-aware,
+and scientifically defensible without `LAI`, `METRIC`, or Landsat C2 L2 `ST_B10`. This
+capability governs research gates `G0–G2` only; it does not authorize production implementation.
 
 ## ADDED Requirements
 
 ### Requirement: Reduced parameter identifiability
 
 The research framework SHALL distinguish identifiable parameter combinations from individually
-unidentifiable physiological parameters. The initial RUE formulation SHALL investigate the
-reduced parameter κ = ε_RUE × fPAR_max, or an equivalent identifiable parameterization. It
-SHALL NOT report ε_RUE as an independently measured physiological RUE unless independent
-evidence establishes its identifiability.
+unidentifiable physiological parameters. Intrinsic canopy growth SHALL use reduced parameter
+`κ = ε_RUE × fPAR_max` regularized at population level, paired with a causally updated,
+prior-bounded cycle-vigor modifier `α_{f,c} ∈ [0.65, 1.35]` (`log α_{f,c} ~ N(0, 0.12^2)`
+updated strictly during unstressed early growth) to capture Plant-vs-Ratoon vigor differences
+without absorbing acute intra-cycle stress. It SHALL NOT report `ε_RUE` as independently measured.
 
 #### Scenario: Scale ambiguity
 
-- **WHEN** the latent growth state is rescaled without changing the observation trajectory
-- **THEN** the analysis SHALL identify the corresponding parameter transformation and report
-  only identifiable combinations.
+- **WHEN** the latent growth state `B` is rescaled by `c > 0`
+- **THEN** the transformation `(κ, h_m, Q_B)` leaves observations invariant until `B ∈ [0, 1]`
+  is quantile-anchored on training data, and only identifiable combinations are reported.
 
-### Requirement: Explicit parameter confounding
+### Requirement: Explicit parameter confounding (`Stage 0` vs `Stage 1`)
 
-The framework SHALL evaluate identifiability of the VPD response, senescence, harvest
-termination, observation-function parameters, and process noise. A parameter with an unbounded
-or non-finite profile-likelihood interval SHALL NOT remain freely estimated in the accepted M0
-parameterization. Parameters with excessive pairwise dependence SHALL be fixed,
-reparameterized, or removed.
+The framework SHALL evaluate parameter identifiability and confounding for `k_VPD`, senescence
+`γ_sen`, harvest termination, observation maps, and process noise:
+- In **Stage 0** (`zarr` alone), `f_T ≡ 1`, `f_W ≡ 1`, `s_prior ≡ 0`, and `k_VPD` SHALL remain excluded.
+- In **Stage 1** (`Open-Meteo` / station weather), `k_VPD` SHALL be literature-fixed with sensitivity
+  analysis unless `D2` training profile likelihoods confirm finite 95% CIs and pairwise `|ρ| ≤ 0.90`.
 
-#### Scenario: VPD response
+#### Scenario: Senescence and harvest confounding (`D5`)
 
-- **WHEN** there is no weather series in the data (corrected 2026-12-06), or a shared district
-  series cannot provide sufficient independent variation to identify a field-local VPD response
-- **THEN** k_VPD SHALL be removed from the learnable M0 parameter vector or fixed using a cited
-  external prior with a sensitivity analysis.
+- **WHEN** termination rate `γ_sen` shifts materially between models with and without explicit
+  harvest/reset evidence
+- **THEN** `γ_sen` SHALL be recorded as phenomenological/unidentifiable rather than physiological senescence.
 
-#### Scenario: Senescence and harvest
+### Requirement: Sparse-observation continuous-time dynamics & dual-sensor collapse
 
-- **WHEN** the fitted termination rate materially changes between models with and without an
-  explicit harvest-termination state
-- **THEN** the physiological interpretation of the termination rate SHALL be rejected and its
-  status SHALL be recorded as unidentifiable.
-
-### Requirement: Sparse-observation state dynamics
-
-The model SHALL distinguish daily latent-state propagation from satellite observation times.
-Satellite likelihood contributions SHALL occur only at valid acquisition dates. For a gap of
-Δd days, process uncertainty SHALL propagate according to an explicitly specified process-noise
-model, including a non-negative variance contribution QΔd. No missing satellite acquisition
-SHALL be represented as a fabricated observation.
+The model SHALL propagate 3-state continuous dynamics `(B_{p,t}, φ_{p,t}, s_{p,t})` across
+irregular inter-image spacing `Δt_k` while evaluating observation likelihoods strictly at actual
+valid acquisition timestamps `t_k` (`L_d = 1` on non-acquisition days). Process uncertainty SHALL
+propagate monotonically (`Q_B·Δt`, `Q_φ·Δt`, saturating OU variance `σ_{s,∞}^2(1 − e^{−2Δt/τ_s})`).
+Intervals with `Δt > 45 d` SHALL be flagged `unassessable_gap`. Same-day dual-sensor `L30/S30`
+acquisitions (57 dates) SHALL collapse into one joint update without pseudo-replication and
+always be held out together in validation splits.
 
 #### Scenario: Missing acquisition
 
-- **WHEN** no satellite observation exists on a day
-- **THEN** the latent state and its uncertainty SHALL propagate without adding an observation
-  likelihood.
+- **WHEN** no valid satellite observation exists on a day
+- **THEN** latent state and uncertainty propagate over `Δt` without fabricating observations.
 
-### Requirement: Constrained observation functions
+### Requirement: Constrained multi-channel observation functions (no `LAI`)
 
-Observation functions SHALL be specified independently of the latent-state definition and
-constrained to an explicitly documented parametric family. Their parameters SHALL be fitted
-using training data only. The framework SHALL report channel-wise residual and information
-contributions for NDVI, SAVI, and NDMI. A channel with insufficient information SHALL be
-excluded or explicitly marked non-identifiable. No LAI or biomass product is part of the data; nothing SHALL be treated as
-independent biomass or LAI ground truth.
+Observation functions (`SAVI`, `EVI2`, `NDMI`, `S30 NDRE`, and `G5`-gated `L30 ΔT` / optional
+Stage-1 `IMW CWSI_LST`) SHALL be constrained to monotonic bounded parametric families fitted on
+training folds only, reporting channel-wise residual and Fisher information. No `LAI`, biomass,
+or `METRIC` product SHALL be assumed or treated as independent truth.
 
-### Requirement: Relative latent growth interpretation
+### Requirement: Dual-Filter 1-date transient stress vs unmasked cloud
 
-The latent growth state B SHALL be reported on a relative scale unless an independent physical
-measurement anchors its absolute scale. The model SHALL distinguish relative growth dynamics
-from absolute biomass estimation.
+Rather than enforcing a rigid `≥ 2` consecutive pass gate across long `Δt` gaps, the model SHALL
+separate a `Huber/Student-t` robust tracking filter (protecting `B_{p,t}` from unmasked cloud
+spikes) from an unweighted directional monitoring innovation (`CST_stress` + `Δt`-decaying
+`SPRT/CUSUM`). A 1-date stress alert SHALL require directional consistency (`NDMI/NDRE/SAVI`
+drop and `ΔT > 0` when `L30` is present), cold-cloud/aerosol veto clearance, and two-level
+spatial coherence (`≥ 2/8` coherent interior neighbors, preserving field-wide drought while
+attenuating isolated 1-px noise).
 
-### Requirement: Probabilistic uncertainty propagation
+### Requirement: Explicit harvest/reset impulse and `τ_c` fallback
 
-The model SHALL preserve state uncertainty during missing observations and distinguish
-uncertainty caused by observation noise, process noise, and parameter uncertainty. A missing
-observation SHALL NOT cause uncertainty to decrease merely through an arbitrary interpolation or
-imputation rule.
+Harvest/reset transitions SHALL NOT trigger from growth residuals alone; resets require joint
+`ΔSAVI < −δ_harv`, `SWIR/NDTI` residue evidence, `φ ≥ φ_min,harv`, and either `2-date pending`
+confirmation or `≥ 35%` within-field swath coherence. Ambiguous `τ_c` cycles SHALL trigger
+fallback to `DOY/AGDD + OU` baseline or the empirical `A2` comparator.
 
-### Requirement: Causal nowcast and forecast separation
+### Requirement: Causal nowcast and forecast separation (`AC-05`, `AC-16`)
 
-Every prediction SHALL declare its information protocol. There is no weather input in the data
-(corrected 2026-12-06), so both protocols are defined by optical and thermal observations alone.
-The nowcast protocol MAY use observations through the current acquisition date. The forecast
-protocol SHALL use only observations available at the decision time; it has no exogenous input
-unless the owner later changes the data contract. Only the forecast protocol MAY support an
-early-warning claim.
+Every early-warning output SHALL be explicitly tagged:
+- `causal_nowcast_early`: uses `y_{1:t}` and weather `w_{≤t}` (`ERA5-Land/IFS`/station; pre-visual stomatal/SWIR/Red-Edge cues);
+- `true_forecast_risk`: propagates `x_{t|t}` using genuine fixed-lead issued forecast weather `w_fcst_{t+1:t+h}` (`Open-Meteo Previous Runs / Single Runs` `ECMWF IFS HRES` March 2024+ or live Forecast API; never `ERA5` or `0h`-stitched archives; `2020–2023` labeled `causal_nowcast_early` or `forecast_proxy_perturbed`).
+Future-perturbation invariance `||G(Y_{1:T}, W_{1:T}, t) − G(Y_{1:t−1}, W_{1:t}, t)||_∞ ≤ 1e−6`
+SHALL hold across pre-registered dates under `LOFO` + `LOYO (≥ 30 d buffer)`.
 
-#### Scenario: Future perturbation invariance
+### Requirement: Falsifiable feasibility diagnostics (`D1–D8`, `G0–G5`)
 
-- **WHEN** future satellite observations are changed while the permitted information
-  set remains unchanged
-- **THEN** the causal prior at the tested time SHALL remain invariant within an owner-pre-registered
-  numerical tolerance.
+Pre-registered owner thresholds (`FAR ≤ 5%`, alert budget `≤ 2/season`, `|ρ| ≤ 0.90`, `D3` bias
+`≤ 15%` & `95% CI` coverage `[88%, 98%]`, `D4 ≤ 25%`, `D6 r ≥ 0.85`, `AC-20 ΔAUPRC ≥ +0.03` or
+`Δdelay ≤ −5 d` vs `A2`, `c(t) ≥ 15` valid fields, `G5` thermal admission margin) SHALL govern
+`G1/G2` evaluation (`Research/15_Evaluation_Protocol_And_Preregistration.md`).
 
-### Requirement: Falsifiable feasibility diagnostics
+### Requirement: Research claim governance & strict authorization
 
-Before M0 production implementation, the research process SHALL define and evaluate:
-
-- D1: structural rank and identifiable parameter combinations.
-- D2: profile likelihood, finite parameter intervals, and parameter dependence.
-- D3: parameter recovery under known simulated parameters and sparse acquisition sampling.
-- D4: saturation and parameter censoring.
-- D5: harvest-termination confounding.
-- D6: cross-sensor agreement.
-- D7: daily versus acquisition-step propagation.
-- D8: preservation and simpler-model comparison arms.
-
-All numerical acceptance thresholds SHALL be approved before diagnostic execution.
-
-### Requirement: Research claim governance
-
-The framework SHALL retain an explicit distinction between statistical estimability,
-physiological identifiability, and external agronomic validation. Without independent field
-evidence, its maximum claim SHALL remain L2 growth-anomaly sensitivity. A failed identifiability
-or recovery gate SHALL trigger model simplification or fallback to the empirical A2 baseline,
-rather than stronger physiological claims.
-
-### Requirement: Strict implementation authorization
-
-Production implementation SHALL remain blocked until owner-approved pre-registration and the
-required feasibility gates have passed. A diagnostic-only experiment SHALL require separate
-authorization and SHALL NOT modify production detectors, existing checkpoints, frozen data
-splits, or canonical cycle records.
+Maximum supported claim remains **L2** without `Stage 3` field labels. Failed `D2/D3` gates
+trigger simplification/fallback rather than parameter inflation. `G0` is approved (`2026-12-06`);
+`G1` diagnostics require separate owner execution approval; `G3` production implementation
+remains blocked.

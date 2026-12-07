@@ -1,0 +1,273 @@
+#!/usr/bin/env python
+"""
+Build the verified Stage-1 input tensor for PISSM diagnostics (read-only inputs).
+
+Joins masked HLS observations (``field_timeseries.csv``) to causal daily weather
+(verified Open-Meteo fetch manifests). Writes ``tensor.npz`` + ``tensor_manifest.json``
+under a git-ignored output directory. Fail-closed: bad hash, missing file, all-null
+driver, or a forecast row before the verified coverage boundary aborts non-zero.
+
+Claim boundary: **[Stage-1 inputs — L2 ceiling]**; no model fitting, no metrics,
+no stress claim. ``s_prior`` is NaN until a soil-water balance is fitted.
+
+Known deviations from the OpenSpec design (owner decisions 2026-12-07, Research/22_):
+- previous-runs coverage starts at the **verified first non-null timestamp** (2025-10-01T00:00),
+  not the declared 2024-03-01; earlier dates are `absent`, never true_forecast_risk.
+- causal humidity/VPD is **absent** (archive fetch has no humidity variable); only
+  forecast VPD/RH exist, so no causal ``f_W`` is computed.
+"""
+import argparse
+import json
+import os
+import sys
+from pathlib import Path
+
+import numpy as np
+
+try:
+    from .common import git_sha, sha256_file, utc_now, write_json
+except ImportError:
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from common import git_sha, sha256_file, utc_now, write_json
+
+PASSES = ("archive_era5", "archive_era5_land", "archive_ecmwf_ifs", "previous_runs_ecmwf_ifs")
+TB, TOPT, TCEIL = 9.0, 32.0, 45.0  # Keating cardinal temperatures (Research/14_)
+AGDD_CAP = TCEIL - TB
+SHARED_COLS = ("red", "nir08", "swir16", "SAVI", "EVI2", "NDMI", "valid_frac")
+OBS_COLS = ("SAVI", "EVI2", "NDMI", "valid_frac")
+FC_BASE = ("temperature_2m", "relative_humidity_2m", "vapour_pressure_deficit",
+           "et0_fao_evapotranspiration", "shortwave_radiation", "precipitation",
+           "wind_speed_10m")
+DAILY_MAP = {"temperature_2m_max": "tmax", "temperature_2m_min": "tmin",
+             "temperature_2m_mean": "tmean", "precipitation_sum": "precip",
+             "et0_fao_evapotranspiration": "et0", "shortwave_radiation_sum": "rad",
+             "wind_speed_10m_max": "wind"}
+
+
+def keating_ft(t):
+    """Keating bell-shaped thermal modifier, zero outside [Tb, Tceil], peak 1 at Topt."""
+    t = np.asarray(t, dtype=float)
+    out = np.zeros_like(t)
+    inside = (t > TB) & (t < TCEIL)
+    x = t[inside]
+    out[inside] = ((x - TB) / (TOPT - TB)) * (
+        (TCEIL - x) / (TCEIL - TOPT)) ** ((TCEIL - TOPT) / (TOPT - TB))
+    return out
+
+
+def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
+    """Return {field: {pass: record}} after checking hashes, files, coverage, units.
+
+    Aborts on any missing/mismatched input. Covers all four verified passes; the
+    forecast boundary is taken from the manifest (not hardcoded).
+    """
+    weather_dir = Path(weather_dir)
+    by_field = {}
+    for pname in PASSES:
+        mp = weather_dir / f"{pname}_batch_manifest.json"
+        if not mp.exists():
+            raise SystemExit(f"[FATAL] missing batch manifest: {mp}")
+        bm = json.loads(mp.read_text())
+        if bm.get("n_locations") != expected_fields or len(bm.get("records", [])) != expected_fields:
+            raise SystemExit(f"[FATAL] {pname}: expected {expected_fields} records, got {bm.get('n_locations')}")
+        for r in bm["records"]:
+            fid = int(r["field"])
+            if fields is not None and fid not in fields:
+                continue
+            fp = Path(r["file"])
+            if not fp.is_absolute():
+                fp = Path.cwd() / fp
+            if not fp.exists():
+                raise SystemExit(f"[FATAL] {pname} field {fid}: missing {fp}")
+            if sha256_file(fp) != r["sha256"]:
+                raise SystemExit(f"[FATAL] {pname} field {fid}: SHA256 mismatch {fp}")
+            payload = json.loads(fp.read_text())
+            section = "daily" if pname.startswith("archive") else "hourly"
+            sec = payload.get(section, {})
+            times = sec.get("time", [])
+            if not times or str(times[0])[:10] != str(r["date_min"])[:10]:
+                raise SystemExit(f"[FATAL] {pname} field {fid}: coverage start mismatch")
+            units = payload.get(f"{section}_units", {})
+            for var in sec:
+                if var == "time":
+                    continue
+                vals = sec[var] or []
+                if not vals or all(x is None for x in vals):
+                    raise SystemExit(f"[FATAL] {pname} field {fid}: all-null variable {var}")
+                if var not in units:
+                    raise SystemExit(f"[FATAL] {pname} field {fid}: missing unit for {var}")
+            by_field.setdefault(fid, {})[pname] = dict(r, file=str(fp), payload=payload)
+    missing = [fid for fid in (fields or range(1, 1000))
+               if fid in by_field and len(by_field[fid]) != len(PASSES)]
+    if fields is not None:
+        missing = [fid for fid in fields if len(by_field.get(fid, {})) != len(PASSES)]
+    if missing:
+        raise SystemExit(f"[FATAL] fields with incomplete passes: {missing}")
+    return by_field
+
+
+def forecast_boundary(recs):
+    """First non-null previous-runs timestamp across the verified field records."""
+    stamps = []
+    for rec in recs.values():
+        data = rec["previous_runs_ecmwf_ifs"]["payload"]["hourly"]
+        key = f"{FC_BASE[0]}_previous_day1"
+        for t, v in zip(data["time"], data[key]):
+            if v is not None:
+                stamps.append(str(t))
+    if not stamps:
+        raise SystemExit("[FATAL] no non-null previous-runs timestamps; forecast boundary absent")
+    return min(stamps)
+
+
+def build_daily(rec):
+    """Complete daily driver grid from the full-coverage era5 pass; no filling."""
+    sec = rec["archive_era5"]["payload"]["daily"]
+    times = sec["time"]
+    out = {"dates": np.array([str(t)[:10] for t in times], dtype="<U10")}
+    for var, key in DAILY_MAP.items():
+        vals = np.array(sec[var], dtype=float)
+        if not np.isfinite(vals).all():
+            raise SystemExit(f"[FATAL] non-finite causal driver {var}")
+        out[key] = vals
+    out["ft"] = keating_ft(out["tmean"])
+    out["agdd"] = np.cumsum(np.clip(out["tmean"] - TB, 0.0, AGDD_CAP))
+    out["s_prior"] = np.full(len(times), np.nan)  # no soil-water balance yet
+    return out
+
+
+def build_forecast(rec):
+    """Daily means per valid date × lead from previous-runs hourly values."""
+    data = rec["previous_runs_ecmwf_ifs"]["payload"]["hourly"]
+    times = np.array([str(t)[:10] for t in data["time"]], dtype="<U10")
+    valid_dates = np.unique(times)
+    leads = np.arange(1, 8)
+    out = {"dates": valid_dates, "lead": leads}
+    for base in FC_BASE:
+        grid = np.full((len(valid_dates), len(leads)), np.nan)
+        for j, lead in enumerate(leads):
+            key = f"{base}_previous_day{int(lead)}"
+            if key not in data:
+                raise SystemExit(f"[FATAL] previous-runs missing required variable {key}")
+            vals = np.array(data[key], dtype=float)
+            for i, day in enumerate(valid_dates):
+                sel = vals[times == day]
+                sel = sel[np.isfinite(sel)]
+                if sel.size:
+                    grid[i, j] = float(np.mean(sel))
+        out[base.replace("2m", "").replace("_", "") or base] = grid
+    return out
+
+
+def _median_finite(values):
+    a = np.array([float(v) for v in values if np.isfinite(float(v))], dtype=float)
+    return float(np.median(a)) if a.size else float("nan")
+
+
+def collapse_observations(rows):
+    """Collapse same-day L30/S30 rows into one row with source tags (no double count)."""
+    by_date = {}
+    for r in rows:
+        by_date.setdefault(str(r["date"])[:10], []).append(r)
+    out = {"dates": np.array(sorted(by_date), dtype="<U10")}
+    for col in OBS_COLS:
+        out[col] = np.array([_median_finite([x[col] for x in by_date[d]])
+                             for d in out["dates"]], dtype=float)
+    out["sources"] = np.array(["|".join(sorted({str(x["sensor"]) for x in by_date[d]}))
+                               for d in out["dates"]], dtype="<U16")
+    out["sensor_count"] = np.array([len(by_date[d]) for d in out["dates"]], dtype=int)
+    for sensor, col in (("L30", "BT_K"), ("S30", "RENDVI")):
+        out[col] = np.array([_median_finite([x[col] for x in by_date[d] if x["sensor"] == sensor])
+                             for d in out["dates"]], dtype=float)
+    return out
+
+
+def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
+    """Assemble and write the tensor; returns the manifest dict."""
+    import pandas as pd
+    by_field = verify_fetch_manifests(weather_dir, fields, expected_fields)
+    fids = sorted(by_field)
+    bd = forecast_boundary(by_field)
+    bday = bd[:10]
+    df = pd.read_csv(csv_path)
+    arrays = {"fields": np.array(fids, dtype=int)}
+    qa = []
+    for fid in fids:
+        daily = build_daily(by_field[fid])
+        fc = build_forecast(by_field[fid])
+        rows = df[df["field"] == fid].to_dict("records")
+        obs = collapse_observations(rows)
+        pre = np.array([d < bday for d in obs["dates"]])
+        if np.any(np.array([d < bday for d in fc["dates"]])):
+            raise SystemExit(f"[FATAL] field {fid}: forecast date before boundary {bd}")
+        p = f"f{fid}_"
+        arrays[p + "daily_dates"] = daily["dates"]
+        for k, v in daily.items():
+            if k != "dates":
+                arrays[p + k] = v
+        arrays[p + "obs_dates"] = obs["dates"]
+        for k in (*OBS_COLS, "sources", "sensor_count", "BT_K", "RENDVI"):
+            arrays[p + k] = obs[k]
+        arrays[p + "fc_dates"] = fc["dates"]
+        arrays[p + "fc_lead"] = fc["lead"]
+        for k, v in fc.items():
+            if k not in ("dates", "lead"):
+                arrays[p + "fc_" + k] = v
+        arrays[p + "label"] = np.array(
+            ["true_forecast_risk" if d >= bday else "causal_nowcast_early"
+             for d in daily["dates"]], dtype="<U20")
+        qa.append({"field": fid, "n_daily": len(daily["dates"]), "n_obs": len(obs["dates"]),
+                   "n_dual": int((obs["sensor_count"] == 2).sum()),
+                   "n_obs_pre_boundary": int(pre.sum()),
+                   "fc_first_date": str(fc["dates"][0]), "fc_last_date": str(fc["dates"][-1])})
+    out_dir = Path(out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+    npz = out_dir / "tensor.npz"
+    np.savez_compressed(npz, **arrays)
+    manifest = {
+        "created_utc": utc_now(), "git_sha": git_sha(), "python": sys.version.split()[0],
+        "command": " ".join(sys.argv), "env": {k: os.environ.get(k) for k in
+            ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
+        "inputs": {p: {"batch_manifest_sha256": sha256_file(Path(weather_dir) / f"{p}_batch_manifest.json"),
+                       "n_fields": len(by_field)} for p in PASSES},
+        "observations_csv": str(csv_path), "observations_sha256": sha256_file(Path(csv_path)),
+        "output": str(npz), "output_sha256": sha256_file(npz),
+        "fields": fids, "daily_start": str(arrays["f" + str(fids[0]) + "_daily_dates"][0]),
+        "daily_end": str(arrays["f" + str(fids[0]) + "_daily_dates"][-1]),
+        "forecast_boundary": bd,
+        "split_labels": {"pre_boundary": "causal_nowcast_early", "post_boundary": "true_forecast_risk"},
+        "s_prior": "NaN (no FAO-56 balance fitted; never filled)",
+        "f_T": {"Tb": TB, "Topt": TOPT, "Tceil": TCEIL, "agdd_cap": AGDD_CAP},
+        "causal_drivers": "era5 archive only; causal RH/VPD absent (no fill)",
+        "dual_collapse": "same-day L30/S30 median with source tags",
+        "claim_level": "[Stage-1 inputs — L2 ceiling; not a G2 verdict]",
+        "qa": qa,
+    }
+    write_json(out_dir / "tensor_manifest.json", manifest)
+    lines = ["# Stage-1 tensor QA", "", f"Forecast boundary: **{bd}** (verified first non-null; earlier `absent`).",
+             "", "| field | daily | obs | dual dates | obs pre-boundary | fc first | fc last |",
+             "|---|---:|---:|---:|---:|---|---|"]
+    for r in qa:
+        lines.append(f"| {r['field']} | {r['n_daily']} | {r['n_obs']} | {r['n_dual']} | "
+                     f"{r['n_obs_pre_boundary']} | {r['fc_first_date']} | {r['fc_last_date']} |")
+    (out_dir / "tensor_qa.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print(f"[tensor] {npz} ({len(fids)} fields, {len(arrays)} arrays)")
+    print(f"[tensor] manifest {out_dir / 'tensor_manifest.json'}; QA {out_dir / 'tensor_qa.md'}")
+    return manifest
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--csv", default="scratch/results/local_run/timeseries/field_timeseries.csv")
+    ap.add_argument("--weather-dir", default="scratch/results/weather_stage1")
+    ap.add_argument("--out-dir", default="scratch/results/local_run/stage1_tensor")
+    ap.add_argument("--fields", default=None, help="comma-separated subset (smoke)")
+    args = ap.parse_args(argv)
+    fields = {int(x) for x in args.fields.split(",")} if args.fields else None
+    build(args.csv, args.weather_dir, args.out_dir, fields)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

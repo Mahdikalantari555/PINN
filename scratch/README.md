@@ -102,7 +102,9 @@ profile-likelihood refinement is the next step), `figure_manifest.py`, `run_loca
 
 Claim level stays **L2**; tools are diagnostics, never production; no `thesis_implementation/` edits.
 
-## Local-ready note (Q5 tentative: synthetic + local-ready)
+## Local-ready note (Q5 tentative: synthetic + local-ready; Light profile, 2026-12-07)
+Scratch work uses the Light profile (`AGENTS.md` → Execution Profiles): real pytest/smoke, honest claim labels, no fabricated numbers, smallest useful diff, outputs untracked. Stop only on integrity / provenance / claim / boundary failures; everything else is warn-and-log. Heavy profile applies only to Stage-1 fetch and D2–D8 diagnostics on real data.
+
 The estimator functions (`fit_kappa_alpha`, `causal_anomaly_at`, `dual_filter`) take
 plain NumPy arrays `(dates, channels)` — the same shape the Stage-0 tensor
 (`Research/15_` §4) will produce. After G1, replace `generate_synthetic()` with a

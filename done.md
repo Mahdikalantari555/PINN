@@ -2,6 +2,10 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-07 — Light Execution Profile (`AGENTS.md` revision, owner-approved softening)
+
+- [x] **Two-tier guardrails added to `AGENTS.md` (Execution Profiles):** Light profile is now the default for scratch/synthetic/plots/docs/small read-only QC (real pytest/smoke, honest labels, no fabrication, outputs untracked, smallest diff). Heavy profile reserved for Stage-1 fetch and real-data `D2–D8` diagnostics/`G2` reporting. Stop conditions narrowed to integrity/provenance/claim/boundary/data-contract failures; everything else is warn-and-log. Truthfulness Contract unchanged. `scratch/README.md` notes the Light profile.
+
 ## 2026-12-07 — G1 Authorization (Option A) + Local Workstation Tooling (`scratch/local_tools/`)
 
 - [x] **Owner granted `G1` (Option A):** explicit authorization for read-only Stage-1 fetch + `D2–D8` diagnostics + signed `G2` report; recorded in `Research/20_G1_Authorization_2026-12-07.md`. `G2` not evaluated, `G3` remains forbidden, L2 ceiling unchanged, production/`thesis_implementation/` untouched. Not executed in the cloud sandbox (no zarr, no Open-Meteo egress).

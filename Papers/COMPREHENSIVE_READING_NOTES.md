@@ -206,26 +206,63 @@ Borrow: (a) end-to-end differentiable process layer with dynamic parameters boun
 
 ---
 
-## 5. Cross-paper synthesis
+## 5. Romero-Izquierdo et al. (2026) — PRISMA review of hybrid modeling for CEA Digital Twins
 
-### 5.1 Convergences
+**Artifact.** `Bridging physics and data: A systematic review of hybrid modeling approaches for Digital Twins in Controlled Environment Agriculture.pdf`, 28 pp.; *Comput. Electron. Agric.* 258 (2027) 112720, DOI 10.1016/j.compag.2026.112720 (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:1, 73`). Received/revised/accepted 18 Apr / 10 Sep / 15 Nov 2026, online 4 Dec 2026 (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:74-75`).
+
+### 5.1 Review scope and methodology (`[LIT]`)
+PRISMA 2020 systematic review screening 430 studies from Web of Science and Scopus, identifying 88 papers on hybrid modeling for agricultural Digital Twins published 2015–2026 (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:30-33, 56-63`). Study quality appraisal applied (modified Downs & Black checklist; `romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:63-64`). Snowballing added 11 studies (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:61-62`).
+
+### 5.2 Five-architecture taxonomy (`[LIT]`)
+The review proposes a taxonomy of **five hybridization architectures** (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:34-38, 84-97`):
+1. **Serial architectures** (physics-first: residual correction; data-first: parameter estimation & data assimilation) — `§4.1`
+2. **Parallel architectures** — `§4.2`
+3. **Embedded architectures** (Physics-Informed Neural Networks, Neural ODEs, physics-guided architectures) — `§4.3`
+4. **Replacement architectures: surrogate models** — `§4.4`
+5. **Hybrid control architectures** (Model Predictive Control with hybrid process models; Reinforcement Learning with physics-based environments) — `§4.5`
+
+Plus **transfer learning with physical priors** as a cross-cutting pattern (`§4.6`).
+
+### 5.3 Key quantitative findings (`[LIT]`)
+- **Application domains** (6 mapped): climate control, energy optimization, and crop growth are most densely studied (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:38-40, 120-127`).
+- **Dominant components**: Energy balance models (physics) and artificial neural networks (data-driven) are the most used pair (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:42-43, 103-107`).
+- **Benchmarking gap**: Only **9 of 88 studies (10.2%)** compare their hybrid approach against **both** physics-only and data-only baselines (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:43-45, 128-134`).
+- **Maturity coding**: Only **6 of 88 studies (6.8%)** act on a physical facility in **closed loop**; half of the 48 self-described Digital Twin frameworks have **no live data connection** to a physical system (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:45-47, 135-142`).
+- **PINN/Neural ODE** in CEA: fewer than **15 studies** applied directly to controlled environment settings (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:41-42, 112-115`).
+- **Grey-box + hybrid MPC** identified as the **most mature** approaches (`romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt:40-41, 116-120`).
+
+### 5.4 Critical reading
+This is a **literature synthesis**, not an experimental result on our data. Its relevance to our PINN/PISSM line is **contextual only** (`[design-only]`):
+- Confirms the **benchmarking gap** we must avoid: we pre-register `A2` (stage-aligned empirical), `PISSM` variants, and internal `Stage 1 EnKF` comparator on identical splits with falsifiable gates (`D1–D8`, `G0–G5`).
+- The **maturity ceiling** (6.8% closed-loop) warns against overclaiming operational readiness — our `L2` ceiling until `Stage 3` field records is consistent.
+- The **taxonomy** places our process-constrained state-space/residual hybrid (continuous-time `B, φ, s` + bounded `α_{f,c}` + Dual-Filter monitoring) in the **serial physics-first (residual correction)** or **embedded physics-guided** category, **not** PDE-solving PINN — which matches our `AGENTS.md` framing.
+- The <15 PINN/Neural ODE CEA studies supports our choice to avoid neural ODE complexity for the CPU-light M0 core.
+
+### 5.5 Use for our work (`[design-only]`)
+Reference as **literature/design context only** — **NOT** as evidence for PISSM claims. Cite the full text at `Papers/text/romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt`. Do not import their CEA-specific crop growth models (greenhouse energy balance, CFD) — our system is open-field sugarcane with HLS optical/thermal and staged weather.
+
+---
+
+## 6. Cross-paper synthesis
+
+### 6.1 Convergences
 1. **Phenology/thermal time is the common currency.** Keating uses °C·days to drive development (`keating.txt:115-131`); Zhao uses AGDD to align anomalies (`zhao.txt:275-311`); Cao uses weekly steps matched to a physical crop model and phenology input (`cao.txt:217-227`). All three reject plain calendar time as sufficient.
 2. **Physics as constraint, not as label.** None of the three process papers claims that a process variable *is* a stress observation. Keating's stress factors suppress rates; Cao's physics constrains learning; Zhao's thermal axis removes a confound.
 3. **Staged, blocked evaluation.** Keating admits calibration dependence; Zhao honestly reports a case where alignment disagrees with the reference; Cao uses spatial and temporal holdouts with ablations. This is the standard our work should meet.
 4. **Index proliferation is a warning, not a menu.** Vinayaka's tables show dozens of indices with inconsistent validation. Choosing features without a phase-aware target invites the exact circularity our AGENTS.md forbids.
 
-### 5.2 Conflicts to resolve rather than average
+### 6.2 Conflicts to resolve rather than average
 - Keating's sucrose **rises** under water deficit (`keating.txt:261-267`), while magnitude-only reasoning ("low greenness = stress") would say the opposite. Any detector must be phase-aware.
 - Zhao's AGDD-corrected anomalies can disagree with human CCI reports (`zhao.txt:512-516`). Correctness and reference agreement are different objectives; our reference-free setting avoids one but not the other (spatial coherence and synthetic perturbations have their own circularity risks).
 - Cao's hybrid wins most in *extrapolation*, by up to 15% RMSE under leave-one-out, but only 5% in random splits (`cao.txt:376-378, 397-409`). In-distribution gains are small; this is a strong argument for making our split design the centrepiece.
 
-### 5.3 What none of them provide
+### 6.3 What none of them provide
 - No ground-truth water/salinity stress labels for Khuzestan sugarcane at 30 m. (Vinayaka's Khuzestan studies use Hyperion/Sentinel-2 plus soil ECe; those labels do not exist in our data contract.)
 - No validated cycle boundaries for our 32 fields; our `cycles/` outputs remain `[unvalidated]` (`AGENTS.md`, PINN).
 - No LST/ET/CWSI route with our current signals: `lwir11` is TOA brightness temperature, not LST (`AGENTS.md`, PINN).
 - No weather/ERA5 in contract; AGDD therefore `absent` unless declared as an extension.
 
-### 5.4 Honest placement on the validation ladder (our repo's L1–L5)
+### 6.4 Honest placement on the validation ladder (our repo's L1–L5)
 - Keating: L1-type process competence on calibration data; not independent validation (authors' own caveat) — literature evidence only.
 - Vinayaka: not a model result; a literature synthesis, mostly L1/L2-style primary reports with heterogeneous designs.
 - Zhao: L2–L3 evidence (controlled anomaly types, cross-year/cross-county evaluation), with L4 explicitly *not* established at 30 m (`zhao.txt:614-621`).
@@ -234,7 +271,7 @@ Borrow: (a) end-to-end differentiable process layer with dynamic parameters boun
 
 ---
 
-## 6. Artifact / provenance ledger
+## 7. Artifact / provenance ledger
 
 | Deliverable | Path | Notes |
 |---|---|---|
@@ -242,6 +279,7 @@ Borrow: (a) end-to-end differentiable process layer with dynamic parameters boun
 | Full text, Vinayaka 2025 | `Papers/text/vinayaka-2025-harnessing-AI-remote-sensing-precision-sugarcane.txt` | ligatures ﬁ/ﬂ/ﬃ normalized; 15,860 words |
 | Full text, Zhao 2025 | `Papers/text/zhao-2025-phenologically-aligned-VI-anomalies.txt` | soft hyphens removed; 11,669 words |
 | Full text, Cao 2026 | `Papers/text/cao-2026-physics-guided-deep-learning-crop-yield.txt` | soft hyphens removed; 12,000 words |
+| Full text, Romero-Izquierdo et al. 2026 | `Papers/text/romero-izquierdo-2026-hybrid-modeling-dtw-cea.txt` | PRISMA 2020 review, 2254 lines; hybrid modeling for CEA Digital Twins |
 | These notes | `Papers/COMPREHENSIVE_READING_NOTES.md` | deep read, `[LIT]`-labelled, line-cited |
 | Research matrix | `Papers/PINN_RESEARCH_MATRIX.md` | transfer/gap matrix to our work |
 

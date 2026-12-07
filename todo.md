@@ -1,6 +1,6 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-06  
+**Updated:** 2026-12-07  
 **Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization PENDING). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
 
@@ -9,19 +9,16 @@
 ## Next Session Priority (`جلسهٔ بعدی — مهم‌ترین کارها به ترتیب`)
 
 1. **Supervisor Meeting & Consultation Capture:** Review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance.
-2. **Local Zarr Contract QC (`§A` below, read-only):** On local workstation (`/home/mahdi/RS/Thesis`), verify raw `fmask` water-bit behavior, `lwir11` seasonal cycle & `≥ 2 px` thermal interior erosion, `57` same-day `L30/S30` pair scatter, and empirical `Δt` gap / `valid_frac` distributions.
-3. **Authorize `G1` & Fetch Verified Stage-1 Weather:** Grant explicit `G1` diagnostic authorization; fetch & hash-log `Open-Meteo Historical Weather` (`ERA5-Land/IFS`, `2020–2025` for `w_{≤t}` / `causal_nowcast_early`) + **`Open-Meteo Previous Runs` (`ECMWF IFS HRES` 1–7 d leads from March 2024+ for leak-free `true_forecast_risk`)** + optional `Amir Kabir` station data if obtained.
-4. **Build Tested `PISSM` Diagnostic Prototype & Run `D2–D8` (`§B` below):** Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic script with `pytest` unit tests + `AC-16` (`ε = 1e−6`) test, run `Stage 0` & `Stage 1` feasibility (`D2–D8`, `G4–G5`, `Early Warning` ablations vs `A2` / `>=2-pass` / internal `EnKF`), and produce `G2` feasibility report.
+2. **Authorize `G1` & Fetch Verified Stage-1 Weather:** Plan drafted (`Research/18_Stage1_Weather_Fetch_Plan_and_G1_Request.md`, 2026-12-07); awaiting owner decision. Grant explicit `G1` diagnostic authorization; fetch & hash-log `Open-Meteo Historical Weather` (`ERA5-Land/IFS`, `2020–2025` for `w_{≤t}` / `causal_nowcast_early`) + **`Open-Meteo Previous Runs` (`ECMWF IFS HRES` 1–7 d leads from March 2024+ for leak-free `true_forecast_risk`)** + optional `Amir Kabir` station data if obtained.
+3. **Build Tested `PISSM` Diagnostic Prototype & Run `D2–D8` (`§B` below):** Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic script with `pytest` unit tests + `AC-16` (`ε = 1e−6`) test, run `Stage 0` & `Stage 1` feasibility (`D2–D8`, `G4–G5`, `Early Warning` ablations vs `A2` / `>=2-pass` / internal `EnKF`), and produce `G2` feasibility report.
 
 ---
 
 ## A. Local Workstation Audits (`Requires owner machine files; pre-G1 / G1-QC`)
 
-- [ ] Cross-check sibling repo `../thesis_implementation/openspec/specs/physics-hybrid-growth-anomaly-study/` against `openspec/changes/pinn-identifiability-first-gates/references/external-capability-delta.md` (`OpenSpec 1.1`).
-- [ ] Verify HLS `fmask` bit layout & water-bit behavior over cane fields directly on `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`.
-- [ ] Verify `lwir11` seasonal thermal cycle & raw `zarr` attributes directly on local `zarr`, plus `≥ 2 px` interior erosion pixel counts per field.
-- [ ] Verify 57 `L30/S30` same-day pair scatter and per-band reflectance offsets (`D6` raw data check on local `zarr`).
-- [ ] Verify per-field gap (`Δt`) histogram and `valid_frac` quantiles directly on local `zarr` (confirm `Δt > 45 d` unassessable fraction).
+All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifacts:
+`Research/16_Local_Zarr_QC_Report.md`, `Research/17_OpenSpec11_Sibling_CrossCheck.md`,
+`cycles/local_zarr_qc.py`, `cycles/test_local_zarr_qc.py`.
 
 ---
 

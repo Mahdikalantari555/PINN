@@ -2,6 +2,13 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-07 — Local Zarr QC (`§A`), OpenSpec 1.1 Cross-Check & Stage-1/G1 Prep
+
+- [x] **Romero-Izquierdo (2026) registered:** Added to `Research/13_External_Search_Literature_Log.md` and `Papers/COMPREHENSIVE_READING_NOTES.md` as literature/design context only (not PISSM evidence; full-text path cited).
+- [x] **Local zarr contract QC (`§A`, read-only):** Created `cycles/local_zarr_qc.py` + `cycles/test_local_zarr_qc.py` (pytest smoke passes) and ran the full script; produced `Research/16_Local_Zarr_QC_Report.md` with measured fmask bits (L30 water 0%, S30 0.32%, snow both), monthly BT `289–312 K` and `2-px` erosion `112–141` px/field, 57 dual dates with shared-band `r = 0.97–0.99`, and `Δt`/`valid_frac` distributions (`L30 Δt>45 d` `0.64%`, S30 `0%`). No diagnostic execution; `G1` still pending.
+- [x] **OpenSpec 1.1 sibling cross-check:** Read `../thesis_implementation/openspec/specs/physics-hybrid-growth-anomaly-study/spec.md` against `openspec/changes/pinn-identifiability-first-gates/references/external-capability-delta.md`; documented 7 kept/strengthened agreements and 8 deprecated assumptions that must not transfer in `Research/17_OpenSpec11_Sibling_CrossCheck.md`. No file under `../thesis_implementation/` modified.
+- [x] **Stage-1 weather fetch plan + G1 request draft:** `Research/18_Stage1_Weather_Fetch_Plan_and_G1_Request.md` records declared sources (`ERA5-Land/IFS` `w_{≤t}`, `Previous Runs` `IFS HRES` `1–7 d` from Mar 2024), provenance-first fetch procedure, owner open questions Q1–Q4, and the read-only `D2–D8` G1 authorization request. No data fetched; no G1 execution performed.
+
 ## 2026-12-06 — Architecture, Pre-Registration, Consultation Deck & OpenSpec `G0`
 
 - [x] **Vision & handover capture:** Captured PI-SSL-GRU vision (`Research/00_Knowledge_Source_PI_SSL_GRU_Vision.md`) and recorded external LLM handover prompts/synthesis (`Research/09_`, `10_`, `11_`).

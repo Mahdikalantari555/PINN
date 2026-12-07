@@ -1,7 +1,9 @@
 # MEMORY.md — PINN Research Workspace Memory
 
-**Last updated:** 2026-12-06  
+**Last updated:** 2026-12-07  
 **Active Branch / Scope:** `PINN` research & gated experimentation (`Khuzestan` sugarcane, 32-field HLS subset). Maximum scientific claim ceiling: **L2** until `Stage 3` field records exist.
+
+**2026-12-07 update:** Local zarr `§A` QC complete (read-only; `Research/16_`, `cycles/local_zarr_qc.py` + pytest smoke). OpenSpec 1.1 sibling cross-check documented (`Research/17_`). Stage-1 weather fetch plan + G1 authorization request drafted (`Research/18_`) — **no data fetched, G1 still NOT granted**.
 
 ---
 
@@ -21,7 +23,7 @@
 
 | Stage | Source & Status | Enabled Capabilities |
 |---|---|---|
-| **Stage 0** *(verified)* | `hls_farms_subset_2020_2025.zarr` (`L30` 315, `S30` 317, `57` dual dates, `lwir11` TOA BT `284.36–329.47 K`, `172–205` 1-px eroded px/field) | Optical `SAVI/EVI2/NDMI`, `S30 NDRE`, `G5`-gated `L30 ΔT`, Dual-Filter `CST+SPRT`, two-level spatial readout (`≥ 2/8` coherence), `causal_nowcast_early` |
+| **Stage 0** *(verified)* | `hls_farms_subset_2020_2025.zarr` (`L30` 315, `S30` 317, `57` dual dates, `lwir11` TOA BT `284.36–329.47 K`, `112–141` **2-px** eroded px/field; 1-px `≈200`); direct QC `Research/16_` | Optical `SAVI/EVI2/NDMI`, `S30 NDRE`, `G5`-gated `L30 ΔT`, Dual-Filter `CST+SPRT`, two-level spatial readout (`≥ 2/8` coherence), `causal_nowcast_early` |
 | **Stage 1** *(declared)* | `Open-Meteo Historical Weather` (`ERA5-Land/IFS`, `FAO-56 PM ET0`, `tcwv`, `2020–2025`; replaceable by Amir Kabir station) + **`Previous Runs / Single Runs` (`ECMWF IFS HRES` `1–7 d` leads, Mar 2024+)** + live Forecast API | `AGDD` (`9/32/45°C`), `f_T`, `FAO-56` `s_prior`, `causal_nowcast_early` (`2020–2025`), leak-free `true_forecast_risk` (`Mar 2024+` only; `2020–2023` = `nowcast` or `forecast_proxy_perturbed`), optional `IMW LST → CWSI_LST` (`no METRIC`) |
 | **Stage 2** *(declared)* | `Sentinel-1 GRD` (`VV`, `VH`, `VH/VV`) strictly per-orbit | Sub-canopy waterlogging / moisture shifts across cloud gaps |
 | **Stage 3** *(absent)* | Field harvest, irrigation, `ECe`, biomass/yield logs | Unlocks `L3/L4` ground-truth validation (keeps ceiling at `L2` until acquired) |
@@ -46,6 +48,9 @@
 - **`Research/13_External_Search_Literature_Log.md`:** Verified external search references with URLs/DOIs (incl. §5 continuous-time SDEs, crop-clock EnKF, Dual-Filter `CST+SPRT`).
 - **`Research/14_PISSM_Mathematical_Formulation.md`:** Frozen continuous-time 3-state equations, `D1` table, vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) blueprint, `EnKF` internal comparator note.
 - **`Research/15_Evaluation_Protocol_And_Preregistration.md`:** Locked thresholds, `R1–R7/F1–F5/C1–C5` & `cycles/provenance.json` audit, analytical `D1` scale-invariance proof, pixel/zonal schema, and `LOFO/LOYO` evaluation protocol.
+- **`Research/16_Local_Zarr_QC_Report.md` + `cycles/local_zarr_qc.py`:** Reproducible read-only QC; measured fmask (L30 water 0%, S30 0.32%; snow both), monthly BT `289–312 K`, 57 dual dates (shared-band `r = 0.97–0.99`, S30 slightly lower reflectance), `L30 Δt>45 d` frac `0.64%` / S30 `0%`, `valid_frac` all `1.000` after erosion. pytest smoke passes.
+- **`Research/17_OpenSpec11_Sibling_CrossCheck.md`:** 7 agreements kept/strengthened; 8 deprecated assumptions that must not transfer (exact cycles/`t_start`, 7 fitted RUE params, physical-NDVI output, daily-integrated dynamics, DOY/GDD-primary baseline, fixed E1–E5, fixed 1450 °C·d senescence). No cross-repo edit.
+- **`Research/18_Stage1_Weather_Fetch_Plan_and_G1_Request.md`:** Provenance-first Stage-1 fetch plan + read-only `D2–D8` G1 authorization request; no data fetched, G1 pending.
 - **`todo.md` & `done.md`:** `todo.md` holds **only future/pending tasks**; completed items move to `done.md` with date and artifact path.
 - **`AGENTS.md`:** Binding truthfulness, staged contract, `Ponytail` discipline, smart CPU/agent parallelism, and `MEMORY.md` / `done.md` / `todo.md` maintenance rules.
 
@@ -56,3 +61,4 @@
 - **Hardware (`i7-12700H`, 23 GiB RAM, CPU-only):** Vectorize NumPy first; cap `ProcessPoolExecutor` workers (`≤ 6–8`) with `OMP/OPENBLAS/MKL_NUM_THREADS=1`; stream chunked zarr slices.
 - **Sandbox vs Local Workstation:** `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`, `../thesis_implementation/`, and `../thesis_research/memory/` reside on the owner's local machine (not mounted in this cloud sandbox).
 - **Data Traps:** `lwir11` is TOA BT (not LST); `cycles/` boundaries are unvalidated; 57 `L30/S30` dual dates must collapse without double-counting; all 32 fields are contiguous in one estate (`LOFO` geographic independence limit).
+- **QC-confirmed facts (`Research/16_`, 2026-12-07):** fmask stored as **uint8** (provenance.json said float32 — corrected); `L30` water bit absent, `S30` water `0.32%`, snow in both; `2-px` erosion `112–141` px/field (1-px `≈172–205`); shared-band dual-sensor `r = 0.97–0.99` with S30 slightly lower reflectance; `L30` max gap `57 d` (`Δt>45 d` frac `0.64%`), S30 max `35 d` (`0%`).

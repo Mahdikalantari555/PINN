@@ -60,7 +60,7 @@ Deliverables in `scratch/results/figures/synthetic/`:
 - `fig2_gap_histogram.png` — acquisition-gap distribution, `>45 d` marked
 - `fig3_recovery_diagnostics.png` — κ recovery histogram, bias spread, κ–α scatter
 - `fig4_alert_burden.png` — mean alert rate by scenario (controls vs stress arms)
-- `synthetic_metrics.json` — machine-readable summary (claim level embedded)
+- `synthetic_metrics.json` — machine-readable summary (generated locally; `scratch/results/figures/` is git-ignored)
 
 Local (read-only, `geo` env, raw channels only — interpretation requires the G1 owner decision):
 ```bash
@@ -90,4 +90,4 @@ read-only zarr loader; the fitting / AC-16 / Dual-Filter code stays unchanged.
 - `test_pissm_scratch.py` — fast pytest checks (AC-16, recovery, coherence, smoke)
 - `test_pissm_visualize.py` — synthetic figure smoke tests + local-mode failure-path test
 - `results/scratch_report.md` — generated initial results (committed snapshot)
-- `results/figures/synthetic/` — generated figure output directory (PNGs git-ignored repo-wide; regenerate with the command above)
+- `results/figures/synthetic/` — generated figure/JSON output directory (git-ignored; regenerate with the command above)

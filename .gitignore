@@ -21,3 +21,6 @@ __pycache__/
 .agents/
 .kilo/
 .kilocode/
+
+# generated visual artifacts (regenerate locally)
+scratch/results/figures/

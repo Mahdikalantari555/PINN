@@ -2,15 +2,16 @@
 
 **Date created:** 2026-12-07
 **Status:** `OPEN` — **every answer below is TENTATIVE / non-definitive (`غیرقطعی`)**.
-**Source of answers:** Owner responses via structured questions on 2026-12-07 (Q1–Q5 answered; Q6+ still open).
+**Source of answers:** Owner responses via structured questions on 2026-12-07 (Q1–Q5 answered; Q6 answered later the same day — G1 Option A granted; Q7+ still open).
 **Rule:** This document stays open permanently. Any answer may be revised later by the owner.
 When an answer changes, update this file (date + reason), then update any dependent
-document (`Research/18_`, `MEMORY.md`, `todo.md`) in the same commit. Never treat a
-tentative answer as frozen pre-registration — frozen values live only in `Research/15_` §1.
+document (`Research/18_`, `Research/20_`, `MEMORY.md`, `todo.md`) in the same commit.
+Never treat a tentative answer as frozen pre-registration — frozen values live only in `Research/15_` §1.
 
-> **Claim boundary:** `[design-only]`. Tentative answers do not authorize G1 execution,
-> do not fetch weather data, and do not change the L2 ceiling. G1 remains NOT GRANTED
-> until the owner explicitly grants it (see Q6).
+> **Claim boundary:** `[design-only]`. Tentative answers do not fetch weather data by
+> themselves and do not change the L2 ceiling. G1 was **granted 2026-12-07 (Option A)** —
+> see `Research/20_G1_Authorization_2026-12-07.md`. Diagnostics still require the recorded
+> scope and are not a `G2` verdict.
 
 ---
 
@@ -23,7 +24,7 @@ tentative answer as frozen pre-registration — frozen values live only in `Rese
 | **Q3** | Grid alignment: nearest station-to-field centroid vs bilinear over the 100×164 zarr grid? | **Nearest** (nearest-neighbour to field centroid / grid cell) | OPEN / TENTATIVE | Before Stage-1 tensor build (`Research/15_` §4 schema); if spatial representativeness review disagrees |
 | **Q4** | Is Amir Kabir station data obtainable, or should reanalysis stand as sole Stage 1? | **Unknown** — recorded as `absent` until obtained and provenance-verified | OPEN / TENTATIVE | When station data is actually obtained (or confirmed unobtainable) |
 | **Q5** | Scratch prototype scope (`scratch/`): synthetic-only, skeleton-only, or synthetic + local-ready? | **Synthetic results + local-ready** — run PISSM on synthetic data in sandbox for initial results, with code structured to run on the local zarr after G1 | OPEN / TENTATIVE | After supervisor feedback; if scratch results mislead, downgrade to skeleton-only |
-| **Q6** | G1 authorization (`Research/18_` §5): (a) full D2–D8, (b) fetch-only, (c) defer both? | **Not answered yet** — G1 still NOT GRANTED | OPEN | Owner decision required before any §B execution |
+| **Q6** | G1 authorization (`Research/18_` §5): (a) full D2–D8, (b) fetch-only, (c) defer both? | **Granted — Option A** (full read-only D2–D8 + Stage-1 fetch + signed G2 report), recorded 2026-12-07 in `Research/20_`. Execution still pending on the workstation; not a `G2` verdict | OPEN / GRANTED (2026-12-07) | If owner narrows scope to (b)/(c) or changes Q1–Q3 before execution; after D2–D8 report for the G2 decision |
 | **Q7** | Supervisor summary format: update 16-slide deck, 1-page summary doc, or both? *(new, 2026-12-07)* | **Not answered yet** — scratch report (`scratch/results/scratch_report.md`) is the interim summary for owner review | OPEN | After owner reviews scratch results |
 | **Q8** | Stage 2 (Sentinel-1) and Stage 3 (field records): pursue now or defer? *(from `todo.md` §C)* | **Deferred** (default; not explicitly answered) | OPEN / TENTATIVE | After G2 decision |
 
@@ -44,5 +45,6 @@ tentative answer as frozen pre-registration — frozen values live only in `Rese
 | Date | Change |
 |---|---|
 | 2026-12-07 | Created. Q1=both, Q2=Open-Meteo ET0, Q3=nearest, Q4=unknown, Q5=synthetic+local-ready (all tentative, owner answers). Q6–Q8 open. Scratch prototype started in `scratch/` (synthetic, design-only, not G1). |
+| 2026-12-07 | Q6 **answered by owner: Option A granted** (full read-only D2–D8 + Stage-1 fetch + signed G2 report), recorded in `Research/20_G1_Authorization_2026-12-07.md`. Q7–Q8 remain open. No execution in sandbox. |
 
 **Artifact:** `/home/mahdi/RS/Thesis/PINN/Research/19_Open_Questions_Tentative.md`

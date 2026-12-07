@@ -24,3 +24,5 @@ __pycache__/
 
 # generated visual artifacts (regenerate locally)
 scratch/results/figures/
+scratch/results/local_run/
+scratch/results/weather_stage1/

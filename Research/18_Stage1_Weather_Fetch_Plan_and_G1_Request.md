@@ -7,6 +7,8 @@ been authorized, no diagnostic has been run.**
 until the owner authorizes `G1`, the files are downloaded and provenance-verified.
 **Claim ceiling:** L2 (unchanged; L3/L4 need `Stage 3` field records).
 
+**Update 2026-12-07:** Owner granted **G1 — Option A** (this document's §5(a)). See `Research/20_G1_Authorization_2026-12-07.md` for the recorded scope and hard limits. Nothing has been executed in the cloud sandbox; the workstation fetch/execution procedure in §3 now applies. Endpoints/models must be re-verified at fetch time per §6.
+
 ---
 
 ## 1. Why this plan exists

@@ -3,7 +3,7 @@
 **Change ID:** `pinn-identifiability-first-gates`  
 **Repository:** `PINN` (`/home/mahdi/RS/Thesis/PINN`)  
 **Reference research documents:** `Research/05_...` through `Research/15_Evaluation_Protocol_And_Preregistration.md`  
-**Status:** **`G0` Spec & Pre-Registration APPROVED by Owner (2026-12-06)**. Diagnostic execution (`G1`) still requires separate owner authorization; production implementation (`G3`) remains forbidden.
+**Status:** **`G0` Spec & Pre-Registration APPROVED by Owner (2026-12-06). `G1` diagnostic execution GRANTED by Owner (2026-12-07, Option A — `Research/20_G1_Authorization_2026-12-07.md`); production implementation (`G3`) remains forbidden.**
 
 **Data contract (Staged Contract — owner revision 2026-12-06, `AGENTS.md`):**
 - **Stage 0 (Verified):** `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` alone (`L30` 315, `S30` 317, 57 dual-sensor dates, `lwir11` TOA BT).
@@ -69,7 +69,7 @@ Maximum claim ceiling remains **L2** until `Stage 3` independent field records a
 | Gate | Meaning | Status in this change |
 |---|---|---|
 | **`G0`** — Specification & Pre-registration | Approve proposal, staged spec, `14_PISSM` equations, `15_` protocol & pre-registered numbers | **APPROVED by Owner (2026-12-06)** |
-| **`G1`** — Diagnostic execution authorization | Separate owner approval to run `todo.md §B` local zarr QC & `D2–D8` diagnostic scripts | **Not granted** |
+| **`G1`** — Diagnostic execution authorization | Owner approval to run `todo.md §B` local zarr QC & `D2–D8` diagnostic scripts | **GRANTED by Owner (2026-12-07, Option A — see `Research/20_`)** |
 | **`G2`** — Feasibility acceptance | `D1–D8` evaluation pass and uncertainty acceptance | **Not evaluated** |
 | **`G3`** — M0/PISSM implementation | Separate implementation change after `G2` | **Forbidden** |
 

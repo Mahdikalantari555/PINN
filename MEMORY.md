@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-07  
 **Active Branch / Scope:** `PINN` research & gated experimentation (`Khuzestan` sugarcane, 32-field HLS subset). Maximum scientific claim ceiling: **L2** until `Stage 3` field records exist.
 
-**2026-12-07 update:** Local zarr `§A` QC complete (read-only; `Research/16_`, `cycles/local_zarr_qc.py` + pytest smoke). OpenSpec 1.1 sibling cross-check documented (`Research/17_`). Stage-1 weather fetch plan + G1 authorization request drafted (`Research/18_`) — **no data fetched, G1 still NOT granted**. Open-questions register created (`Research/19_`, Q1–Q5 tentative: both ERA5-Land+IFS, Open-Meteo ET0, nearest, station unknown, scratch synthetic+local-ready). Preliminary synthetic PISSM prototype in `scratch/` (`[design-only]`, not G1) with initial results in `scratch/results/scratch_report.md` for supervisor summary. Minimal visual outputs implemented (`scratch/pissm_visualize.py` + `scratch/results/figures/synthetic/`): synthetic timelines/gap histogram/κ-recovery/alert-burden figures + read-only local raw-channel mode (`--zarr/--roi`, not run in sandbox; interpretation gated by G1); 7 pytest passed.
+**2026-12-07 update:** Local zarr `§A` QC complete (read-only; `Research/16_`, `cycles/local_zarr_qc.py` + pytest smoke). OpenSpec 1.1 sibling cross-check documented (`Research/17_`). Stage-1 weather plan recorded (`Research/18_`). Open-questions register created (`Research/19_`; Q1–Q5 tentative). **Owner granted `G1` Option A on 2026-12-07 — recorded in `Research/20_G1_Authorization_2026-12-07.md` (`D2–D8` + Stage-1 fetch authorized read-only; not executed in sandbox; `G2` not evaluated; `G3` still forbidden).** Preliminary synthetic PISSM prototype + minimal visual outputs in `scratch/` (`[design-only]`). Local workstation tooling written in `scratch/local_tools/` (read-only; git-ignored outputs; 15 pytest passed; real-data execution pending on owner machine).
 
 ---
 
@@ -33,8 +33,8 @@
 ## 3. Frozen Pre-Registration & Gate Status (`G0` Approved 2026-12-06)
 
 - **Gate Status (`openspec/changes/pinn-identifiability-first-gates/`):**
-  - **`G0` (Specification & Pre-registration):** **APPROVED by Owner (2026-12-06)** — `25 / 40` OpenSpec tasks done (`§1.2–1.5`, `§2`, `§3`, `§4`, `§5.1`).
-  - **`G1` (Diagnostic Execution on Local `zarr`):** **NOT GRANTED** (awaiting separate owner authorization).
+  - **`G0` (Specification & Pre-registration):** **APPROVED by Owner (2026-12-06)** — `26 / 40` OpenSpec tasks done (`§1.2–1.5`, `§2`, `§3`, `§4`, `§5.1–5.2` with G1 grant recorded in `Research/20_`); `G1` granted 2026-12-07, `G2` not evaluated, `G3` forbidden.
+  - **`G1` (Diagnostic Execution on Local `zarr`):** **GRANTED by Owner (2026-12-07, Option A)** — recorded in `Research/20_G1_Authorization_2026-12-07.md`; `D2–D8` **not yet executed**; `G2` not evaluated.
   - **`G2` (Feasibility) / `G3` (Production Implementation):** **NOT EVALUATED / FORBIDDEN**.
 - **Owner-Locked Thresholds (`Research/15_` §1):**
   - `FAR ≤ 5%` (alert budget `≤ 2.0 / field-season`); `D2 |ρ| ≤ 0.90`; `D3` relative bias `≤ 15%` & `95% CI` coverage `[88%, 98%]`; `D4` saturation `≤ 25%`; `D6` cross-sensor `L30/S30` `r ≥ 0.85`; `AC-20 / D8` vs `A2`: `ΔAUPRC ≥ +0.03` or `Δdelay ≤ −5 d`; `c(t) ≥ 15` valid fields; `Δt > 45 d` flagged `unassessable_gap`; `AC-16` causal tolerance `ε = 1e−6`; `LOFO + LOYO (±30 d buffer)` with paired `L30/S30` holdout; `G5` thermal admission (`ΔAUPRC ≥ 0` + `≥ 5%` MDM or `≤ −2 d` lead); harvest reset (`ΔSAVI + SWIR/NDTI + φ_min + pending 2-date / ≥ 35% swath`); `τ_c` fallback (`DOY/AGDD + OU → A2`).

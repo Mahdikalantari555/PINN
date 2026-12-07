@@ -1,8 +1,6 @@
 # scratch/ — Preliminary PISSM Prototype (Synthetic, Design-Only)
 
-**Status:** `[design-only]` `[synthetic]` — **NOT a G1 diagnostic, NOT real zarr results,
-NOT stress detection on real fields.** Claim ceiling stays L2. No weather data fetched.
-G1 remains NOT GRANTED (`Research/18_` §5, `Research/19_` Q6).
+**Status:** `[design-only]` `[synthetic]` for synthetic results. As of 2026-12-07 the owner granted **`G1` Option A** (`Research/20_`) for read-only local-zarr diagnostics + Stage-1 fetch; nothing has been executed on real data in the sandbox yet. Claim ceiling stays L2; `G2`/`G3` are separate owner decisions. No weather data fetched in sandbox.
 
 ## Why this exists
 The supervisor asked for a summary of the material before the next meeting. This folder
@@ -77,6 +75,32 @@ Deliverables in `scratch/results/figures/local/`:
 Local mode **does not fit or claim stress** on real fields; it renders raw channels
 (2-px erosion, HLS fmask validity incl. nodata/cloud/adjacent/shadow/water/snow bits)
 and gap diagnostics only. Full real-data fitting / D2–D8 stay gated behind G1.
+
+## Local tools for the owner workstation (`scratch/local_tools/`)
+Added 2026-12-07 after the owner granted **G1 Option A** (`Research/20_`). Read-only; outputs go to git-ignored `scratch/results/local_run/` and `scratch/results/weather_stage1/`. **Not executed in the cloud sandbox** (no zarr, no Open-Meteo egress) — run these on the workstation `geo` env.
+
+```bash
+cd /home/mahdi/RS/Thesis/PINN
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/local_tools/run_local_pipeline.py \
+    --steps inventory,timeseries,gap,scatter,bt --max-fields 3   # smoke first
+# full 32 fields: drop --max-fields
+# per-field fit after timeseries step:
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/local_tools/pissm_fit.py \
+    --csv scratch/results/local_run/timeseries/field_timeseries.csv --field 13 --sensor L30
+# gallery of generated outputs:
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/local_tools/figure_manifest.py \
+    --out-dir scratch/results/local_run --title "PINN local run"
+# Stage-1 fetch (G1 scope A): one audit month first
+/home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/local_tools/weather_fetch.py \
+    --lat 31.3 --lon 48.7 --mode both --smoke
+```
+
+Tools: `inventory.py`, `field_timeseries.py`, `gap_validity.py`, `dual_sensor_scatter.py`,
+`thermal_bt.py`, `weather_fetch.py` (fail-closed, SHA256 provenance; re-verify endpoints at fetch
+time), `pissm_fit.py` (reduced Stage-0 shortcut; κ×α product-identifiable only — full
+profile-likelihood refinement is the next step), `figure_manifest.py`, `run_local_pipeline.py`.
+
+Claim level stays **L2**; tools are diagnostics, never production; no `thesis_implementation/` edits.
 
 ## Local-ready note (Q5 tentative: synthetic + local-ready)
 The estimator functions (`fit_kappa_alpha`, `causal_anomaly_at`, `dual_filter`) take

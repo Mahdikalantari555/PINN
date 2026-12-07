@@ -38,6 +38,11 @@ def write_report(results, path):
                  f"+ LOYO ({len(results['split_manifest']['loyo'])}, ≥{results['split_manifest']['loyo'][0]['buffer_days']} d buffer).")
     lines.append(f"- Fields evaluated: {len(results['fields_used'])} of 32 "
                  f"(mode `{results['mode']}`).")
+    imp = results.get("improvements") or {}
+    if imp:
+        lines.append("- **Improvements active in this run** (all evidence-labelled; thresholds unchanged):")
+        for k, v in imp.items():
+            lines.append(f"  - `{k}`: {v}")
     lines.append("")
     lines.append("## 1. Gate summary (frozen thresholds vs measured)")
     lines.append("")

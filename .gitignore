@@ -26,3 +26,6 @@ __pycache__/
 scratch/results/figures/
 scratch/results/local_run/
 scratch/results/weather_stage1/
+
+# local dev virtualenv (this workspace only)
+.venv-improvements/

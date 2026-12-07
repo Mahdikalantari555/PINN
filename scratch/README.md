@@ -119,3 +119,17 @@ read-only zarr loader; the fitting / AC-16 / Dual-Filter code stays unchanged.
 - `test_pissm_scratch.py`, `test_pissm_visualize.py`, `test_local_tools.py`, `test_cycle_pissm_full.py` — pytest suites (22 passed in sandbox venv)
 - `results/scratch_report.md` — generated initial results (committed snapshot)
 - `results/figures/synthetic/` — generated figure/JSON output directory (git-ignored; regenerate with the command above)
+
+## Improvements from the 2026-12-07 full run (`6082894` → `main`)
+
+Implemented in `scratch/water_balance.py`, `scratch/pissm_full.py`, `scratch/cycle_reset.py`, `scratch/d2_d8_harness.py`:
+
+- **FAO-56 root-zone water balance** (`water_balance.py`): daily depletion bookkeeping (`Dr` update, `Ks`, `s_prior = 1 - Ks`), USDA-SCS effective precipitation, indicative sugarcane `Kc` curve (normalized cycle progress), explicit irrigation slot (`irrigation_known=False` unless supplied). `s_prior` is STILL NaN in the tensor; harness computes it on the fly for tensor-based fits (`--forcing fao56|zeros`, default `fao56`, **rainfed upper bound since irrigation is unknown**).
+- **Per-cycle fit rebasing** in D2/D5 (acq rebased to each cycle start — correct growth-from-reset dynamics).
+- **Robust likelihood** (`likelihood="student-t"`, ν=5, IRLS) + soft `α ~ N(1.0, 0.15)` prior; `sigma_b` fixed at 0.033 (Research/16_ HLS QC residual scale) with t(0.975, dof) critical values for D3 CIs; `sigma_b=None` (MAD self-estimate) supported but NOT used by the gates (coverage erratic: 0.47–0.75).
+- **D3 multi-point envelope** (4 cells, non-gated) + legacy side-by-side (normal fit) — reported, never gated.
+- **D5/G4 two-class separation**: alerts in the 45 d post-confirmed-reset window are harvest-classed (excluded from stress FAR; `FAR_unmasked` reported too); controls require SAVI drop > threshold AND SWIR16 rise ≥ +0.08 when available; Fits use student-t + prior.
+- **D7/D8**: student-t prefix fits; PISSM gated score kept as pre-registered unweighted causal residual (the stress-weighted variant is retained as non-gated diagnostic only — in rain-free synthetics it is a monotone time ramp and fails the phenology-shift negative arm 0.92 vs 0.05 budget; it may be used on real fields where `s_fao56` varies with actual rainfall). A2 comparator unchanged; thermal G5 branch unchanged.
+- **AC-16** unchanged (ε ≤ 1e−6); **thresholds untouched**.
+
+Honest outcomes on synthetic re-tests: bias still ≤ 1% in all configurations; coverage on the frozen single-point D3 cell is ~1.0 (over-covered, capped by the 0.98 upper bound) — the gate is **not satisfiable as posed** on a well-specified synthetic; reportable finding, fallback per frozen protocol if the owner agrees. Tests: `scratch/test_pissm_improvements.py` (12 tests, all synthetic).

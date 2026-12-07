@@ -113,7 +113,9 @@ read-only zarr loader; the fitting / AC-16 / Dual-Filter code stays unchanged.
 ## Files
 - `pissm_scratch.py` — prototype + report generator (vectorized NumPy, CPU-only)
 - `pissm_visualize.py` — minimal synthetic figures + read-only local raw-channel figures
-- `test_pissm_scratch.py` — fast pytest checks (AC-16, recovery, coherence, smoke)
-- `test_pissm_visualize.py` — synthetic figure smoke tests + local-mode failure-path test
+- `local_tools/` — local-workstation read-only inventory/timeseries/gap/scatter/BT/weather-fetch/fit/manifest tools (G1 Option A for real-data execution)
+- `cycle_reset.py` — candidate crop-cycle/harvest-reset segmentation (`[design-only]`, unvalidated)
+- `pissm_full.py` — full daily `(B, φ, s)` integrator + bounded fit scaffold (research-grade, not production)
+- `test_pissm_scratch.py`, `test_pissm_visualize.py`, `test_local_tools.py`, `test_cycle_pissm_full.py` — pytest suites (22 passed in sandbox venv)
 - `results/scratch_report.md` — generated initial results (committed snapshot)
 - `results/figures/synthetic/` — generated figure/JSON output directory (git-ignored; regenerate with the command above)

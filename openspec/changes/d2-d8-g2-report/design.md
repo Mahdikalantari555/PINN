@@ -1,0 +1,10 @@
+# Design (`d2-d8-g2-report`)
+## Decisions
+1. Harness is a thin orchestrator over `pissm_full.fit_full_cycle` per cycle; nothing re-implements dynamics.
+2. Training folds first: D2/D3 never see holdout; LOFO/LOYO holdout used only for final stability table; paired L30/S30 dates stay together.
+3. Injections are non-circular: stress signals are injected into channels without changing model physics terms, verified by a negative phenology-shift arm that must NOT alert.
+4. Report generator writes the numbers and the frozen thresholds side-by-side; any PASS is marked `gate=PASS(owner to ratify)`.
+5. G5 thermal branch is computed but only admitted if it improves ΔAUPRC ≥ 0 and ≥ 5% MDM or ≤ −2 d lead — otherwise the branch is reported as rejected.
+## Risks
+- Estate replication: 32 contiguous fields → all LOFO/LOYO statements carry an explicit limitation note.
+- Cycle mis-segmentation → confidence-weighted results only; low-confidence cycles excluded from headline metrics (counted separately).

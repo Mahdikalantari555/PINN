@@ -2,6 +2,14 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-07 — Four OpenSpec Change Slices + Synthetic-First Implementation (`cycle_reset`, `pissm_full`)
+
+- [x] **OpenSpec changes proposed (all 4):** `stage1-tensor-after-fetch` (blocked on verified Stage-1 manifests), `cycle-reset-segmentation`, `pissm-full-state-space`, `d2-d8-g2-report` (blocked on 1–3 + fetch). Each carries full `proposal.md`/`design.md`/`spec.md`/`tasks.md` with staged contract, L2 boundary, and G-gates explicit; no implementation promoted to production; no thresholds edited.
+- [x] **Change 2 implemented:** `scratch/cycle_reset.py` — robust SAVI-drop reset detection (abs + robust-z), optional NDTI-style `SWIR16/red` confirmation, `min_cycle_days` enforcement, explicit `fallback_annual` (low-confidence) and `single_cycle` paths; writes git-ignored `cycles.csv` + report + manifest.
+- [x] **Change 3 implemented:** `scratch/pissm_full.py` — daily `(B, φ, s)` integrator (saturating OU stress, senescence gate), bounded `least_squares` fit with `pinv` covariance fallback, `κ×α` product-identifiability reporting, `estimate_s_prior_from_obs` (labelled non-GT proxy), `causal_residual_at` enforcing prefix-only fits. Stage-0 default `s_prior=0`.
+- [x] **Tests:** `scratch/test_cycle_pissm_full.py` (sawtooth reset recovery, growth/stress dynamics, product recovery on sparse cadence, AC-16 future-perturbation invariance ε≤1e−6, proxy sign) — **22 pytest passed** overall. CLIs smoke-tested on a synthetic `field_timeseries.csv` fixture (4 candidate cycles recovered from 720 d).
+- [ ] Local runs on real `field_timeseries.csv`, Stage-1 tensor build, and D2–D8 execution remain pending (changes 1 and 4) — no real-data claim made; `G2` not evaluated.
+
 ## 2026-12-07 — Light Execution Profile (`AGENTS.md` revision, owner-approved softening)
 
 - [x] **Two-tier guardrails added to `AGENTS.md` (Execution Profiles):** Light profile is now the default for scratch/synthetic/plots/docs/small read-only QC (real pytest/smoke, honest labels, no fabrication, outputs untracked, smallest diff). Heavy profile reserved for Stage-1 fetch and real-data `D2–D8` diagnostics/`G2` reporting. Stop conditions narrowed to integrity/provenance/claim/boundary/data-contract failures; everything else is warn-and-log. Truthfulness Contract unchanged. `scratch/README.md` notes the Light profile.

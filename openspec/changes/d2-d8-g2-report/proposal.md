@@ -1,7 +1,7 @@
 # Real-Data Diagnostics & G2 Report (`d2-d8-g2-report`)
 
 **Change ID:** `d2-d8-g2-report`  
-**Status:** proposed; blocked on `stage1-tensor-after-fetch`, `cycle-reset-segmentation`, `pissm-full-state-space`.  
+**Status:** harness implemented and smoke-verified 2026-12-07 (`scratch/d2_d8_harness.py` + `scratch/report_g2.py`, 35 pytest passed); full 32-field run and `Research/21_` generation are owner-executed (exact command in `todo.md` Priority 2). No self-verdict; G2 remains an owner decision.  
 **Claim ceiling:** **L2**; this change outputs a *report for the owner's G2 decision*, never a feasibility verdict by itself.
 
 ## Staged data contract

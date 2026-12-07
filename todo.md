@@ -9,8 +9,19 @@
 ## Next Session Priority (`جلسهٔ بعدی — مهم‌ترین کارها به ترتیب`)
 
 1. **Supervisor Meeting & Consultation Capture:** Interim synthetic summary ready in `scratch/results/scratch_report.md` + minimal synthetic figures in `scratch/results/figures/synthetic/` (2026-12-07, `[design-only]`); review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance. Local read-only raw-channel figures (`scratch/pissm_visualize.py --zarr ...`) require the local `geo` env and the G1 decision before interpretation.
-2. **Run D2–D8 diagnostics (G1 Granted 2026-12-07; fetch + tensor DONE):** Owner granted **Option A** (`Research/20_G1_Authorization_2026-12-07.md`). Stage-1 weather fetched/verified (`Research/22_`) and the 32-field tensor built (`scratch/results/local_run/stage1_tensor/tensor.npz` + manifest, boundary `2025-10-01T00:00`) — **do not re-fetch or rebuild** unless inputs change. On the workstation (`geo` env): segment per crop cycle, run the daily integrator (`scratch/pissm_full.py`) + `cycle_reset.py`, then the full `D2–D8`/`G4`/`G5` harness, and produce the signed `Research/21_` feasibility report. **Do NOT treat reduced κ/α fits as evidence** (product-identifiable only; one logistic across 2020–2025 is invalid). Q1–Q4 remain in `Research/19_` (revisable); earlier than `2025-10-01` stays `absent` for `true_forecast_risk`.
-3. **Build Tested `PISSM` Diagnostic Prototype & Run `D2–D8` (`§B` below):** Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic script with `pytest` unit tests + `AC-16` (`ε = 1e−6`) test, run `Stage 0` & `Stage 1` feasibility (`D2–D8`, `G4–G5`, `Early Warning` ablations vs `A2` / `>=2-pass` / internal `EnKF`), and produce `G2` feasibility report.
+2. **Owner runs the full D2–D8 harness (G1 Granted 2026-12-07; fetch + tensor + harness DONE):** Owner granted **Option A** (`Research/20_G1_Authorization_2026-12-07.md`). Stage-1 weather fetched/verified (`Research/22_`), 32-field tensor built (`scratch/results/local_run/stage1_tensor/tensor.npz`, boundary `2025-10-01T00:00`), and the harness `scratch/d2_d8_harness.py` + `scratch/report_g2.py` implemented and smoke-verified — **do not re-fetch or rebuild** unless inputs change. Verified smoke (4 fields, 6 D3 trials, 2 injection trials): 35 pytest passed, 4.5 s, evidence + report written, gates labelled with no self-verdict. **Owner runs the full command below** (workstation `geo` env, cwd `/home/mahdi/RS/Thesis/PINN`, expected <2 min incl. first-call numba compile; outputs git-ignored except the report):
+   ```bash
+   cd /home/mahdi/RS/Thesis/PINN
+   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
+   /home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/d2_d8_harness.py \
+     --tensor scratch/results/local_run/stage1_tensor/tensor.npz \
+     --csv scratch/results/local_run/timeseries/field_timeseries.csv \
+     --out scratch/results/local_run/d2_d8 \
+     --report Research/21_G2_Feasibility_Report.md \
+     --d3-trials 30 --inject-trials 8
+   ```
+   Outputs: `scratch/results/local_run/d2_d8/d2_d8_evidence.json` (machine-readable, git-ignored) + `Research/21_G2_Feasibility_Report.md` (tracked deliverable, **G2 owner decision pending**). Smoke command used for verification: `... d2_d8_harness.py --smoke --out scratch/results/local_run/d2_d8_finalsmoke`. **Do NOT treat reduced κ/α fits as evidence** (product-identifiable only); D2 evaluates the identifiable set (log κ·α, γ_sen, φ_sen), raw κ–α degeneracy is expected D1(F1). Q1–Q4 remain in `Research/19_`; earlier than `2025-10-01` stays `absent` for `true_forecast_risk`.
+3. **Post-run owner G2 decision (`OpenSpec 5.7`):** after the full run, read `Research/21_` and the evidence JSON, ratify or reject each `gate=PASS(owner to ratify)` / `FAIL` in a signed note (`Research/20_`-style), apply frozen fallbacks (`DOY/AGDD + OU` → `A2`) where gates fail, and record in ledgers. No `G3` action. See `§B` below for the implemented harness coverage and the two intentional omissions (internal Stage-1 EnKF and ≥2-pass comparators are not supervisor-facing).
 
 ---
 
@@ -25,11 +36,11 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 ## B. Diagnostic Prototype & Feasibility Execution (`Strictly requires separate G1 Owner Authorization`)
 
 - [x] Obtain explicit owner authorization (`G1`) for read-only diagnostic code (`OpenSpec 5.2`) confirming production detectors/checkpoints/`cycles/` stay untouched. — **Granted 2026-12-07 (Option A; `Research/20_`).**
-- Active implementation slices (OpenSpec): `stage1-tensor-after-fetch` (**unblocked** — verified fetch manifests in `Research/22_`; tensor not built), `cycle-reset-segmentation` (implemented; local run pending on `field_timeseries.csv`), `pissm-full-state-space` (implemented; synthetic tests green; local per-cycle run pending), `d2-d8-g2-report` (proposed; blocked on the other three).
-- [ ] Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic `PISSM` prototype (`Stage 0` & `Stage 1`) + `AC-16` future-perturbation invariance check (`ε = 1e−6`) + fast `pytest` self-checks (`AGENTS.md`).
-- [ ] Evaluate `D2` (`|ρ| ≤ 0.90`, finite 95% profile CIs) and `D3` (`bias ≤ 15%`, `95% CI ∈ [88%, 98%]`) on training folds only (`OpenSpec 5.3–5.4`).
-- [ ] Evaluate `D4–D8`, `G4` negative controls & harvest-vs-stress confusion, `G5` thermal admission (`ΔT` + optional `IMW CWSI_LST`), and `Early Warning` ablations (`A2`, `PISSM-Opt`, `PISSM-Full`, `PISSM+BOCPD`, `>=2-pass`, internal `Stage 1 EnKF` comparator) (`OpenSpec 5.5`).
-- [ ] Produce signed `G2` feasibility report (`D1–D8`, `L2` boundary, estate-replication caveats) and record owner `G2` decision (`OpenSpec 5.6–5.7`).
+- Active implementation slices (OpenSpec): `stage1-tensor-after-fetch` (**implemented**, tensor built), `cycle-reset-segmentation` (implemented), `pissm-full-state-space` (implemented), `d2-d8-g2-report` (**harness implemented + smoke-verified**; full run owner-executed).
+- [x] Implement bounded-thread diagnostic harness (`scratch/d2_d8_harness.py`, `scratch/fast_integrator.py`, `scratch/report_g2.py`) over `pissm_full.py` + `cycle_reset.py`; Numba JIT integrator parity-checked to ≤1e-12 against the pure-Python reference; no dynamics re-implemented. `AC-16` future-perturbation invariance (`ε = 1e−6`) included. 35 pytest passed with `RuntimeWarning` as error. (`AGENTS.md` protected threads via env; `ProcessPoolExecutor` unnecessary — 32-field run is <2 min vectorized/JIT.)
+- [x] Evaluate `D2` (identifiable-set `|ρ| ≤ 0.90`, finite CIs) and `D3` (bias ≤ 15%, coverage ∈ [88%, 98%], ≥30 synthetic trials at zarr cadence) on training folds only (`OpenSpec 5.3–5.4`).
+- [x] Evaluate `D4` saturation census, `D6` 57-dual-date cross-sensor agreement, `D5/G4` window-level FAR on confirmed-reset controls, `G5` thermal ΔT admission, and `D7/D8` AC-20 injection ladder vs `A2` (`OpenSpec 5.5`). **Not included:** internal Stage-1 EnKF and ≥2-pass comparators (design.md: non-supervisor-facing); `IMW CWSI_LST` secondary branch remains absent (no LST input).
+- [ ] Full 32-field run + `Research/21_G2_Feasibility_Report.md` generation (**owner-executed command in Priority 2**), then signed owner `G2` decision (`OpenSpec 5.6–5.7`).
 
 ---
 

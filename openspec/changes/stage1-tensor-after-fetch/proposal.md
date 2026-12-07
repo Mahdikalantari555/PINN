@@ -2,7 +2,7 @@
 
 **Change ID:** `stage1-tensor-after-fetch`  
 **Repository:** `PINN`  
-**Status:** proposed (2026-12-07); implementation blocked on verified Stage-1 fetch manifests.  
+**Status:** implemented 2026-12-07 — tensor built for all 32 fields from verified fetch manifests (`Research/22_`, `scratch/results/local_run/stage1_tensor/`); outputs untracked. Pending owner review before root `tasks.md` update.  
 **Claim ceiling:** **L2**. This change builds inputs; it does not evaluate the model.
 
 ## Staged data contract

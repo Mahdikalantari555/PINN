@@ -3,7 +3,7 @@
 **Last updated:** 2026-12-07  
 **Active Branch / Scope:** `PINN` research & gated experimentation (`Khuzestan` sugarcane, 32-field HLS subset). Maximum scientific claim ceiling: **L2** until `Stage 3` field records exist.
 
-**2026-12-07 update:** Local zarr `§A` QC complete (read-only; `Research/16_`, `cycles/local_zarr_qc.py` + pytest smoke). OpenSpec 1.1 sibling cross-check documented (`Research/17_`). Stage-1 weather fetch plan + G1 authorization request drafted (`Research/18_`) — **no data fetched, G1 still NOT granted**.
+**2026-12-07 update:** Local zarr `§A` QC complete (read-only; `Research/16_`, `cycles/local_zarr_qc.py` + pytest smoke). OpenSpec 1.1 sibling cross-check documented (`Research/17_`). Stage-1 weather fetch plan + G1 authorization request drafted (`Research/18_`) — **no data fetched, G1 still NOT granted**. Open-questions register created (`Research/19_`, Q1–Q5 tentative: both ERA5-Land+IFS, Open-Meteo ET0, nearest, station unknown, scratch synthetic+local-ready). Preliminary synthetic PISSM prototype in `scratch/` (`[design-only]`, not G1) with initial results in `scratch/results/scratch_report.md` for supervisor summary. Minimal visual outputs implemented (`scratch/pissm_visualize.py` + `scratch/results/figures/synthetic/`): synthetic timelines/gap histogram/κ-recovery/alert-burden figures + read-only local raw-channel mode (`--zarr/--roi`, not run in sandbox; interpretation gated by G1); 7 pytest passed.
 
 ---
 
@@ -51,6 +51,8 @@
 - **`Research/16_Local_Zarr_QC_Report.md` + `cycles/local_zarr_qc.py`:** Reproducible read-only QC; measured fmask (L30 water 0%, S30 0.32%; snow both), monthly BT `289–312 K`, 57 dual dates (shared-band `r = 0.97–0.99`, S30 slightly lower reflectance), `L30 Δt>45 d` frac `0.64%` / S30 `0%`, `valid_frac` all `1.000` after erosion. pytest smoke passes.
 - **`Research/17_OpenSpec11_Sibling_CrossCheck.md`:** 7 agreements kept/strengthened; 8 deprecated assumptions that must not transfer (exact cycles/`t_start`, 7 fitted RUE params, physical-NDVI output, daily-integrated dynamics, DOY/GDD-primary baseline, fixed E1–E5, fixed 1450 °C·d senescence). No cross-repo edit.
 - **`Research/18_Stage1_Weather_Fetch_Plan_and_G1_Request.md`:** Provenance-first Stage-1 fetch plan + read-only `D2–D8` G1 authorization request; no data fetched, G1 pending.
+- **`Research/19_Open_Questions_Tentative.md`:** Living OPEN register (Q1–Q5 tentative owner answers 2026-12-07, Q6–Q8 open); revisable, never frozen.
+- **`scratch/`:** Preliminary synthetic PISSM prototype (`pissm_scratch.py` + pytest, 5 passed) — AC-16 passes, synthetic kappa bias −10.5%, FAR 8.1% on controls; `[design-only]`, not G1, local-ready after G1.
 - **`todo.md` & `done.md`:** `todo.md` holds **only future/pending tasks**; completed items move to `done.md` with date and artifact path.
 - **`AGENTS.md`:** Binding truthfulness, staged contract, `Ponytail` discipline, smart CPU/agent parallelism, and `MEMORY.md` / `done.md` / `todo.md` maintenance rules.
 

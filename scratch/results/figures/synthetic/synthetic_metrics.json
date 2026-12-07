@@ -1,0 +1,30 @@
+{
+  "seed": 42,
+  "n_trials": 12,
+  "n_fields": 6,
+  "gap_frac_gt_45d_synthetic": 0.009439899307740718,
+  "n_fits": 72,
+  "kappa_est_mean": 0.01790277777777778,
+  "kappa_est_std": 0.004367484602461542,
+  "bias_rel": -0.10486111111111095,
+  "rho_kappa_alpha": -0.8127237958053714,
+  "alert_burden_by_scenario": {
+    "control": {
+      "alert_rate": 0.08104315591413094,
+      "n": 24
+    },
+    "gradual": {
+      "alert_rate": 0.43584742714054214,
+      "n": 24
+    },
+    "shock": {
+      "alert_rate": 0.13780858740536162,
+      "n": 12
+    },
+    "transient": {
+      "alert_rate": 0.15092279302999115,
+      "n": 12
+    }
+  },
+  "claim_level": "[design-only] [synthetic] \u2014 NOT G1, NOT real zarr"
+}

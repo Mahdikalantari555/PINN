@@ -2,6 +2,17 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-07 — Minimal Visual Outputs (`scratch/pissm_visualize.py`)
+
+- [x] **Minimal visual deliverables proposed + implemented:** `scratch/pissm_visualize.py` renders synthetic figures `fig1_timeline_{control,gradual,shock}.png`, `fig2_gap_histogram.png`, `fig3_recovery_diagnostics.png` (κ histogram/bias/κ–α scatter), `fig4_alert_burden.png`, plus `synthetic_metrics.json`. PNGs regenerate via the documented command; repo `.gitignore` excludes `*.png`, so only `synthetic_metrics.json` + code are committed. `[design-only]` `[synthetic]` — illustrative only, NOT evidence about real fields.
+- [x] **Local-ready raw-channel mode:** same script with `--zarr/--roi` reads the local HLS zarr read-only (2-px erosion, HLS fmask validity incl. nodata/cloud/adjacent/shadow/water/snow) and writes per-field `local_timeline_<fid>.png` (L30/S30 SAVI/EVI2, NDMI, S30 RENDVI, L30 BT (K), valid_frac), `fig_local_gap_histogram.png`, `local_timeseries_field_<fid>_{l30,s30}.csv`, `local_summary.csv`. Raw channels only; no fit/stress claim on real fields; interpretation gated behind the owner G1 decision. Not executed in sandbox (real zarr not present).
+- [x] **Tests:** `scratch/test_pissm_visualize.py` (synthetic output smoke test + local failure-path test); `pytest scratch/test_pissm_scratch.py scratch/test_pissm_visualize.py -q` → 7 passed (sandbox `/tmp/venv-scratch`, numpy 2.4.6, matplotlib 3.11.2).
+
+## 2026-12-07 — Open Questions Register & Scratch Synthetic Prototype (Supervisor Summary Prep)
+
+- [x] **Open-questions register (`Research/19_Open_Questions_Tentative.md`):** Created living OPEN document with owner tentative answers Q1=both (ERA5-Land+IFS), Q2=Open-Meteo ET0, Q3=nearest, Q4=unknown (absent), Q5=synthetic+local-ready — all explicitly non-definitive/revisable; Q6 (G1), Q7 (supervisor format), Q8 (Stage 2/3) remain open. Does not authorize G1.
+- [x] **Preliminary synthetic PISSM prototype (`scratch/`):** `scratch/pissm_scratch.py` + `scratch/test_pissm_scratch.py` (5 pytest passed) + `scratch/README.md`; ran seed 42, 12 trials → `scratch/results/scratch_report.md` (synthetic kappa bias −10.5%, corr −0.81, AC-16 max diff 0.0, control FAR 8.1%, gradual delay median 24.5 d, shock 8.5 d). `[design-only]` `[synthetic]`, NOT G1, NOT real zarr results; code local-ready after G1. Prepared as interim supervisor summary per owner request.
+
 ## 2026-12-07 — Local Zarr QC (`§A`), OpenSpec 1.1 Cross-Check & Stage-1/G1 Prep
 
 - [x] **Romero-Izquierdo (2026) registered:** Added to `Research/13_External_Search_Literature_Log.md` and `Papers/COMPREHENSIVE_READING_NOTES.md` as literature/design context only (not PISSM evidence; full-text path cited).

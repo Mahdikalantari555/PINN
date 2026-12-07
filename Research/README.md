@@ -50,6 +50,7 @@ this repository's data.
 | `16_Local_Zarr_QC_Report.md` | Direct read-only zarr QC (`§A`): fmask bits/water behaviour, `lwir11` seasonal BT + `2-px` erosion counts, `57` dual `L30/S30` band offsets, and `Δt`/`valid_frac` distributions — reproducible via `cycles/local_zarr_qc.py` | Written 2026-12-07; measured on local zarr, no fabrication, no diagnostic execution (`G1` still pending) |
 | `17_OpenSpec11_Sibling_CrossCheck.md` | Requirement-by-requirement comparison of the sibling `physics-hybrid-growth-anomaly-study` spec against this change's `external-capability-delta.md`: agreements kept/strengthened and four deprecated assumptions that must not transfer | Written 2026-12-07; `[design-only]` documentary cross-check, read-only, no cross-repo edit |
 | `18_Stage1_Weather_Fetch_Plan_and_G1_Request.md` | Declared Stage-1 sources/contracts (`ERA5-Land/IFS` `w_{≤t}`, `Previous Runs` `IFS HRES` `1–7 d` from Mar 2024), provenance-first fetch procedure, owner open questions, and the read-only `D2–D8` G1 authorization request | Written 2026-12-07; `[design-only]` plan — no data fetched, no `G1` execution authorized |
+| `19_Open_Questions_Tentative.md` | Living open-questions register: owner tentative answers Q1–Q5 (2026-12-07, all non-definitive/revisable), Q6–Q8 still open; stays open permanently | Created 2026-12-07; `OPEN`/`TENTATIVE`, does not authorize G1 |
 
 *Table 1. Contents of the package. Source: this repository.*
 

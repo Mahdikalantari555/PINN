@@ -9,6 +9,10 @@ all-NaN variable aborts non-zero. No silent imputation.
 Endpoints are defaults matching Research/18_ and MUST be re-verified against official
 docs at fetch time (Open-Meteo terms/models can change). Use --archive-url /
 --previous-runs-url to override without editing code.
+
+Verified 2026-12-07 against https://open-meteo.com/en/docs/ecmwf-api : the IFS HRES
+model identifier is ``ecmwf_ifs`` (not ``ecmwf_ifs_hres``), and current variable names
+are ``wind_speed_10m`` / ``wind_speed_10m_max``. The old ids returned HTTP 400.
 """
 import argparse
 import json
@@ -27,12 +31,14 @@ except ImportError:
 ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 PREVIOUS_RUNS_MIN_DATE = "2024-03-01"
+# shortcut: doc-verified model id (legacy ecmwf_ifs_hres -> HTTP 400), 2026-12-07; upgrade trigger = API error
+PREVIOUS_RUNS_MODEL = "ecmwf_ifs"
 
 DEFAULT_ARCHIVE_DAILY = ("temperature_2m_max,temperature_2m_min,temperature_2m_mean,"
                          "precipitation_sum,et0_fao_evapotranspiration,"
-                         "shortwave_radiation_sum,windspeed_10m_max")
+                         "shortwave_radiation_sum,wind_speed_10m_max")
 DEFAULT_PREVIOUS_BASE = ("temperature_2m,relative_humidity_2m,vapour_pressure_deficit,"
-                         "et0_fao_evapotranspiration,shortwave_radiation,precipitation,windspeed_10m")
+                         "et0_fao_evapotranspiration,shortwave_radiation,precipitation,wind_speed_10m")
 
 
 def _http_json(url, timeout=60):
@@ -67,7 +73,7 @@ def build_previous_runs_url(lat, lon, start, end, base_vars=DEFAULT_PREVIOUS_BAS
                          "2020–2023 must stay causal_nowcast_early, not true_forecast_risk.")
     expanded = ",".join(f"{v}_previous_day{n}" for n in leads for v in base_vars.split(","))
     params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
-              "hourly": expanded, "timezone": "UTC", "models": "ecmwf_ifs_hres"}
+              "hourly": expanded, "timezone": "UTC", "models": PREVIOUS_RUNS_MODEL}
     return f"{url}?{urllib.parse.urlencode(params)}"
 
 

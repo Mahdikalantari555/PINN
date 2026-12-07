@@ -8,7 +8,7 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from local_tools import common, pissm_fit, weather_fetch  # noqa: E402
+from local_tools import common, pissm_fit, weather_fetch, weather_fetch_batch  # noqa: E402
 
 
 def test_qa_invalid_bits():
@@ -50,12 +50,31 @@ def test_weather_url_builders():
     with pytest.raises(SystemExit):
         weather_fetch.build_previous_runs_url(31.3, 48.7, "2020-01-01", "2020-02-01")
     ok = weather_fetch.build_previous_runs_url(31.3, 48.7, "2024-03-01", "2024-03-31")
-    assert "previous_day7" in ok and "ecmwf_ifs_hres" in ok
+    assert "previous_day7" in ok and "ecmwf_ifs" in ok and "ecmwf_ifs_hres" not in ok
+    assert "wind_speed_10m_previous_day1" in ok and "windspeed_10m" not in ok
+    assert "wind_speed_10m_max" in weather_fetch.DEFAULT_ARCHIVE_DAILY
 
 
 def test_weather_previous_runs_rejects_pre_march_2024():
     with pytest.raises(SystemExit):
         weather_fetch.build_previous_runs_url(31.3, 48.7, "2023-12-01", "2024-04-01")
+
+
+def test_weather_batch_splits_locations_and_writes_manifests(tmp_path):
+    locs = [(184, 31.1, 48.2), (185, 31.2, 48.3)]
+    payload = [{"daily": {"time": ["2020-01-01", "2020-01-02"],
+                          "temperature_2m_mean": [10.0, 11.0]}} for _ in locs]
+    recs = weather_fetch_batch.write_batch(payload, locs, "archive", "archive_test",
+                                           str(tmp_path), "https://example.invalid/batch")
+    assert len(recs) == 2 and [r["field"] for r in recs] == [184, 185]
+    for fid in (184, 185):
+        d = tmp_path / f"field_{fid}" / "archive_test"
+        assert len(list(d.glob("archive_*.json"))) == 1
+        m = json.loads((d / "provenance_manifest.json").read_text())
+        assert m["records"][0]["batch_request"] is True
+        assert len(m["records"][0]["sha256"]) == 64
+    bm = json.loads((tmp_path / "archive_test_batch_manifest.json").read_text())
+    assert bm["n_locations"] == 2 and len(bm["records"]) == 2
 
 
 def test_pissm_fit_reduced_recovers_synthetic_logistic():

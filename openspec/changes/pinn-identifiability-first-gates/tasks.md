@@ -40,7 +40,7 @@
 ## 5. Feasibility Authorization and Diagnostic Evaluation (`G1 → G2`)
 
 - [x] 5.1 Complete analytical `D1` assessment classifying every parameter (`Research/15_` §3.2).
-- [ ] 5.2 Obtain separate owner authorization (`G1`) for local zarr QC (`todo.md §B`) and diagnostic-only scripts (`D2–D8`), confirming production artifacts stay untouched.
+- [x] 5.2 Obtain separate owner authorization (`G1`) for local zarr QC (`todo.md §B`) and diagnostic-only scripts (`D2–D8`), confirming production artifacts stay untouched. — **Granted 2026-12-07 (Option A), recorded in `Research/20_G1_Authorization_2026-12-07.md`; diagnostics not yet executed.**
 - [ ] 5.3 Evaluate `D2` on training folds only (`Stage 0` & `Stage 1`); record profile-likelihood plots/CIs without using holdout/calibration slices.
 - [ ] 5.4 Evaluate `D3` under `zarr`-matched sparse cadence (`bias ≤ 15%`, `95% CI coverage ∈ [88%, 98%]`).
 - [ ] 5.5 Evaluate `D4–D8`, `G4` harvest/negative controls, `G5` thermal admission, and `Early Warning` delay/ablation comparisons (`A2`, `PISSM`, `PISSM+BOCPD`, `>=2-pass`, `IMW CWSI_LST`, internal `Stage 1 EnKF`).

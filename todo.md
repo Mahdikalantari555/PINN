@@ -8,8 +8,8 @@
 
 ## Next Session Priority (`جلسهٔ بعدی — مهم‌ترین کارها به ترتیب`)
 
-1. **Supervisor Meeting & Consultation Capture:** Review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance.
-2. **Authorize `G1` & Fetch Verified Stage-1 Weather:** Plan drafted (`Research/18_Stage1_Weather_Fetch_Plan_and_G1_Request.md`, 2026-12-07); awaiting owner decision. Grant explicit `G1` diagnostic authorization; fetch & hash-log `Open-Meteo Historical Weather` (`ERA5-Land/IFS`, `2020–2025` for `w_{≤t}` / `causal_nowcast_early`) + **`Open-Meteo Previous Runs` (`ECMWF IFS HRES` 1–7 d leads from March 2024+ for leak-free `true_forecast_risk`)** + optional `Amir Kabir` station data if obtained.
+1. **Supervisor Meeting & Consultation Capture:** Interim synthetic summary ready in `scratch/results/scratch_report.md` + minimal synthetic figures in `scratch/results/figures/synthetic/` (2026-12-07, `[design-only]`); review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance. Local read-only raw-channel figures (`scratch/pissm_visualize.py --zarr ...`) require the local `geo` env and the G1 decision before interpretation.
+2. **Run Stage-1 Fetch & D2–D8 Diagnostics (G1 Granted 2026-12-07):** Owner granted **Option A** (`Research/20_G1_Authorization_2026-12-07.md`); `scratch/local_tools/` implements the fetch/timeseries/gap/scatter/BT/fit/gallery code (read-only, outputs git-ignored, **not run in sandbox**). On the workstation (`geo` env): run `run_local_pipeline.py` (add `--with-weather`-style explicit fetch per `Research/18_` procedure), hash-verify outputs, then `pissm_fit.py` per field + full `D2–D8` harness, and produce the signed `G2` feasibility report. Tentative Q1–Q4 remain in `Research/19_` (revisable).
 3. **Build Tested `PISSM` Diagnostic Prototype & Run `D2–D8` (`§B` below):** Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic script with `pytest` unit tests + `AC-16` (`ε = 1e−6`) test, run `Stage 0` & `Stage 1` feasibility (`D2–D8`, `G4–G5`, `Early Warning` ablations vs `A2` / `>=2-pass` / internal `EnKF`), and produce `G2` feasibility report.
 
 ---
@@ -24,7 +24,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 ## B. Diagnostic Prototype & Feasibility Execution (`Strictly requires separate G1 Owner Authorization`)
 
-- [ ] Obtain explicit owner authorization (`G1`) for read-only diagnostic code (`OpenSpec 5.2`) confirming production detectors/checkpoints/`cycles/` stay untouched.
+- [x] Obtain explicit owner authorization (`G1`) for read-only diagnostic code (`OpenSpec 5.2`) confirming production detectors/checkpoints/`cycles/` stay untouched. — **Granted 2026-12-07 (Option A; `Research/20_`).**
 - [ ] Download, hash-log, and provenance-verify `Stage 1` weather: `Open-Meteo Historical Weather` (`ERA5-Land/IFS` `2020–2025`, `FAO-56 PM ET0`, `tcwv`) for `causal_nowcast_early` `w_{≤t}`, plus **`Open-Meteo Previous Runs / Single Runs` (`ECMWF IFS HRES` 1–7 d leads, March 2024+)** for leak-free `true_forecast_risk` (keeping `2020–2023` strictly `nowcast` or `forecast_proxy_perturbed`); build read-only pixel/zonal input tensor (`Research/15_` §4) with `pytest` checks in `geo`.
 - [ ] Implement vectorized NumPy + bounded `ProcessPoolExecutor` (`OMP/OPENBLAS/MKL_NUM_THREADS=1`) diagnostic `PISSM` prototype (`Stage 0` & `Stage 1`) + `AC-16` future-perturbation invariance check (`ε = 1e−6`) + fast `pytest` self-checks (`AGENTS.md`).
 - [ ] Evaluate `D2` (`|ρ| ≤ 0.90`, finite 95% profile CIs) and `D3` (`bias ≤ 15%`, `95% CI ∈ [88%, 98%]`) on training folds only (`OpenSpec 5.3–5.4`).
@@ -48,4 +48,4 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - Never mislabel historical `ERA5` or `0h`-stitched `Historical Forecast` as multi-day `w_fcst` (`Research/13_`, `15_`).
 - Claim ceiling **L2** until `Stage 3` field records exist; no causal water-vs-salinity diagnosis.
 - Never implement or edit production code in `../thesis_implementation/` from this workspace.
-- Never run diagnostic code (`§B`) without explicit owner `G1` execution authorization.
+- `G1` diagnostic execution was granted 2026-12-07 (Option A, `Research/20_`); `G2` verdict and `G3` implementation still require separate owner decisions. Diagnostics remain read-only and fail-closed.

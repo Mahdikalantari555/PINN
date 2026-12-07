@@ -1,0 +1,146 @@
+"""
+Shared helpers for scratch/local_tools — read-only, local-machine utilities.
+
+Claim boundary: these tools are diagnostic/QC code. They never modify the zarr,
+never touch production artifacts, and never write into Stage data. Generated
+outputs belong under git-ignored `scratch/results/` paths.
+"""
+import os
+
+os.environ.setdefault("OMP_NUM_THREADS", "1")
+os.environ.setdefault("OPENBLAS_NUM_THREADS", "1")
+os.environ.setdefault("MKL_NUM_THREADS", "1")
+
+import hashlib
+import json
+import subprocess
+from datetime import datetime, timezone
+from pathlib import Path
+
+import numpy as np
+
+# Grid/transform must match cycles/local_zarr_qc.py (HLS 100x164, EPSG:32639)
+LOCAL_GRID_SHAPE = (100, 164)
+LOCAL_TRANSFORM_AFFINE = (30.0, 0.0, 237678.54041693156, 0.0, -30.0, 3435895.7293585395)
+
+DEFAULT_ZARR = "/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr"
+DEFAULT_ROI = "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson"
+DEFAULT_OUT = Path("scratch/results/local_run")
+
+L30_BANDS = ["blue", "green", "red", "nir08", "swir16", "swir22", "lwir11"]
+S30_BANDS = ["blue", "green", "red", "nir08", "nir08a", "rededge05", "rededge06", "rededge07", "swir16", "swir22"]
+SHARED_OPTICAL = ["blue", "green", "red", "nir08", "swir16", "swir22"]
+
+
+def utc_now():
+    return datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
+
+
+def git_sha(repo="."):
+    try:
+        return subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=repo, text=True).strip()
+    except Exception:
+        return "unknown"
+
+
+def sha256_file(path, chunk_size=1 << 20):
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        while True:
+            b = f.read(chunk_size)
+            if not b:
+                break
+            h.update(b)
+    return h.hexdigest()
+
+
+def open_zarr(path):
+    import zarr
+    return zarr.open(str(path), mode="r")
+
+
+def load_roi(path=DEFAULT_ROI):
+    import geopandas as gpd
+    roi = gpd.read_file(path).to_crs("EPSG:32639").sort_values("OGC_FID").reset_index(drop=True)
+    return roi
+
+
+def field_mask(geom, erode_m=60.0, shape=LOCAL_GRID_SHAPE, transform=LOCAL_TRANSFORM_AFFINE):
+    from rasterio.features import geometry_mask
+    from rasterio.transform import Affine
+    return geometry_mask([geom.buffer(-float(erode_m))], transform=Affine(*transform),
+                         invert=True, out_shape=shape)
+
+
+def qa_invalid(fmask, include_water=True):
+    inv = (
+        (fmask == 255)
+        | (((fmask >> 1) & 1) != 0)   # cloud
+        | (((fmask >> 2) & 1) != 0)   # cloud adjacent
+        | (((fmask >> 3) & 1) != 0)   # cloud shadow
+        | (((fmask >> 5) & 1) != 0)   # snow
+    )
+    if include_water:
+        inv |= (((fmask >> 4) & 1) != 0)
+    return inv
+
+
+def l30_bt_k(raw):
+    # Identical conversion to cycles/local_zarr_qc.py / Research/16_
+    return (raw.astype(float) / 0.0001) * 0.01 + 273.15
+
+
+def safe_ratio(num, den):
+    num = np.asarray(num, dtype=float)
+    den = np.asarray(den, dtype=float)
+    out = np.full(np.broadcast_shapes(num.shape, den.shape), np.nan, dtype=float)
+    ok = np.abs(den) > 1e-9
+    out[ok] = num[ok] / den[ok]
+    return out
+
+
+def savi(red, nir):
+    return safe_ratio(nir - red, nir + red + 0.5) * 1.5
+
+
+def evi2(red, nir):
+    return 2.5 * safe_ratio(nir - red, nir + 2.4 * red + 1.0)
+
+
+def ndmi(nir, swir16):
+    return safe_ratio(nir - swir16, nir + swir16)
+
+
+def rendvi(red, rededge06):
+    return safe_ratio(rededge06 - red, rededge06 + red)
+
+
+def b_from_savi(savi_v):
+    return np.clip((np.asarray(savi_v, dtype=float) - 0.10) / 0.60, 0.01, 0.99)
+
+
+def dt_days(times):
+    times = np.asarray(times)
+    return np.diff(times).astype("timedelta64[D]").astype(int)
+
+
+def gap_stats(times):
+    dt = dt_days(times)
+    if len(dt) == 0:
+        return {"n_intervals": 0, "dt_median": None, "dt_max": None, "dt_gt45_frac": None}
+    return {"n_intervals": int(len(dt)), "dt_median": float(np.median(dt)),
+            "dt_max": int(dt.max()), "dt_gt45_frac": float(np.mean(dt > 45))}
+
+
+def write_json(path, obj):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    print(f"[json] {path}")
+
+
+def write_text(path, text):
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text, encoding="utf-8")
+    print(f"[md] {path}")

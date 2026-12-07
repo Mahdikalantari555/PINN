@@ -102,7 +102,9 @@ profile-likelihood refinement is the next step), `figure_manifest.py`, `run_loca
 
 Claim level stays **L2**; tools are diagnostics, never production; no `thesis_implementation/` edits.
 
-## Local-ready note (Q5 tentative: synthetic + local-ready)
+## Local-ready note (Q5 tentative: synthetic + local-ready; Light profile, 2026-12-07)
+Scratch work uses the Light profile (`AGENTS.md` → Execution Profiles): real pytest/smoke, honest claim labels, no fabricated numbers, smallest useful diff, outputs untracked. Stop only on integrity / provenance / claim / boundary failures; everything else is warn-and-log. Heavy profile applies only to Stage-1 fetch and D2–D8 diagnostics on real data.
+
 The estimator functions (`fit_kappa_alpha`, `causal_anomaly_at`, `dual_filter`) take
 plain NumPy arrays `(dates, channels)` — the same shape the Stage-0 tensor
 (`Research/15_` §4) will produce. After G1, replace `generate_synthetic()` with a
@@ -111,7 +113,9 @@ read-only zarr loader; the fitting / AC-16 / Dual-Filter code stays unchanged.
 ## Files
 - `pissm_scratch.py` — prototype + report generator (vectorized NumPy, CPU-only)
 - `pissm_visualize.py` — minimal synthetic figures + read-only local raw-channel figures
-- `test_pissm_scratch.py` — fast pytest checks (AC-16, recovery, coherence, smoke)
-- `test_pissm_visualize.py` — synthetic figure smoke tests + local-mode failure-path test
+- `local_tools/` — local-workstation read-only inventory/timeseries/gap/scatter/BT/weather-fetch/fit/manifest tools (G1 Option A for real-data execution)
+- `cycle_reset.py` — candidate crop-cycle/harvest-reset segmentation (`[design-only]`, unvalidated)
+- `pissm_full.py` — full daily `(B, φ, s)` integrator + bounded fit scaffold (research-grade, not production)
+- `test_pissm_scratch.py`, `test_pissm_visualize.py`, `test_local_tools.py`, `test_cycle_pissm_full.py` — pytest suites (22 passed in sandbox venv)
 - `results/scratch_report.md` — generated initial results (committed snapshot)
 - `results/figures/synthetic/` — generated figure/JSON output directory (git-ignored; regenerate with the command above)

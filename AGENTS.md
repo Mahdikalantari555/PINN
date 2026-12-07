@@ -9,6 +9,26 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 - **Challenge weak premises before building.** Flag leakage, circularity, proxy-vs-truth gaps, train/test contamination, and agronomic/statistical mistakes explicitly (file:line, impact, fix). "PINN/physics-guided" here means process-constrained/residual (GDD/FAO-56/light-use style), not PDE-solving PINN and not "physical consistency" against model-derived products.
 - **Reproducibility minimum.** For any produced result, record command, env, seed(s), data paths, git SHA, and output paths; prefer executable evidence over prose.
 
+## Execution Profiles (Light by Default)
+
+Added 2026-12-07 to keep rigor proportional to risk. The Truthfulness Contract above stays binding in **both** profiles; this section only controls how much process ceremony a task needs.
+
+**Default = Light profile** for scratch work, synthetic experiments, plots/visual outputs, docs, lint/typo fixes, and small read-only QC scripts:
+- Use reasonable judgment and sensible defaults; do not stop for style nits, harmless warnings, or cosmetic deviations. Log them and continue.
+- Still required: real `pytest`/smoke for code behavior, no fabricated outputs/numbers, claim labels (`design-only`/`unvalidated`/evidence level), citation of artifact paths for numbers, smallest useful diff, outputs untracked.
+- Gallery/HTML/manifest for local viewing is fine; it is never committed. A `PROJ`-warning or a known ±K BT aggregation note is logged, not fatal — only *silent* acceptance is forbidden.
+
+**Heavy profile** for anything touching real data diagnostics or gates: Stage-1 weather fetch, Zarr diagnostics `D2–D8`, `G4/G5`, `Research/21_` feasibility report, and any wording implying model acceptance:
+- Requires the recorded owner scope (`Research/20_`), a run manifest (command/env/seed/hashes), fail-closed aborts, no threshold lowering, full D2–D8 evidence before `G2`.
+
+**Stop conditions (both profiles) — only these, everything else is warn-and-log:**
+1. Integrity/provenance broken: hash mismatch, wrong input file, silent fallback/NaN-filling, unseeded nondeterminism in a claimed result.
+2. Boundary violation: writes to `thesis_implementation/`, `cycles/`, Stage data, checkpoints/detectors/splits; production edits outside an authorized change.
+3. Claim violation: synthetic called stress detection on real fields; `G1/G2/G3` implied without the recorded owner decision; L2 ceiling broken; Stage-1 forecast relabeled from 2020–2023 `0h`-stitched/reanalysis as `true_forecast_risk`.
+4. Data contract violation: METRIC-as-input, LAI, Landsat ST_B10, upstream archive opened as a silent source.
+
+**Scratch PR checklist (short):** (1) which user-visible problem does this solve? (2) what test proves it? (3) what is the claim boundary? (4) outputs untracked? (5) what was skipped/not checked? If these five are answered, the PR is acceptable to review; no extra ceremony needed.
+
 ## Data (Critical)
 
 - **Staged data contract (owner revision 2026-12-06, superseding the earlier same-day single-source-only restriction).** The verified Stage-0 source is `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr` alone. Two declared extensions are admissible **when explicitly added with provenance before use** (source, resolution, coverage, units/scale, alignment — and labelled by stage in every output): **Stage 1 — weather** (daily Tmax/Tmin/Tmean, humidity/VPD, precipitation, radiation, wind; station network or ERA5-Land reanalysis) enabling thermal-time/AGDD forcing, FAO-56 ET0 and dual-Kc soil-water balance, and process-model drivers; **Stage 2 — Sentinel-1 GRD VV/VH** (event-time, per-orbit handling) for SAR structure/waterlogging features. Until an extension is actually added and verified it stays `absent` and no result may assume it. Still absent until separately declared: ready-made METRIC products as inputs (ETa, ETrF, CWSI, LST — model-derived products must never be both input and validation reference), the 490-field Landsat archive and its cycle tables, the raw MPC GeoTIFF archive and its `manifest.csv` as a silent data source, farm attribute tables (variety, age or ratoon class), and harvest/irrigation/ECe/biomass/yield labels. No validated cycle boundaries exist.
@@ -30,7 +50,7 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 
 Adapted from `DietrichGebert/ponytail` (`full` mode) and tailored to this CPU-only scientific workspace (`i7-12700H`, 23 GiB RAM):
 
-- **Smallest complete change:** solve the verified task with the least new code. Skip unrequested abstractions, wrappers, config layers, boilerplate, or "for later" scaffolding; keep values in the native array/file form already used. Deletion beats addition.
+- **Smallest complete change:** solve the verified task with the least new code. Skip unrequested abstractions, wrappers, config layers, boilerplate, or "for later" scaffolding; keep values in the native array/file form already used. Deletion beats addition. (Profile matters: Light tasks must not inherit the Heavy-profile ceremony — see Execution Profiles.)
 - **Scope & root cause first:** before editing, read the task, callers, specs/gates, tests, and blast radius. When fixing a bug, inspect every caller and fix the root cause once in shared code.
 - **Reuse before adding:** prefer existing repo helpers, Python stdlib, and already-installed `geo` packages (`numpy`, `scipy`, `xarray`, `zarr`, `pytest`); never add a dependency for a few lines.
 - **Tests & explicit shortcuts:** every new non-trivial script/kernel/filter/parser must leave a fast `pytest` unit/smoke check runnable in `geo`. Any bounded approximation must carry a `# shortcut: <limit>, <upgrade trigger>` comment. Never cut trust-boundary validation, anti-leakage checks, data-contract guards, or data-loss protection.

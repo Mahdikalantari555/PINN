@@ -30,7 +30,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Evaluate `D2` (identifiable-set `|ρ| ≤ 0.90`, finite CIs) and `D3` (bias ≤ 15%, coverage ∈ [88%, 98%], ≥30 synthetic trials at zarr cadence) on training folds only (`OpenSpec 5.3–5.4`).
 - [x] Evaluate `D4` saturation census, `D6` 57-dual-date cross-sensor agreement, `D5/G4` window-level FAR on confirmed-reset controls, `G5` thermal ΔT admission, and `D7/D8` AC-20 injection ladder vs `A2` (`OpenSpec 5.5`). **Not included:** internal Stage-1 EnKF and ≥2-pass comparators (design.md: non-supervisor-facing); `IMW CWSI_LST` secondary branch remains absent (no LST input).
 - [x] Full 32-field run + `Research/21_G2_Feasibility_Report.md` regeneration completed 2026-12-08 (41.31 s; evidence + report paths in Priority 2 and `done.md`).
-- [ ] Signed owner `G2` decision against the fresh evidence (`OpenSpec 5.6–5.7`); no `G3`.
+- [x] Signed owner `G2` decision against the fresh evidence (`OpenSpec 5.6–5.7`) — **RECORDED 2026-12-08 in `Research/23_G2_Owner_Decision_2026-12-08.md`: `PISSM-Full` not admitted; frozen fallback `DOY/AGDD + OU → A2` applies; all FAIL gates rejected; D4/D6/AC-16 ratified as machine comparisons only; `G3` still forbidden; thresholds untouched; L2 ceiling.**
 
 ---
 
@@ -40,6 +40,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [ ] Execute `OpenSpec 7.1–7.3`: final `git status` & claim-boundary audit across `PINN` and sibling repos before archiving `pinn-identifiability-first-gates`.
 - [ ] *(Future Stage 2)* Declare and verify per-orbit `Sentinel-1 GRD VV/VH` provenance and test cloud-gap bridging / waterlogging value beyond `Stage 1`.
 - [ ] *(Future Stage 3)* Integrate independent field records (irrigation, harvest, `ECe`, biomass/yield) if acquired to unlock `L3/L4` validation.
+- [x] APSIM deep-dive research completed 2026-12-08 — see `Research/24_APSIM_Deep_Dive.md` (framework architecture, sugarcane port internals, validation boundary = calibration population, licence = custom non-commercial GUGL, role limited to pre-registered synthetic probe after Stage-3 acquisition; no code, no gates touched).
 
 ---
 

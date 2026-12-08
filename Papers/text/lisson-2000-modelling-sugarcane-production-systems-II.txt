@@ -1,0 +1,812 @@
+                                             Field Crops Research 68 (2000) 31–48
+
+
+
+
+                Modelling sugarcane production systems
+      II: Analysis of system performance and methodology issues
+               S.N. Lissona,b,*, M.J. Robertsonc, B.A. Keatingb,c, R.C. Muchowb,c
+                                 a
+                                  CSIRO Tropical Agriculture, PMB, PO Aitkenvale, Qld 4814, Australia
+                                  b
+                                    CRC Sugar, James Cook University, Townsville, Qld 4814, Australia
+                                       c
+                                        CSIRO Tropical Agriculture, St Lucia, Qld 4067, Australia
+                       Received 14 February 2000; received in revised form 10 July 2000; accepted 10 July 2000
+
+
+
+Abstract
+
+   This paper demonstrates the capability of the model, APSIM-Sugarcane to analyse system performance, by consideration of
+crop production and related issues for two contrasting sugarcane production systems in northern Australia. Daily output data
+from short-term model runs are used to demonstrate the capability of the model to represent the diverse management of
+sugarcane crops encountered in Australia. Output from longer term simulations is used to investigate a number of `real life'
+sustainability issues, including an assessment of the production risk associated with season to season climate variability at
+each site, and the long-term implications of crop residue management on system performance. The paper also develops
+guidelines for methodological issues in long-term simulations of sugarcane production systems, relating to (1) the length
+of the climate record necessary to capture the `true' season to season variability, (2) the need or otherwise to simulate each
+crop class (i.e. plant and ratoon crops) over the full climate record, and (3) the impact of initial soil conditions on the time for
+the system to reach a state of equilibrium. Results from statistical tests comparing pairs of distributions for various simulation
+run lengths, identified significant differences for run lengths up to 40 years. This suggests that, while adequate for most
+scenarios, the current practice of basing sugarcane simulations on 40 years' climate data will not always capture the true
+season to season variability in response to climate. Results showed that variability associated with season to season climate
+by management interactions can be adequately captured in a single model run comprised of consecutive crop cycles, without
+the need to represent every crop class in every year. These findings have the potential to significantly improve modelling
+efficiency by reducing model run times, simplifying the analysis of model output and, reducing the required computer storage
+space. Results from long-term simulations, for some model output variables, indicate there is likely to be an initial period
+of `settling in' of between 5 and 10 years as the model approaches a state of equilibrium, during which the response of
+certain model variables will be `abnormal' and should be used with caution or discarded. # 2000 Elsevier Science B.V. All
+rights reserved.
+
+Keywords: Sugar; Model; Methodology; System performance
+
+
+
+                                                                       1. Introduction
+
+                                                                         Crop production systems are characterised by inter-
+  *
+    Corresponding author. Tel.: +61-07-4753-8567;
+                                                                       actions between climatic elements, soil type, manage-
+fax: +61-07-4753-8600.                                                 ment operations and varietal characteristics. Due to
+E-mail address: shaun.lisson@tag.csiro.au (S.N. Lisson).               their inherent complexity and variability, it is difficult
+
+0378-4290/00/$ – see front matter # 2000 Elsevier Science B.V. All rights reserved.
+PII: S 0 3 7 8 - 4 2 9 0 ( 0 0 ) 0 0 1 0 8 - 8
+32                                S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+to analyse system performance in terms of, e.g. con-                 Simulations using the long-term climatic record at a
+straints to production, or the design of optimal manage-          location can be applied, amongst others, in two con-
+ment regimes solely by traditional experimentation.               trasting modes. The first is the analysis of risk (or
+Dynamic simulation models can increase research                   variability) of simulated outcomes in response to a
+efficiency by allowing the analysis of system perfor-              specified regime. In this mode, each season is treated
+mance at different locations, and for varying season              independently, with the initial state of the soil at the
+lengths, where climate is unpredictable and relatively            commencement of each crop being identical and only
+variable. They can also assist in the interpretation of           the climate varying from season to season. In the
+field experimentation dealing with crop responses to               second mode, long-term simulations can also be used
+soil, management, genetic or environmental factors.               to assess the impact of a regime on the sustainability of
+   The first paper in this series described the devel-             the cropping system. In such a case, the state of the soil
+opment and validation of APSIM-Sugarcane, a model                 is allowed to evolve from season to season through the
+that simulates sugarcane crop growth in relation to               simulation. This allows some assessment of the pos-
+climate, water and nitrogen (Keating et al., 1999). The           sible long-term impact on system performance after
+model uses a daily time step, and is designed to                  many consecutive simulated crop seasons.
+simulate a uniform field of cane and predict on an                    The use of long-term simulations in cropping sys-
+area basis, cane yield, sucrose yield, crop biomass,              tem analysis in these two modes raises a number of
+water use, crop nitrogen uptake and partitioning of               methodological issues which we wish to explore in
+carbon and nitrogen. APSIM-Sugarcane is a `plug-in/               this paper. While these issues are addressed in the
+plug-out' module of the software system, APSIM                    context of a sugarcane system, they are equally rele-
+(Agricultural Production Systems sIMulator, McCown                vant to other cropping systems. In risk analysis, the
+et al., 1996). In this second paper, we demonstrate the           length of the climate record necessary to capture the
+capability of APSIM-Sugarcane to analyse system                   `true' season to season variability is an important
+performance by consideration of crop production                   consideration of the user. This is because access to
+and related issues for two contrasting production                 reliable, long-term climate data (>100 years) is often
+systems in northern Australia. The paper also develops            limited to a shorter record (ca. 25 years). It is also
+guidelines for methodological issues in long-term                 conceivable that the length of the record that needs to
+simulations of sugarcane production systems.                      be simulated will depend on the sensitivity of the
+   The Australian sugar industry is characterised by a            nominated variable to climatic fluctuations. Further-
+diversity of climates, spanning the humid sub-tropics             more, the length of the model run has implications in
+to the semi-arid tropics (Muchow et al., 1997) and a              terms of modelling efficiency. Previous studies invol-
+wide range of soil types and varieties. Overlaid with             ving APSIM-Sugarcane have often used the maximum
+this, is local variation in the management practices of           extent of climate data available (100 years) (e.g.
+fertiliser use, irrigation, management of crop residues           Muchow et al., 1997; Robertson et al., 1997). The use
+at harvest, and planting and harvest times. APSIM                 of shorter periods would reduce the time required to
+provides a capability to represent many of these                  complete model runs and the subsequent analysis of
+elements and hence, to analyse system performance                 data, as well as reduce computer storage requirements.
+and investigate various sustainability issues associated             Sugarcane is a perennial grown under both plant and
+with sugarcane production. This sets it apart from                ratoon-crop conditions. In Australia, a plant crop is
+other sugarcane models, namely CANEGRO (Inman-                    often followed by 3–6 ratoon crops. A ratoon crop will
+Bamber, 1994) and QCANE (Liu and Kingston,                        regenerate immediately following harvest of the plant
+1995). These capabilities of APSIM have not pre-                  crop and subsequent ratoon crops, until the completion
+viously been demonstrated in a comprehensive man-                 of the crop cycle. In APSIM, either plant or ratoon
+ner. Such a demonstration could be achieved through               crops can be simulated and the simulation can con-
+an accumulation of case studies, however, this paper              tinue into subsequent crop cycles for as long as the
+provides a more structured demonstration through a                climate file allows. The distributions generated from
+comparison of two contrasting sugarcane production                such model runs effectively represent the temporal
+systems.                                                          response for a single field, with just one crop class (i.e.
+                                   S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                            33
+
+
+plant or ratoon crop) grown in each year of the                            diverse management of sugarcane crops
+simulation period. In reality, a sugarcane farm will                       encountered in Australia.
+consist of a number of fields, with a mix of crop                      1.2. Using the model to investigate a number of
+classes across those fields. In an attempt to approx-                       `real life' sustainability issues, including an
+imate the response distribution across the farm, pre-                      assessment of the production risk associated
+vious sugarcane simulation studies (Brennan et al.,                        with season to season climate variability at
+1999) have taken the annual values from each offset                        each site, and the long-term implications of
+run (covering all the possible crop classes) and aver-                     crop residue (trash) management on system
+aged them to approximate a `whole farm' distribution.                      performance.
+A key question for simulations of realistic long-term              2. To develop guidelines for methodological issues in
+cropping sequences involving plant and ratoon crops                   long-term simulations of sugarcane production
+is how important is it to simulate each crop class over               systems, relating to the length of the climate
+the full climate record, or are rotation sequences                    record to be simulated, crop class by climate
+confounded with particular climate sequences in the                   sequence confounds, and the impact of initial soil
+historical record? Furthermore, does the practice of                  conditions on the time for the system to reach a
+averaging a series of offset long-term model runs                     state of equilibrium.
+(each representing a single field) to approximate a
+whole farm response, provide a significantly different
+response distribution to that from the individual offset           2. Cropping systems simulated
+run?
+   Finally, when analysing sustainability issues over a               In configuring APSIM for the simulations reported
+long-term simulation, the impact of initial soil con-              in this paper, the sugarcane crop module APSIM-
+ditions must be addressed. In such cases, it is often              Sugarcane (Keating et al., 1997) was linked with
+difficult to parameterise the model at the commence-                the soil water module SOILWAT (Probert et al.,
+ment of a long-term run so as to represent the values of           1997), the soil nitrogen module SOILN (Probert
+a system in equilibrium. Resource limitations may                  et al., 1997), and the surface residue module RESI-
+prevent the collection of a complete soil database and             DUE (Probert et al., 1997). APSIM-Sugarcane was
+some parameters are either difficult or impossible to               configured to represent typical sugarcane production
+measure. Hence, model parameterisation is based (at                systems at Ingham (18.658S, 146.178E) and Ayr
+least partially) on `average' values from selected                 (19.578S, 147.408E), respectively. The system at Ing-
+references and `expert' knowledge. Consequently, at                ham can be regarded as a `low input' system char-
+the start of each simulation there is usually a `settling          acterised by rainfed production in the humid tropical
+in' period in which certain soil variables, such as                zone with crop residues allowed to decompose over
+organic matter characteristics, gradually approach a               the course of the cropping cycle prior to incorporation
+state of equilibrium. This period is often discarded               into the profile at the final harvest of the cycle (trash-
+from subsequent analysis of model output.                          retained system). The `high input' system at Ayr in the
+   In summary, this paper has two main aims:                       semi-arid tropics is fully irrigated with residues burnt
+                                                                   at the end of each crop.
+1. To demonstrate the capability of the model,                        The cultivar Q117 was planted at each site and
+   APSIM-Sugarcane to analyse system perfor-                       continually cropped for four subsequent ratoons. At
+   mance, by consideration of crop production and                  Ingham, the cycle commenced on day 227 (15 August)
+   related issues for two contrasting sugarcane                    with planting to a depth of 15 cm. This plant crop was
+   production systems in northern Australia, namely                harvested 396 days later (15 September). The four
+   a `low input' system at Ingham, and a `high input'              ratoon crops were harvested on days 288 (15 October),
+   system at Ayr. This includes the following:                     305 (1 November), 227 (15 August) and 182 (1 July),
+   1.1. The use of daily output data from short-term               respectively. This `plough-out/replant' cycle allowed
+        (1–2 seasons) model runs to demonstrate the                approximately 6 weeks between cycles for harvesting
+        capability of the model to represent the                   and ground preparation activities, prior to replanting.
+34                                        S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+All crop residues remaining after harvesting of the                       ing et al., 1997). The simulations do not take into
+final ratoon were incorporated into the soil to a depth                    account losses associated with pests, disease, weed
+of 40 cm. Crops were rainfed with the exception of an                     competition or unusual climatic events such as flood-
+80 mm irrigation at planting designed to prevent early                    ing or storms. Hence, the simulated yields may exceed
+crop death associated with insufficient soil water                         industry averages.
+content. This approximates the normal management
+practice of planting when there is sufficient water in                     2.1. Soil and climate inputs
+the profile to achieve crop establishment.
+   At Ayr, each cycle commenced on day 91 (1 April)                          A hypothetical silt-loam soil was used for the
+with a plant crop of 15 months duration. All subse-                       simulations with parameters derived from selected
+quent ratoon crops were 13 months long, leading to a                      references and expert knowledge of `average' para-
+final harvest date on 1 October and a resultant fallow                     meter values for soils of this texture. The profile had a
+of 6 months duration before replanting. All crop                          maximum depth of 150 cm divided into six layers with
+residues were burnt after each harvest. Irrigation                        a total plant extractable soil water (PESW) content of
+was based on a minimum critical fraction of available                     114 mm. Table 1 lists the settings for layer-specific
+soil water (CFASW) of 0.7, with a soil-specific                            parameters. The parameters defining the soil water-
+volume based on the amount required to refill the                          holding properties of each layer; namely the lower
+profile to the drained upper limit. For the soil profile                    limit of plant extraction, the drained upper limit (i.e.
+used in the simulation, this requires 34 mm of irriga-                    water content at field capacity) and the saturated water
+tion per event. This amount was halved during estab-                      content, are each expressed as a fraction of the layer
+lishment when the rooting depth was less than half the                    depth. Other parameters which are not layer-specific
+maximum rooting depth (750 mm). A pre-harvest                             include: runoff curve number (65), stage 1 evaporation
+`drying-off' (irrigation-free) period of 30 days dura-                    coefficient (6 mm), stage 2 evaporation coefficient
+tion was incorporated into each element of the crop                       (3.5 mm), maximum reduction in curve number due
+cycle. Irrigation events were spaced at least 7 days                      to cover (20), diffusivity constant for soil texture
+apart so as to approximate a normal irrigation cycle                      (88 mm2 per day), slope constant for diffusivity/soil
+length. This latter condition occasionally resulted in                    water content (36), soil albedo (0.1), and the profile
+the available soil water dropping below the CFASW.                        carbon to nitrogen ratio (13:1).
+   Nitrogen fertiliser application rates were the same                       Simulations were based on long-term climate data
+for both plant and ratoon crops and were set to                           for Ayr and Ingham, consisting of daily rainfall,
+expected non-limiting levels of 200 kg N/ha for Ing-                      minimum and maximum temperatures, and solar
+ham and 250 kg N/ha for Ayr. This rate was based on                       radiation. Long-term (100 years) were used for
+potential cane fresh weight yields and a rule of thumb                    investigating the run length issue, comprised of data
+crop requirement of 1.4 kg N/t for the first 100 t of                      from generated historical meteorological surfaces. All
+crop and 1.0 kg N/t for each subsequent tonne (Keat-                      other simulations were based on files comprised of a
+
+Table 1
+Key parameters for the silt-loam profile
+
+Layer number                              1                 2                 3                 4           5               6
+
+Depth (mm)                                200               200               200               300         300             300
+Air dry water content                       0.05              0.10              0.10              0.10        0.10            0.10
+Lower limit                                 0.20              0.20              0.20              0.20        0.23            0.29
+Drained upper limit                         0.30              0.30              0.30              0.30        0.30            0.30
+Saturated water content                     0.32              0.32              0.32              0.32        0.32            0.32
+Bulk density (g/cm3)                        1.4               1.4               1.4               1.4         1.4             1.4
+Soil water conductivity (per day)           0.6               0.6               0.6               0.6         0.6             0.6
+pH                                          6                 6                 6                 6           6               6
+Organic carbon (%)                          1.3               1                 0.8               0.8         0.7             0.6
+                                     S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                             35
+
+
+combination of recorded weather station data, supple-                thus negating carryover effects from the previous crop
+mented with data from generated historical meteor-                   which might otherwise mask the effect of climate/
+ological surfaces, for the period January 1957 to May                management interactions (hereafter referred to as
+1998 inclusive (Courtesy of the Bureau of Meteorol-                  `reset' runs).
+ogy and the Data Drill, Queensland Centre for Climate                   To investigate the long-term consequences of the
+Applications, 1998).                                                 two production systems, a matching set of runs was
+                                                                     conducted without resetting the soil water, soil nitro-
+                                                                     gen and residue parameters at the commencement of
+3. Comparison of two contrasting sugarcane                           each crop (hereafter referred to as `non-reset' runs).
+production systems                                                   This ensured that system changes occurring during
+                                                                     one cropping season were carried over to the next
+   To demonstrate some of the management operations                  season.
+that APSIM-Sugarcane can simulate and to investigate
+the implications of the contrasting management and                   3.1. Climate
+climate conditions at each site, short-term runs of
+approximately 2 years duration (plant crop plus first                    Annual rainfall totals at Ingham generally exceed
+ratoon crop) were conducted at each site. In each                    those at Ayr. The distribution of rainfall throughout the
+simulation, selected crop growth, soil water and soil                year is similar at the two sites with the largest falls
+nitrogen variables were reported on a daily basis.                   occurring in the period from December to April
+   Consideration of other issues, such as inter-season               (Fig. 1). Differences in average daily temperature
+climatic variability effects at the two sites, involved              are minor, with Ingham being slightly warmer in some
+long-term model runs conducted over the full extent of               months by virtue of its more northerly latitude (Fig. 2).
+the climate file from 1957 and 1998. To approximate a                 The more extensive cloud cover at Ingham indicated
+whole farm sugarcane system with various crop                        by the larger rainfall totals probably accounts for the
+classes in different fields at the same time, a series                marginally lower average daily radiation totals rela-
+of five runs at Ingham and six runs at Ayr were                       tive to Ayr (Fig. 3).
+conducted, each with the initial planting date offset
+by 1 year. This ensured that each crop class was                     3.2. Intra-season trends
+simulated in every year of the simulation period.
+Selected variables were reported at final harvest and                    Daily time trends for selected variables over a 2-
+at the end of each fallow. Final harvest outputs were                year period from 1987 to 1989 at Ayr and Ingham are
+then averaged across the series of runs to approximate               shown in Figs. 4 and 5. These short-term, daily time
+the whole farm response. Simulated results for the                   step results serve to demonstrate some of the manage-
+fallow period were not included in the subsequent                    ment rules available within APSIM-Sugarcane and
+analysis. Initial soil water, nitrogen and residue con-              how the model captures selected responses within
+ditions were reset at the commencement of each crop,                 the production system. Previous validation of the
+
+
+
+
+           Fig. 1. Average monthly rainfall totals (mm) for Ayr and Ingham calculated over the period from 1957 to 1997.
+36                                    S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+
+
+     Fig. 2. Average monthly temperature, 12 Tmax + Tmin ) (°C), at Ayr and Ingham calculated over the period from 1957 to 1997.
+
+
+
+
+              Fig. 3. Average daily radiation (MJ/m2) at Ayr and Ingham calculated over the period from 1957 to 1997.
+
+
+biomass, yield and leaf area index responses under                    the end of the season, uptake declined as the crop
+various sugarcane production systems, is reported by                  approached maturity and the rate of reduction in soil
+Keating et al. (1999). Validations of soil nitrogen,                  nitrogen lessened. For the two seasons simulated, cane
+water and residue responses are reported by Probert                   yields at Ayr were almost double those at Ingham
+et al. (1997).                                                        (Figs. 4e and 5e). The larger associated biomass at Ayr
+   In accordance with the long-term annual rainfall                   (not shown) resulted in more substantial seasonal
+distribution patterns for Ayr and Ingham (Fig. 1), the                reductions in total soil nitrogen compared with Ing-
+largest rainfall events occurred from December to                     ham. The sudden increase in soil nitrogen corre-
+April (Figs. 4a and 5a). While Ayr had a number of                    sponded to the addition of fertiliser shortly after
+large daily rainfall totals (one up to 260 mm), the                   harvesting of the plant crop. In accordance with higher
+distribution of rain throughout the simulation period                 biomass production, seasonal residue weights were
+was poor relative to Ingham. In the absence of irriga-                much larger at Ayr (Figs. 4f and 5f). During each
+tion at Ingham, the trend in total soil water (Fig. 4b)               cropping season, the residue weight gradually
+was highly variable, reflecting patterns of both crop                  increased due to the addition of senesced biomass.
+water demand (Fig. 4c) and rainfall. Irrigation at Ayr                The subsequent sharp decline in residue weight at Ayr
+reduced the influence of the variable rainfall pattern on              corresponded to complete removal through burning at
+the overall trend in total soil water (Fig. 5b). The sharp            harvest, whereas under the trash-retained system at
+decline in total soil water at Ayr about the middle of                Ingham, there was a sharp increase in residue weight at
+the simulation period corresponded to the 30-day                      harvest. As this residue started to decompose early on
+drying-off period imposed prior to the harvest of                     in the following season, total soil nitrogen gradually
+the plant crop. As might be expected, total soil nitro-               increased until the net loss associated with crop
+gen (Figs. 4d and 5d) declined during the season in                   nitrogen uptake, nitrogen immobilisation (associated
+accordance with nitrogen uptake by the crop and small                 with residue decomposition), leaching and denitrifica-
+losses associated with denitrification and leaching.                   tion exceeded additions from residue breakdown. The
+The reduction was slow during the early stages of                     less uniform trends in leaf area index (Figs. 4g and 5g)
+crop growth and increased with crop demand. Toward                    and fresh cane weight at Ingham reflect the uneven
+                                           S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                                          37
+
+
+
+
+Fig. 4. Simulated daily time trends at Ingham for selected variables       Fig. 5. Simulated daily time trends at Ayr for selected variables
+over a 2-year period: (a) rainfall; (b) total soil water to 150 cm; (c)    over a 2-year period: (a) rainfall+irrigation; (b) total soil water to
+crop water demand; (d) total soil nitrogen to 150 cm; (e) cane             150 cm; (c) crop water demand; (d) total soil nitrogen to 150 cm;
+yield; (f) residue weight; (g) leaf area index.                            (e) cane yield; (f) residue weight; (g) leaf area index.
+38                                       S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+distribution of rainfall throughout the season and the                    attributed to higher radiation levels (Fig. 3) along
+resultant periods of water stress. The decline in leaf                    with the positive effects of irrigation at Ayr. The larger
+area index commencing in late December in the                             yields at Ayr were achieved despite relatively small
+second season and the resultant slowing of crop                           differences in average rainfall plus irrigation totals at
+growth (as evidenced by the time trends of cane fresh                     the two sites. This is the result of greater losses from
+weight and transpiration) was a consequence of low                        the system at Ingham in the form of runoff and
+rainfall and related water stress during this period.                     drainage. The majority of these losses occurred during
+This stress was captured in a simulated water stress                      the high rainfall period from December to April when
+factor (not shown) based on the ratio of soil water                       crop water demand was unable to match inflow of
+supply and demand (Keating et al., 1999). The effect                      water into the profile from rainfall. Allowing for the
+of this factor was to reduce the rate of leaf area                        additional loss of soil water through evaporation, the
+expansion and to promote leaf senescence during                           availability of water for crop uptake at Ingham was
+periods of water stress.                                                  approximately half that available at Ayr. Conversely,
+   A key finding from these short-term results is that                     under the irrigated system at this site, losses from
+seasonal crop growth and soil water patterns at Ing-                      runoff and drainage might be expected when rainfall
+ham, are more variable than at Ayr, where irrigation                      occurs shortly after irrigation when the profile is full or
+tends to `smooth' the effect of variable rainfall dis-                    near-full. Furthermore, runoff would be promoted by
+tribution and amount. The long-term consequences of                       the periodically bare soil conditions prevailing in the
+these system differences and their impact on produc-                      burnt residue management system.
+tion risk, are discussed in Sections 3.3 and 3.4.                            The average crop nitrogen uptake at Ayr was sub-
+                                                                          stantially greater than at Ingham, associated with
+3.3. Comparison of long-term (40-year) averages                           larger biomass production. Under the burnt system
+and trends of selected variables                                          at Ayr, more of the nitrogen taken up by the crop was
+                                                                          subsequently lost to the system at harvest (N removed,
+   While direct comparison of long-term average                           Table 2). Conversely, under the trash blanket system at
+responses for the two sites (Table 2) is complicated                      Ingham, a larger proportion of the nitrogen taken up
+by the different crop start and end dates at each site,                   by the crop found its way back to the soil as trash tilled
+some general comments can be made. Average cane                           into the soil following harvest (N retained, Table 2). At
+yields at Ayr were substantially greater across all crop                  Ayr, the amount of fertiliser expressed as a fraction of
+classes than those at Ingham. This can be largely                         total uptake was considerably less than at Ingham.
+
+
+Table 2
+Simulated average seasonal results for selected yield, water balance, nitrogen balance and climate-related variables calculated for each crop
+class (and fallow) over the multiple offset, 40-year, non-reset runs
+
+Data                          Ayr                                                      Ingham
+
+                              Plant    R1       R2        R3       R4       Fallow     Plant    R1        R2       R3       R4       Fallow
+
+Cane fresh weight (t/ha)       225      187      194       198      200       0         103      105       102       84       87      0
+Duration (days)                458      397      397       397      397     184         396      395       382      287      320     45
+Crop N uptake (kg/ha)          426      369      350       347      345       0         300      277       281      273      242      0
+Nitrate leached (kg/ha)          1        1        0         1        3       0          47       47        44       40       30      0
+Denitrification (kg/ha)          6        4        4         4        6       0          17       19        20       19       17      0
+N retained (kg/ha)             134      125      117       117      114       0         154      135       142      147      117      0
+N removed (kg/ha)              293      244      233       230      230       0         146      141       139      126      124      0
+Rainfall+irrigation (mm)      2478     2191     2186      2209     2284     747        2035     2032      2031     1906     1955     96
+Soil evaporation (mm)          386      320      308       302      307     258         355      296       275      223      283     47
+Runoff (mm)                    125      126      128       144      168     153         380      375       354      332      386      1
+Drainage (mm)                  420      346      307       309      346     248         634      666       707      758      663      1
+Crop transpiration (mm)       1624     1402     1445      1462     1463       0         736      750       739      643      654      0
+                                          S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                                          39
+
+
+
+
+Fig. 6. Time response plot for total soil nitrogen in the top layer (0–20 cm) of the soil profile (kg/ha) at Ayr and Ingham averaged over the five
+offset, 40-year, non-reset runs.
+
+
+This placed a greater reliance on existing soil reserves                   3.4. Assessing risk associated with inter-season
+to meet the high crop nitrogen demand at this site.                        climate variability
+Couple this with the smaller return of nitrogen asso-
+ciated with crop residues under the burnt trash man-                          Over the 40-year period from 1957 to 1997, sea-
+agement system at Ayr, and the result was a reduction                      sonal rainfall totals varied substantially under the
+in soil mineral nitrogen and associated losses due to                      rainfed production system at Ingham, ranging between
+leaching and denitrification relative to Ingham. Long-                      1058 and 3824 mm with a median of 1971 mm
+term trends in total soil nitrogen indicate a gradual                      (Fig. 8). Over the same period, simulated cane yields
+decline in soil fertility at Ayr in response to these                      from the reset runs (i.e. soil parameters reset at the
+processes, whereas there was a gradual increase in soil                    commencement of each crop to isolate climate effects)
+nitrogen levels under the trash-retained system at                         ranged from 62 to 135 t/ha with a median of 96 t/ha
+Ingham (Fig. 6). The long-term decline in fertility                        (Fig. 9). The positive slope of a regression line fitted to
+at Ayr is also demonstrated by a decline in seasonal net                   the plot of cane yield versus rainfall totals at Ingham
+mineral nitrogen production (whole profile minerali-                        suggests that in years where rainfall totals were larger,
+sation minus whole profile immobilisation) in                               yields tended to be greater, indicative of a system in
+response to reduced levels of mineral nitrogen and                         which water availability is limiting production
+the associated negative effect on microbial activity                       (Fig. 10). The wide scatter of data points indicate
+(Fig. 7). However, the simulated long-term effects on                      substantial variation in yield response to similar sea-
+cane yield in response to these fertility changes were                     sonal rainfall totals. This response variability probably
+inconclusive. Regression lines fitted over the 40 years                     reflects the temporal distribution and size of within-
+of simulated cane yield data showed an increasing                          season rainfall events in relation to crop demand.
+trend at Ingham and a decreasing trend at Ayr, how-                           Conversely, under the irrigated system at Ayr, cane
+ever the results were not significant (results not                          yields were consistently greater than those at Ingham.
+shown).                                                                    Given the absence of nitrogen limitations and compar-
+
+
+
+
+Fig. 7. Time response plot for net mineral nitrogen production (mineralisation–immobilisation) (kg/ha) at Ayr and Ingham averaged over the
+five offset, 40-year, non-reset runs.
+40                                       S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+
+
+                            Fig. 8. Cumulative probability plots for total seasonal rainfall at Ayr and Ingham.
+
+
+
+
+ Fig. 9. Cumulative probability plots for average cane fresh weight at Ayr and Ingham calculated over the five offset, 40-year, reset runs.
+
+
+
+
+Fig. 10. Simulated average cane fresh weight (t/ha) as a function of seasonal rainfall (mm) at Ayr and Ingham calculated over the five offset,
+40-year, reset runs.
+
+
+
+able temperature profiles for the two sites, the greater                      When water and fertility levels are non-limiting,
+yields can be attributed to irrigation and larger sea-                    a positive response to the season radiation total
+sonal radiation totals. The distribution of cane yield                    might be expected. Indeed, under the irrigated system
+over the same 40-year period was much narrower at                         at Ayr, high season radiation totals tended to result
+Ayr, ranging from 176 to 224 t/ha with a median yield                     in greater cane yields (Fig. 11). At Ingham, however,
+of 201 t/ha (Fig. 9). The fitted regression to the cane                    there was a negative response of cane yield to
+yield versus annual rainfall plot at Ayr had a negligible                 increasing radiation totals. This can be attributed
+slope indicative that production was less sensitive to                    to the negative relationship between total radiation
+total rainfall availability from season to season                         (and hence cloud cover) and seasonal rainfall
+(Fig. 10). Furthermore, the reduced scatter of data                       (Fig. 12). This demonstrates that the system at Ingham
+points suggest that irrigation acted to reduce sensitiv-                  is limited more by the availability of rainfall than
+ity to within-season rainfall patterns.                                   radiation.
+                                         S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                                         41
+
+
+
+
+Fig. 11. Simulated average cane fresh weight (t/ha) as a function of average daily radiation (MJ/m2) at Ayr and Ingham calculated over the
+five offset, 40-year, reset runs.
+
+
+
+
+Fig. 12. Rainfall (mm) as a function of average daily radiation (MJ/m2) at Ayr and Ingham calculated over the five offset, 40-year, reset runs.
+
+
+
+4. Investigation of methodology issues                                    Systat, Version 8.0, software (SPSS, 1998) with refer-
+                                                                          ence to tabulated critical test values in Steel and Torrie
+   The sets of long-term runs described above were                        (1980).
+also used to investigate a number of modelling meth-                         The leached nitrate distributions clearly diverge and
+odology issues.                                                           were found to be significantly different
+                                                                           test statistic = 0:275; p < 0:1). As described above,
+4.1. Resetting versus non-resetting initial soil                          long-term total soil nitrogen increased under the trash-
+parameters                                                                retained system at Ingham. The effect of this build-up
+                                                                          was a gradual increase in seasonal nitrate leaching
+   The 40-year distribution of seasonal nitrate leaching                  losses over time in the non-reset simulations (Fig. 13).
+losses at Ingham under reset and non-reset conditions                     Conversely, in the reset model runs, this build-up was
+were compared to demonstrate the effect and value of                      abbreviated when soil water and nitrogen conditions
+the resetting option in the modelling of sugarcane                        were returned to the same values at the commence-
+systems. The Kolmogorov–Smirnov two-sample, two-                          ment of each new crop. As a result, seasonal differ-
+sided statistical test was chosen for measuring the                       ences in nitrate losses through leaching became a
+discrepancy between cumulative distribution frequen-                      function of season to season climate variability only.
+cies for the two contrasting modelling approaches. A
+test statistic is calculated, based on the largest differ-                4.2. Crop cycle by climate pattern interactions
+ence between the two distributions and this is then
+compared to a tabulated test statistic at a given prob-                      To investigate the interaction of crop class and
+ability level. The advantage of the test is that it detects               climate sequence, and the consequent need or other-
+a wide range of differences between the two distribu-                     wise to simulate each crop class in each year of the
+tions including the mean, standard deviation and dis-                     simulation period, cumulative distribution frequencies
+tribution shape. The procedure was performed using                        were prepared for cane fresh weight and runoff totals
+42                                        S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+
+
+Fig. 13. Cumulative distribution frequency plots of average seasonal nitrate leaching losses over the 40-year period from 1957 to 1997 for
+model configurations in which initial soil parameters were either reset or non-reset at the commencement of each crop.
+
+
+
+from the reset model runs. Separate distributions were                    crop responses to a variable climate and, more speci-
+prepared for each of the five offset runs (one crop class                  fically, the interactions between crop class and climate
+per year) and statistical comparisons were made using                     can be adequately captured in a single long-term
+the Kolmogorov–Smirnov test. The requirement for                          model run consisting of consecutive crop cycles.
+independence in the Kolmogorov–Smirnov test pre-                          The analysis presented in Table 4 does not include
+vents direct testing for significant difference between                    results from the fallow period. Inclusion of fallow
+the five offset run distributions (each representing a                     runoff in the distributions did not alter the reported
+single field) and a distribution based on seasonal                         extent of significant difference. A similar analysis of
+averages calculated across the five offset runs (approx-                   model output from the Ayr simulations also failed to
+imating the whole farm). However, if significant dif-                      identify significant differences between the distribu-
+ferences are not found between the five offset run                         tions for the offset, long-term model runs (results not
+distributions, it can be concluded that any one of these                  shown).
+distributions is a reasonable representation of the
+average `whole farm' distribution. Summary statistics                     4.3. Time for system to reach equilibrium state
+(25, 50 and 75% probabilities) describing cumulative
+probability plots of seasonal runoff and cane fresh                          To investigate the period of time needed for the
+weight at Ingham, for each of the five offset runs are                     model to reach a state of equilibrium and the impact of
+shown in Table 3.                                                         initial soil conditions on this period, a number of non-
+   Statistical comparisons using the Kolmogorov–                          reset, 40-year long runs were conducted at Ingham in
+Smirnov test (Table 4) failed to identify significant                      which the initial settings of selected soil nitrogen-
+differences p < 0:1) between the distributions for                        related parameters were varied. These parameters are
+each response variable. This indicates that long-term                     described in detail by Probert et al. (1997). Parameters
+
+
+Table 3
+Summary statistics (25, 50 and 75% probabilities) describing cumulative probability plots of seasonal runoff and cane fresh weight at Ingham,
+for each of the five offset runs (Runs 1–5)
+
+Probability (%)                   Run 1                    Run 2                    Run 3                    Run 4                    Run 5
+
+Runoff (mm)
+  25                              164                      162                      158                      146                      137
+  50                              327                      314                      327                      338                      327
+  75                              490                      494                      484                      483                      512
+Cane fresh weight (t/ha)
+  25                               85                       85                       83                       83                       86
+  50                               96                       94                       99                       96                       97
+  75                              114                      115                      109                      112                      110
+                                         S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                                         43
+
+Table 4
+Kolmogorov–Smirnov test statistics for the comparison of runoff and cane fresh weights for the offset model runs (Runs 1–5)
+
+              Run 1                      Run 2                     Run 3                      Run 4                     Run 5
+
+              Yield         Runoff       Yield        Runoff       Yield         Runoff       Yield        Runoff       Yield         Runoff
+
+Run 1         0             0
+Run 2         0.025         0.075        0            0
+Run 3         0.1           0.075        0.1          0.1          0             0
+Run 4         0.15          0.1          0.15         0.075        0.175         0.075        0            0
+Run 5         0.1           0.1          0.1          0.075        0.1           0.075        0.125        0.075        0             0
+
+
+
+
+adjusted included the soil carbon to nitrogen ratio (10,                   variables. Both were relatively insensitive to changes
+13 and 16), the proportion of initial organic carbon                       in soil C:N ratio, but were responsive to changes in
+assumed to be inert (finert) (1 and 2 the pre-existing                   fbiom and % of organic carbon. Over the 40-year
+settings), the initial percentage of organic carbon in                     duration of the simulation, however, there was gradual
+the soil (%oc) (1 and 2 the pre-existing settings),                      convergence of time response plots across the range of
+and the initial concentration of labile (readily decom-                    initial settings. Variables such as the weight of nitro-
+posed) soil organic matter expressed as a proportion of                    gen in the humic fraction of soil organic matter
+the non-inert part of the remaining organic matter                         (Fig. 15) followed a similar time trend throughout
+(fbiom) (1 and 0.5 the pre-existing settings).                           the simulation period and did not demonstrate any
+   The responses of selected model variables in the                        initial settling-in phase. This variable was sensitive to
+early stages of the long-term (non-reset) simulations                      initial settings of soil C:N ratio, finert and % of organic
+varied considerably. Soil nitrogen in the form of                          carbon but there was no overall convergence over the
+microbial biomass and related products increased                           duration of the simulation. A third group of more
+sharply over about the first 6 years of the simulation                      labile variables including soil nitrate (Fig. 16) fluc-
+before approaching an apparent equilibrium. This                           tuated extensively throughout the entire simulation
+approach to equilibrium can also be demonstrated                           period in response to climate, crop and management
+in a plot of the 5-year `moving' coefficient of variation                   influences, effectively masking any period to reach
+for total biomass nitrogen (Fig. 14). A similar                            equilibrium. Soil nitrate was sensitive to the initial
+response was found for trends of whole profile net                          settings of fbiom and % of organic carbon and remained
+nitrogen mineralisation in the early seasons (not                          so over the 40 years of the simulation. In terms of crop
+shown). The initial settings of soil C:N ratio, finert,                    response, cane fresh weight was relatively insensitive
+fbiom and % of organic carbon did not appear to affect                     to the initial soil parameter settings throughout the
+the duration of the settling-in period for either of these                 simulation. Nitrogen uptake was sensitive to the initial
+
+
+
+
+Fig. 14. Plots of the `moving' 5-year coefficient of variation for total biomass nitrogen commencing with different starting values of soil C:N
+ratio, finert, fbiom and % of organic carbon.
+44                                       S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+
+
+Fig. 15. Long-term (40-year) time response plots for the weight of nitrogen in the humic fraction of soil organic matter in the top 20 cm layer
+of the soil profile, commencing with different starting values of soil C:N ratio, finert, fbiom and % of organic carbon.
+
+
+settings over the first 4–5-year period, thereafter                         out/replant cropping strategy was employed). Seaso-
+becoming essentially insensitive as the time trends                        nal yield and runoff totals were then partitioned into
+converged (data not shown).                                                consecutive time periods (samples) ranging from 10 to
+                                                                           40 years long. Data within each of these sub-samples
+4.4. Length of the climate record                                          were then converted into cumulative distribution func-
+                                                                           tions and the above-mentioned Kolmogorov–Smirnov
+  To compare the response distributions for different                      procedure used to test for significant differences
+run lengths, additional long-term simulation runs were                     between the equal-sized sample distributions. A key
+conducted at the two sites; from 1894 to 1994 at                           requirement of this test is that the samples be inde-
+Ingham, and from 1889 to 1994 at Ayr. In order to                          pendent of each other, and hence, that the sample
+analyse the effect of climate only, soil water, residue                    periods do not overlay each other. Thus, data from the
+and nitrogen parameters were reset at the commence-                        89 consecutive seasons at Ayr could be broken down
+ment of each crop. Results for the fallow were not                         into a maximum of eight 10-year samples, and two 40-
+included in this study. This meant that, in the case of                    year samples. Some further expansion of the analysis
+Ayr, which had a 6-month fallow at the end of the                          was enabled by offsetting the sample periods by 5, 10
+cropping cycle, no seasonal runoff and cane fresh                          and 15 years (depending on the sample length).
+weight values were available in the year following                         Furthermore, offsetting enabled the effects of the
+the completion of each cropping cycle. This reduced                        relative alignment of sample periods with short
+the data set at Ayr to 89 values (compared with 101                        to medium term climate patterns to be investigated.
+values for the Ingham simulation, in which a plough-                       For example, in addition to the test performed on
+
+
+
+
+Fig. 16. Long-term (40-year) time response plots for whole profile soil nitrate (150 cm), commencing with different starting values of soil C:N
+ratio, finert, fbiom and % of organic carbon.
+                                       S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                                    45
+
+
+consecutive 20-year samples at Ayr commencing in                       of significance for the 15- and 20-year treatments.
+1889, additional tests were performed on 20-year                       Significant differences could not be found for any pair
+samples commencing in 1894 (5-year offset), 1899                       of 30-year cumulative probability plots. Similar
+(10-year offset) and 1904 (15-year offset). Whichever                  results were apparent for cane yield at Ingham and
+of these tests gave the maximum Kolmogorov–Smir-                       runoff at Ayr, with evidence of significant difference
+nov test statistic was subsequently used in the com-                   for run lengths up to 20 years. In the case of cane yield
+parison of the various run lengths.                                    at Ayr, at least one sample pair was found to be
+   Of the 45 pairs (maximum possible) of consecutive                   significantly different for all run length treatments
+10-year runoff distributions at Ingham, seven were                     up to the maximum of 40 years. The test statistics
+found to be significantly different p < 0:1) (Table 5).                 for 10–40-year run lengths were all sensitive to change
+Similar pairwise comparisons identified significant                      in the commencement date for sampling. This sug-
+differences for run lengths of up to 25 years. Offsetting              gests that simulation periods as long as 40 years will
+the commencement year for sampling by 5 years,                         not always completely capture the true season to
+generated different statistics and increased the extent                season variability in response to climate.
+
+
+Table 5
+Maximum Kolmogorov–Smirnov test statistics for the comparison of runoff and cane fresh weights for selected time periods (sample size)
+
+Sample size                  No. of             Range of                    No. of sample           Sample                  Sample
+                             samples            Kolmogorov–Smirnov          pairs with              pairs with              pairs with
+                                                statistic values            p > 0:1                 0:05 < p < 0:1          p < 0:05
+
+Runoff – Ingham
+  10a                        10                 0.2–0.5                     38                      6                       1
+  15b                         6                 0.2–0.47                    14                      0                       1
+  20b                         5                 0.25–0.35                    7                      3                       0
+  25a                         4                 0.2–0.32                     5                      1                       0
+  30a                         3                 0.17–0.23                    3                      0                       0
+Cane yield – Ingham
+  10a                        10                 0.2–0.6                     34                      7                       4
+  15a                         6                 0.13–0.53                   11                      2                       2
+  20a                         5                 0.15–0.35                    9                      1                       0
+  25c                         4                 0.16–0.28                    6                      0                       0
+  30a                         3                 0.13–0.27                    3                      0                       0
+Runoff – Ayr
+  10a                          8                0.2–0.7                     22                      3                       3
+  15c                          5                0.13–0.53                    6                      1                       3
+  20a                          4                0.19–0.38                    5                      1                       0
+  25a                          3                0.12–0.16                    3                      0                       0
+  30c                          2                0.27                         1                      0                       0
+Cane yield – Ayr
+  10a                          8                0.2–0.6                     22                      3                       3
+  15b                          5                0.2–0.4                      6                      4                       0
+  20b                          4                0.15–0.4                     4                      1                       1
+  25b                          3                0.16–0.36                    2                      0                       1
+  30d                          2                0.33                         0                      0                       1
+  35c                          2                0.31                         0                      0                       1
+  40b                          2                0.28                         0                      1                       0
+   a
+     Distributions based on consecutive samples, commencing in 1894 for Ingham and 1889 for Ayr.
+   b
+     Distributions based on commencement dates offset by 5 years.
+   c
+     Distributions based on commencement dates offset by 10 years.
+   d
+     Distributions based on commencement dates offset by 15 years.
+46                                 S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+5. Discussion                                                      This was related to variability in seasonal rainfall
+                                                                   patterns under the rainfed system at Ingham and the
+5.1. Capability of model to analyse system                         effect of irrigation at Ayr to reduce sensitivity to
+performance                                                        within-season rainfall patterns. Furthermore, the
+                                                                   greater frequency of rainfall events at Ingham resulted
+   Analysis of simulated short-term daily time trends              in lower radiation levels compared with Ayr, in
+of selected soil water, soil nitrogen, crop- and residue-          response to more cloud cover at this site (Fig. 12).
+related variables served to demonstrate the capability             Under the water-limiting conditions at Ingham, posi-
+of the model to reflect many of the key interactions                tive yield gains were apparent as seasonal rainfall
+between the soil, crop, climate and management                     totals increased despite the associated lower radiation
+components of the two production systems (Figs. 4                  levels (Fig. 10).
+and 5). The analysis also enabled interpretation of key               APSIM-Sugarcane has previously been used in this
+responses under the two contrasting production sys-                mode to analyse production risk under different irri-
+tems. Trends in leaf area production and cane growth               gation management practices (Robertson et al., 1997).
+were strongly influenced by the seasonal rainfall dis-              Brennan et al. (1999) reports on a multi-disciplinary
+tribution at Ingham. The same crop-related trends                  approach to investigate the most profitable use of
+under the irrigated system at Ayr were more uniform                limited water supplies in the sugarcane industry in
+and less influenced by natural rainfall patterns.                   which biophysical output from APSIM for a range of
+Furthermore, time trends of the various elements of                irrigation strategies is linked with a farm-level eco-
+the soil water balance were clearly influenced by the               nomic linear programming model. Another potential
+seasonal patterns of crop water demand, inputs from                application of APSIM in the area of risk assessment,
+rainfall and irrigation and other management events                lies in the development of drying-off strategies for
+such as `drying-off'. Following the addition of ferti-             sugarcane production (Robertson et al., 1999).
+liser shortly after harvesting of the plant crop at                   In the simulation of cropping systems with APSIM,
+Ingham, total soil nitrogen continued to increase for              the state of the soil responds to crops and manage-
+a while in response to low crop nitrogen demand and                ment. Hence, when conducting a long-term simulation
+additions from the breakdown of residues leftover                  spanning many seasons, it is possible to explore the
+from the previous crop. Eventually, soil nitrogen                  long-term consequences of a particular production
+began to decline as the rate of nitrogen removal by                system on the evolution of soil attributes. This is
+the growing ratoon crop (+other losses) exceeded the               achieved by non-resetting initial soil conditions at
+rate of input from residue decomposition. The burning              the commencement of each cropping season and
+of residues at Ayr removed this potential source of                hence allowing the effects of one cropping season
+nitrogen from the system and total soil nitrogen sub-              (via the soil) to carryover to the next. Comparisons
+sequently declined throughout the following cropping               between the two contrasting systems at Ingham and
+season. In addition to the analysis of alternative                 Ayr, demonstrated a gradual long-term decline in soil
+production strategies, this mode of model usage can                nitrogen at Ayr associated with substantial system
+`add value' and assist in the interpretation of conven-            nitrogen losses during the post-harvest burning opera-
+tional trial results by enabling the operator to consider          tion (Fig. 6). Conversely, there was a gradual increase
+responses that are either difficult to measure or beyond            in soil nitrogen under the trash-retained system at
+the resources of an experimental program.                          Ingham. The measurement of such long-term changes
+   Simulations run over long-term historical climate               in the field would require lengthy and costly field
+files for the two sites, and in which soil parameters               trials, the results of which would be specific to the
+were reset at the commencement of each crop, demon-                climate and soil conditions of the trial location. A
+strated the use of the model for investigating the effect          cooperative approach in which data from targeted field
+of seasonal climate variability on selected production             and laboratory trials is used to calibrate and test this
+responses. Long-term (40-year) distributions of cane               type of system model potentially reduces the need for
+yield were found to have a much greater median and                 such long-term trials. The validation of sugarcane
+narrower range at Ayr compared with Ingham (Fig. 9).               yield and soil fertility changes generated by APSIM
+                                    S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48                            47
+
+
+under different trash management systems is reported                just one of these model runs (Table 4). This suggests
+by Thorburn et al. (1999).                                          that there is no need to represent every crop class in
+                                                                    every year of the simulation period, and that the
+5.2. Methodology issues                                             previously reported approach for approximating the
+                                                                    whole farm response (Brennan et al., 1999), in which
+   The second aim of this paper is to develop guide-                seasonal values were averaged across such a series of
+lines for methodological issues in long-term simula-                offset such runs, is unnecessary. These findings have
+tions of sugarcane production systems. Difficulties in               the potential to significantly improve modelling effi-
+accurately parameterising soil organic matter charac-               ciency by reducing model run times, simplifying the
+teristics at the commencement of a simulation often                 analysis of model output and, reducing the required
+arise due to deficiencies in the quality and extent of               computer storage space. It should be noted that the
+measured data. Hence, parameterisation is often based               results were presented for a limited number of model
+on a combination of observed data, `best bet' estimates             variables under a limited range of simulated growing
+or averages. A consequence of this is that these initial            conditions. The adequacy of using a single field run to
+settings might not necessarily represent those of a                 represent long-term variability needs further investi-
+system in a state of equilibrium and hence there is                 gation for a range of other variables and conditions.
+often a period of `settling in' early on in a simulation.              The comparisons of pairs of sample distributions,
+In situations where soil N supply is not relevant to the            comprising harvest data for periods ranging from 10 to
+simulation study, uncertainty in such parameterisation              40 years, varied with location and response variable
+will not be of concern. In the non-reset, long-term                 (Table 5). The maximum duration for which signifi-
+simulations at Ayr and Ingham reported in this paper,               cant differences could be found between sample pairs
+selected variables showed either; a clear trend toward              ranged from 20 years for cane yield at Ingham and
+equilibrium in the early years of the simulation (Fig. 14),         runoff at Ayr, to 40 years for cane yield at Ingham.
+no settling-in phase at all (Fig. 15) or, fluctuated to such         Limitations in the length of the available climate data
+an extent that any settling-in phase was effectively                restricted both the consideration of longer run lengths
+masked (Fig. 16). As expected, the sensitivity of                   at Ayr, as well as the number of independent samples
+model output variables to changes in selected initial               available for statistical comparison. The apparent
+soil parameters differed markedly. In some cases the                change in test statistics associated with the offsetting
+sensitivity remained throughout the long-term simula-               of sample periods might be attributed to shifts in the
+tion, while for other variables there appeared to be a              relative alignment of sample periods with short to
+degree of long-term convergence. The selected crop                  medium term climate patterns. Most simulation stu-
+responses of cane yield and nitrogen uptake were                    dies conducted with APSIM in the Australian sugar
+sensitive to the initial soil parameter settings up to              industry are currently based on approximately 40
+about year 5 of the simulation only. These responses                years worth of climate data. The results presented
+serve to demonstrate that the precision with which                  here for a limited number of sites and response vari-
+initial model soil settings are required will depend on             ables indicate that, while adequate for most scenarios,
+which part of the system the operator is interested.                this period will not always adequately capture the true
+Irrespective of the initial settings that are chosen, there         season to season variability in response to climate.
+is likely to be an initial period of `settling in' as the           This should be borne in mind when extrapolating or
+model approaches a state of equilibrium, during which               making generalised conclusions with regard to simu-
+the response of certain model variables will be `abnor-             lations of shorter duration.
+mal' and should be used with caution or discarded.
+Based on the simulations described in this paper, that
+                                                                    6. Conclusions
+period appears to be 5–10 years.
+   Statistical comparison of data distributions from a
+                                                                       The key findings from this study are the following:
+series of offset, long-term model runs, indicate that
+variability associated with season to season climate by              APSIM-Sugarcane provides a capability to analyse
+management interactions is adequately captured in                     system performance under contrasting soil, climate
+48                                       S.N. Lisson et al. / Field Crops Research 68 (2000) 31–48
+
+
+  and management conditions. This has been demon-                           Sugarcane Production: Meeting the Challenges Beyond 2000.
+  strated with a case study for two contrasting sugar-                      CAB International, Wallingford, pp. 221–242.
+                                                                         Keating, B.A., Robertson, M.J., Muchow, R.C., Huth, N.I., 1999.
+  cane production systems in northern Australia.                            Modelling sugarcane production systems. I. Description and
+ In long-term simulations, for some model output                           validation of the sugarcane module. Field Crops Res. 61, 253–
+  variables, there is likely to be an initial period of                     271.
+  `settling in' as the model approaches a state of                       Liu, D.L., Kingston, G., 1995. QCANE: a simulation model of
+  equilibrium, during which the response of certain                         sugarcane growth and sugar accumulation. In: Robertson, M.J.
+                                                                            (Ed.), Proceedings of the Workshop on Research and Modelling
+  model variables will be `abnormal' and should be                          Approaches to Assess Sugarcane Production Opportunities and
+  used with caution or discarded. For those variables                       Constraints, University of Queensland, St Lucia, Australia,
+  that approached an equilibrium state, the settling-in                     November 10–11, 1994, pp. 31–34.
+  period was between 5 and 10 years.                                     McCown, R.L., Hammer, G.L., Hargreaves, J.N.G., Holzworth,
+                                                                            D.P., Freebairn, D.M., 1996. APSIM: a novel software system
+ Variability associated with season to season climate
+                                                                            for model development, model testing, and simulation in
+  by management interactions can be adequately                              agricultural systems research. Agric. Syst. 50, 255–271.
+  captured in a single long-term model run consisting                    Muchow, R.C., Robertson, M.J., Keating, B.A., 1997. Limits to the
+  of consecutive crop cycles, without the need to                           Australian sugar industry: climatic and biological factors. In:
+  represent every crop class in every year of the                           Keating, B.A., Wilson, J.R. (Eds.), Intensive Sugarcane
+  simulation period.                                                        Production: Meeting the Challenges Beyond 2000. CAB
+                                                                            International, Wallingford, pp. 37–54.
+ The normal practice of using 40 years climate data                     Probert, M.E., Dimes, J.P., Keating, B.A., Dalal, R.C., Strong,
+  in simulation studies, while adequate for most                            W.M., 1997. APSIM's water and nitrogen modules and
+  scenarios, will not always adequately capture the                         simulation of the dynamics of water and nitrogen in fallow
+  true season to season variability in response to                          systems. Agric. Syst. 56, 1–28.
+                                                                         Robertson, M.J., Inman-Bamber, N.G., Muchow, R.C., 1997.
+  climate.
+                                                                            Opportunities for improving the use of limited water by the
+                                                                            sugarcane crop. In: Keating, B.A., Wilson, J.R. (Eds.), Intensive
+                                                                            Sugarcane Production: Meeting the Challenges Beyond 2000.
+References                                                                  CAB International, Wallingford, pp. 287–304.
+                                                                         Robertson, M.J., Muchow, R.C., Donaldson, R.A., Inman-Bamber,
+Brennan, L.E., Lisson, S.N., Inman-Bamber, N.G., Linedale, A.I.,            N.G., Wood, A.W., 1999. Balancing risk and profitability in the
+   1999. Most profitable use of irrigation supplies: a case study of         development of strategies for drying-off of irrigated sugarcane
+   the Bundaberg district. Proc. Aust. Soc. Sugar Cane Technol.             before harvest. Aust. J. Agric. Res. 50, 65–77.
+   21, 274–279.                                                          SPSS, 1998. SYSTAT User's Manual. SPSS, Chicago, IL.
+Inman-Bamber, N.J., 1994. CANEGRO: its history, conceptual               Steel, R.G.D., Torrie, J.H., 1980. Principles and Procedures of
+   basis, present and future uses. In: Robertson, M.J. (Ed.),               Statistics: A Biometrical Approach. McGraw-Hill, New York,
+   Proceedings of the Workshop on Research and Modelling                    633 pp.
+   Approaches to Assess Sugarcane Production Opportunities and           Thorburn, P.T., Probert, M.E., Lisson, S.N., Wood, A.W., Keating,
+   Constraints, University of Queensland, St Lucia, Australia,              B.A., 1999. Impacts of trash retention on soil nitrogen and
+   November 10–11, 1994, pp. 31–34.                                         water: an example from the Australian sugar industry. Proc. S.
+Keating, B.A., Verburg, K., Huth, N.I., Robertson, M.J., 1997.              Afr. Soc. Sugarcane Technol. 73, 152–157.
+   Nitrogen management in intensive agriculture: sugarcane in
+   Australia. In: Keating, B.A., Wilson, J.R. (Eds.), Intensive
+

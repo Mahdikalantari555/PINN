@@ -1,6 +1,6 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-07  
+**Updated:** 2026-12-08  
 **Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization PENDING). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
 
@@ -9,19 +9,8 @@
 ## Next Session Priority (`جلسهٔ بعدی — مهم‌ترین کارها به ترتیب`)
 
 1. **Supervisor Meeting & Consultation Capture:** Interim synthetic summary ready in `scratch/results/scratch_report.md` + minimal synthetic figures in `scratch/results/figures/synthetic/` (2026-12-07, `[design-only]`); review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance. Local read-only raw-channel figures (`scratch/pissm_visualize.py --zarr ...`) require the local `geo` env and the G1 decision before interpretation.
-2. **Owner runs the full D2–D8 harness (G1 Granted 2026-12-07; fetch + tensor + harness DONE):** Owner granted **Option A** (`Research/20_G1_Authorization_2026-12-07.md`). Stage-1 weather fetched/verified (`Research/22_`), 32-field tensor built (`scratch/results/local_run/stage1_tensor/tensor.npz`, boundary `2025-10-01T00:00`), and the harness `scratch/d2_d8_harness.py` + `scratch/report_g2.py` implemented and smoke-verified — **do not re-fetch or rebuild** unless inputs change. Verified smoke (4 fields, 6 D3 trials, 2 injection trials): 35 pytest passed, 4.5 s, evidence + report written, gates labelled with no self-verdict. **Owner runs the full command below** (workstation `geo` env, cwd `/home/mahdi/RS/Thesis/PINN`, expected <2 min incl. first-call numba compile; outputs git-ignored except the report):
-   ```bash
-   cd /home/mahdi/RS/Thesis/PINN
-   export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 MKL_NUM_THREADS=1
-   /home/mahdi/micromamba/envs/geo/bin/python -X utf8 scratch/d2_d8_harness.py \
-     --tensor scratch/results/local_run/stage1_tensor/tensor.npz \
-     --csv scratch/results/local_run/timeseries/field_timeseries.csv \
-     --out scratch/results/local_run/d2_d8 \
-     --report Research/21_G2_Feasibility_Report.md \
-     --d3-trials 30 --inject-trials 8
-   ```
-   Outputs: `scratch/results/local_run/d2_d8/d2_d8_evidence.json` (machine-readable, git-ignored) + `Research/21_G2_Feasibility_Report.md` (tracked deliverable, **G2 owner decision pending**). Smoke command used for verification: `... d2_d8_harness.py --smoke --out scratch/results/local_run/d2_d8_finalsmoke`. **Do NOT treat reduced κ/α fits as evidence** (product-identifiable only); D2 evaluates the identifiable set (log κ·α, γ_sen, φ_sen), raw κ–α degeneracy is expected D1(F1). Q1–Q4 remain in `Research/19_`; earlier than `2025-10-01` stays `absent` for `true_forecast_risk`.
-3. **Post-run owner G2 decision (`OpenSpec 5.7`):** after the full run, read `Research/21_` and the evidence JSON, ratify or reject each `gate=PASS(owner to ratify)` / `FAIL` in a signed note (`Research/20_`-style), apply frozen fallbacks (`DOY/AGDD + OU` → `A2`) where gates fail, and record in ledgers. No `G3` action. See `§B` below for the implemented harness coverage and the two intentional omissions (internal Stage-1 EnKF and ≥2-pass comparators are not supervisor-facing).
+2. **Full D2–D8 32-field re-run — DONE 2026-12-08 (supersedes the stale pre-fix `Research/21_`):** G1 Option A granted 2026-12-07 (`Research/20_`). Re-ran the current harness (FAO-56 forcing default, student-t IRLS, per-cycle rebase, harvest-masked D5) from cwd `/home/mahdi/RS/Thesis/PINN`, `geo` env, `OMP/OPENBLAS/MKL_NUM_THREADS=1`, `--d3-trials 30 --inject-trials 8`; 47 pytest passed first, 41.31 s wall, 32/32 fields, git HEAD `82f3367` with working-tree report/harness fixes (see `done.md`). Outputs: `scratch/results/local_run/d2_d8/d2_d8_evidence.json` (git-ignored) + regenerated `Research/21_G2_Feasibility_Report.md` (tracked; **G2 owner decision pending**). Machine gates: D2 FAIL (max ident |ρ|=0.930; dominated by γ_sen–φ_sen, not κ–α), D3 FAIL (coverage 1.000 > 0.98), D5/G4 FAIL (FAR 0.595, masked; 0.601 unmasked), D7/D8 FAIL (ΔAUPRC −0.138; Δdelay +12.92 d), G5 FAIL; D4/D6/AC-16 PASS(owner to ratify). Thresholds unchanged; no verdict. **Do NOT treat reduced κ/α fits as evidence** (product-identifiable only); Q1–Q4 remain in `Research/19_`; earlier than `2025-10-01` stays `absent` for `true_forecast_risk`.
+3. **Owner G2 decision (`OpenSpec 5.7`, OPEN):** read the **fresh** `Research/21_` (generated 2026-12-08 from git HEAD `82f3367`) and the evidence JSON, ratify or reject each `gate=PASS(owner to ratify)` / `FAIL` in a signed note (`Research/20_`-style), apply frozen fallbacks (`DOY/AGDD + OU` → `A2`) where gates fail, and record in ledgers. Note the D7/D8 AC-20 AUPRC saturation caveat now in `Research/21_ §6` before using ΔAUPRC. No `G3` action. See `§B` below for the implemented harness coverage and the two intentional omissions (internal Stage-1 EnKF and ≥2-pass comparators are not supervisor-facing).
 
 ---
 
@@ -40,7 +29,8 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Implement bounded-thread diagnostic harness (`scratch/d2_d8_harness.py`, `scratch/fast_integrator.py`, `scratch/report_g2.py`) over `pissm_full.py` + `cycle_reset.py`; Numba JIT integrator parity-checked to ≤1e-12 against the pure-Python reference; no dynamics re-implemented. `AC-16` future-perturbation invariance (`ε = 1e−6`) included. 35 pytest passed with `RuntimeWarning` as error. (`AGENTS.md` protected threads via env; `ProcessPoolExecutor` unnecessary — 32-field run is <2 min vectorized/JIT.)
 - [x] Evaluate `D2` (identifiable-set `|ρ| ≤ 0.90`, finite CIs) and `D3` (bias ≤ 15%, coverage ∈ [88%, 98%], ≥30 synthetic trials at zarr cadence) on training folds only (`OpenSpec 5.3–5.4`).
 - [x] Evaluate `D4` saturation census, `D6` 57-dual-date cross-sensor agreement, `D5/G4` window-level FAR on confirmed-reset controls, `G5` thermal ΔT admission, and `D7/D8` AC-20 injection ladder vs `A2` (`OpenSpec 5.5`). **Not included:** internal Stage-1 EnKF and ≥2-pass comparators (design.md: non-supervisor-facing); `IMW CWSI_LST` secondary branch remains absent (no LST input).
-- [ ] Full 32-field run + `Research/21_G2_Feasibility_Report.md` generation (**owner-executed command in Priority 2**), then signed owner `G2` decision (`OpenSpec 5.6–5.7`).
+- [x] Full 32-field run + `Research/21_G2_Feasibility_Report.md` regeneration completed 2026-12-08 (41.31 s; evidence + report paths in Priority 2 and `done.md`).
+- [ ] Signed owner `G2` decision against the fresh evidence (`OpenSpec 5.6–5.7`); no `G3`.
 
 ---
 

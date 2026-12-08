@@ -222,15 +222,17 @@ def d2_parameter_dependence(tensor, train_fields, excluded_year, forcing="fao56"
         vals = np.abs(cm[iu])
         return float(np.nanmax(vals[np.isfinite(vals)])) if np.isfinite(vals).any() else float("nan")
     rho_ident, rho_raw = max_rho(mat_ident), max_rho(mat_raw)
-    finite_ci = sum(c["product_se"] is not None and np.isfinite(c["product_se"]) for c in cols)
+    finite_ci = int(sum(c["product_se"] is not None and np.isfinite(c["product_se"]) for c in cols))
     passed = bool(rho_ident <= THRESHOLDS["D2_abs_rho_max"] and finite_ci == len(cols) and len(cols) >= 8)
+    def pair_rho(mat, keys):
+        cm = np.corrcoef(mat, rowvar=False)
+        return {keys[i] + "|" + keys[j]: round(float(cm[i, j]), 4)
+                for i, j in zip(*np.triu_indices(len(keys), 1))}
     return {"n_fits": len(cols), "max_abs_rho_identifiable": rho_ident,
             "max_abs_rho_raw": rho_raw,
             "finite_ci_count": finite_ci,
-            "rho_ident_pairs": dict(zip([ident[i] + "|" + ident[j] for i, j in
-                                         zip(*np.triu_indices(len(ident), 1))],
-                                        [round(float(np.corrcoef(mat_ident, rowvar=False)[i, j]), 4)
-                                         for i, j in zip(*np.triu_indices(len(ident), 1))])),
+            "rho_ident_pairs": pair_rho(mat_ident, ident),
+            "rho_raw_pairs": pair_rho(mat_raw, raw),
             "per_fit_forcing": sorted({str(c.get("forcing", "zeros")) for c in cols}),
             "fit": "student-t(nu=5) IRLS + alpha~N(1.0,0.15) ridge; White sandwich SE",
             "raw_kappa_alpha_degeneracy": "expected D1(F1) reparameterization, not a D2 gate",

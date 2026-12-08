@@ -82,14 +82,31 @@ def write_report(results, path):
     lines.append("")
     lines.append("## 2. D1 analytical status (carried from Research/15 §3)")
     lines.append("")
+    raw_pairs = d2.get("rho_raw_pairs") or {}
+    ka = raw_pairs.get("kappa|alpha", "absent")
+    ident_pairs = d2.get("rho_ident_pairs") or {}
     lines.append("- **D1 is an analytical proof**, not a run result: κ and α are non-identifiable up to "
                  "B rescaling (F1); only the product κ·α is identifiable. D2 therefore evaluates "
-                 f"the identifiable set (log product, γ_sen, φ_sen); raw κ–α correlation "
-                 f"({d2['max_abs_rho_raw']:.3f}) is the expected F1 degeneracy, not a D2 failure.")
+                 "the identifiable set (log product, γ_sen, φ_sen). Raw κ–α correlation "
+                 f"({ka}) is the expected F1 degeneracy, not a D2 failure.")
+    if str(d2.get("gate", "")).startswith("FAIL") and ident_pairs:
+        dom = max(ident_pairs.items(), key=lambda kv: abs(kv[1]))
+        lines.append(f"- **D2 FAIL attribution:** identifiable pairs {ident_pairs}; raw-set pairs "
+                     f"{raw_pairs}. The gate exceedance is dominated by `{dom[0]}` (|ρ|={abs(dom[1]):.3f}), "
+                     "not by the κ–α reparameterization degeneracy.")
     lines.append("- `k_VPD` / `f_W` are **absent** in the causal fetch (no humidity/VPD variable was "
                  "downloaded), so no causal water-stress forcing was fitted. Stage-1 `f_W` remains unvalidated.")
-    lines.append("- `s_prior` is NaN in the tensor (no FAO-56 soil-water balance fitted); all fits here "
-                 "use `s_prior=0` (Stage-0 core). No proxy is silently substituted.")
+    forcing = str((results.get("improvements") or {}).get("forcing", "unknown"))
+    if forcing.startswith("fao56"):
+        per_fit = ", ".join(str(x) for x in d2.get("per_fit_forcing", [])) or "absent"
+        lines.append(f"- `s_prior` is NaN in the raw tensor (no ready-made product); D2 fits were forced "
+                     f"on-the-fly by FAO-56 rainfed root-zone balance (per-fit modes: {per_fit}) — an UPPER "
+                     "BOUND with `irrigation=absent`, not ground truth. D3, D5/G4 (CSV has no daily weather), "
+                     "and the D7/D8 **gated** score still use `s_prior=0` (Stage-0 core); the FAO-56 synthetic "
+                     "shape feeds only the non-gated stress-weighted diagnostic. No proxy is silently substituted.")
+    else:
+        lines.append("- `s_prior` is NaN in the tensor (no FAO-56 soil-water balance fitted); all fits here "
+                     "use `s_prior=0` (Stage-0 core). No proxy is silently substituted.")
     lines.append("")
     lines.append("## 3. D3 synthetic recovery detail")
     lines.append("")
@@ -140,6 +157,26 @@ def write_report(results, path):
                  "recovery are **not** diagnostic accuracy. No water-vs-salinity separation is claimed.")
     lines.append("- L30 `lwir11` is TOA brightness temperature, **not** LST or CWSI; the G5 branch is a "
                  "cohort-relative ΔT proxy only.")
+    def _a2_rows(kind):
+        return [r for r in d78["rows"] if r.get("kind") == kind
+                and isinstance(r.get("AUPRC_a2"), (int, float))
+                and r["AUPRC_a2"] == r["AUPRC_a2"]
+                and isinstance(r.get("AUPRC_pissm"), (int, float))
+                and r["AUPRC_pissm"] == r["AUPRC_pissm"]]
+    strong = _a2_rows("gradual") + _a2_rows("shock")
+    single = _a2_rows("onedate")
+    if strong and min(r["AUPRC_a2"] for r in strong) >= 0.999:
+        a2_hi = [r["AUPRC_a2"] for r in strong]
+        msg = (f"- **AC-20 metric saturation:** A2's z-score reaches AUPRC "
+               f"{min(a2_hi):.3f}–{max(a2_hi):.3f} on the gradual/shock injection arms (amplitude-shift "
+               "deviations), so `ΔAUPRC ≥ +0.03` cannot be met there by any method scored ≤1.0")
+        if single:
+            deltas = [r["AUPRC_pissm"] - r["AUPRC_a2"] for r in single]
+            msg += (f"; the 1-date arm has A2 AUPRC {min(r['AUPRC_a2'] for r in single):.3f}–"
+                    f"{max(r['AUPRC_a2'] for r in single):.3f} and ΔAUPRC {min(deltas):.3f}–{max(deltas):.3f}")
+        msg += (". The `Δdelay ≤ −5 d` criterion is the informative one and also FAILs. "
+                "A non-saturating injection/baseline design must be pre-registered before any AC-20 claim.")
+        lines.append(msg)
     lines.append("")
     lines.append("## 7. Owner decision block")
     lines.append("")

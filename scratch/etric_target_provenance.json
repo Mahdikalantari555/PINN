@@ -1,0 +1,13 @@
+{
+  "record_type": "METRIC ETaDaily declared as TARGET ONLY (never a model input)",
+  "declared_utc": "2026-12-08",
+  "source_root": "/home/mahdi/RS/Thesis/Data/Metric/products/ETaDaily",
+  "files": "ETaDaily_L8_<path>_<YYYY-MM-DD>_AOI.tif",
+  "grid": "EPSG:32639, 30 m, 472x496 (AOI extent left 233010 bottom 3428850)",
+  "units_declared": "mm/day (METRIC daily actual evapotranspiration)",
+  "coverage": "538 scenes 2013-2026; 285 scenes in 2020-2025 (33/34/24/57/70/67 per year)",
+  "role": "Supervised emulation target for a physics-informed NN. NOT an input feature. NOT independent validation: METRIC ETa is model-derived from thermal/optical energy balance, so agreement measures emulation of that product, not agronomic truth.",
+  "extraction": "2-px (60 m) eroded farm polygon mask on the native 30 m METRIC grid, zonal median per field/date; no resampling to HLS grid required beyond using each product's own transform.",
+  "circularity_guard": "Model inputs exclude LST, BT, CWSI, TVDI, ET-family products and any METRIC family product. Inputs limited to HLS reflectance-derived SAVI/NDMI/EVI2, Stage-2 S1 VV/VH, and Stage-1 weather (ET0, tmean, radiation, precipitation, AGDD).",
+  "claim_ceiling": "L2 — emulation of a model-derived product; no water/salinity stress diagnosis, no ground-truth ET validation."
+}

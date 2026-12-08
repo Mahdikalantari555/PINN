@@ -1,6 +1,7 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
 **Updated:** 2026-12-08  
+
 **Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization PENDING). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
 

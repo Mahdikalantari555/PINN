@@ -1,0 +1,49 @@
+{
+  "record_type": "Stage-2 Sentinel-1 GRD provenance declaration",
+  "declared_utc": "2026-12-08",
+  "declared_by": "agent, for owner goal: physics-informed modelling on MPC clear scenes (HLS + S1)",
+  "stage_label": "Stage 2 (declared 2026-12-08; independent of zarr upstream provenance)",
+  "source_root": "/home/mahdi/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025/S1",
+  "source_notes": "MPC clear-scene subset, S1 scene directories `<date>__<item_id>/` with vv.tif, vh.tif, MTL.json, roi.geojson.gz. This is an explicit provenance declaration; the zarr attributes' upstream archive is NOT silently used.",
+  "processing_level": "L1 GRD (RTC gamma-0)",
+  "radiometry": {
+    "measure": "gamma0",
+    "scale": "linear power",
+    "provider_nodata": -32768.0,
+    "output_nodata": 0.0,
+    "conversion": "dB = 10*log10(gamma0); only finite gamma0 > 0 retained"
+  },
+  "polarizations": ["VV", "VH"],
+  "derived_features": ["vv_db", "vh_db", "vh_minus_vv_db"],
+  "resolution_m": 10.0,
+  "crs": "EPSG:32639",
+  "scene_grid_example": {
+    "scene": "2020-01-03__S1A_IW_GRDH_",
+    "shape": [329, 524],
+    "transform": [10.0, 0.0, 237618.54041693156, 0.0, -10.0, 3436015.7293585395],
+    "vv_sha256_16": "df3b5e53d8e6b36c",
+    "vh_sha256_16": "7bed7bb0dee273b4"
+  },
+  "coverage": {
+    "n_scenes": 364,
+    "date_min": "2020-01-03",
+    "date_max": "2025-12-30",
+    "platforms": {"SENTINEL-1A": 344, "sentinel-1a": 0, "SENTINEL-1C": 20},
+    "relative_orbits": [108, 174],
+    "orbit_states": ["ascending", "descending"],
+    "note": "platform strings in MTL are mixed case (SENTINEL-1A 309, sentinel-1a 35, sentinel-1c 20); normalized to S1A/S1C when tabulated."
+  },
+  "alignment_plan": {
+    "target_grid": "HLS 100x164 @ 30 m, EPSG:32639, affine (30,0,237678.54041693156,0,-30,3435895.7293585395) — scratch/local_tools/common.py",
+    "method": "rasterio.warp.reproject from each scene's native 10 m transform to the HLS 30 m grid (averaging), then farm polygon mask eroded by 60 m (2 px) and zonal median over field pixels; per-orbit identity retained as a feature",
+    "temporal_match": "nearest S1 scene to each HLS target date within +/- 6 days; signed day offset recorded; no S1 value used as the NDVI label"
+  },
+  "guards": {
+    "claim_ceiling": "L2 — S1 is an input covariate only, never ground truth or a stress label",
+    "forbidden_inputs": ["METRIC products", "LAI", "Landsat C2 L2 ST_B10", "cycles/ boundaries as truth"],
+    "no_silent_fallback": true,
+    "per_orbit": true,
+    "no_production_edit": true,
+    "outputs": "git-ignored scratch/results/gapfill/s1_features.csv + s1_extraction_manifest.json"
+  }
+}

@@ -37,6 +37,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 ## C. Post-`G2` Decisions & Future Extensions (`OpenSpec §6–§7` + `Stage 2–3`)
 
 - [ ] Execute `OpenSpec 6.1–6.5`: lock winning model family (or document `A2`/`DOY-OU` fallback if `D2/D3` fail), reduced parameter contract, and separate `G3` implementation proposal if approved.
+- [x] **Owner re-scope (2026-12-08): thesis core is now Physics-Informed Modeling of Sugarcane Growth Dynamics and Crop Condition (`Research/25_`, verbatim spec)**; new OpenSpec change `physics-informed-growth-model` (Phases 0–9) created; M0 mechanistic core runs + **17 pytest passed** (`scratch/pissm_growth_core.py`); no gates touched; `G3` still FORBIDDEN; L2 ceiling; any real-data evaluation requires owner-signed pre-registration amendment (`tasks.md` Phase 8).
 - [ ] Execute `OpenSpec 7.1–7.3`: final `git status` & claim-boundary audit across `PINN` and sibling repos before archiving `pinn-identifiability-first-gates`.
 - [ ] *(Future Stage 2)* Declare and verify per-orbit `Sentinel-1 GRD VV/VH` provenance and test cloud-gap bridging / waterlogging value beyond `Stage 1`.
 - [ ] *(Future Stage 3)* Integrate independent field records (irrigation, harvest, `ECe`, biomass/yield) if acquired to unlock `L3/L4` validation.

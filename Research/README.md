@@ -56,6 +56,7 @@ this repository's data.
 | `22_Stage1_Weather_Fetch_Report.md` | Stage-1 weather fetch record (Open-Meteo ERA5/ERA5-Land/IFS + Previous Runs), 32/32 fields verified, git-ignored outputs | Done 2026-12-07; not G2 evidence |
 | `23_G2_Owner_Decision_2026-12-08.md` | **Owner G2 verdict: `PISSM-Full` NOT ADMITTED** on this estate; all FAIL gates rejected; D4/D6/AC-16 machine comparisons ratified; mandated fallback **`DOY/AGDD + OU → A2`** (`15_` §5.5); `G3` FORBIDDEN; thresholds untouched; L2 ceiling | Decision recorded 2026-12-08 |
 | `24_APSIM_Deep_Dive.md` | Deep research on APSIM (architecture, sugarcane port, validation boundary = calibration population, licence = custom non-commercial GUGL): process reference & synthetic-storyline generator only; any use owner-gated and post-Stage-3; no code/gates changed | Design-only; grants nothing |
+| `25_Physics_Informed_Sugarcane_Growth_Model_Spec.md` | Owner-attached Technical Research Specification (2026-12-08), verbatim: physics-informed growth-state/dynamic model (Layer 1 observation -> Layer 2 physics-informed growth modeling -> Layer 3 flexible applications); core independent of downstream tasks; includes capability map, limitations, ablation design | Design-only; anchors thesis re-scope; grants nothing |
 
 *Table 1. Contents of the package. Source: this repository.*
 

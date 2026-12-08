@@ -77,10 +77,36 @@ def residuals(theta, acq, b_obs, s_prior, sigma_b):
     return (B[acq] - b_obs) / sigma_b
 
 
-def fit_full_cycle(acq, b_obs, s_prior=None, sigma_b=0.033, x0=None, max_nfev=400):
+def _student_t_weights(r, sigma2, nu):
+    return (nu + 1.0) / (nu + (np.asarray(r, dtype=float) ** 2) / max(sigma2, 1e-12))
+
+
+def stress_weighted_anomaly(residuals_std, s_prior, gain=2.0):
+    """
+    PISSM stress-aware anomaly score: |standardized residual| amplified on days when the
+    (forcing) water balance says the crop is stressed. Bounded, monotone in both inputs.
+    s_prior must be in [0, 1] (depletion fraction); gain is dimensionless.
+    """
+    r = np.abs(np.asarray(residuals_std, dtype=float))
+    s = np.clip(np.asarray(s_prior, dtype=float), 0.0, 1.0)
+    return r * (1.0 + float(gain) * s)
+
+
+def fit_full_cycle(acq, b_obs, s_prior=None, sigma_b=0.033, x0=None, max_nfev=400,
+                   likelihood="normal", nu=5.0, alpha_prior_sd=None):
     """
     Fit reduced full model on ONE cycle (acq days relative to cycle start).
     Returns dict with estimates, approximate covariance (or None), and success flag.
+
+    likelihood: "normal" (default; legacy behavior) or "student-t" (robust IRLS with ν,
+        downweights outliers; typically inflates intervals toward nominal coverage).
+    sigma_b: observation noise in units of B (default 0.033). Pass sigma_b=None to
+        ESTIMATE it from residuals (1.4826·MAD) — estimates are scale-invariant, only the
+        covariance/SEs are rescaled. Recommended when noise is unknown (real runs).
+    alpha_prior_sd: if set (e.g. 0.15), appends a soft Bayesian prior row
+        (α - 1.0) / alpha_prior_sd so weakly-observed cycles shrink α toward 1.0
+        (partial pooling toward the pre-registered vigor prior), reducing bound fits.
+    Both defaults preserve the legacy normal fit path.
     """
     acq = np.asarray(acq, dtype=int)
     b_obs = np.asarray(b_obs, dtype=float)
@@ -94,21 +120,64 @@ def fit_full_cycle(acq, b_obs, s_prior=None, sigma_b=0.033, x0=None, max_nfev=40
     s_prior = np.asarray(s_prior, dtype=float)
     if len(s_prior) < n_days:
         s_prior = np.pad(s_prior, (0, n_days - len(s_prior)))
+    estimate_sigma = sigma_b is None
+    sigma_b_provisional = 0.033
+    if estimate_sigma:
+        sigma_b = sigma_b_provisional  # scale-invariant estimates; only covariance is rescaled below
+    else:
+        sigma_b_provisional = sigma_b
+    if likelihood not in ("normal", "student-t"):
+        raise ValueError("likelihood must be 'normal' or 'student-t'")
+    nu = float(nu)
+    if likelihood == "student-t" and nu <= 2.0:
+        raise ValueError("student-t nu must be > 2")
+
+    def _aug_residuals(theta, weights=None):
+        r = residuals(theta, acq, b_obs, s_prior, sigma_b)
+        if weights is not None:
+            r = r * np.sqrt(weights)
+        if alpha_prior_sd is not None:
+            alpha = _unpack(theta)[1]
+            r = np.concatenate([r, [(alpha - 1.0) / float(alpha_prior_sd)]])
+        return r
+
     if x0 is None:
         x0 = _pack(0.016, 1.05, GAMMA_SEN_DEFAULT, PHI_SEN_DEFAULT)
     lb = _pack(0.008, 0.65, 0.0, 200.0)
     ub = _pack(0.045, 1.35, 0.012, 360.0)
+    eff_n = float(len(acq))
     try:
         from scipy.optimize import least_squares
-        res = least_squares(residuals, x0, bounds=(lb, ub), args=(acq, b_obs, s_prior, sigma_b),
+        # (plain solve first to keep the legacy path cheap and deterministic)
+        res = least_squares(lambda th: _aug_residuals(th), x0, bounds=(lb, ub),
                             max_nfev=max_nfev)
+        if likelihood == "student-t":
+            sigma2 = float(np.mean(residuals(res.x, acq, b_obs, s_prior, sigma_b) ** 2) + 1e-12)
+            for _ in range(6):
+                r = residuals(res.x, acq, b_obs, s_prior, sigma_b)
+                w = _student_t_weights(r, sigma2, nu)
+                res = least_squares(lambda th: _aug_residuals(th, w), res.x,
+                                    bounds=(lb, ub), max_nfev=max_nfev)
+                sigma2 = float(np.sum(w * residuals(res.x, acq, b_obs, s_prior, sigma_b) ** 2) /
+                               max(np.sum(w) - len(res.x), 1.0)) + 1e-12
+            r = residuals(res.x, acq, b_obs, s_prior, sigma_b)
+            eff_n = float(np.sum(_student_t_weights(r, sigma2, nu)))
         theta, cost, success = res.x, float(2 * res.cost), bool(res.success)
         try:
             n, p = len(res.fun), len(res.x)
             dof = max(n - p, 1)
-            sigma2 = np.sum(res.fun**2) / dof
-            jtj = res.jac.T @ res.jac
-            cov_theta = sigma2 * np.linalg.pinv(jtj)
+            jac = res.jac
+            jtj = jac.T @ jac
+            bread = np.linalg.pinv(jtj)
+            if likelihood == "student-t":
+                # estimated-variance WLS: cov = sigma2_hat * pinv(JᵀWJ), sigma2_hat from data rows
+                n_data = jac.shape[0] - (1 if alpha_prior_sd is not None else 0)
+                datafun = res.fun[:n_data]
+                sigma2_eff = float(np.sum(datafun**2) / max(n_data - len(res.x), 1)) + 1e-12
+                cov_theta = sigma2_eff * bread
+            else:
+                # legacy scale: identical to sigma²·pinv(JᵀJ)
+                cov_theta = (np.sum(res.fun**2) / dof) * bread
             cov_kappa = cov_theta[0, 0] * np.exp(2 * theta[0])  # dkappa/dlogkappa = kappa
         except Exception:
             cov_theta = None
@@ -124,12 +193,25 @@ def fit_full_cycle(acq, b_obs, s_prior=None, sigma_b=0.033, x0=None, max_nfev=40
                 best, best_sse = k, sse
         theta = np.array(_pack(best, 1.0, GAMMA_SEN_DEFAULT, PHI_SEN_DEFAULT))
         cost, success, cov_theta, cov_kappa = best_sse, True, None, None
+    if estimate_sigma:
+        rb = sigma_b * residuals(theta, acq, b_obs, s_prior, sigma_b)  # residuals in b units
+        sigma_hat = float(np.clip(1.4826 * np.median(np.abs(rb - np.median(rb))), 0.006, 0.25))
+        scale2 = (sigma_hat / sigma_b) ** 2
+        if cov_theta is not None:
+            cov_theta = cov_theta * scale2
+            cov_kappa = cov_theta[0, 0] * np.exp(2 * theta[0])
+        sigma_b_used, sigma_b_mode = sigma_hat, "estimated_1.4826MAD"
+    else:
+        sigma_b_used, sigma_b_mode = float(sigma_b), "fixed"
     kappa, alpha, gamma_sen, phi_sen = _unpack(theta)
     prod = kappa * alpha
     out = {"kappa": kappa, "alpha": alpha, "kappa_alpha_product": prod,
+           "sigma_b_used": float(sigma_b_used), "sigma_b_mode": sigma_b_mode,
            "gamma_sen": gamma_sen, "phi_sen": phi_sen,
            "sse_sigma2": cost, "n_obs": int(len(acq)), "n_days": int(n_days),
            "success": success,
+           "likelihood": likelihood, "nu": (nu if likelihood == "student-t" else None),
+           "alpha_prior_sd": alpha_prior_sd, "effective_n": eff_n,
            "kappa_se_approx": float(np.sqrt(cov_kappa)) if cov_kappa is not None and np.isfinite(cov_kappa) else None}
     if cov_theta is not None:
         try:

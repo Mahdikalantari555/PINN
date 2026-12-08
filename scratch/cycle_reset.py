@@ -40,6 +40,27 @@ def smooth(y, window=11):
     return np.convolve(yp, kernel, mode="valid")
 
 
+def swir_rise_ratio(swir, event_index, pre_span=(-15, -3), post_span=(3, 15)):
+    """
+    Fractional SWIR16 rise across a detected reset: mean(post)/mean(pre) - 1.
+    Positive values are consistent with canopy removal exposing senesced/dry soil.
+    Indicative helper only — NOT a standalone harvest confirmation.
+    Returns NaN when windows are empty or pre-mean is non-positive.
+    """
+    swir = np.asarray(swir, dtype=float)
+    i = int(event_index)
+    pre = swir[max(0, i + pre_span[0]):max(0, i + pre_span[1] + 1)]
+    post = swir[min(len(swir), i + post_span[0]):min(len(swir), i + post_span[1] + 1)]
+    pre = pre[np.isfinite(pre)]
+    post = post[np.isfinite(post)]
+    if pre.size == 0 or post.size == 0:
+        return float("nan")
+    m_pre = float(np.mean(pre))
+    if m_pre <= 1e-9:
+        return float("nan")
+    return float(np.mean(post) / m_pre - 1.0)
+
+
 def ndti(swir16, red):
     swir16 = np.asarray(swir16, dtype=float)
     red = np.asarray(red, dtype=float)

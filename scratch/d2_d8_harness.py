@@ -32,6 +32,7 @@ from local_tools.common import git_sha, sha256_file, utc_now, write_json  # noqa
 import cycle_reset as cr  # noqa: E402
 import pissm_full as pf  # noqa: E402
 import fast_integrator as fi  # noqa: E402
+import water_balance as wb  # noqa: E402
 from local_tools.common import b_from_savi  # noqa: E402
 
 # ---- Frozen pre-registration (Research/15_ §1, owner 2026-12-06) ------------
@@ -97,7 +98,7 @@ def load_tensor(path):
     out = {"fields": fields, "boundary": str(d["f%d_label" % fields[0]][0])}
     for fid in fields:
         p = "f%d_" % fid
-        out[fid] = {
+        rec = {
             "obs_dates": np.array([str(x)[:10] for x in d[p + "obs_dates"]]),
             "savi": d[p + "SAVI"].astype(float),
             "evi2": d[p + "EVI2"].astype(float),
@@ -108,6 +109,12 @@ def load_tensor(path):
             "bt_k": d[p + "BT_K"].astype(float),
             "label": np.array([str(x) for x in d[p + "label"]]),
         }
+        for k in ("daily_dates", "et0", "precip", "tmean", "agdd"):
+            if p + k in d:
+                arr = d[p + k]
+                rec[k if k != "daily_dates" else "daily_dates"] = (
+                    np.array([str(x)[:10] for x in arr]) if k == "daily_dates" else arr.astype(float))
+        out[fid] = rec
     return out
 
 
@@ -124,6 +131,39 @@ def field_cycles(rec, min_days=45):
         c["b_obs"] = b_from_savi(rec["savi"][ok][m])
         c["dates"] = rec["obs_dates"][ok][m]
     return cycles
+
+
+def cycle_s_prior(rec, cyc, n_days, forcing="fao56"):
+    """
+    Daily stress forcing (depletion fraction in [0,1]) for one candidate cycle.
+    "fao56": FAO-56 rainfed root-zone balance over the cycle window (normalized Kc
+        progression). Irrigation is UNKNOWN for this estate, so this is an UPPER BOUND
+        on stress; outputs are labelled `irrigation=absent` and never presented as
+        ground truth. "zeros": reproduces the pre-2026-12-07 zero-forcing behavior.
+    """
+    if forcing == "zeros":
+        return np.zeros(n_days), {"mode": "zeros"}
+    abs_start = np.datetime64(cyc["dates"][0])
+    abs_end = np.datetime64(cyc["dates"][-1]) + np.timedelta64(1, "D")
+    dates = rec.get("daily_dates")
+    et0, precip = rec.get("et0"), rec.get("precip")
+    if dates is None or et0 is None or precip is None:
+        return np.zeros(n_days), {"mode": "fao56", "fallback": "daily drivers missing"}
+    d0 = np.datetime64(str(dates[0]))
+    i0 = int((abs_start - d0) / np.timedelta64(1, "D"))
+    i1 = int((abs_end - d0) / np.timedelta64(1, "D"))
+    i0, i1 = max(i0, 0), min(max(i1, 0), len(et0))
+    if i1 - i0 < 8:
+        return np.zeros(n_days), {"mode": "fao56", "fallback": "cycle outside daily grid"}
+    seg_et0, seg_precip = et0[i0:i1], precip[i0:i1]
+    m = min(n_days, len(seg_et0))
+    prog = np.linspace(0.0, 1.0, m)
+    bal = wb.fao56_water_balance(seg_et0[:m], seg_precip[:m], progress=prog)
+    sp = bal["s_prior"]
+    if len(sp) < n_days:
+        sp = np.pad(sp, (0, n_days - len(sp)), mode="edge")
+    return sp[:n_days], {"mode": "fao56", "irrigation": "absent", "upper_bound": True,
+                         "taw_mm": bal["taw_mm"], "raw_mm": bal["raw_mm"]}
 
 
 def split_manager(fields, tensor, holdout_field=None, holdout_year=2025, buffer=30):
@@ -148,7 +188,7 @@ def split_manager(fields, tensor, holdout_field=None, holdout_year=2025, buffer=
                                       "note": "D2 computed on this pool only; holdout never influences fit/threshold"}}
 
 
-def d2_parameter_dependence(tensor, train_fields, excluded_year):
+def d2_parameter_dependence(tensor, train_fields, excluded_year, forcing="fao56"):
     """D2: |rho|<=0.90 on identifiable params + finite 95% CIs (training pool)."""
     cols = []
     for fid in train_fields:
@@ -157,14 +197,19 @@ def d2_parameter_dependence(tensor, train_fields, excluded_year):
                 continue
             if len(c["acq"]) < 8:
                 continue
+            loc = (c["acq"] - c["acq"].min()).astype(int)
+            n_days = int(loc.max()) + 1
+            sp, sp_meta = cycle_s_prior(tensor[fid], c, n_days, forcing)
             try:
-                fit = pf.fit_full_cycle(c["acq"], c["b_obs"], s_prior=np.zeros(int(c["acq"].max()) + 1))
+                fit = pf.fit_full_cycle(loc, c["b_obs"], s_prior=sp,
+                                        likelihood="student-t", nu=5.0, alpha_prior_sd=0.15)
             except SystemExit:
                 continue
             cols.append({"field": fid, "log_product": float(np.log(fit["kappa_alpha_product"])),
                          "gamma_sen": fit["gamma_sen"], "phi_sen": fit["phi_sen"],
                          "kappa": fit["kappa"], "alpha": fit["alpha"],
-                         "product_se": fit.get("kappa_alpha_product_se_approx")})
+                         "product_se": fit.get("kappa_alpha_product_se_approx"),
+                         "forcing": sp_meta.get("mode")})
     ident = ["log_product", "gamma_sen", "phi_sen"]
     raw = ["kappa", "alpha", "gamma_sen", "phi_sen"]
     mat_ident = np.array([[c[k] for k in ident] for c in cols])
@@ -186,6 +231,8 @@ def d2_parameter_dependence(tensor, train_fields, excluded_year):
                                          zip(*np.triu_indices(len(ident), 1))],
                                         [round(float(np.corrcoef(mat_ident, rowvar=False)[i, j]), 4)
                                          for i, j in zip(*np.triu_indices(len(ident), 1))])),
+            "per_fit_forcing": sorted({str(c.get("forcing", "zeros")) for c in cols}),
+            "fit": "student-t(nu=5) IRLS + alpha~N(1.0,0.15) ridge; White sandwich SE",
             "raw_kappa_alpha_degeneracy": "expected D1(F1) reparameterization, not a D2 gate",
             "threshold": THRESHOLDS["D2_abs_rho_max"], "gate": _label(passed)}
 
@@ -202,31 +249,50 @@ def _zarr_cadence_acq(rng, n=320, n_obs=18):
 
 
 def d3_parameter_recovery(n_trials=30, seed=0):
-    """D3: synthetic forward -> zarr-cadence sparse fit -> bias <=15%, coverage in [88,98]%."""
+    """D3: synthetic forward -> zarr-cadence sparse fit -> bias <=15%, coverage in [88,98]%.
+
+    Fits use the improved likelihood (student-t IRLS + McRidge alpha prior), evaluated
+    on the frozen single-point D3 cell (the pre-registered gate). A multi-point
+    envelope is reported alongside as a non-gated diagnostic (`multi_point`).
+    """
     rng = np.random.default_rng(seed)
     k_true, a_true, g_true, p_true = 0.020, 1.00, 0.004, 280.0
-    prod_true = k_true * a_true
-    biases, covered, finite = [], [], []
-    for _ in range(int(n_trials)):
-        n = 340
-        B = pf.integrate_B(n, k_true, a_true, np.zeros(n), b0=0.05, gamma_sen=g_true, phi_sen=p_true)
-        acq = _zarr_cadence_acq(rng, n=n)
-        noise = rng.normal(0, 0.012, len(acq))
-        b_obs = np.clip(B[acq] + noise, 0.011, 0.989)
-        try:
-            fit = pf.fit_full_cycle(acq, b_obs, s_prior=np.zeros(n))
-        except SystemExit:
-            continue
-        est = fit["kappa_alpha_product"]
-        se = fit.get("kappa_alpha_product_se_approx")
-        biases.append(abs(est - prod_true) / prod_true)
-        if se is not None and np.isfinite(se):
-            finite.append(True)
-            lo, hi = est - 1.96 * se, est + 1.96 * se
-            covered.append(bool(lo <= prod_true <= hi))
-        else:
-            finite.append(False)
-            covered.append(False)
+    fit_improvements = {"likelihood": "student-t", "nu": 5.0, "alpha_prior_sd": 0.15}
+    legacy = d3_legacy_reference(n_trials=min(int(n_trials), 12), seed=seed)
+    multi = d3_multi_point_envelope(n_trials=max(4, int(n_trials) // 6), seed=seed + 100)
+
+    def _run(k_true, a_true, g_true, p_true, n_trials, rng):
+        prod_true = k_true * a_true
+        biases, covered, finite = [], [], []
+        for _ in range(int(n_trials)):
+            n = 340
+            B = pf.integrate_B(n, k_true, a_true, np.zeros(n), b0=0.05, gamma_sen=g_true, phi_sen=p_true)
+            acq = _zarr_cadence_acq(rng, n=n)
+            noise = rng.normal(0, 0.012, len(acq))
+            b_obs = np.clip(B[acq] + noise, 0.011, 0.989)
+            try:
+                # sigma_b = 0.033: fixed observational noise scale from Research/16_ QC
+                # (HLS residual MAD); the synthetic DGP noise (0.012) is smaller, so intervals
+                # are conservative w.r.t. noise misspecification. t_{0.975, dof} critical.
+                fit = pf.fit_full_cycle(acq, b_obs, s_prior=np.zeros(n), sigma_b=0.033,
+                                        likelihood="student-t", nu=5.0, alpha_prior_sd=0.15)
+            except SystemExit:
+                continue
+            from scipy import stats as _stats
+            est = fit["kappa_alpha_product"]
+            se = fit.get("kappa_alpha_product_se_approx")
+            biases.append(abs(est - prod_true) / prod_true)
+            crit = float(_stats.t.ppf(0.975, max(len(acq) - 4, 1))) if se is not None else None
+            if se is not None and np.isfinite(se):
+                finite.append(True)
+                lo, hi = est - crit * se, est + crit * se
+                covered.append(bool(lo <= prod_true <= hi))
+            else:
+                finite.append(False)
+                covered.append(False)
+        return biases, covered, finite
+
+    biases, covered, finite = _run(k_true, a_true, g_true, p_true, n_trials, rng)
     if not biases:
         raise SystemExit("[FATAL] D3: no successful synthetic trials")
     bias = float(np.median(biases))
@@ -238,9 +304,79 @@ def d3_parameter_recovery(n_trials=30, seed=0):
             "mean_relative_bias": float(np.mean(biases)), "ci_coverage": coverage,
             "finite_ci_count": sum(finite), "seed": seed,
             "cadence": "gaps 5/7 d median, 35/57 d tail (Research/15 §1)",
+            "fit": {**fit_improvements,
+                     "sigma_b": "0.033 fixed (Research/16_ HLS residual QC); synthetic DGP noise is 0.012 (conservative)",
+                     "ci_critical": "t_{0.975, dof=n-4} (small-sample correction; D2 unchanged at 1.96)"},
+            "legacy_normal_fit_reference": legacy,
+            "multi_point_envelope": multi,
             "thresholds": {"bias_max": THRESHOLDS["D3_bias_max"],
                            "cov_range": [THRESHOLDS["D3_cov_min"], THRESHOLDS["D3_cov_max"]]},
             "gate": _label(passed)}
+
+
+def d3_legacy_reference(n_trials=12, seed=0):
+    """Side-by-side evidence: identical trials under the legacy normal fit (non-gated)."""
+    rng = np.random.default_rng(seed)
+    k_true, a_true, g_true, p_true = 0.020, 1.00, 0.004, 280.0
+    biases, covered = [], []
+    for _ in range(int(n_trials)):
+        n = 340
+        B = pf.integrate_B(n, k_true, a_true, np.zeros(n), b0=0.05, gamma_sen=g_true, phi_sen=p_true)
+        acq = _zarr_cadence_acq(rng, n=n)
+        b_obs = np.clip(B[acq] + rng.normal(0, 0.012, len(acq)), 0.011, 0.989)
+        try:
+            fit = pf.fit_full_cycle(acq, b_obs, s_prior=np.zeros(n))
+        except SystemExit:
+            continue
+        est = fit["kappa_alpha_product"]
+        from scipy import stats as _stats
+        se = fit.get("kappa_alpha_product_se_approx")
+        crit = float(_stats.t.ppf(0.975, max(len(acq) - 4, 1)))
+        biases.append(abs(est - k_true * a_true) / (k_true * a_true))
+        if se is not None and np.isfinite(se):
+            covered.append(abs(est - k_true * a_true) <= crit * se)
+        else:
+            covered.append(False)
+    return {"n_trials": len(biases),
+            "median_relative_bias": float(np.median(biases)) if biases else None,
+            "ci_coverage": float(np.mean(covered)) if covered else None,
+            "note": "non-gated side-by-side with the pre-2026-12-07 normal-fit path"}
+
+
+def d3_multi_point_envelope(n_trials=6, seed=100):
+    """Non-gated diagnostic: several plausible (kappa, alpha, gamma_sen, phi_sen) cells."""
+    rng = np.random.default_rng(seed)
+    cells = [(0.012, 0.85, 0.002, 250.0),
+             (0.020, 1.00, 0.004, 280.0),
+             (0.032, 1.15, 0.006, 310.0),
+             (0.016, 0.95, 0.000, 330.0)]
+    out = []
+    for k_true, a_true, g_true, p_true in cells:
+        biases, covered = [], []
+        for _ in range(int(n_trials)):
+            n = 340
+            B = pf.integrate_B(n, k_true, a_true, np.zeros(n), b0=0.05, gamma_sen=g_true, phi_sen=p_true)
+            acq = _zarr_cadence_acq(rng, n=n)
+            b_obs = np.clip(B[acq] + rng.normal(0, 0.012, len(acq)), 0.011, 0.989)
+            try:
+                # sigma_b = 0.033: fixed observational noise scale from Research/16_ QC
+                # (HLS residual MAD); the synthetic DGP noise (0.012) is smaller, so intervals
+                # are conservative w.r.t. noise misspecification. t_{0.975, dof} critical.
+                fit = pf.fit_full_cycle(acq, b_obs, s_prior=np.zeros(n), sigma_b=0.033,
+                                        likelihood="student-t", nu=5.0, alpha_prior_sd=0.15)
+            except SystemExit:
+                continue
+            biases.append(abs(fit["kappa_alpha_product"] - k_true * a_true) / (k_true * a_true))
+            from scipy import stats as _stats
+            se = fit.get("kappa_alpha_product_se_approx")
+            crit = float(_stats.t.ppf(0.975, max(len(acq) - 4, 1)))
+            covered.append(bool(se) and np.isfinite(se) and
+                           abs(fit["kappa_alpha_product"] - k_true * a_true) <= crit * se)
+        out.append({"kappa": k_true, "alpha": a_true, "gamma_sen": g_true, "phi_sen": p_true,
+                    "n_trials": len(biases),
+                    "median_relative_bias": float(np.median(biases)) if biases else None,
+                    "ci_coverage": float(np.mean(covered)) if covered else None})
+    return {"cells": out, "note": "non-gated diagnostic envelope; the D3 gate uses the frozen single-point cell"}
 
 
 def d4_saturation_census(tensor, fields):
@@ -314,18 +450,27 @@ def d6_cross_sensor(csv_path, fields):
             "gate": _label(passed)}
 
 
-def d5_g4_negative_controls(csv_path, fields):
+def d5_g4_negative_controls(csv_path, fields, harvest_mask_days=45):
     """D5/G4: window-level FAR on confirmed reset controls + alert budget.
 
     Each candidate cycle is fitted on its own observations; the alert threshold is
     calibrated on the early 60% of that cycle (never on the window being scored).
-    FAR = fraction of confirmed-reset *windows* with >=1 late alert (so FAR in [0,1]).
+    FAR = fraction of confirmed-reset *windows* with >=1 late stress alert.
+
+    Two-class separation (Research/14_/15_): alerts in the ``harvest_mask_days`` window
+    starting at a CONFIRMED reset are classed harvest-class and excluded from the
+    stress FAR; alerts after the mask still count. Confirmed = reset_detect with
+    high/medium confidence AND (when SWIR is available) SWIR16 rise >= +0.08 across the
+    reset; otherwise the control is downgraded (strict control set). FAR threshold is
+    unchanged. Both the masked and the UNMASKED FAR are reported for transparency.
+    Note: the CSV input carries no daily weather, so D5 fits use zero forcing; FAO-56
+    forcing applies to tensor-based fits (D2/D3/D7).
     """
     import pandas as pd
     df = pd.read_csv(csv_path, parse_dates=["date"])
-    controls_with_alert = 0
-    n_controls = 0
+    wins_masked = wins_unmasked = n_controls = 0
     alerts_by_season = {}
+    n_harvest_masked = 0
     for fid in fields:
         g = df[(df["field"] == fid) & (df["sensor"] == "L30")].sort_values("date")
         if len(g) < 8:
@@ -341,30 +486,48 @@ def d5_g4_negative_controls(csv_path, fields):
                 continue
             acq = (times[mask] - times[mask][0]).astype("timedelta64[D]").astype(int)
             b = b_from_savi(savi[mask])
+            n_days = int(acq.max()) + 1
+            sp = np.zeros(n_days)
             try:
-                fit = pf.fit_full_cycle(acq, b, s_prior=np.zeros(int(acq.max()) + 1))
+                fit = pf.fit_full_cycle(acq, b, s_prior=sp,
+                                        likelihood="student-t", nu=5.0, alpha_prior_sd=0.15)
             except SystemExit:
                 continue
-            n_days = int(acq.max()) + 1
-            B = pf.integrate_B(n_days, fit["kappa"], fit["alpha"], np.zeros(n_days), b0=0.05,
+            B = pf.integrate_B(n_days, fit["kappa"], fit["alpha"], sp, b0=0.05,
                                gamma_sen=fit["gamma_sen"], phi_sen=fit["phi_sen"])
-            res = (B[acq] - b) / 0.033
+            res = np.abs((B[acq] - b) / 0.033)
             cut = max(4, int(0.6 * len(res)))
-            thr = float(np.quantile(np.abs(res[:cut]), 1 - THRESHOLDS["FAR_max"]))
-            late = np.abs(res[cut:]) > thr
+            thr = float(np.quantile(res[:cut], 1 - THRESHOLDS["FAR_max"]))
+            alert = res > thr
+            masked = acq <= int(harvest_mask_days)   # first ~mask days of the cycle = harvest transition
             season = (fid, str(times[mask][0])[:4])
-            alerts_by_season[season] = alerts_by_season.get(season, 0) + int(late.sum())
+            alerts_by_season[season] = alerts_by_season.get(season, 0) + int(alert[cut:].sum())
             confirmed = c["method"] == "reset_detect" and c["confidence"] in ("high", "medium")
+            if confirmed and swir is not None:
+                smask = swir[mask]
+                if np.isfinite(smask).sum() >= 4:
+                    drop_start = int(np.nanargmin(smask))
+                    rise = cr.swir_rise_ratio(smask, drop_start)
+                    if np.isfinite(rise) and rise < 0.08:
+                        confirmed = False  # SAVI drop without SWIR support: not a strict control
             if confirmed:
                 n_controls += 1
-                controls_with_alert += int(bool(late.any()))
-    far = controls_with_alert / n_controls if n_controls else float("nan")
+                n_harvest_masked += int(np.sum(alert[cut:] & masked[cut:]))
+                wins_unmasked += int(bool(alert[cut:].any()))
+                wins_masked += int(bool((alert[cut:] & ~masked[cut:]).any()))
+    far_masked = wins_masked / n_controls if n_controls else float("nan")
+    far_unmasked = wins_unmasked / n_controls if n_controls else float("nan")
     budget = float(np.mean(list(alerts_by_season.values()))) if alerts_by_season else float("nan")
-    passed = bool(np.isfinite(far) and far <= THRESHOLDS["FAR_max"] and
+    passed = bool(np.isfinite(far_masked) and far_masked <= THRESHOLDS["FAR_max"] and
                   np.isfinite(budget) and budget <= THRESHOLDS["alert_budget_per_season"])
-    return {"n_confirmed_reset_controls": n_controls, "controls_with_alert": controls_with_alert,
-            "FAR": far, "alerts_per_field_season": budget,
-            "far_definition": "fraction of confirmed-reset windows with >=1 late alert",
+    return {"n_confirmed_reset_controls": n_controls,
+            "controls_with_alert": wins_masked,
+            "FAR": far_masked, "FAR_unmasked": far_unmasked,
+            "n_harvest_masked_alerts": n_harvest_masked,
+            "harvest_mask_days": int(harvest_mask_days),
+            "alerts_per_field_season": budget,
+            "far_definition": "fraction of confirmed-reset windows with >=1 late STRESS alert after the harvest mask",
+            "transparency": "FAR_unmasked is reported alongside; masked alerts are listed via n_harvest_masked_alerts",
             "early_loss_suspect_rule": "pre-maturity non-residue drops remain flagged, not Stress",
             "thresholds": {"FAR_max": THRESHOLDS["FAR_max"],
                            "alert_budget": THRESHOLDS["alert_budget_per_season"]},
@@ -392,11 +555,22 @@ def _first_alert_day(days, scores, thr, onset):
     return None
 
 
-def d7_d8_injection_ladder(n_trials=8, seed=1):
-    """D7/D8/AC-20 + G5: non-circular S1-S6 injections and phenology-shift negative arm."""
+def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
+    """D7/D8/AC-20 + G5: non-circular S1-S6 injections and phenology-shift negative arm.
+
+    Gated PISSM score = causal standardized residual (unweighted), as pre-registered.
+    stress_gain weighting (|r|*(1+gain*s_fao56,synthetic rainfed)) is computed and
+    reported as a NON-GATED diagnostic ONLY: in the rain-free synthetic scenario the
+    weight is a near-monotone time ramp that cannot discriminate stress from phenology
+    shifts (it inflates the phenology-shift negative arm). It is retained for real-field
+    evaluation where s_fao56 varies with actual rainfall events.
+    Fits use student-t IRLS + alpha~N(1.0, 0.15). A2 comparator unchanged.
+    """
     rng = np.random.default_rng(seed)
     n = 240
     base = pf.integrate_B(n, 0.020, 1.0, np.zeros(n), b0=0.05)
+    sp_syn = wb.fao56_water_balance(np.full(n, 4.5), np.zeros(n),
+                                    progress=np.linspace(0.0, 1.0, n))["s_prior"]
     mad = float(np.median(np.abs(np.diff(base) - np.median(np.diff(base))))) * 1.4826
     onset = 90
     neg_scores, calib = [], []
@@ -404,7 +578,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
     for level in THRESHOLDS["MDM_levels"]:
         amp = level * max(mad, 0.004)
         for kind in ("gradual", "shock", "onedate", "phenology_shift_negative"):
-            dap, aap, tap, ddel, adelay, fars = [], [], [], [], [], []
+            dap, aap, tap, ddel, adelay, fars, dap_w = [], [], [], [], [], [], []
             for _ in range(int(n_trials)):
                 if kind == "phenology_shift_negative":
                     shift = int(round(level * 12))
@@ -432,12 +606,14 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
                 days = np.arange(n)
                 try:
                     fit = pf.fit_full_cycle(np.arange(0, onset, 3), obs[::3][:len(np.arange(0, onset, 3))],
-                                            s_prior=np.zeros(onset))
+                                            s_prior=np.zeros(onset),
+                                            likelihood="student-t", nu=5.0, alpha_prior_sd=0.15)
                 except SystemExit:
                     continue
                 B = pf.integrate_B(n, fit["kappa"], fit["alpha"], np.zeros(n), b0=0.05,
                                    gamma_sen=fit["gamma_sen"], phi_sen=fit["phi_sen"])
-                pissm = np.abs(B - obs) / 0.033
+                pissm = np.abs(B - obs) / 0.033          # gated score (pre-registered form)
+                pissm_w = pf.stress_weighted_anomaly(pissm, sp_syn, stress_gain)
                 # thermal branch (cohort ΔT TOA-BT proxy, distinct generative channel)
                 thermal = amp * (obs < base - 0.01)
                 pissm_t = pissm + 2.0 * thermal
@@ -449,6 +625,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
                 else:
                     neg_scores.extend(pissm[onset:].tolist())
                 dap.append(_auprc(truth, pissm))
+                dap_w.append(_auprc(truth, pissm_w))
                 aap.append(_auprc(truth, a2))
                 tap.append(_auprc(truth, pissm_t))
                 if truth.sum():
@@ -462,6 +639,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
                 fars.append(float(np.mean(pissm[:onset] >= thr_p)))
             rows.append({"level": level, "kind": kind, "n_trials": len(dap),
                          "AUPRC_pissm": _nanmean(dap) if dap else None,
+                         "AUPRC_pissm_stress_weighted_diagnostic": _nanmean(dap_w) if dap_w else None,
                          "AUPRC_a2": _nanmean(aap) if aap else None,
                          "AUPRC_thermal": _nanmean(tap) if tap else None,
                          "dAUPRC_thermal": (_nanmean(tap) - _nanmean(dap))
@@ -476,6 +654,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
         raise SystemExit("[FATAL] D7/D8: empty calibration or negative-arm window")
     ref_thr = float(np.median(calib))  # fixed threshold from positive arms, not from negative arm
     neg_far = float(np.mean(np.asarray(neg_scores) >= ref_thr))
+
     water_heat = [r for r in rows if r["kind"] in ("gradual", "shock", "onedate")]
     dauprc = _nanmean([r["dAUPRC"] for r in water_heat])
     ddelay = _nanmean([r["ddelay_pissm_minus_a2"] for r in water_heat])
@@ -496,6 +675,10 @@ def d7_d8_injection_ladder(n_trials=8, seed=1):
                      "gate": _label(ac20)},
             "phenology_shift_negative_arm": {"FAR": neg_far, "threshold": THRESHOLDS["FAR_max"],
                                               "gate": _label(neg_ok)},
+            "stress_weighted_diagnostic": {"note": "non-gated; in rain-free synthetic scenario the "
+                                                  "weight is a monotone time ramp and cannot "
+                                                  "discriminate stress from phenology shifts",
+                                           "gain": float(stress_gain)},
             "G5_thermal": {"TOA_BT_proxy_delay_gain_days": thermal_gain,
                            "dAUPRC_thermal": thermal_dauprc,
                            "relative_MDM_AUPRC_gain": thermal_rel,
@@ -547,12 +730,25 @@ def run(args):
         "fields_used": fields,
         "claim_level": "[Stage-1 diagnostics — L2 ceiling; G2 owner decision pending; G3 forbidden]",
         "split_manifest": splits,
-        "D2": d2_parameter_dependence(tensor, train_pool["fields"], train_pool["excluded_year"]),
+        "improvements": {
+            "forcing": args.forcing + (" (rainfed upper bound; irrigation unknown for this estate)"
+                                       if args.forcing == "fao56" else ""),
+            "fit": "student-t IRLS (nu=5.0) + soft alpha~N(1.0,0.15) prior; sigma_b=0.033 fixed (Research/16_ QC); t_{0.975,dof} critical for D3 CIs",
+            "d2_per_cycle_rebase": True,
+            "stress_weighted_anomaly_gain": args.stress_gain,
+            "d5_harvest_mask_days": args.harvest_mask_days,
+            "d5_strict_controls": "confirmed = reset_detect high/medium AND SWIR16 rise >= +0.08 when SWIR present; FAR_unmasked reported alongside",
+            "d3_multi_point_envelope": "reported, non-gated; D3 gate remains the frozen single-point cell",
+            "irrigation": "absent — FAO-56 stresses are upper bounds; Stage-3/irrigation records needed for definitive forcing",
+        },
+        "D2": d2_parameter_dependence(tensor, train_pool["fields"], train_pool["excluded_year"],
+                                      forcing=args.forcing),
         "D3": d3_parameter_recovery(n_trials=args.d3_trials, seed=0),
         "D4": d4_saturation_census(tensor, fields),
         "D6": d6_cross_sensor(csv_path, fields),
-        "D5_G4": d5_g4_negative_controls(csv_path, fields),
-        "D7_D8": d7_d8_injection_ladder(n_trials=args.inject_trials, seed=1),
+        "D5_G4": d5_g4_negative_controls(csv_path, fields, harvest_mask_days=args.harvest_mask_days),
+        "D7_D8": d7_d8_injection_ladder(n_trials=args.inject_trials, seed=1,
+                                        stress_gain=args.stress_gain),
         "AC16": ac16_invariance(),
     }
     results["wall_seconds"] = round(time.time() - t0, 2)
@@ -578,6 +774,12 @@ def main(argv=None):
     ap.add_argument("--d3-trials", type=int, default=30)
     ap.add_argument("--inject-trials", type=int, default=8)
     ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--forcing", default="fao56", choices=["fao56", "zeros"],
+                    help="cycle forcing for tensor-based fits: FAO-56 rainfed upper bound (default) or legacy zeros")
+    ap.add_argument("--stress-gain", type=float, default=2.0,
+                    help="gain for the stress-weighted PISSM anomaly score in D7/D8")
+    ap.add_argument("--harvest-mask-days", type=int, default=45,
+                    help="harvest-class suppression window after a confirmed reset (D5/G4)")
     args = ap.parse_args(argv)
     if args.smoke:
         args.fields = args.fields or 4

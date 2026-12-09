@@ -8,6 +8,8 @@
 > **Agent rule for this folder:** when a decision needs the owner, ask through the agent's question UI tool
 > (multiple choice with a recommended default), not inline in prose.
 
+Literature: see `LIT_REVIEW.md` in this folder (36 works, 2026-12-10).
+
 ## 1. Idea (owner, 2026-12-09)
 A model that learns **how vegetation behaves over time** from optical spectra + SAR + weather time series alone,
 **without being told the crop or its cycle**. It becomes the base for downstream heads:

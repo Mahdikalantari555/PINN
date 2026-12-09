@@ -92,3 +92,9 @@ Success = degradation curve stays within a pre-registered tolerance up to 30 % (
 2. Token builder (pixel × acquisition) with tests.
 3. Synthetic twin + cloud injector with tests.
 4. Smoke model + audit (`physics_audit.py`) before any training command is handed to the owner.
+
+## 8. RADIANT files
+- `PROPOSAL_RADIANT.md`: idea and rationale.
+- `RELATED_WORK_RADIANT.md`: 24 closest works (2026-12-10).
+- `SPEC_RADIANT.md`: implementation spec v0.1 (requirements, tests, gates R0–R6, kill criteria).
+- Owner decision (2026-12-10): METRIC removed from loss **and** validation.

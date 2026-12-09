@@ -9,6 +9,7 @@
 > (multiple choice with a recommended default), not inline in prose.
 
 Literature: see `LIT_REVIEW.md` in this folder (36 works, 2026-12-10).
+Advanced proposal: see `PROPOSAL_RADIANT.md` (physics/maths/agronomy synthesis, 2026-12-10; EXPERIMENTAL).
 
 ## 1. Idea (owner, 2026-12-09)
 A model that learns **how vegetation behaves over time** from optical spectra + SAR + weather time series alone,

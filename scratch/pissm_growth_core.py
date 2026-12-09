@@ -361,3 +361,61 @@ def ensemble_alert(draw_matrix, threshold, min_fraction: float = 0.5):
 def accumulated_gdd(tmin, tmax, tbase: float = KEATING_BASE_TEMP_C):
     """Cumulative AGDD series (lower-clipped at 0)."""
     return np.cumsum(gdd(tmin, tmax, tbase))
+
+
+# ---------------------------------------------------------------------------
+# Phenology-phase gate + NDVI-collapse harvest reset (proposed constraint)
+# ---------------------------------------------------------------------------
+
+def phenology_phase_mask(agdd, ndvi, agdd_emerg=None, agdd_maturity=None,
+                        ndvi_drop: float = 0.25, window: int = 3):
+    """Return (phase_mask, harvest_events) for a cycle.
+
+    phase_mask[i] is True only when AGDD is within [agdd_emerg, agdd_maturity].
+    harvest_events[i] is True when NDVI collapses by >= ndvi_drop within
+    `window` steps (harvest/reset trigger).
+    If bounds are None they are estimated from NDVI (emergence = first AGDD
+    where ndvi>=0.3, maturity = AGDD at NDVI peak).
+    """
+    a = _asarray(agdd, "agdd")
+    n = _asarray(ndvi, "ndvi")
+    if a.shape != n.shape:
+        raise ValueError("agdd and ndvi must have the same shape")
+    if a.ndim != 1:
+        raise ValueError("inputs must be 1-D series")
+    if not (0.0 < ndvi_drop < 1.0):
+        raise ValueError("ndvi_drop must be in (0,1)")
+    if window < 1:
+        raise ValueError("window must be >= 1")
+    if agdd_emerg is None:
+        emerg_idx = np.where(n >= 0.3)[0]
+        agdd_emerg = float(a[emerg_idx[0]]) if emerg_idx.size else float(a[0])
+    if agdd_maturity is None:
+        agdd_maturity = float(a[int(np.argmax(n))])
+    if agdd_maturity < agdd_emerg:
+        raise ValueError("agdd_maturity must be >= agdd_emerg")
+    phase = (a >= agdd_emerg) & (a <= agdd_maturity)
+    # harvest collapse: ndvi drop >= ndvi_drop within window
+    events = np.zeros(a.shape, dtype=bool)
+    for i in range(window, len(a)):
+        if (n[i - window] - n[i]) >= ndvi_drop:
+            events[i] = True
+    return phase, events
+
+
+def gated_biomass_step(b_prev, delta_b, phase_mask, harvest_events=None,
+                       losses=0.0, atol: float = 1e-9):
+    """Apply phase mask to biomass_step: zero growth outside phase; reset on harvest."""
+    b_prev = _asarray(b_prev, "b_prev")
+    delta_b = _asarray(delta_b, "delta_b")
+    pm = np.asarray(phase_mask, dtype=bool)
+    if pm.shape != b_prev.shape or pm.shape != delta_b.shape:
+        raise ValueError("phase_mask must match b_prev/delta_b shape")
+    d = np.where(pm, delta_b, 0.0)
+    b = biomass_step(b_prev, d, losses=losses, atol=atol)
+    if harvest_events is not None:
+        he = np.asarray(harvest_events, dtype=bool)
+        if he.shape != b.shape:
+            raise ValueError("harvest_events must match shape")
+        b = np.where(he, 0.0, b)
+    return b

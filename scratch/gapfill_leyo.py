@@ -1,9 +1,10 @@
 #!/usr/bin/env python
-"""E1c: leave-year-out (LOYO) paired test of calendar vs thermal-time NDVI gap-fill.
+"""E1c: TRUE leave-year-out (LOYO) paired test of calendar vs thermal-time NDVI gap-fill.
 
-Every year 2020-2025 is held out in turn; neighbours come from the remaining
-observations (target itself always hidden). This is the pre-registered LOYO
-protocol used to get enough 16-30 d gaps for a paired significance check.
+For each held-out year, ALL observations of that year are removed from the
+neighbour pool; targets come only from the held-out year. Target itself is
+always hidden. This is the LOYO protocol; the previous implementation did
+NOT exclude the held-out year and was mislabelled LOYO.
 Claim: [L2] interpolation of a real observed index, not stress detection.
 """
 import json
@@ -28,42 +29,61 @@ MAX_GAP = 60
 BINS = [("<=15", 1, 15), ("16-30", 16, 30), ("31-60", 31, 60)]
 
 
+def loyo_rows(series, weather, max_gap=MAX_GAP):
+    """Return one row per (field, held-out-year target) with neighbours from
+    OTHER years only. Pure function over a series/weather pair; testable."""
+    rec = []
+    years = sorted(series["date"].dt.year.unique().tolist())
+    for held_year in years:
+        for fid, g in series.groupby("field"):
+            if fid not in weather:
+                continue
+            g = g.reset_index(drop=True)
+            w = weather[fid]["agdd"]
+            dates = g.date.dt.strftime("%Y-%m-%d").tolist()
+            agdd = np.array([w.get(d, np.nan) for d in dates], float)
+            nd = g.NDVI.to_numpy(float)
+            yrs = g["date"].dt.year.to_numpy(int)
+            ok = np.isfinite(nd) & np.isfinite(agdd)
+            nbr = np.flatnonzero(ok & (yrs != held_year))
+            dts = pd.to_datetime(g.date)
+            targets = np.flatnonzero(ok & (yrs == held_year))
+            for i in targets:
+                left = nbr[nbr < i]
+                right = nbr[nbr > i]
+                if left.size == 0 or right.size == 0:
+                    continue
+                p, n = int(left[-1]), int(right[0])
+                gap = (dts.iloc[n] - dts.iloc[p]).days
+                if gap <= 0 or gap > max_gap:
+                    continue
+                a_total = agdd[n] - agdd[p]
+                if not np.isfinite(a_total) or a_total <= 0:
+                    continue
+                w_cal = (dts.iloc[i] - dts.iloc[p]).days / gap
+                w_th = (agdd[i] - agdd[p]) / a_total
+                if not np.isfinite(w_th):
+                    continue
+                rec.append({"field": int(fid), "year": int(held_year), "gap": gap,
+                            "obs": nd[i], "cal": nd[p] + w_cal * (nd[n] - nd[p]),
+                            "th": nd[p] + w_th * (nd[n] - nd[p])})
+    return pd.DataFrame(rec)
+
+
 def main():
     out = ROOT / "scratch/results/gapfill"
     out.mkdir(parents=True, exist_ok=True)
     series, weather = load_series(ROOT / "scratch/results/local_run/timeseries/field_timeseries.csv",
                                   ROOT / "scratch/results/local_run/stage1_tensor/tensor.npz")
-    rec = []
-    for fid, g in series.groupby("field"):
-        if fid not in weather:
-            continue
-        g = g.reset_index(drop=True)
-        w = weather[fid]["agdd"]
-        dates = g.date.dt.strftime("%Y-%m-%d").tolist()
-        agdd = np.array([w.get(d, np.nan) for d in dates], float)
-        nd = g.NDVI.to_numpy(float)
-        ok = np.isfinite(nd) & np.isfinite(agdd)
-        idx = np.flatnonzero(ok)
-        dts = pd.to_datetime(g.date)
-        for i in idx:
-            prev = idx[idx < i]; nxt = idx[idx > i]
-            if prev.size == 0 or nxt.size == 0:
-                continue
-            p, n = prev[-1], nxt[0]
-            gap = (dts.iloc[n] - dts.iloc[p]).days
-            if gap <= 0 or gap > MAX_GAP:
-                continue
-            a_total = agdd[n] - agdd[p]
-            if not np.isfinite(a_total) or a_total <= 0:
-                continue
-            w_cal = (dts.iloc[i] - dts.iloc[p]).days / gap
-            w_th = (agdd[i] - agdd[p]) / a_total
-            if not np.isfinite(w_th):
-                continue
-            rec.append({"field": int(fid), "year": int(g.date.iloc[i].year), "gap": gap,
-                        "obs": nd[i], "cal": nd[p] + w_cal * (nd[n] - nd[p]),
-                        "th": nd[p] + w_th * (nd[n] - nd[p])})
-    df = pd.DataFrame(rec)
+    df = loyo_rows(series, weather, MAX_GAP)
+    if df.empty:
+        report = {"claim": "[L2] TRUE LOYO paired check, real HLS NDVI, no stress claim",
+                  "config": {"max_gap_days": MAX_GAP, "bins": BINS},
+                  "data": {"n": 0, "n_fields": 0, "years": [], "note": "no valid rows: cross-year gaps exceed max_gap_days; AGDD is cumulative, so true LOYO on this calendar is infeasible at the <=60 d protocol"},
+                  "overall": None, "by_gap": {}, "by_year": {}, "paired_tests": {}}
+        (out / "leyo_metrics.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        print(json.dumps(report, indent=2))
+        return 0
     df["ae_cal"] = (df.cal - df.obs).abs()
     df["ae_th"] = (df.th - df.obs).abs()
     df["delta_ae"] = df.ae_cal - df.ae_th  # >0 means thermal is better

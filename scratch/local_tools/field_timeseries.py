@@ -36,24 +36,60 @@ def field_series(z, roi_row, bands, sensor_idx, erode_m=60.0):
     rows = []
     for i, t in enumerate(times):
         inv = qa_invalid(fm_arr[i], include_water=True)
-        vals = {}
-        valid_frac = None
+        # per-band valid masks
+        band_arrays = {}
+        band_valid = {}
         for b, bi in bidx.items():
             band = data[i, bi]
-            valid = mask & ~inv & np.isfinite(band) & (band > 0)
-            vals[b] = float(np.median(band[valid])) if valid.any() else float("nan")
-            if b == "nir08":
-                valid_frac = float(valid.sum() / n_px)
-        red, nir, swir = vals["red"], vals["nir08"], vals["swir16"]
-        rec = {"date": str(t.date()), "red": red, "nir08": nir, "swir16": swir,
-               "SAVI": float(savi(np.array([red]), np.array([nir]))[0]),
-               "EVI2": float(evi2(np.array([red]), np.array([nir]))[0]),
-               "NDMI": float(ndmi(np.array([nir]), np.array([swir]))[0]),
-               "valid_frac": valid_frac, "n_pixels_2px": n_px}
-        if sensor_idx == "L30":
-            rec["BT_K"] = float(l30_bt_k(np.array([vals["lwir11"]]))[0]) if np.isfinite(vals["lwir11"]) else float("nan")
+            v = mask & ~inv & np.isfinite(band) & (band > 0)
+            band_arrays[b] = band
+            band_valid[b] = v
+        # a pixel is usable for an index only when every band that index
+        # needs is valid on that same pixel (no median-of-bands shortcut).
+        valid_core = band_valid["red"] & band_valid["nir08"] & band_valid["swir16"]
+        n_valid = int(valid_core.sum())
+        if n_valid == 0:
+            red = nir = swir = float("nan")
+            ndvi = savi_v = evi2_v = ndmi_v = float("nan")
+            valid_frac = 0.0
         else:
-            rec["RENDVI"] = float(rendvi(np.array([red]), np.array([vals["rededge06"]]))[0])
+            red_arr = band_arrays["red"][valid_core]
+            nir_arr = band_arrays["nir08"][valid_core]
+            swir_arr = band_arrays["swir16"][valid_core]
+            red = float(np.median(red_arr))
+            nir = float(np.median(nir_arr))
+            swir = float(np.median(swir_arr))
+            ndvi_arr = (nir_arr - red_arr) / np.where(np.abs(nir_arr + red_arr) > 1e-9, nir_arr + red_arr, np.nan)
+            savi_arr = savi(red_arr, nir_arr)
+            evi2_arr = evi2(red_arr, nir_arr)
+            ndmi_arr = ndmi(nir_arr, swir_arr)
+            ndvi = float(np.nanmedian(ndvi_arr)) if np.isfinite(ndvi_arr).any() else float("nan")
+            savi_v = float(np.nanmedian(savi_arr)) if np.isfinite(savi_arr).any() else float("nan")
+            evi2_v = float(np.nanmedian(evi2_arr)) if np.isfinite(evi2_arr).any() else float("nan")
+            ndmi_v = float(np.nanmedian(ndmi_arr)) if np.isfinite(ndmi_arr).any() else float("nan")
+            valid_frac = float(n_valid / n_px)
+        rec = {"date": str(t.date()), "red": red, "nir08": nir, "swir16": swir,
+               "NDVI": ndvi, "SAVI": savi_v, "EVI2": evi2_v, "NDMI": ndmi_v,
+               "valid_frac": valid_frac,
+               "ndvi_valid_frac": valid_frac, "savi_valid_frac": valid_frac,
+               "evi2_valid_frac": valid_frac, "ndmi_valid_frac": valid_frac,
+               "n_pixels_valid": n_valid, "n_pixels_2px": n_px}
+        if sensor_idx == "L30":
+            lw = band_arrays.get("lwir11")
+            lw_valid = band_valid.get("lwir11")
+            if lw is not None and lw_valid is not None and lw_valid.any():
+                rec["BT_K"] = float(l30_bt_k(np.array([np.median(lw[lw_valid])]))[0])
+            else:
+                rec["BT_K"] = float("nan")
+        else:
+            re_arr = band_arrays.get("rededge06")
+            re_valid = band_valid.get("rededge06")
+            if re_arr is not None and re_valid is not None and (valid_core & re_valid).any():
+                re_px = re_arr[valid_core & re_valid]
+                red_px = band_arrays["red"][valid_core & re_valid]
+                rec["RENDVI"] = float(np.nanmedian(rendvi(red_px, re_px))) if re_px.size else float("nan")
+            else:
+                rec["RENDVI"] = float("nan")
         rows.append(rec)
     return rows
 

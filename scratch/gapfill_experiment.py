@@ -71,18 +71,22 @@ def load_series(ts_path, tensor_path):
     if not tensor_path.exists():
         raise SystemExit(f"[FATAL] missing verified Stage-1 tensor: {tensor_path}")
     df = pd.read_csv(ts_path)
-    need = {"field", "date", "red", "nir08", "swir16", "SAVI", "NDMI"}
+    need = {"field", "date", "NDVI"}
     if not need.issubset(df.columns):
         raise SystemExit(f"[FATAL] field_timeseries.csv missing columns {need - set(df.columns)}")
     df["date"] = pd.to_datetime(df["date"])
-    den = df["nir08"] + df["red"]
-    df["NDVI"] = np.where(den > 1e-6, (df["nir08"] - df["red"]) / den, np.nan)
+    # NDVI is the per-pixel-median index from field_timeseries.csv; never re-derive.
     # 57 dual L30/S30 dates: collapse by date-mean, never double-count.
     agg = {"NDVI": "mean", "NDMI": "mean", "SAVI": "mean", "EVI2": "mean"}
-    for c in ("BT_K", "RENDVI", "valid_frac"):
+    for c in ("BT_K", "RENDVI", "valid_frac", "ndvi_valid_frac", "n_pixels_valid", "n_pixels_2px"):
         if c in df.columns:
             agg[c] = "mean"
+    # sensor provenance per (field, date): which sensors contributed
+    src = df.groupby(["field", "date"])["sensor"].agg(lambda s: sorted(set(s.astype(str))))
+    cnt = df.groupby(["field", "date"])["sensor"].nunique()
     series = df.groupby(["field", "date"], as_index=False).agg(agg).sort_values(["field", "date"])
+    series["sensor_sources"] = series.apply(lambda r: src.loc[(r["field"], r["date"])], axis=1)
+    series["sensor_count"] = series.apply(lambda r: int(cnt.loc[(r["field"], r["date"])]), axis=1)
     ten = np.load(tensor_path, allow_pickle=True)
     fields = [str(x) for x in ten["fields"]]
     weather = {}
@@ -131,6 +135,9 @@ def build_rows(series, weather):
             doy = g["date"].iloc[i].dayofyear
             row = {
                 "field": int(fid), "date": dates[i], "year": int(g["date"].iloc[i].year),
+                "prev_date": str(g["date"].iloc[p].date()), "next_date": str(g["date"].iloc[n].date()),
+                "sensor_sources": g["sensor_sources"].iloc[i] if "sensor_sources" in g else [],
+                "sensor_count": int(g["sensor_count"].iloc[i]) if "sensor_count" in g else 1,
                 "doy": int(doy), "gap_days": int(dt_total), "dt_before": int(dt_before),
                 "ndvi": float(ndvi[i]), "ndvi_prev": float(ndvi[p]), "ndvi_next": float(ndvi[n]),
                 "cal_pred": float(ndvi[p] + w_cal * (ndvi[n] - ndvi[p])),

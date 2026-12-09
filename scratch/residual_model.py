@@ -13,7 +13,7 @@ class ResidualModel(nn.Module):
     def forward(self, x):
         out, _ = self.gru(x)
         z = out[:, -1, :]
-        ndvi = self.ndvi_head(z).squeeze(-1)
+        ndvi = torch.sigmoid(self.ndvi_head(z).squeeze(-1))
         bio = torch.relu(self.bio_head(z).squeeze(-1))
         fw = torch.sigmoid(self.fw_head(z).squeeze(-1))
         return ndvi, bio, fw

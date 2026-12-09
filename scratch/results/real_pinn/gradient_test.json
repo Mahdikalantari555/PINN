@@ -1,0 +1,10 @@
+{
+  "assertion_A": true,
+  "grad_norm": 7.496039390563965,
+  "epsilon": 1e-06,
+  "assertion_B": true,
+  "traj_diff": 2.320878028869629,
+  "tol": 0.0001,
+  "lambda": 0.1,
+  "physics_scale_before": 0.622459352016449
+}

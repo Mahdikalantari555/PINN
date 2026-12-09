@@ -5,7 +5,7 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 ## Truthfulness Contract (Binding)
 
 - **No fabricated results/claims.** Never invent metrics, labels, citations, data, or experimental outcomes. Unknown/missing = `absent`/`unknown`; cite artifact paths for every number.
-- **Claim-level labeling.** Tag claims as `design-only`, `unvalidated`, or evidence level (L1-L5 per parent AGENTS). Do not call synthetic sensitivity "stress detection/diagnosis"; do not upgrade proxy evidence to ground truth.
+- **Claim-level labeling.** Tag claims as `design-only`, `unvalidated`, or evidence level (L1-L3 per parent AGENTS; rebuilt definition in `Research/35_Validation_Ladder_Rebuilt_FA.md`). Do not call synthetic sensitivity "stress detection/diagnosis"; do not upgrade proxy evidence to ground truth.
 - **Challenge weak premises before building.** Flag leakage, circularity, proxy-vs-truth gaps, train/test contamination, and agronomic/statistical mistakes explicitly (file:line, impact, fix). "PINN/physics-guided" here means process-constrained/residual (GDD/FAO-56/light-use style), not PDE-solving PINN and not "physical consistency" against model-derived products.
 - **Reproducibility minimum.** For any produced result, record command, env, seed(s), data paths, git SHA, and output paths; prefer executable evidence over prose.
 
@@ -73,7 +73,7 @@ Adapted from `DietrichGebert/ponytail` (`full` mode) and tailored to this CPU-on
 
 - `cycles/` boundaries are **unvalidated** and spatial checks contradict reviewed examples (field 191 2022-11-01, field 192 2021-05-05). Never treat cycle tables as ground truth or stress labels; unresolved intervals are evidence, not cycles.
 - HLS `lwir11` is sr_scale-recovered TOA brightness temperature (`BT_K = (raw / 0.0001) * 0.01 + 273.15`), **not LST**; no emissivity/atmospheric correction available. An energy-balance/CWSI route therefore requires derived LST plus Stage-1 weather — TOA BT alone, or a cohort-relative `ΔT` proxy, is not LST/CWSI evidence.
-- Physics-based stress variables (e.g. `Ks`, ET deficit, canopy-temperature depression from FAO-56/AquaCrop/APSIM-style models or SEBAL/METRIC/TSEB) are **model-derived proxies**, not ground-truth stress labels. Never validate a model-derived product against itself or against products derived from the same forcing/model family (circularity); L4 stress claims still require independent field evidence.
+- Physics-based stress variables (e.g. `Ks`, ET deficit, canopy-temperature depression from FAO-56/AquaCrop/APSIM-style models or SEBAL/METRIC/TSEB) are **model-derived proxies**, not ground-truth stress labels. Never validate a model-derived product against itself or against products derived from the same forcing/model family (circularity); L3 (field) stress claims still require independent field evidence.
 - 57 dual L30/S30 same-day observations must be collapsed/weighted, not double-counted; hold out both sensors together in splits.
 - Zarr is bbox-clipped, not polygon-masked. Apply `Farms_subset.geojson` mask + 1 px erosion and `valid_frac`/Fmask rules before aggregation.
 - S1-S4 states are VI-progress derivations, not observed phenology/stress. Candidate boundaries can be the anomaly signal, not segmentation truth.

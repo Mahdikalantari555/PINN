@@ -1,0 +1,800 @@
+                                                                   Smart Agricultural Technology 15 (2026) 102539
+
+
+                                                                       Contents lists available at ScienceDirect
+
+
+                                                              Smart Agricultural Technology
+                                             journal homepage: www.journals.elsevier.com/smart-agricultural-technology
+
+
+
+
+AgriPINN: A process-informed neural network for interpretable and
+scalable crop biomass prediction under water stress
+Yue Shi a , Amit Kumar Srivastava b , Dominik Behrend c , Thomas Gaiser a ,
+Nguyen Huu Thuy c , Xin Zhang a , Tam Sobeih a , Frank Ewert b , Krishnagopal Halder b ,
+Liangxiu Han a,∗
+a
+    Department of Computing and Mathematics, Faculty of Science and Engineering, Manchester Metropolitan University, Manchester, M1 5GD, UK
+b Leibniz Centre for Agricultural Landscape Research (ZALF), Eberswalder Str., Müncheberg, Germany
+c
+    Institute of Crop Science and Resource Conservation (INRES), University of Bonn, Bonn, Germany
+
+
+
+
+a r t i c l e              i n f o                           a b s t r a c t
+
+Keywords:                                                    Accurate estimation of crop above-ground dry biomass (AGB) under water stress is important for assessing agri-
+Process-informed deep learning                               cultural production, managing irrigation, and supporting water-security-oriented decision-making. Data-driven
+Crop biomass prediction                                      models enable eﬃcient large-scale prediction but often provide limited physiological interpretation and can be
+Crop growth modelling
+                                                             sensitive to domain shifts, whereas process-based crop models require extensive calibration and detailed manage-
+Hybrid mechanistic–machine learning
+Above-ground biomass (AGB)
+                                                             ment inputs. We propose AgriPINN, a process-informed neural network that embeds a diﬀerentiable biomass-
+                                                             growth equation derived from LINTUL5 into neural-network training. AGB is the sole supervised target. The
+                                                             network simultaneously estimates leaf area index (LAI), photosynthetically active radiation (PAR), radiation-use
+                                                             eﬃciency (RUE), and the water-stress factor (𝐹𝑊 ); their predicted values enter the process residual, whereas the
+                                                             corresponding ﬁeld measurements are held out from optimisation and used only for post hoc evaluation. AgriP-
+                                                             INN is pretrained on 65 years of SIMPLACE simulations covering 397 German NUTS-3 regions and ﬁne-tuned
+                                                             on three years of wheat and maize ﬁeld experiments under sheltered, rainfed, and irrigated treatments. On the
+                                                             main benchmark, AgriPINN reduces RMSE by 29.7% for winter wheat and 22.8% for maize relative to CNN–
+                                                             Transformer. Relative to the strongest non-AgriPINN baseline for each crop, the corresponding reductions are
+                                                             9.0% and 2.2%. Additional evaluations include four representative neural backbones, sensitivity analysis of the
+                                                             process-loss weight, an ablation without pretraining, and perturbation tests on simulated labels. The transferabil-
+                                                             ity demonstrated in this study is limited to the independent datasets and the German temperate agro-ecological
+                                                             setting evaluated here.
+
+
+
+1. Introduction                                                                                      site- and cultivar-speciﬁc parameterisation, and detailed management
+                                                                                                     inputs, which can restrict deployment over large areas.
+    Accurate prediction of the spatio-temporal variability of crop                                       Data-driven approaches ranging from classical machine learning
+above-ground dry biomass (AGB) and associated water-stress dynamics                                  to convolutional, recurrent, and Transformer architectures can learn
+is important for food-security assessment, irrigation management,                                    nonlinear crop-growth relationships from heterogeneous observations
+and climate-adaptation planning [1]. Growing water scarcity and the                                  [7–10]. However, transfer performance remains sensitive to domain
+need to increase agricultural output per unit of water further motivate                              shifts across years, regions, management regimes, crop types, and sens-
+reliable evaluation of crop growth under water-limited conditions [2].                               ing conditions, while black-box representations can obscure the distinc-
+Process-based crop models (PBCMs), including DSSAT [3], APSIM [4],                                   tion between physiological drivers and statistical associations [11]. Hy-
+and LINTUL5 within SIMPLACE [5,6], represent phenology, radiation                                    brid and process-informed approaches address part of this limitation
+interception, biomass accumulation, and environmental stress through                                 by introducing mechanistic information through additional predictors,
+mechanistic or semi-empirical relationships. Although PBCMs oﬀer                                     parameter learning, state assimilation, or calibration targets [12–15].
+physiological interpretability, they often require extensive calibration,                            These strategies improve the use of process knowledge, but they do not
+
+
+    ∗ Corresponding author.
+
+    E-mail addresses: Y.Shi@mmu.ac.uk (Y. Shi), dbehrend@uni-bonn.de (D. Behrend), tgaiser@uni-bonn.de (T. Gaiser), tngu@uni-bonn.de (N.H. Thuy),
+x.zhang@mmu.ac.uk (X. Zhang), t.sobeih@mmu.ac.uk (T. Sobeih), f.ewertc@zalf.de (F. Ewert), k.Halder@zalf.de (K. Halder), l.han@mmu.ac.uk (L. Han).
+
+https://doi.org/10.1016/j.atech.2026.102539
+Received 6 April 2026; Received in revised form 31 August 2026; Accepted 2 September 2026
+Available online 3 September 2026
+2772-3755/© 2026 The Authors. Published by Elsevier B.V. This is an open access article under the CC BY license (http://creativecommons.org/licenses/by/4.0/).
+Y. Shi et al.                                                                                                        Smart Agricultural Technology 15 (2026) 102539
+
+
+necessarily impose the governing biomass-growth relationship directly            DSSAT, APSIM, WOFOST, and related models support scenario anal-
+on the learned trajectory.                                                       ysis and attribution of environmental eﬀects. Their application over
+    Despite this progress, three research gaps remain. First, many               large areas, however, can be constrained by calibration requirements,
+prediction-oriented deep-learning models improve spatial, temporal,              cultivar-speciﬁc coeﬃcients, limited management data, and iterative
+or multimodal representation learning without explicitly constraining            computation. We use SIMPLACE/LINTUL5 as the representative process-
+daily biomass accumulation [16,17]. Consequently, low prediction error           based comparator because it can be driven by the available climate, soil,
+alone does not guarantee process-consistent growth dynamics. Second,             and management inputs and provides the light-use-eﬃciency formula-
+existing hybrid approaches often integrate process-model information             tion embedded in AgriPINN. A comparison across multiple crop mod-
+through input features, state updates, or calibration procedures [15].           els would require model-speciﬁc inputs and consistent calibration; it is
+In these approaches, the governing crop-growth relationship may re-              therefore reserved for future work.
+main outside the optimisation objective, allowing the learned predic-
+tor to depend primarily on statistical associations. Third, intermediate         2.3. Hybrid and process-informed modelling approaches
+physiological variables are often observed, assimilated, or provided as
+model inputs or supervised targets, rather than jointly inferred without             Hybrid methods combine mechanistic knowledge with data-driven
+direct supervision [15,18]. This limits the ability to determine whether         learning through feature injection, data assimilation, parameter estima-
+an AGB prediction model has learned internally coherent relationships            tion, or equation-based regularisation. Process information can there-
+among LAI, PAR, RUE, water stress, and biomass accumulation. These               fore enter the inputs, state-update procedure, parameterisation, or train-
+gaps motivate a framework in which a crop-growth relationship is in-             ing objective. Feature-based hybrids use process-model outputs as pre-
+corporated directly as a soft training constraint, while its physiological       dictors, data-assimilation methods update model states with observa-
+components remain accessible as process-consistent latent outputs.               tions, parameter-learning approaches estimate uncertain process coeﬃ-
+    In this study, we present AgriPINN, a process-informed neural net-           cients, and equation-regularisation methods penalise violations of gov-
+work for AGB prediction under water-stress conditions. Speciﬁcally, the          erning relationships [12–15,18]. These strategies diﬀer in how strongly
+study has three linked objectives: (1) to incorporate a diﬀerentiable            the learned representation is coupled to the process model. AgriPINN
+LINTUL5-based biomass-growth constraint into neural-network train-               belongs to the ﬁnal category because it penalises violations of a biomass-
+ing; (2) to evaluate its contribution to AGB prediction; and (3) to assess       growth equation derived from LINTUL5 during training. Unlike feature-
+process-consistent estimates of LAI, PAR, RUE, and 𝐹𝑊 . The correspond-          based hybrids, the LINTUL5-derived relation is not supplied as an ad-
+ing physiological measurements are not used as training targets and are          ditional inference-time feature and the physiological variables are not
+reserved for post hoc evaluation. The experiments evaluate temporal              introduced as supervised targets; instead, the relation constrains their
+and spatial patterns of crop AGB dynamics using simulation, ﬁeld, and            joint predictions through the training objective. Table 1 summarises the
+spatial datasets. Accordingly, the generalisation claims are limited to          modelling paradigms using a compact set of methodological character-
+the two crop types and the German temperate agro-ecological context              istics.
+examined in this study.                                                              The ﬁnal column lists one representative key limitation relevant to
+                                                                                 the present comparison. The entries are non-exhaustive and are not in-
+                                                                                 tended as dimensionally equivalent performance rankings across mod-
+2. Related work                                                                  elling paradigms.
+
+2.1. Data-driven approaches for AGB estimation                                   3. The proposed AgriPINN framework
+
+    Machine learning has been widely applied to crop biomass and                    This section presents the AgriPINN architecture for interpretable pre-
+yield prediction using weather, soil, management, and remote-sensing             diction of above-ground biomass (AGB). By embedding a biophysical
+variables. Tree-based methods and shallow neural networks can cap-               growth equation from LINTUL5 as a diﬀerentiable constraint, the frame-
+ture nonlinear interactions at moderate computational cost, whereas              work encourages physiologically consistent daily biomass increments
+CNNs, recurrent networks, attention mechanisms, and Transformers                 while retaining the capacity of deep learning to process large spatial
+can represent spatial structure and long-range temporal dependencies             domains.
+[16,17,19–21]. Recent agricultural deep-learning studies further show
+that domain-speciﬁc sensing and architecture design can improve pre-             3.1. Process-informed formulation
+dictive performance. For example, hyperspectral rice-yield modelling
+has combined vegetation-index information with bidirectional tempo-                  Let 𝐴𝐺𝐵(𝐩, 𝑡) denote crop above-ground dry biomass at location 𝐩
+ral encoding, multi-head self-attention, and quantile regression to im-          on day 𝑡. AgriPINN uses the following diﬀerentiable approximation of
+prove both point and interval prediction [22]. Lightweight vision mod-           the LINTUL5 light-use-eﬃciency formulation:
+els for rice disease recognition have also fused convolutional modules           𝜕𝐴𝐺𝐵(𝐩, 𝑡)                          (                )
+with Transformer-style global feature extraction to support accurate and                      = 𝑅𝑈 𝐸(𝐩, 𝑡) 𝑃 𝐴𝑅(𝐩, 𝑡) 1 − 𝑒−𝑘 𝐿𝐴𝐼(𝐩,𝑡) 𝐹𝑊 (𝐩, 𝑡),       (1)
+                                                                                      𝜕𝑡
+deployable ﬁeld diagnosis [23]. These studies demonstrate the rapid
+                                                                                 where 𝑅𝑈 𝐸 denotes radiation-use eﬃciency, 𝑃 𝐴𝑅 denotes incident
+progress of prediction-oriented agricultural modelling. They do not ex-
+                                                                                 photosynthetically active radiation, 𝐿𝐴𝐼 denotes leaf area index, 𝑘 is the
+plicitly enforce a crop-growth equation during representation learning,
+                                                                                 canopy light-extinction coeﬃcient, and 𝐹𝑊 ∈ [0, 1] is the water-stress
+nor do they infer physiological components such as LAI, PAR, RUE, and
+                                                                                 reduction factor. The Beer–Lambert term 1 − 𝑒−𝑘𝐿𝐴𝐼 represents the frac-
+water-stress factors as unsupervised process-consistent variables. AgriP-
+                                                                                 tion of intercepted radiation.
+INN addresses this gap by embedding a diﬀerentiable biomass-growth
+                                                                                     Eq. (1) is a reduced process constraint rather than a complete reim-
+residual into neural-network training, so that prediction accuracy and
+                                                                                 plementation of LINTUL5. It assumes a daily time step, a ﬁxed value of 𝑘,
+physiological consistency are optimised jointly.
+                                                                                 non-negative biomass accumulation over the evaluated growth interval,
+                                                                                 and water stress as the explicit stress modiﬁer. Respiration, organ allo-
+2.2. Process-based crop models for stress-driven AGB dynamics                    cation, nutrient limitation, pest and disease eﬀects, and cultivar-speciﬁc
+                                                                                 processes remain implicit in the learned representation. These assump-
+    Process-based crop models represent phenology, radiation intercep-           tions make the constraint computationally tractable and diﬀerentiable
+tion, biomass production, allocation, water balance, and stress responses        while preserving the principal light-use-eﬃciency mechanism relevant
+through mechanistic or semi-empirical equations [24,25]. LINTUL5,                to the present water-stress experiment.
+
+                                                                             2
+Y. Shi et al.                                                                                                                         Smart Agricultural Technology 15 (2026) 102539
+
+
+                Table 1
+                Feature-based comparison of related modelling paradigms using observable methodological properties.
+                 Approach                                     Explicit crop equations       Latent physiological variables    Key limitation
+
+                 Classical ML [1]                             No                            No                                Mechanistic interpretation
+                 Deep-learning baselines [16]                 No                            No                                Sensitivity to domain shift
+                 Process-based crop models [5]                Yes                           Yes                               Calibration and iterative computation
+                 Feature-based hybrids [18]                   No                            No                                Process inconsistency
+                 AgriPINN (ours; process-informed learning)   Yes                           Yes                               Evaluated settings
+
+
+
+    All operations in Eq. (1) are diﬀerentiable. Smooth non-negative                         where 𝑘 is the light-extinction coeﬃcient. The ﬁrst term, Δ𝐴𝐺𝐵𝜃 (𝐩, 𝑡),
+transformations are applied to 𝐴𝐺𝐵, 𝐿𝐴𝐼, 𝑃 𝐴𝑅, and 𝑅𝑈 𝐸, whereas a                           is the biomass increment predicted by the model, whereas the second
+sigmoid transformation constrains 𝐹𝑊 to the interval [0, 1]. When time is                    term is the process-based biomass accumulation implied by the latent
+normalised as 𝜏 = (𝑡 − 𝑡min )∕(𝑡max − 𝑡min ), the derivative obtained through                variables.
+automatic diﬀerentiation is converted to physical time according to                              As illustrated in Fig. 1, the network receives both the agro-
+𝜕𝐴𝐺𝐵∕𝜕𝑡 = (𝑡max − 𝑡min )−1 𝜕𝐴𝐺𝐵∕𝜕𝜏. The complete derivation, unit con-                       environmental input 𝑋(𝐩, 𝑡) and the time variable 𝑡. The biomass-
+version, output constraints, and simplifying assumptions are provided                        increment term can therefore be obtained through automatic diﬀerenti-
+in the Supplementary Material.                                                               ation with respect to time:
+                                                                                                               ̂ 𝜃 (𝐩, 𝑡)
+                                                                                                             𝜕 𝐴𝐺𝐵
+3.2. AgriPINN model architecture                                                             Δ𝐴𝐺𝐵𝜃 (𝐩, 𝑡) =               .                                          (5)
+                                                                                                                  𝜕𝑡
+                                                                                                 The derivative is evaluated with respect to the normalised time input
+    The AgriPINN architecture estimates the spatio-temporal variability
+                                                                                             and rescaled to obtain the daily derivative in physical time, as described
+of crop above-ground biomass 𝐴𝐺𝐵(𝐩, 𝑡) together with a set of process-
+                                                                                             above. Because this derivative is diﬀerentiable with respect to the net-
+consistent latent variables. Consistency with the biomass-growth equa-
+                                                                                             work parameters, the process residual in Eq. (4) can be incorporated
+tion is encouraged through a residual-based soft constraint.
+                                                                                             directly into backpropagation. AgriPINN is therefore trained both to ﬁt
+    Let 𝑋(𝐩, 𝑡) denote the agro-environmental input from multiple data
+                                                                                             observed biomass values and to produce biomass trajectories that are
+sources associated with location 𝐩 and time 𝑡. The input comprises grid-
+                                                                                             consistent with the prescribed crop-growth dynamics.
+ded climate data aligned with soil and management information and is
+                                                                                                 The overall training objective combines a data-ﬁtting loss with a
+represented by the tensor
+                                                                                             process-based regularisation term. Only AGB observations enter the su-
+𝑋 ∈ ℝ𝐶×𝑇 ×𝐻×𝑊 ,                                                                 (2)          pervised data loss. The predicted LAI, PAR, RUE, and 𝐹𝑊 values en-
+                                                                                             ter the process residual, whereas their ﬁeld measurements are excluded
+where 𝐶 is the number of input variables, 𝑇 is the temporal-window                           from optimisation and used only after model ﬁtting for post hoc evalu-
+length, and 𝐻 and 𝑊 are the height and width of the spatial grid, re-                        ation. The complete optimisation procedure is described below and in
+spectively. Static variables, such as soil attributes, are aligned with the                  the Supplementary Material.
+same grid and incorporated as additional channels, whereas manage-
+ment variables are synchronised with the corresponding temporal win-                         3.3. Hybrid loss function and training
+dow.
+    AgriPINN uses a convolutional neural network (CNN) backbone to                              AgriPINN is trained with a multi-term loss that balances ﬁdelity to
+extract spatio-temporal features from these multidimensional inputs.                         observed AGB with consistency with the process equation:
+As shown in Fig. 1, the CNN jointly processes the temporal and spa-
+tial dimensions, enabling the model to capture local weather dynamics,                       𝐿(𝜃) = 𝐿data (𝜃) + 𝜆𝐿phys (𝜃),                                                     (6)
+neighbourhood structure, and interactions among variables that inﬂu-                         where
+ence biomass development. The backbone contains three convolutional                                             𝑃 𝑇 (                             )2
+                                                                                                            1 ∑∑
+layers, each followed by a ReLU activation and a pooling layer. This                         𝐿data (𝜃) =               𝐴𝐺𝐵 obs (𝐩, 𝑡) − 𝐴𝐺𝐵
+                                                                                                                                        ̂ 𝜃 (𝐩, 𝑡) ,                            (7)
+sequence progressively reduces the spatio-temporal resolution while in-                                    𝑃 𝑇 𝑝=1 𝑡=1
+creasing the level of abstraction in the learned features. The resulting                     and
+feature maps are then ﬂattened and passed to a fully connected layer.                                       1 ∑
+    The prediction head jointly produces the target biomass and the la-                      𝐿phys (𝜃) =              𝑟 (𝐩, 𝑡)2 .                                               (8)
+                                                                                                           || (𝐩,𝑡)∈ 𝜃
+tent variables required by the process constraint. AGB is supervised,
+whereas LAI, PAR, RUE, and 𝐹𝑊 are not used as targets during either                          The weight 𝜆 controls the relative contribution of the process-residual
+pretraining or ﬁne-tuning:                                                                   loss. When 𝜆 = 0, AgriPINN reduces to the corresponding data-driven
+(                                                                  )                         backbone. A moderate positive value regularises biomass trajectories to-
+  ̂ 𝜃 (𝐩, 𝑡), 𝐿𝐴𝐼
+ 𝐴𝐺𝐵          ̂ 𝜃 (𝐩, 𝑡), 𝑅𝑈
+                          ̂  𝐸 𝜃 (𝐩, 𝑡), 𝑃̂
+                                          𝐴𝑅𝜃 (𝐩, 𝑡), 𝐹̂𝑊 ,𝜃 (𝐩, 𝑡)
+                                                                        (3)                  wards the simpliﬁed LINTUL5 mechanism, whereas an excessively large
+      = 𝐹𝜃 (𝑋(𝐩, 𝑡), 𝑡).                                                                     value can over-constrain the network and impair the ﬁt to observed
+                                                                                             AGB. The validation analysis in Section 5.5 selects 𝜆 = 0.20 because this
+    where 𝐹𝜃 denotes the AgriPINN model parameterised by 𝜃. The
+                                         ̂ 𝜃 (𝐩, 𝑡). The outputs 𝐿𝐴𝐼   ̂ 𝜃 (𝐩, 𝑡),           value yields the lowest mean validation RMSE while reducing the valida-
+primary supervised output is 𝐴𝐺𝐵
+̂                                                                                            tion process-residual statistic. For reporting in Table 6 only, this statistic
+𝑅𝑈  𝐸 𝜃 (𝐩, 𝑡), 𝑃̂
+                 𝐴𝑅𝜃 (𝐩, 𝑡), and 𝐹̂𝑊 ,𝜃 (𝐩, 𝑡) are process-consistent latent vari-
+                                                                                             is scaled relative to the unregularised model:
+ables whose predicted values enter the biomass-growth residual; their
+ﬁeld reference values are not used as supervised labels.                                                 1 ∑                             𝑅 (𝜆)
+                                                                                             𝑅val (𝜆) =            𝑟 (𝐩, 𝑡)2 ,   𝑅(𝜆) = val .
+                                                                                                                                 ̃
+    Following Eq. (1), the process-informed component penalises devia-                                  || (𝐩,𝑡)∈ 𝜃𝜆                   𝑅val (0)
+tions from the biomass-growth law. The corresponding process residual
+                                                                                             This reporting normalisation is not an additional term in the training
+is deﬁned as
+                                                                                             objective.
+                           ̂
+𝑟𝜃 (𝐩, 𝑡) = Δ𝐴𝐺𝐵𝜃 (𝐩, 𝑡) − 𝑅𝑈 𝐸 𝜃 (𝐩, 𝑡) 𝑃̂𝐴𝑅𝜃 (𝐩, 𝑡)                                           Only 𝐴𝐺𝐵 𝑜𝑏𝑠 contributes to 𝐿data . LAI, PAR, RUE, and 𝐹𝑊 are cou-
+             (                )                                                 (4)          pled through 𝐿phys but are never introduced as supervised targets. Be-
+                     ̂ 𝜃 (𝐩,𝑡) ̂
+                  −𝑘𝐿𝐴𝐼
+            × 1−𝑒               𝐹𝑊 ,𝜃 (𝐩, 𝑡).
+                                                                                             cause several combinations of latent variables can produce the same
+
+                                                                                        3
+Y. Shi et al.                                                                                                           Smart Agricultural Technology 15 (2026) 102539
+
+
+
+
+Fig. 1. Workﬂow of AgriPINN. The architecture combines a CNN-based feature extractor with the LINTUL5 biomass-growth equation as a soft process constraint.
+Given gridded agro-environmental inputs and time, the network jointly predicts AGB and the latent physiological variables LAI, RUE, PAR, and 𝐹𝑊 . The time
+derivative of AGB is obtained through automatic diﬀerentiation and combined with the latent variables to compute the process residual 𝑟(𝐩, 𝑡). This residual deﬁnes
+the process-based loss, which is optimised jointly with the data loss to encourage biophysically consistent predictions across space and time.
+
+
+biomass increment, these outputs are not assumed to be uniquely                      4.2. Datasets
+identiﬁable from AGB alone. They are instead interpreted as process-
+consistent latent estimates and are evaluated post hoc against held-out                  1) Simulation-based pretraining dataset.
+ﬁeld measurements.                                                                       The pretraining dataset comprises daily SIMPLACE simulations for
+                                                                                     winter wheat and maize across 397 German NUTS-3 regions from 1951
+Algorithm 1 Training procedure for AgriPINN.                                         to 2015 [26]. The dataset contains 24,375 samples spanning combi-
+Require: Training samples {𝑋(𝐩, 𝑡), 𝑡, 𝐴𝐺𝐵 obs (𝐩, 𝑡)}; process weight 𝜆;            nations of climate, soil, and management conditions. Climate inputs
+    learning rate 𝜂; batch size 𝐵; maximum mini-batch optimisation                   include solar radiation, minimum and maximum temperatures, and
+    steps 𝐾max .                                                                     precipitation. Soil inputs include soil type, organic matter, and tex-
+Ensure: Trained parameters 𝜃 ⋆ .                                                     ture, whereas management inputs include fertiliser and irrigation sched-
+ 1: Initialise network parameters 𝜃 and Adam optimiser with learning                 ules. Missing values are imputed, and continuous inputs are standard-
+    rate 𝜂.                                                                          ised. Stratiﬁed ﬁve-fold cross-validation preserves the distributions of
+ 2: for 𝑠 = 1 to 𝐾max do                                                             crops and years. The simulated dataset provides structured initialisa-
+ 3:     Sample a mini-batch  = {(𝑋(𝐩𝑖 , 𝑡𝑖 ), 𝑡𝑖 , 𝐴𝐺𝐵 obs (𝐩𝑖 , 𝑡𝑖 ))}𝐵
+                                                                        𝑖=1
+                                                                            .        tion when observations are limited; it is not used as a substitute for ﬁeld
+ 4:              ̂ 𝜃 and the latent physiological outputs using Eq. (3).
+        Predict 𝐴𝐺𝐵                                                                  validation.
+ 5:    Compute          the     temporal    derivative      Δ𝐴𝐺𝐵𝜃 (𝐩𝑖 , 𝑡𝑖 ) =           2) Field ﬁne-tuning and physiological validation dataset.
+      ̂ 𝜃 (𝐩𝑖 , 𝑡𝑖 )∕𝜕𝑡𝑖 using automatic diﬀerentiation.
+    𝜕 𝐴𝐺𝐵                                                                                The controlled experiment was conducted at the TERENO
+ 6:    Compute the process residual 𝑟𝜃 (𝐩𝑖 , 𝑡𝑖 ) using the LINTUL5-based            Eifel/Lower Rhine Observatory near Selhausen, Germany (50◦ 52′ 𝑁,
+    biomass-growth equation.                                                         6◦ 27′ 𝐸), over three growing seasons: winter wheat in 2016 and maize
+ 7:    Evaluate the data loss 𝐿data , process loss 𝐿phys , and total loss            in 2017–2018. Sheltered, rainfed, and irrigated treatments represent
+                                                                                     contrasting water regimes [27]. The ﬁeld dataset contains AGB and
+      𝐿(𝜃) = 𝐿data (𝜃) + 𝜆𝐿phys (𝜃).                                                 ﬁeld measurements of LAI, PAR, RUE, and 𝐹𝑊 . Only AGB contributes
+ 8:    Backpropagate ∇𝜃 𝐿(𝜃).                                                        to the supervised ﬁne-tuning loss. The physiological measurements are
+ 9:    Update 𝜃 using Adam.                                                          withheld from optimisation and retained as a held-out post hoc evalu-
+10: end for                                                                          ation set for the latent outputs. They were not used for hyperparame-
+11: return 𝜃 ⋆ .                                                                     ter tuning, early stopping, checkpoint selection, selection of 𝜆, or com-
+                                                                                     parison among model architectures. The physiological measurements
+                                                                                     were accessed only after the ﬁnal model conﬁguration had been ﬁxed.
+                                                                                     The observations are aligned with gridded climate, soil, and manage-
+4. Materials and experimental design
+                                                                                     ment variables and organised as spatio-temporal tensors for the CNN
+                                                                                     backbone.
+4.1. Experimental overview
+                                                                                         3) Spatial evaluation dataset.
+                                                                                         The national-scale evaluation combines daily ERA5 climate ﬁelds at
+    The experiments use independent data sources for three complemen-
+                                                                                     a resolution of 0.25◦ , MODIS MOD09Q1 NDVI for downscaling to 250 m,
+tary purposes: long-term simulation-based pretraining, ﬁeld ﬁne-tuning
+                                                                                     and German county-level yield statistics [28]. Yield is converted to AGB
+and temporal validation under controlled water treatments, and spa-
+                                                                                     using a ﬁxed harvest index of 0.55 [29]. Both this conversion and the
+tial evaluation across Germany. AgriPINN is compared with classical
+                                                                                     mismatch between county-level references and 250 m predictions in-
+machine-learning, deep-learning, and process-based baselines. The ex-
+                                                                                     troduce uncertainty. The spatial results are therefore interpreted as ev-
+perimental design also includes sensitivity analysis of the process-loss
+                                                                                     idence of consistency across Germany within a similar temperate agro-
+weight, an ablation without pretraining, and controls based on pertur-
+                                                                                     ecological domain, rather than as unrestricted validation across climate
+bations of the simulator outputs. AGB values and errors are reported in
+                                                                                     zones.
+t ha−1 .
+
+
+
+                                                                                 4
+Y. Shi et al.                                                                                                               Smart Agricultural Technology 15 (2026) 102539
+
+
+   4) Process-based comparator.                                                             Table 2
+   SIMPLACE/LINTUL5 is driven by the same available climate, soil,                          AGB prediction performance on the winter-wheat and maize evalua-
+and management inputs. SlimWater represents the layered soil-water                          tion benchmark. RMSE and MAE are reported in t ha−1 .
+balance, and SlimRoots represents root growth [30,31]. Water stress is                                          Winter wheat                Maize
+the explicit growth-limiting factor in this experiment, whereas disease                       Method            RMSE       MAE     CC       RMSE      MAE     CC
+and nutrient stresses are assumed to be absent. LINTUL5 serves as a
+                                                                                              RF                2.46       0.45    0.72     2.58      0.49    0.68
+representative crop-model comparator. Including APSIM, WOFOST, or
+                                                                                              XGBoost           2.24       0.39    0.76     2.37      0.42    0.73
+DSSAT would require model-speciﬁc cultivar and management inputs                              CNN–Transformer   2.02       0.34    0.78     2.32      0.38    0.72
+with consistent calibration, which are unavailable in the current exper-                      SLTF              1.56       0.22    0.88     2.08      0.29    0.81
+imental design.                                                                               ConvLSTM–ViT      1.65       0.33    0.82     1.83      0.37    0.87
+                                                                                              AgriPINN          1.42       0.21    0.94     1.79      0.25    0.92
+
+
+4.3. Comparative methods
+                                                                                                 Table 3
+                                                                                                 Winter-wheat AGB prediction under three water-stress
+    The classical machine-learning baselines are Random Forest (RF)                              treatments. RMSE is reported in t ha−1 .
+and XGBoost, which use the same input variables and data partitions
+                                                                                                   Treatment    Method               RMSE      𝑅2      CC
+as AgriPINN. The deep-learning baselines are CNN–Transformer [16],
+SSA-LSTM–Transformer (SLTF) [32], and ConvLSTM–ViT [33]. RF and                                    Sheltered    LINTUL5              1.92      0.91    0.89
+XGBoost predict only AGB and do not produce process-constrained phys-                                           AgriPINN             1.83      0.93    0.94
+                                                                                                                ConvLSTM–ViT         2.06      0.89    0.79
+iological variables. All neural models use identical preprocessing, data
+                                                                                                                SLTF                 4.47      0.77    0.68
+splits, training budgets, and GPU hardware. Runtime comparisons with                                            CNN–Transformer      4.61      0.83    0.74
+SIMPLACE/LINTUL5 are reported descriptively because the CPU/GPU
+                                                                                                   Rainfed      LINTUL5              4.40      0.90    0.87
+implementations and iterative structures diﬀer; no hardware-neutral                                             AgriPINN             2.25      0.92    0.91
+speedup factor is inferred.                                                                                     ConvLSTM–ViT         6.82      0.82    0.81
+                                                                                                                SLTF                 9.39      0.72    0.66
+                                                                                                                CNN–Transformer      9.45      0.79    0.73
+4.4. Evaluation metrics
+                                                                                                   Irrigated    LINTUL5              3.06      0.90    0.86
+                                                                                                                AgriPINN             2.03      0.93    0.91
+    For AGB, RMSE and MAE are reported in t ha−1 , together with the                                            ConvLSTM–ViT         5.88      0.82    0.81
+coeﬃcient of determination (𝑅2 ) and the Pearson correlation coeﬃcient                                          SLTF                 8.85      0.79    0.74
+(CC). RMSE is deﬁned as                                                                                         CNN–Transformer      8.53      0.78    0.73
+
+        √
+        √
+        √1 ∑  𝑇
+RMSE = √         (𝑦 − 𝑦̂𝑡 )2 ,                                     (9)                  5. Experimental results
+           𝑇 𝑡=1 𝑡
+
+and CC is                                                                               5.1. Pretrained model evaluation
+                ∑𝑇
+          𝑡=1 (𝑦𝑡 − ̄𝑦)(𝑦̂𝑡 − ̄̂𝑦)                                                          Table 2 summarises the results on the main benchmark. For win-
+CC = √                                  .                                   (10)
+      ∑𝑇              ∑                                                                 ter wheat, AgriPINN reduces RMSE from 2.02 to 1.42 t ha−1 relative
+       𝑡=1 (𝑦𝑡 − ̄𝑦)2 𝑇𝑡=1 (𝑦̂𝑡 − ̄̂𝑦)2
+                                                                                        to CNN–Transformer, corresponding to an exact reduction of (2.02 −
+For variables with diﬀerent physical units, root mean square percentage                 1.42)∕2.02 = 29.70%. Relative to the strongest non-AgriPINN baseline for
+error (RMSPE) is used:                                                                  winter wheat (SLTF; RMSE, 1.56), the reduction is 8.97%. For maize, the
+                 √                                                                      reduction relative to CNN–Transformer is (2.32 − 1.79)∕2.32 = 22.84%,
+                 √     𝑇 (          )
+                 √1 ∑       𝑦𝑡 − 𝑦̂𝑡 2                                                  whereas the reduction relative to the strongest non-AgriPINN baseline
+RMSPE(%) = 100√                        ,                           (11)                 (ConvLSTM–ViT; RMSE, 1.83) is 2.19%. Because the relative reduction
+                    𝑇 𝑡=1      𝑦𝑡
+                                                                                        depends on the selected baseline, each value is reported with its corre-
+where 𝑦𝑡 and 𝑦̂𝑡 are the observed and predicted values, respectively.                   sponding comparator.
+RMSPE is a relative-error metric for a single variable and is distinct                      The RF and XGBoost baselines extend the comparison beyond deep
+from the percentage reduction in RMSE between two models.                               learning. Fig. 2 compares the neural models under the same GPU en-
+                                                                                        vironment. The results characterise relative implementation eﬃciency
+                                                                                        among these neural architectures but do not support a hardware-neutral
+4.5. Implementation details                                                             comparison with the CPU-based iterative implementation of LINTUL5.
+
+    All neural experiments were implemented in PyTorch 2.1 and exe-
+cuted on NVIDIA RTX 2080 Ti GPUs. Adam optimisation used an ini-                        5.2. Temporal AGB variability and held-out physiological validation
+tial learning rate of 10−3 with cosine annealing, a batch size of 128,
+dropout of 0.3, mixed-precision computation, and a maximum of 1000                          After pretraining, the models are ﬁne-tuned on ﬁeld AGB observa-
+mini-batch optimisation steps. The checkpoint with the lowest valida-                   tions from the sheltered, rainfed, and irrigated treatments. As shown
+tion RMSE was retained. All inputs were standardised, and the ran-                      in Table 3, AgriPINN achieves RMSE values of 1.83, 2.25, and 2.03
+dom seed was ﬁxed at 42. The process weight was evaluated over                          t ha−1 , respectively, with a mean of 2.04 t ha−1 . This treatment-
+𝜆 ∈ {0, 0.05, 0.10, 0.20, 0.30, 0.40, 0.60, 0.80, 1.00}; the sensitivity analysis       speciﬁc evaluation assesses the capacity of the model to capture water-
+selected 𝜆 = 0.20. All model-selection decisions were based on AGB                      stress-dependent AGB dynamics; it does not establish transferability to
+validation RMSE and, for the reported sensitivity analysis, the model-                  untested climate zones.
+internal process residual; no physiological reference measurement was                       Fig. 3 compares the predicted temporal trajectories with in situ
+used in tuning or selection. RF and XGBoost used the same folds and in-                 AGB observations. AgriPINN more closely follows growth onset, rapid
+put features. Training logs and evaluation scripts were retained to sup-                biomass accumulation, and peak timing. Additional treatment-speciﬁc
+port reproducibility.                                                                   trajectories are provided in the Supplementary Material.
+
+                                                                                    5
+Y. Shi et al.                                                                                                           Smart Agricultural Technology 15 (2026) 102539
+
+
+
+
+Fig. 2. Training time and model size for AgriPINN and the deep-learning baselines under the same NVIDIA RTX 2080 Ti implementation. The ﬁgure does not imply
+a hardware-neutral algorithmic speedup relative to SIMPLACE/LINTUL5.
+
+
+
+
+Fig. 3. Temporal winter-wheat above-ground biomass (AGB) trajectories under the irrigated treatment. Black points denote in situ AGB observations, orange lines
+denote LINTUL5 simulations, and blue dashed lines denote neural-model predictions. (For interpretation of the references to colour in this ﬁgure legend, the reader
+is referred to the web version of this article.)
+
+
+    The ﬁne-tuning dataset also contains ﬁeld measurements of LAI,                  ison and are not interpreted as like-for-like evidence of unsupervised
+PAR, RUE, and 𝐹𝑊 . These measurements are not used as targets in either             latent-state recovery.
+the data loss or the process loss; only the corresponding model predic-
+tions enter the process residual. After training, the inferred latent out-          5.3. Spatial transfer within the German evaluation domain
+puts are evaluated against the held-out ﬁeld measurements. As shown
+in Table 4, RMSPE ranges from 4.2% to 7.1% across the physiological                     The spatial evaluation uses winter wheat in 2016 as a representa-
+variables and water treatments. This is a post hoc evaluation indepen-              tive case. ERA5 climate inputs are downscaled to 250 m using MODIS
+dent of model optimisation rather than a claim of uniquely recovered                NDVI, and county-level yield statistics are converted to AGB using a
+physiological states. The values quantify agreement with the available              harvest index of 0.55. As shown in Fig. 5, AgriPINN achieves 𝑅2 = 0.837
+ﬁeld references; uncertainty in the physiological measurement systems               and RMSE = 0.781 t ha−1 , compared with 𝑅2 = 0.802 and RMSE = 0.998
+was not explicitly modelled.                                                        t ha−1 for LINTUL5. The corresponding reduction in RMSE is 21.74%.
+    Table 4 is the quantitative basis for the AgriPINN latent-output. The           Because the reference AGB is derived from yield and all evaluated re-
+additional model-wise bars in Fig. 4 are retained for contextual compar-            gions are located in Germany, the result demonstrates transfer across
+
+                                                                                6
+Y. Shi et al.                                                                                                            Smart Agricultural Technology 15 (2026) 102539
+
+
+
+
+Fig. 4. Root mean square percentage error (RMSPE; %) for above-ground biomass (AGB), leaf area index (LAI), photosynthetically active radiation (PAR), radiation-
+use eﬃciency (RUE), and the water-stress factor (𝐹𝑊 ) under sheltered, rainfed, and irrigated treatments. For AgriPINN, the physiological outputs are evaluated post
+hoc against ﬁeld measurements withheld from training and model selection. The error bars denote standard deviations across experimental plots.
+
+
+independent data sources and German regions under similar temperate                  5.4. Ablation across representative neural backbones
+agro-ecological conditions. It does not establish unrestricted generalisa-
+tion across regions or climate zones.                                                   The same process residual is incorporated into a 1D-CNN, an LSTM,
+    The maps in Fig. 6 indicate that AgriPINN preserves coherent re-                 a ResNet-18, and a Time-Series Transformer. Table 5 shows that the
+gional gradients while reducing the horizontal banding observed in LIN-              process-informed variants improve all four backbones without chang-
+TUL5 and the fragmented patterns produced by the purely data-driven                  ing the parameter counts. The largest reduction occurs for the 1D-CNN
+baselines. Fig. 7 presents the corresponding water-stress patterns. These            under the sheltered treatment, for which RMSE decreases from 6.74 to
+maps provide evidence of spatial consistency under the evaluated Ger-                1.83 t ha−1 , corresponding to 72.85%. Because this value represents the
+man inputs rather than direct validation in a new climate zone.                      most favourable ablation setting on a single dataset, the main bench-
+    Fig. 8 reports end-to-end computation time for the neural models                 mark summary instead reports comparator-speciﬁc results from the di-
+under the same GPU implementation. A direct speedup factor relative                  rect benchmark evaluation. The results support the limited conclusion
+to CPU-based LINTUL5 is not reported because diﬀerences in hardware                  that the process-informed loss is applicable to the representative back-
+and implementation would confound a hardware-neutral interpretation                  bones evaluated here; they do not establish complete independence from
+of algorithmic eﬃciency.                                                             architecture.
+
+                                                                                 7
+Y. Shi et al.                                                                                                              Smart Agricultural Technology 15 (2026) 102539
+
+
+
+
+Fig. 5. Regression between yield-derived county-level above-ground biomass (AGB) references and county-aggregated 250 m predictions from LINTUL5, AgriPINN,
+ConvLSTM–ViT, SLTF, and CNN–Transformer using the same counties across models. Dashed lines denote the ﬁtted linear regressions, and each panel reports the
+coeﬃcient of determination (𝑅2 ) and root mean square error (RMSE; t ha−1 ). Grey shaded regions denote pointwise 95% bootstrap conﬁdence bands obtained
+from 1000 county-level resamples with replacement [34]; resampling at county level avoids treating multiple 250 m cells within the same county as independent
+observations.
+
+
+
+
+                        Fig. 6. Spatial distribution of winter-wheat above-ground biomass (AGB) in Germany in 2016 at 250 m resolution (t ha−1 ).
+
+
+
+
+         Table 4                                                                       5.5. Sensitivity to the process-loss weight 𝜆
+         Post hoc RMSPE (%) of the AgriPINN latent outputs relative to
+         held-out ﬁeld measurements. The physiological reference mea-                      Fig. 9 and Table 6 present the sensitivity analysis. Increasing 𝜆 from 0
+         surements were not used in training, hyperparameter tuning,                   to 0.20 reduces both the mean validation RMSE and the relative valida-
+         early stopping, checkpoint selection, selection of 𝜆, or architec-            tion residual 𝑅̃ deﬁned above. For values greater than 0.20, 𝑅   ̃ continues
+         ture comparison, and were evaluated only after the ﬁnal model                 to decrease, whereas RMSE increases, indicating over-regularisation by
+         conﬁguration had been ﬁxed.                                                   the simpliﬁed process equation. The analysis therefore selects 𝜆 = 0.20.
+            Treatment          LAI         PAR          RUE          𝐹𝑊
+                                                                                       5.6. Contribution of pretraining and sensitivity to simulator perturbation
+            Sheltered          6.0         5.2          6.0          4.2
+            Rainfed            5.0         6.2          7.1          5.1
+            Irrigated          5.6         5.7          6.6          4.7                  Two controlled experiments assess the contribution of simulation-
+                                                                                       based pretraining and sensitivity to simulated-label corruption. First,
+
+                                                                                   8
+Y. Shi et al.                                                                                                            Smart Agricultural Technology 15 (2026) 102539
+
+
+
+
+Fig. 7. Spatial distribution of water-stress days for winter wheat in Germany in 2016. The water-stress factor 𝐹𝑊 is dimensionless; higher values indicate a greater
+number of days with 𝐹𝑊 < 0.6.
+
+
+
+
+                 Fig. 8. Pretraining, ﬁne-tuning, and inference times for the compared neural models under the evaluated GPU implementation.
+
+
+
+                    Table 5
+                    Eﬀect of the process-informed residual on four representative neural backbones. RMSE is reported in t ha−1 .
+                      Backbone     Variant            Parameters (M)    Convergence (min)    Sheltered RMSE    Rainfed RMSE    Irrigated RMSE
+
+                      1D-CNN       Original           0.7               11                   6.74              5.32            6.85
+                                   Process-informed   0.7               10                   1.83              2.25            2.03
+
+                      LSTM         Original           0.5               8                    5.59              6.32            5.58
+                                   Process-informed   0.5               7                    1.86              1.98            2.18
+
+                      ResNet-18    Original           11.7              492                  2.17              2.03            2.56
+                                   Process-informed   11.7              376                  1.81              1.89            1.92
+
+                      TFT          Original           5.7               176                  2.23              2.92            2.47
+                                   Process-informed   5.7               129                  1.88              1.93            1.98
+
+
+
+                                                                                 9
+Y. Shi et al.                                                                                                                    Smart Agricultural Technology 15 (2026) 102539
+
+
+                                       Table 6
+                                       Sensitivity of AgriPINN to the process-loss weight 𝜆.
+                                         𝜆       Sheltered RMSE     Rainfed RMSE   Irrigated RMSE    Mean RMSE       Normalised residual
+
+                                         0.00    2.49               3.12           2.84              2.817           1.00
+                                         0.05    2.05               2.54           2.32              2.303           0.61
+                                         0.10    1.90               2.34           2.12              2.120           0.43
+                                         0.20    1.83               2.25           2.03              2.037           0.29
+                                         0.30    1.85               2.28           2.06              2.063           0.24
+                                         0.40    1.90               2.35           2.12              2.123           0.21
+                                         0.60    2.03               2.50           2.26              2.263           0.17
+                                         0.80    2.17               2.68           2.41              2.420           0.15
+                                         1.00    2.34               2.90           2.61              2.617           0.14
+
+
+
+
+                                       Fig. 9. Inﬂuence of the process-loss weight on mean validation root mean square error (RMSE).
+
+                  Table 7
+                  Ablation of simulation-based pretraining.
+                   Training strategy                              Sheltered RMSE   Rainfed RMSE     Irrigated RMSE    Mean RMSE       Mean 𝑅2     Mean CC
+
+                   Field data only                                2.42             3.14             2.77              2.777           0.863       0.880
+                   Simulation pretraining + ﬁeld ﬁne-tuning       1.83             2.25             2.03              2.037           0.927       0.920
+
+
+
+      Table 8                                                                              6. Discussion
+      Sensitivity to random perturbation of the simulated AGB labels used
+      for pretraining.                                                                     6.1. Prediction performance and interpretation of eﬃciency
+        Noise 𝜎   Mean ﬁeld RMSE         Mean 𝑅2    Mean CC       RMSE increase
+
+        0%        2.037                  0.927      0.920         0.0%
+                                                                                               AgriPINN improves AGB prediction by regularising daily biomass in-
+        5%        2.060                  0.925      0.918         1.1%                     crements with a residual derived from LINTUL5. Because the magnitude
+        10%       2.110                  0.919      0.913         3.6%                     of a relative RMSE reduction depends on the baseline, all improvements
+        20%       2.217                  0.906      0.902         8.8%                     on the main benchmark are reported with named comparators. Run-
+        30%       2.370                  0.889      0.887         16.4%
+                                                                                           time measurements obtained under the same GPU conﬁguration indi-
+                                                                                           cate a lower computational cost for repeated inference than that of the
+                                                                                           deeper neural baselines. The comparison between the GPU-based neu-
+the same architecture is trained using only ﬁeld data and compared                         ral models and iterative SIMPLACE/LINTUL5 on a CPU is not expressed
+with the model obtained through simulation-based pretraining followed                      as an intrinsic speedup factor because it combines diﬀerences in hard-
+by ﬁeld ﬁne-tuning. Second, multiplicative Gaussian noise is added to                      ware, software, and algorithms. The observed performance is plausibly
+the simulated AGB labels before pretraining, 𝐴𝐺𝐵pert = 𝐴𝐺𝐵sim (1 + 𝜖)                      explained by two complementary eﬀects: simulation pretraining sup-
+with 𝜖 ∼  (0, 𝜎 2 ), after which all models undergo identical ﬁeld ﬁne-                   plies a broad crop-growth initialisation, while the soft process resid-
+tuning. The tested values 𝜎 ∈ {0, 0.05, 0.10, 0.20, 0.30} correspond to pro-               ual restricts daily biomass increments to combinations of radiation in-
+gressively increasing multiplicative perturbation levels from the unper-                   terception, radiation-use eﬃciency, and water stress that are compat-
+turbed case to a 30% standard deviation relative to the simulated label                    ible with the reduced growth law. This can reduce the freedom to ﬁt
+magnitude. This grid was chosen to probe a range from mild to sub-                         treatment-speciﬁc noise, whereas the deterioration at large 𝜆 shows that
+stantial simulated-label corruption while keeping the ﬁeld ﬁne-tuning                      the simpliﬁed equation should regularise rather than dominate the data
+protocol unchanged; it is a robustness stress test rather than a tuned                     loss. Existing CNN–Transformer, SSA-LSTM–Transformer, ConvLSTM–
+model hyperparameter. The results are reported in Tables 7 and 8.                          ViT, and multimodal Transformer studies improve agricultural predic-
+    The results indicate that simulation-based pretraining provides a                      tion mainly through temporal, spatial, or multimodal representation
+useful structured initialisation and that performance degrades gradu-                      learning [16,17,32,33]. Hyperspectral sequence models and lightweight
+ally as perturbation increases. These experiments quantify sensitivity to                  Transformer designs similarly demonstrate the value of architecture-
+corrupted simulated labels but cannot detect or remove structural er-                      speciﬁc feature extraction [22,23]. Because these studies use diﬀer-
+rors inherited from SIMPLACE/LINTUL5. Multi-model pretraining and                          ent crops, targets, sensing inputs, and data partitions, their reported
+uncertainty-aware calibration therefore remain important directions for                    errors are not directly comparable; the methodological distinction is
+future work.                                                                               that AgriPINN additionally constrains the predicted biomass trajectory
+
+                                                                                      10
+Y. Shi et al.                                                                                                         Smart Agricultural Technology 15 (2026) 102539
+
+
+through an explicit crop-growth residual. From a learning perspective,             agro-ecological conditions similar to those represented by the evaluated
+the process residual acts as a structured regulariser rather than as an            German datasets.
+auxiliary prediction target. A purely data-driven temporal or spatial en-
+coder can minimise AGB error using correlations that reproduce the ob-             6.4. Simulator bias, process weight, and crop-model choice
+servations without specifying how daily increments arise. AgriPINN nar-
+rows this hypothesis space by assigning an explicit penalty to trajecto-               Simulation-based pretraining can transfer useful crop-growth struc-
+ries that are incompatible with the reduced light-interception, RUE, and           ture but can also propagate bias from SIMPLACE/LINTUL5. The ablation
+water-stress relationship. The U-shaped response to 𝜆 provides empiri-             without pretraining isolates the marginal contribution of simulated data,
+cal support for this interpretation: a moderate process weight improves            whereas the perturbation experiment evaluates sensitivity to corrupted
+both prediction error and process consistency, whereas stronger enforce-           simulated labels. The analysis of 𝜆 separately examines the eﬀects of in-
+ment continues to reduce the process residual but increases RMSE. This             suﬃcient and excessive enforcement of the process equation. LINTUL5 is
+behaviour exposes an important trade-oﬀ between variance reduction                 retained as the process-based comparator because it provides the light-
+from mechanistic regularisation and bias introduced by an imperfect                use-eﬃciency structure used by AgriPINN and can be driven consistently
+process equation. It also explains why the process constraint should be            by the available inputs. Comparisons with APSIM, WOFOST, or DSSAT
+viewed as complementary to, rather than a replacement for, expressive              would be valuable, but a fair evaluation would require model-speciﬁc
+representation learning in the CNN–Transformer and recurrent baselines             calibration and consistent cultivar and management data rather than
+[16,32,33].                                                                        uncalibrated default settings. The emphasis on water stress is consis-
+                                                                                   tent with water-security research that links agricultural sustainability to
+6.2. Latent-variable evidence chain                                                greater production per unit of water and improved water-saving man-
+                                                                                   agement [2]. Modelling of peanut production under irrigation practices
+    The latent heads are designed to expose the physiological factors              and precipitation anomalies further illustrates that the magnitude of
+represented in the biomass-growth constraint without introducing di-               water-stress eﬀects depends on crop, management, and regional con-
+rect physiological supervision. Only AGB contributes to the data loss,             ditions [35]. In AgriPINN, 𝐹𝑊 provides an explicit pathway through
+while the process residual couples LAI, PAR, RUE, and 𝐹𝑊 to biomass                which water limitation modiﬁes biomass accumulation, but the present
+increments. Field measurements from the ﬁne-tuning experiment are                  wheat and maize results should not be extrapolated directly to other
+withheld from optimisation and used only for post hoc quantitative eval-           crops or irrigation systems. The treatment results also illustrate where
+uation. This design supports the physiological plausibility of the inferred        this inductive bias can be useful. Statistical relationships learned un-
+variables but does not establish unique identiﬁcation, because compen-             der one water regime need not remain stable when soil-water availabil-
+sating combinations of latent variables can generate the same biomass              ity changes, whereas the explicit 𝐹𝑊 pathway constrains the direction
+increment. The outputs are therefore described as process-consistent               through which water limitation aﬀects biomass accumulation. In the
+latent estimates rather than uniquely recovered physiological states.              evaluated ﬁeld experiment, the advantage of AgriPINN over LINTUL5
+This positioning diﬀers from large-scale machine-learning forecasting,             and the data-driven baselines is especially evident under rainfed and
+knowledge-guided learning, process-model–machine-learning combina-                 irrigated conditions, where the temporal response to water availabil-
+tions, and remote-sensing data-assimilation approaches, in which mech-             ity is more variable. This pattern is consistent with prior work show-
+anistic information is commonly introduced as predictors, state updates,           ing that irrigation and precipitation anomalies alter crop productivity
+or calibration signals [12,13,15,18,19]. AgriPINN instead places the re-           in a crop- and region-dependent manner [35], but it should be inter-
+duced biomass-growth relation in the training objective and exposes                preted as treatment-level evidence rather than proof of cross-site ro-
+its physiological components as latent outputs. The low RMSPE values               bustness. Taken together, the main practical advantages of AgriPINN are
+should therefore be interpreted as agreement with the available held-              loss-level mechanistic coupling, physiological diagnostics without direct
+out references, not as evidence that measurement uncertainty has been              latent-variable supervision, and eﬃcient repeated neural inference af-
+surpassed or that the physiological states are uniquely identiﬁed. This            ter training; the corresponding trade-oﬀs are exposure to process-model
+diﬀerence is consequential for how process information inﬂuences learn-            misspeciﬁcation and the current limits of physiological and geographic
+ing. In feature-based hybrids, a network can down-weight or eﬀectively             validation.
+ignore a process-derived predictor when other statistical features are
+more predictive, whereas a residual embedded in the objective cannot               6.5. Limitations and future work
+be bypassed without incurring a training penalty. The stronger coupling
+therefore oﬀers a clearer mechanism for enforcing process consistency,                 The principal limitations are the use of a single ﬁeld site for ﬁne-
+but it also makes optimisation more exposed to structural error in the             tuning, the inclusion of only two crop types and three growing sea-
+reduced LINTUL5 formulation. Relative to data-assimilation approaches              sons, the Germany-only spatial evaluation, uncertainty in the conver-
+that update model states using observations [15], the latent heads pro-            sion from yield to AGB, and potential structural bias in the simpliﬁed
+vide a diﬀerent form of interpretability: they are diagnostic components           LINTUL5 equation. The physiological measurements strengthen valida-
+required to satisfy the biomass-growth constraint, not independently               tion of the latent variables but remain conﬁned to the present experi-
+observed state reconstructions. This distinction is an advantage when              ment. Because these physiological references originate from the same
+physiological measurements are unavailable at inference time, but it               ﬁeld experiment used for AGB ﬁne-tuning, the latent-variable analysis
+also motivates the conservative identiﬁability claims and the need for             is not a multi-site physiological validation. Their measurement uncer-
+independent physiological validation.                                              tainty was not explicitly propagated into the reported RMSPE values.
+                                                                                   Future work will prioritise validation across multiple sites and climate
+6.3. Scope of transferability                                                      zones, additional crop species, uncertainty quantiﬁcation, independent
+                                                                                   remote-sensing and in situ physiological observations, multi-model pro-
+   The use of independent simulation, ﬁeld, and spatial datasets pro-              cess constraints, and comparisons with consistently calibrated crop
+vides evidence of transfer across data sources, years, water treatments,           models.
+and German regions. However, the results do not establish transfer to
+diﬀerent climate zones, crop species, cultivars, or management systems.            7. Conclusion
+The ﬁeld dataset covers one site, three growing seasons, and two crops,
+while the spatial reference is aﬀected by uncertainty from the ﬁxed har-              AgriPINN embeds a diﬀerentiable biomass-growth residual derived
+vest index. The scope of the claims is therefore limited to temperate              from LINTUL5 into neural-network training to predict crop above-
+
+                                                                              11
+Y. Shi et al.                                                                                                                 Smart Agricultural Technology 15 (2026) 102539
+
+
+ground dry biomass and infer process-consistent estimates of LAI,                  Data availability
+PAR, RUE, and 𝐹𝑊 . These physiological variables are not supervised
+during training and are evaluated post hoc against held-out ﬁeld                       Data will be made available on request.
+measurements.
+    Across the evaluated datasets, AgriPINN achieves the lowest AGB
+errors among the compared methods. On the main benchmark, RMSE                     References
+is reduced by 29.7% for winter wheat and 22.8% for maize relative to                [1] T. Van Klompenburg, A. Kassahun, C. Catal, Crop yield prediction using ma-
+CNN–Transformer. The ablation study further shows that the process-                     chine learning: a systematic literature review, Comput. Electron. Agric. 177 (2020)
+informed loss improves four representative neural backbones evaluated                   105709.
+                                                                                    [2] S.J. Leghari, W. Han, K. Hu, Y. Laghari, Y. Wei, L. Cui, What should we do for water
+in this work. Sensitivity analysis of the process-loss weight, the ablation
+                                                                                        security? A technical review on more yield per water drop, J. Environ. Manag. 370
+without pretraining, and the simulator-perturbation experiment assess                   (2024) 122832. https://doi.org/10.1016/j.jenvman.2024.122832
+the strength of regularisation and the potential inﬂuence of simulation-            [3] J.W. Jones, G. Hoogenboom, C.H. Porter, K.J. Boote, W.D. Batchelor, L.A. Hunt, P.W.
+based pretraining. Runtime results are interpreted at the implementa-                   Wilkens, U. Singh, A.J. Gijsman, J.T. Ritchie, The DSSAT cropping system model,
+                                                                                        Eur. J. Agron. 18 (3-4) (2003) 235–265.
+tion level and not as evidence of a hardware-neutral speedup over LIN-              [4] B.A. Keating, P.S. Carberry, G.L. Hammer, M.E. Probert, M.J. Robertson, D. Holz-
+TUL5.                                                                                   worth, N.I. Huth, J.N. Hargreaves, H. Meinke, Z. Hochman, et al., An overview of
+    These conclusions are limited to wheat and maize, the evaluated                     APSIM, a model designed for farming systems simulation, Eur. J. Agron. 18 (3-4)
+                                                                                        (2003) 267–288.
+years and water treatments, and the German temperate agro-ecological                [5] J. Wolf, User Guide for Lintul5: Simple Generic Model for Simulation of Crop Growth
+setting. Broader conclusions require validation across multiple sites, cli-             Under Potential, Water Limited and Nitrogen, Phosphorus and Potassium Limited
+mate zones, and crop types, together with replicated control experi-                    Conditions, Wageningen University 2012.
+                                                                                    [6] A. Enders, M. Vianna, T. Gaiser, G. Krauss, H. Webber, A.K. Srivastava, S.J. Seidel,
+ments and comparisons with alternative crop-model formulations under                    A. Tewes, E.E. Rezaei, F. Ewert, Simplace—a versatile modelling and simulation
+consistently calibrated inputs.                                                         framework for sustainable crops and agroecosystems, Silico Plants 5 (1) (2023).
+                                                                                        diad006
+                                                                                    [7] M.K. Gumma, P.S. Thenkabail, P.G. Teluguntla, A. Oliphant, J. Xiong, C. Giri, V.
+CRediT authorship contribution statement                                                Pyla, S. Dixit, A.M. Whitbread, Agricultural cropland extent and areas of south asia
+                                                                                        derived using landsat satellite 30-m time-series big-data using random forest ma-
+                                                                                        chine learning algorithms on the google earth engine cloud, GIScience Remote Sens.
+    Yue Shi: Writing – review & editing, Writing – original draft, Vali-                57 (3) (2020) 302–322.
+dation, Methodology, Formal analysis, Conceptualization; Amit Kumar                 [8] N. Nivetha, S. Usharani, Optimizing crop yields with multilayer perceptrons: a data-
+                                                                                        driven approach, in: 2024 8th International Conference on Inventive Systems and
+Srivastava: Writing – review & editing, Resources, Methodology, Inves-
+                                                                                        Control (ICISC), IEEE, 2024, pp. 295–300.
+tigation, Data curation, Conceptualization; Dominik Behrend: Writing                [9] M.E. Sakka, M. Ivanovici, L. Chaari, J. Mothe, A review of CNN applications in smart
+– review & editing, Visualization, Software, Resources, Investigation,                  agriculture using multimodal data, Sensors 25 (2) (2025) 472.
+Data curation, Conceptualization; Thomas Gaiser: Writing – review &                [10] W. Xie, M. Zhao, Y. Liu, D. Yang, K. Huang, C. Fan, Z. Wang, Recent advances in
+                                                                                        transformer technology for agriculture: a comprehensive survey, Eng. Appl. Artif.
+editing, Supervision, Software, Resources, Methodology, Conceptualiza-                  Intell. 138 (2024) 109412.
+tion; Nguyen Huu Thuy: Writing – review & editing, Software, Re-                   [11] G. Worrall, A. Rangarajan, J. Judge, Domain-guided machine learning for remotely
+sources, Investigation, Data curation; Xin Zhang: Visualization, Valida-                sensed in-season crop growth estimation, Remote Sens. 13 (22) (2021) 4605.
+                                                                                   [12] D. Paudel, H. Boogaard, A. de Wit, S. Janssen, S. Osinga, C. Pylianidis, I.N.
+tion, Resources, Methodology; Tam Sobeih: Visualization, Resources,                     Athanasiadis, Machine learning for large-scale crop yield forecasting, Agric. Syst.
+Investigation, Conceptualization; Frank Ewert: Visualization, Valida-                   187 (2021) 103016.
+tion, Investigation; Krishnagopal Halder: Validation, Resources, Fund-             [13] L. Liu, W. Zhou, K. Guan, B. Peng, S. Xu, J. Tang, Q. Zhu, J. Till, X. Jia, C. Jiang, et
+                                                                                        al., Knowledge-guided machine learning can improve carbon cycle quantiﬁcation in
+ing acquisition, Conceptualization; Liangxiu Han: Writing – review &                    agroecosystems, Nat. Commun. 15 (1) (2024) 357.
+editing, Validation, Supervision, Resources, Project administration, In-           [14] G. Hu, F. You, An AI framework integrating physics-informed neural network with
+vestigation, Funding acquisition, Conceptualization.                                    predictive control for energy-eﬃcient food production in the built environment,
+                                                                                        Appl. Energy 348 (2023) 121450.
+                                                                                   [15] S. Ren, H. Chen, J. Hou, P. Zhao, H. Feng, et al., Based on historical weather data
+                                                                                        to predict summer ﬁeld-scale maize yield: assimilation of remote sensing data to
+Ethics approval statement
+                                                                                        wofost model by ensemble kalman ﬁlter algorithm, Comput. Electron. Agric. 219
+                                                                                        (2024) 108822.
+    The authors declare that this study did not involve humans or an-              [16] J. Du, Y. Zhang, P. Wang, K.J. Tansey, J. Liu, S. Zhang, Enhancing winter wheat yield
+                                                                                        estimation with a CNN-Transformer hybrid framework utilizing multiple remotely
+imals. Basis for this statement The study concerns crop-growth simu-
+                                                                                        sensed parameters, IEEE Trans. Geosci. Remote Sens. 63 (2025) 1–13. https://doi.
+lation, machine-learning model development, agro-environmental data,                    org/10.1109/TGRS.2025.3544434.
+and ﬁeld measurements of winter wheat and maize. It does not include               [17] L. Jacome Galarza, M. Realpe, M.S. Vinn-Ludena, M.F. Calderon, S. Jaramillo, Agri-
+human participants, human biological materials, identiﬁable personal                    transformer: a transformer-based model with attention mechanisms for enhanced
+                                                                                        multimodal crop yield prediction, Electronics 14 (12) (2025) 2466.
+data, animal experimentation, or animal-derived samples.                           [18] B. Maestrini, G. Mimić, P.A. van Oort, K. Jindo, S. Brdar, I.N. Athanasiadis, F.K. van
+                                                                                        Evert, Mixing process-based and data-driven approaches in yield prediction, Eur. J.
+                                                                                        Agron. 139 (2022) 126569.
+Declaration of competing interest                                                  [19] M.S. Dhillon, T. Dahms, C. Kuebert-Flock, T. Rummler, J. Arnault, I. Steﬀan-
+                                                                                        Dewenter, T. Ullmann, Integrating random forest and crop modeling improves the
+                                                                                        crop yield prediction of winter wheat and oil seed rape, Front. Remote Sens. 3 (2023)
+    The authors declare that they have no known competing ﬁnancial                      1010978.
+interests or personal relationships that could have appeared to inﬂuence           [20] K. Halder, A. Srivastava, W. Zheng, K. Alsafadi, G. Zhao, M. Maerker, M. Singh, L.
+the work reported in this paper.                                                        Guoging, A. Ghosh, M. Vianna, et al., A robust and scalable crop mapping frame-
+                                                                                        work using advanced machine learning and optical and SAR imageries, Smart Agric.
+                                                                                        Technol. 12 (2025) 101354.
+                                                                                   [21] A. Gafurov, S. Mukharamova, A. Saveliev, O. Yermolaev, Advancing agricultural
+Acknowledgments                                                                         crop recognition: the application of LSTM networks and spatial generalization in
+                                                                                        satellite data analysis, Agriculture 13 (9) (2023) 1672.
+    This work was supported by the Biotechnology and Biological Sci-               [22] Y. Lu, P. Li, P. Wang, T. Li, G. Li, A method of rice yield prediction based on the
+                                                                                        QRBILSTM-MHSA network and hyperspectral image, Comput. Electron. Agric. 239
+ences Research Council (BBSRC) under Grant BB/Y513763/1; the Engi-
+                                                                                        (2025) 110884. https://doi.org/10.1016/j.compag.2025.110884
+neering and Physical Sciences Research Council (EPSRC) under Grant                 [23] Y. Lu, H. Zhou, P. Wang, E. Wang, G. Li, T. Yu, IMobileTransformer: a fusion-based
+EP/X013707/1; the Leibniz Association through LL-SYSTAIN under                          lightweight model for rice disease identiﬁcation, Eng. Appl. Artif. Intell. 161 (2025)
+Grant Labs-2024-IÖR; and the German Research Foundation (DFG)                           112271. https://doi.org/10.1016/j.engappai.2025.112271
+                                                                                   [24] M.K. van Ittersum, P.A. Leﬀelaar, H.V. Keulen, M.J. Kropﬀ, L. Bastiaans, J. Goudri-
+through FAIRagro under Grant NFDI 51/1. The corresponding author                        aan, On approaches and applications of the wageningen crop models, Eur. J. Agron.
+is Liangxiu Han.                                                                        18 (3-4) (2003) 201–234.
+
+                                                                              12
+Y. Shi et al.                                                                                                                              Smart Agricultural Technology 15 (2026) 102539
+
+
+[25] D.P. Holzworth, N.I. Huth, P.G. deVoil, E.J. Zurcher, N.I. Herrmann, G. McLean, K.           [31] S.J. Seidel, T. Gaiser, A.K. Srivastava, D. Leitner, O. Schmittmann, M. Athmann, T.
+     Chenu, E.J. van Oosterom, V. Snow, C. Murphy, et al., APSIM–evolution towards a                   Kautz, J. Guigue, F. Ewert, A. Schnepf, Simulating root growth as a function of soil
+     new generation of agricultural systems simulation, Environ. Model. Softw. 62 (2014)               strength and yield with a ﬁeld-scale crop model coupled with a 3D architectural root
+     327–350.                                                                                          model, Front. Plant Sci. 13 (2022) 865188.
+[26] T.H. Nguyen, M. Langensiepen, T. Gaiser, H. Webber, H. Ahrends, H. Hueging, F.               [32] F. Guo, P. Wang, K. Tansey, Y. Zhang, M. Li, J. Liu, S. Zhang, A novel transformer-
+     Ewert, Responses of winter wheat and maize to varying soil moisture: from leaf to                 based neural network under model interpretability for improving wheat yield esti-
+     canopy, Agric. For. Meteorol. 314 (2022) 108803.                                                  mation using remotely sensed multi-variables, Comput. Electron. Agric. 223 (2024)
+[27] T.H. Nguyen, G. Lopez, S.J. Seidel, L. Lärm, F.M. Bauer, A. Klotzsche, A. Schnepf, T.             109111.
+     Gaiser, H. Hüging, F. Ewert, Multi-year aboveground data of minirhizotron facilities         [33] S.M. MirhoseiniNejad, D. Abbasi-Moghadam, A. Shariﬁ, ConvLSTM-ViT: a deep neu-
+     in selhausen, Sci. Data 11 (1) (2024) 674.                                                        ral network for crop yield prediction using earth observations and remotely sensed
+[28] C. Duden, C. Nacke, F. Oﬀermann, German yield and area data for 11 crops from                     data, IEEE J. Sel. Top. Appl. Earth Obs. Remote Sens. 17 (2024) 17489–17502.
+     1979 to 2021 at a harmonized spatial resolution of 397 districts, Sci. Data 11 (1)                https://doi.org/10.1109/JSTARS.2024.3464411.
+     (2024) 95.                                                                                   [34] J. Fox, et al., Applied Regression Analysis and Generalized Linear Models, Vol. 2,
+[29] T. Rose, S. Nagler, H. Kage, Yield formation of central-european winter wheat cul-                Sage, Thousand Oaks, CA, 2008.
+     tivars on a large scale perspective, Eur. J. Agron. 86 (2017) 93–102.                        [35] S.J. Leghari, W. Han, G.R. Sargani, Y. Laghari, Y. Wei, L. Cui, A.H. Laghari, M.K.
+[30] A. Tewes, H. Hoﬀmann, M. Nolte, G. Krauss, F. Schäfer, C. Kerkhoﬀ, T. Gaiser, How                 Soothar, U. Ahmad, W. Waseem, How does peanut yield ﬂuctuate under irrigation
+     do methods assimilating sentinel-2-derived lai combined with two diﬀerent sources                 practices and precipitation anomalies? Modelling insights from the North China
+     of soil input data aﬀect the crop model-based estimation of wheat biomass at sub-                 plain, Agric. Syst. 234 (2026) 104666. https://doi.org/10.1016/j.agsy.2026.104666
+     ﬁeld level?, Remote Sens. 12 (6) (2020) 925.
+
+
+
+
+                                                                                             13
+

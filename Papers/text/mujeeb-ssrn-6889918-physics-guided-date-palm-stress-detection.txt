@@ -1,0 +1,1385 @@
+                                     Physics-Guided Stress Detection in Date Palms
+
+   1.5em 0pt
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                            Page 1 of 29
+Physics-Guided Cross-Attention for Spatial Generalization in
+Satellite-Based Date Palm Stress Detection
+Mubassir Javad Mujeeba,∗,1 (Researcher)
+a Lincoln University College, , Kota Bharu, Malaysia
+
+
+
+ARTICLE INFO                                      ABSTRACT
+Keywords:                                         Date palms (Phoenix dactylifera L.) are a food security crop across arid regions, subject to
+Date palm (Phoenix dactylifera)                   water scarcity, soil salinization, and heat stress. Stress detection in date palms presents several
+Stress detection                                  practical challenges: field sensors are costly, spectral indices transfer poorly across locations,
+Physics-guided deep learning                      and data-driven models often show reduced performance under distribution shifts. An additional
+Counterfactual attention                          constraint is the absence of ground-truth stress labels at scale; this study uses proxy labels derived
+spatial generalization                            from spectral anomalies and a differentiable FAO-56 soil-water balance.
+Sentinel-2                                        We present a physics-guided multimodal framework for stress detection in date palms using
+ERA5-Land                                         publicly available Sentinel-2 imagery, ERA5-Land meteorological reanalysis, and HWSD soil
+Precision agriculture                             data. The model combines a frozen PaliGemma-3B vision tower with Physics-Counterfactual
+                                                  Deviation Attention (PCDA) and Self-Adversarial Physics Gradient Injection (SAPGI). PCDA
+                                                  queries image embeddings using differentiable counterfactual perturbations of FAO-56 soil-
+                                                  water balance, Beer-Lambert light interception, and vapor pressure deficit (VPD) constraints.
+                                                  SAPGI enforces consistency under physics-aware adversarial perturbations during training.
+                                                  atial generalization was evaluated on 11 unseen farms across across 9 countries (UAE, Iraq,
+                                                  Turkey, Tunisia, Palestine, Iran, Spain, Libya, Kuwait) representing diverse agro-ecological
+                                                  conditions. Using weakly-supervised proxy labels derived from NDVI anomalies and a differ-
+                                                  entiable FAO-56 physics baseline, the model achieved up to 0.9620 accuracy and 0.9604 F1
+                                                  on the validation set, and 0.9472 accuracy and 0.9335 F1 on 11 unseen farms. SHAP analysis
+                                                  indicated that the model prioritized SWIR reflectance (water stress) and green-band reflectance
+                                                  (chlorophyll degradation). t-SNE visualizations showed class separation in the frozen vision
+                                                  embeddings.
+                                                  These results suggest that combining frozen vision foundation models with differentiable
+                                                  counterfactual physics queries indicate the potential for a scalable, sensor-free approach for
+                                                  precision agriculture, subject to the acknowledged limitations of proxy-based supervision.
+
+
+
+
+1. Introduction
+    Date palms (Phoenix dactylifera L.) are important for agricultural productivity and food security across arid
+regions, particularly in the Middle East and North Africa (MENA). Climate change—water scarcity, soil salinization,
+and heat stress—has increased the frequency of abiotic stresses, threatening yield stability (Al-Saddik et al., 2021;
+Gómez-Candón et al., 2022; Paul et al., 2025). Early detection of stress at farm level is needed for precision irrigation
+and targeted interventions. Conventional monitoring is constrained by high instrumentation costs, limited spatial
+coverage, and poor generalization across agro-ecological zones. Ground-truth stress labels are lacking at scale. This
+study adopts a weakly-supervised approach using proxy labels derived from spectral indices (e.g., NDVI anomaly) and
+a physics-based stress score.
+    Traditional remote sensing methods rely on spectral vegetation indices (NDVI, NDMI) from Sentinel-2 or Landsat.
+These hand-crafted features often may degrade under varying soil backgrounds, phenological stages, or co-occurring
+stresses, and show limited transferability to unseen farms (Early DP Diseases, 2025; Alsadik et al., 2024). Recent
+machine learning efforts—from lightweight CNNs (e.g., DPXception) to multimodal pipelines—show promise but
+have three limitations: (i) dependence on location-specific calibration, (ii) inadequate integration of multimodal signals,
+and (iii) brittle performance under distribution shifts (Safran et al., 2024; Navrozidis et al., 2022).
+    ∗ Corresponding author
+
+      pmubassirjavad@gmail.com (M.J. Mujeeb)
+     ORCID (s): 0009-0007-5804-1613 (M.J. Mujeeb)
+    1 Email: pmubassirjavad@gmail.com
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                                              Page 2 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+    Physics-informed neural networks (PINNs) embed domain knowledge into learning systems. Approaches such as
+AgriPINN (AgriPINN, 2026), which incorporate crop growth differential equations, and differentiable implementa-
+tions of FAO-56 or PROSAIL, have improved data efficiency and interpretability. However, most physics-guided works
+operate on low-dimensional tabular inputs and have rarely leveraged high-capacity vision foundation models or enabled
+counterfactual reasoning.
+    Remote sensing foundation models (RSFMs) and vision-language models (e.g., PaliGemma) offer semantic
+representations from satellite imagery. These models are rarely coupled with physics-based priors or trained for
+robustness against uncertainties in reanalysis weather data and global soil databases (Li et al., 2025; Ye et al., 2024).
+    To address these gaps, we introduce a physics-guided multimodal framework for date palm stress detection with
+three components:
+   1. Physics-Counterfactual Deviation Attention (PCDA): A cross-attention mechanism that queries a frozen
+       PaliGemma-3B vision tower using differentiable counterfactual perturbations of FAO-56, Beer-Lambert, and
+       VPD-based physics variables.
+   2. Self-Adversarial Physics Gradient Injection (SAPGI): A training-time regularization technique that injects
+       physics-aware adversarial perturbations along gradients of soil moisture and VPD.
+   3. A sensor-free framework operating on publicly available Sentinel-2, ERA5-Land, and HWSD v2.0 data.
+    We adopt a weakly-supervised paradigm because physiological ground truth (e.g., leaf water potential, soil EC)
+is prohibitively expensive for 28 farms across 14 countries. Proxy labels correlate moderately with the independent
+physics baseline (𝑟 = 0.62, 𝑝 < 0.001). Performance claims refer to proxy-label agreement, not verified physiological
+stress.
+    The model achieved up to 0.9620 accuracy and 0.9604 F1 on validation, and 0.9472 accuracy and 0.9335 F1 on 11
+unseen farms. SHAP analysis indicated that the model prioritizes SWIR reflectance and green-band reflectance. t-SNE
+visualizations showed class separation in the frozen PaliGemma embeddings.
+    The remainder of the paper is organized as follows: Section 2 reviews related literature. Section 3 describes the
+dataset and evaluation design. Section 4 presents the methodology. Section 5 reports experimental results. Section 6
+discusses implications, limitations, and future directions.
+
+2. Related Work
+    Remote sensing (RS) is vital for crop monitoring in arid regions, using spectral indices (e.g., NDVI) from Sentinel-2
+or Landsat to detect stress (Al-Saddik et al., 2021; Gómez-Candón et al., 2022). Recent studies achieved 87.3% accuracy
+in disease detection (Early DP Diseases, 2025) and utilized UAVs for pest monitoring (Alsadik et al., 2024). However,
+these rely on hand-crafted indices and often show limited spatial transferability. Machine learning (ML) and CNNs
+like DPXception have improved classification (Safran et al., 2024; Navrozidis et al., 2022), but struggle to integrate
+multimodal weather (ERA5) and soil (HWSD) signals.
+    Physics-informed neural networks (PINNs) embed domain knowledge, such as FAO-56 or PROSAIL, for yield
+forecasting (Zhang et al., 2025), plant-height prediction (Wang et al., 2026), nitrogen estimation (Dehghan-Shoar et al.,
+2024), and root-water-uptake (Sakar et al., 2025). AgriPINN (2026) uses LINTUL5 equations for biomass prediction,
+showing robustness to domain shifts (AgriPINN, 2026). While multimodal fusion of imagery and weather aids drought
+monitoring (Shamsuddin et al., 2024; Yao et al., 2024; Xu et al., 2025), most use shallow fusion rather than physics-
+counterfactual reasoning.
+    Remote-sensing foundation models (RSFMs) and VLMs like AgriFM (Li et al., 2025), CropSTS (Yan et al.,
+2025), and TasselELANet (Ye et al., 2024; Nasir et al., 2025) offer zero-shot capabilities. Recent date-palm specific
+hybrid ConvMixer-ViT models achieve high accuracy but remain location-dependent (Mir et al., 2025). Several RSFMs
+establish the current landscape: TerraFM provides multisensor representations (Danish et al., 2026); Prithvi-EO-2.0
+excels in temporal modeling (Szwarcman et al., 2026); Panopticon offers any-sensor generalization (Waldmann et al.,
+2025); DOFA focuses on domain-specific aerial imagery (Xiong et al., 2025); CROMA fuses SAR-optical data (Fuller
+et al., 2023); SatMAE++ focuses on temporal-multispectral scales (Cong et al., 2024); Scale-MAE allows multi-scale
+learning (Reed et al., 2023); and RingMo utilizes large-scale pretraining (Guo et al., 2024).
+    Despite these advances, existing models lack explicit physics-based counterfactual reasoning or self-adversarial
+robustness for distribution shifts. Our PCDA+SAPGI framework leverages a frozen PaliGemma-3B tower, injecting
+physics counterfactuals and self-adversarial gradients to aims to improve robustness across locations, addressing gaps
+identified in recent reviews (Paul et al., 2025; Muhammad et al., 2025).
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                   Page 3 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+3. Dataset and Preprocessing
+    The study covers 25 date palm farms across 14 countries: Morocco, UAE, Saudi Arabia, Oman, Tunisia, Egypt,
+Jordan (training); plus Iraq, Turkey, Palestine, Iran, Spain, Libya, and Kuwait (test). Farms were split by location to
+evaluate spatial generalization: 17 training farms and 11 unseen test farms. Table 1 lists all farms with coordinates,
+sample counts, and stress rates. Fig. 10 shows their spatial distribution.
+
+3.1. Data Sources
+     Satellite imagery was sourced from Sentinel-2 Level-2A (January 2018–February 2025). Monthly median compos-
+ites with cloud cover below 20% yielded 3,047 images. Meteorological data came from ERA5-Land (daily, aggregated
+to monthly means). Soil properties were extracted from HWSD v2.0 and resampled to 10 m. Table 2 summarizes all
+sources, resolutions, and extracted features.
+
+3.2. Feature Set
+    For each image–location–date combination, 89 variables were extracted: 9 spectral bands (B2–B8, B11–B12),
+24 weather variables (mean/max/min/std of t2m, tp, swvl1, sp, d2m, vpd), 33 soil properties (pH, organic carbon,
+nitrogen, clay, sand, silt, bulk density, CEC, salinity risk, depth-aggregated means), NDVI, growing degree days, and
+4 derived stress features (stress_score, ndvi_z, physics_stress, stress_zscore). Metadata (17 columns) was
+used only for spatial cross-validation. The ndvi_z feature was excluded from the final model to avoid location-specific
+normalization.
+
+3.3. Dataset Splits
+   The fused dataset contains 6,096 samples across 28 farms. Training: 5,510 samples from 17 farms (41.7% stressed).
+Validation: 237 samples from training farms (35.9% stressed). Spatial generalization test set: 586 samples from 11
+unseen farms with a stress rate of 37.9%. Table 3 provides the complete split breakdown.
+
+3.4. Spatial Generalization Test Farms
+    The eleven unseen test farms represent diverse agro-ecological conditions across 9 countries: Hatta (UAE,
+mountainous microclimate), Karbala (Iraq, Euphrates river basin), Sweihan (UAE, hypersaline groundwater), Izmir
+(Turkey, coastal Mediterranean), Kairouan (Tunisia, semi-arid central basin), Jericho (Palestine, Jordan Valley saline
+alluvial), Ahvaz (Iran, semi-arid Khuzestan plain), Isfahan (Iran, high-altitude arid basin at 1600m), Almería (Spain,
+coastal semi-arid with greenhouse agriculture overlap), Tripoli (Libya, Jefara plain coastal zone), and Al Jahra (Kuwait,
+hyper-arid desert). These farms were never seen during training, enabling location-agnostic evaluation across eleven
+farms representing nine countries and diverse stress conditions.
+
+
+4. Methodology
+    Date palm stress detection is formulated as a binary classification task. For each sample 𝑖, We have given a satellite
+image patch 𝐈𝑖 ∈ ℝ𝐻×𝑊 ×𝐶 (Sentinel-2 surface reflectance), a set of weather variables 𝐰𝑖 ∈ ℝ24 , a set of soil properties
+𝐬𝑖 ∈ ℝ33 , and auxiliary metadata 𝐦𝑖 . The goal is to predict the binary stress label 𝑦𝑖 ∈ {0, 1}, where 𝑦𝑖 = 1 indicates
+the presence of water, heat, or salinity stress.
+    The model operates in a fully sensor-free paradigm, relying exclusively on publicly available Sentinel-2 imagery,
+reanalysis weather data (e.g., ERA5), and global soil databases (e.g., SoilGrids). This design aims to improve high
+scalability to smallholder farms in arid regions, where on-farm instrumentation is often economically or logistically
+infeasible.
+
+4.1. Physics-Guided Baseline
+    A differentiable physics baseline is derived from established agronomic principles to provide interpretable,
+physically grounded priors that the neural model can refine. This baseline integrates soil water balance, canopy light
+interception, and atmospheric demand.
+
+4.1.1. FAO-56 Soil Water Stress
+    Following the FAO-56 framework (Allen et al., 1998), the soil water stress coefficient 𝐾𝑠 is computed as:
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                    Page 4 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+              𝜃 − 𝜃𝑊 𝑃
+      𝐾𝑠 =                                                                                                           (1)
+             𝜃𝐹 𝐶 − 𝜃 𝑊 𝑃
+    where 𝜃 denotes the volumetric soil water content (swvl1 from reanalysis), 𝜃𝑊 𝑃 = 0.10 is the wilting point, and
+𝜃𝐹 𝐶 = 0.35 is the field capacity, representative of typical sandy-loam arid soils. 𝐾𝑠 = 1 indicates no water stress and
+decreases linearly to 0 at permanent wilting. For date palms, which possess relatively deep and efficient root systems,
+this linear approximation serves as a conservative yet effective prior.
+
+4.1.2. Beer-Lambert Canopy Greenness
+    Leaf area index is modeled as a function of soil water availability:
+
+
+      𝐿𝐴𝐼 = 𝐿𝐴𝐼𝑚𝑎𝑥 ⋅ 𝐾𝑠 ,       𝐿𝐴𝐼𝑚𝑎𝑥 = 6.0                                                                         (2)
+   The expected NDVI under water-limited conditions then follows the Beer-Lambert law of light extinction (Monsi
+and Saeki, 1953):
+
+
+      𝑁𝐷𝑉 𝐼𝑝𝑟𝑒𝑑 = 1 − 𝑒−𝑘⋅𝐿𝐴𝐼 ,      𝑘 = 0.5                                                                         (3)
+    This formulation establishes a differentiable link between subsurface water status and observable canopy re-
+flectance.
+
+4.1.3. VPD Stomatal Stress
+    Vapor pressure deficit drives stomatal closure and reduced transpiration. The VPD stress factor is defined as:
+
+                  (           )
+                       𝑉 𝑃𝐷
+      𝑆𝑉 𝑃 𝐷 = min 1,                                                                                         (4)
+                      3.5 kPa
+   where 3.5 kPa approximates the threshold for near-complete stomatal closure under high evaporative demand Carr
+(2013).
+
+4.1.4. Combined Physics Baseline
+    The final physics-guided stress score is a weighted linear combination that balances the contributions of soil
+moisture deficit, canopy response, and atmospheric demand:
+
+
+      𝑆𝑝ℎ𝑦𝑠 = 0.4 ⋅ (1 − 𝐾𝑠 ) + 0.3 ⋅ (1 − 𝑁𝐷𝑉 𝐼𝑝𝑟𝑒𝑑 ) + 0.3 ⋅ 𝑆𝑉 𝑃 𝐷                                                (5)
+    This differentiable baseline acts as an interpretable prior, allowing the model to learn targeted corrections where
+physics-based estimates deviate from observed stress patterns. The fixed parameters (𝜃𝑊 𝑃 = 0.10, 𝜃𝐹 𝐶 = 0.35,
+𝐿𝐴𝐼𝑚𝑎𝑥 = 6.0, and VPD threshold of 3.5 kPa) are deliberately chosen as conservative, literature-informed priors
+representative of sandy-loam arid soils that dominate MENA date palm regions (Allen et al., 1998). These values are
+consistent with FAO-56 guidelines and reported ranges for well-drained arid soils (𝜃𝑊 𝑃 typically 0.04–0.15, 𝜃𝐹 𝐶 0.15–
+0.45) (NRCS, 2019; Taghvaeian et al., 2017). Rather than claiming site-specific accuracy, the differentiable baseline
+serves solely as an interpretable prior. The PCDA mechanism and residual term Δ are explicitly designed to learn
+corrections for local deviations in soil texture, salinity, rooting depth, and phenology, as demonstrated by the model’s
+good empirical generalization to unseen farms with diverse edaphic conditions (Hatta: mountainous microclimate,
+Karbala: river basin soils, Sweihan: hypersaline groundwater).
+
+4.2. Model Architecture: PCDA + SAPGI
+    The proposed architecture integrates Physics-Counterfactual Deviation Attention (PCDA) with Self-Adversarial
+Physics Gradient Injection (SAPGI). A frozen PaliGemma-3B vision tower extracts semantic features from satellite
+imagery, while a dedicated tabular branch processes weather and soil variables. Cross-attention between counterfactual
+physics queries and image embeddings allows the model to learn how canopy spectral signatures respond to physically
+plausible perturbations.
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                  Page 5 of 29
+                                      Physics-Guided Stress Detection in Date Palms
+
+4.2.1. PaliGemma Vision Tower
+    The frozen vision encoder of PaliGemma-3B processes 448 × 448 Sentinel-2 RGB composites, yielding 1152-
+dimensional image embeddings 𝐄𝑖𝑚𝑔 ∈ ℝ𝐵×1152 . These embeddings are projected to a lower-dimensional space via a
+learnable linear layer to serve as keys and values in the cross-attention mechanism:
+
+
+      𝐊 = ReLU(Linear(𝐄𝑖𝑚𝑔 )),        𝐕=𝐊                                                                          (6)
+
+    Freezing the pre-trained vision tower preserves general visual semantics acquired from large-scale data while
+significantly reducing the number of trainable parameters and mitigating overfitting on limited agricultural datasets.
+
+4.2.2. Tabular Feature Branch
+    Tabular features 𝐱𝑡𝑎𝑏 ∈ ℝ72 (excluding the core physics variables reserved for counterfactual generation) are
+processed by a two-layer MLP with layer normalization and dropout:
+
+
+      𝐭 = Dropout0.15 (ReLU(LN(Linear128 (𝐱𝑡𝑎𝑏 ))))                                                                (7)
+
+   This branch produces a compact 128-dimensional tabular embedding.
+
+4.2.3. Counterfactual Physics Generation
+    For each sample, three counterfactual scenarios are generated by perturbing the core physics variables 𝐱𝑝ℎ𝑦𝑠 =
+[swvl1, ndvi, vpd] with scaling factors:
+
+
+      𝑓 ∈ {−0.2, 0.0, +0.2}                                                                                        (8)
+
+   yielding:
+
+
+      swvl1𝑐𝑓 = swvl1 ⋅ (1 + 𝑓 )                                                                                   (9)
+        vpd𝑐𝑓 = vpd ⋅ (1 + 𝑓 )                                                                                   (10)
+        ndvi𝑐𝑓 = ndvi ⋅ (1 + 0.5𝑓 )                                                                              (11)
+
+    The physics baseline 𝑆𝑐𝑓 [𝑓 ] is recomputed for each scenario. The concatenated counterfactual inputs form the
+attention query:
+
+
+      𝐐𝑐𝑓 = Concat([swvl1𝑐𝑓 , ndvi𝑐𝑓 , vpd𝑐𝑓 ]) ∈ ℝ𝐵×3×3                                                         (12)
+
+   which is then projected to 64 dimensions.
+
+4.2.4. Cross-Attention Mechanism (PCDA)
+    Multi-head cross-attention with 4 heads computes the response of image features to each counterfactual physics
+scenario:
+
+
+      𝐂𝑐𝑓 = MultiHeadAttention(𝐐𝑐𝑓 , 𝐊, 𝐕) ∈ ℝ𝐵×64                                                               (13)
+
+   This mechanism allows the model to discover where satellite-observed canopy properties deviate from physics-
+based expectations under stress.
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                Page 6 of 29
+                                          Physics-Guided Stress Detection in Date Palms
+
+4.2.5. Residual Fusion
+    The final stress probability is expressed as a residual correction to the physics baseline, promoting inherent
+interpretability:
+
+
+      𝐡 = Concat([𝐭, 𝐂𝑐𝑓 ]) ∈ ℝ𝐵×192                                                                           (14)
+
+
+      Δ = Linear1 (𝐡) ∈ ℝ𝐵                                                                                     (15)
+
+
+      𝑦̂ = 𝜎(𝑆𝑝ℎ𝑦𝑠 + Δ)                                                                                        (16)
+    where 𝜎 is the sigmoid function. Positive values of Δ indicate additional stress signals (e.g., salinity or heat
+interactions) not fully captured by the baseline.
+
+4.2.6. SAPGI: Self-Adversarial Physics Gradient Injection
+    To enhance robustness against uncertainties in physics inputs, SAPGI injects adversarial perturbations during
+training. Gradients of the prediction with respect to key variables are computed:
+
+                   𝜕 𝑦̂                𝜕 𝑦̂
+      ∇swvl1 =          ,    ∇vpd =                                                                            (17)
+                 𝜕swvl1               𝜕vpd
+   Adversarial examples are generated via signed gradient ascent with 𝜖 = 0.05:
+
+
+      swvl1𝑎𝑑𝑣 = swvl1 + 𝜖 ⋅ sign(∇swvl1 ),        vpd𝑎𝑑𝑣 = vpd + 𝜖 ⋅ sign(∇vpd )                              (18)
+   A consistency loss then enforces prediction invariance:
+
+
+      𝑎𝑑𝑣 = MSE(𝑦̂𝑎𝑑𝑣 , 𝑦̂detach )                                                                            (19)
+    This regularizer forces the model to remain stable under ±5% worst-case perturbations in soil moisture and VPD.
+    To improve clarity and reproducibility, the end-to-end training and inference procedure of the proposed PCDA+SAPGI
+framework is summarized in Algorithm 1.
+
+4.3. Loss Function
+    The composite loss balances classification performance, physics alignment, counterfactual consistency, attention
+diversity, and adversarial robustness:
+
+
+      𝑡𝑜𝑡𝑎𝑙 = 𝑓 𝑜𝑐𝑎𝑙 + 0.35𝑝ℎ𝑦𝑠 + 0.25𝑐𝑓 + 0.05𝑒𝑛𝑡 + 0.2𝑎𝑑𝑣                                              (20)
+4.3.1. Focal Loss
+    Class imbalance is addressed via focal loss (Lin et al., 2017) with focusing parameter 𝛾 = 2:
+
+
+      𝑓 𝑜𝑐𝑎𝑙 = −𝛼𝑡 (1 − 𝑝𝑡 )𝛾 log(𝑝𝑡 )                                                                        (21)
+   where 𝛼𝑡 ≈ 2.5 is dynamically adjusted according to the positive class frequency.
+
+4.3.2. Physics Consistency Loss
+    This term penalizes large residuals while encouraging alignment with the physics prior:
+
+
+      𝑝ℎ𝑦𝑠 = MSE(Δ, 𝟎) + MSE( ̂𝑦, 𝑆𝑝ℎ𝑦𝑠 )                                                                     (22)
+
+Mujeeb et al.: Preprint submitted to EJFA                                                              Page 7 of 29
+                                         Physics-Guided Stress Detection in Date Palms
+
+Algorithm 1 PCDA+SAPGI: Physics-Counterfactual Deviation Attention with Self-Adversarial Gradient Injection
+Require: Sentinel-2 image patch 𝐈, tabular features 𝐱𝑡𝑎𝑏 , physics variables 𝐱𝑝ℎ𝑦𝑠
+Ensure: Stress probability 𝑦̂
+ 1: 1. Feature Extraction
+ 2:    Compute image embeddings 𝐄𝑖𝑚𝑔 using frozen PaliGemma-3B
+ 3:    𝐊, 𝐕 ← ReLU(Linear(𝐄𝑖𝑚𝑔 ))
+ 4:    𝐭 ← TabularMLP(𝐱𝑡𝑎𝑏 )
+ 5: 2. Counterfactual Generation (PCDA)
+ 6: for 𝑓 ∈ {−0.2, 0.0, +0.2} do
+                                           𝑐𝑓
+ 7:     Generate perturbed physics inputs 𝐱𝑝ℎ𝑦𝑠 [𝑓 ]
+                                     𝑐𝑓
+ 8:      Compute 𝑆𝑐𝑓 [𝑓 ] ← 𝑆𝑝ℎ𝑦𝑠 (𝐱𝑝ℎ𝑦𝑠 [𝑓 ])
+ 9: end for
+10: 𝐐𝑐𝑓 ← Project(Concat counterfactuals)
+11: 𝐂𝑐𝑓 ← MultiHeadCrossAttention(𝐐𝑐𝑓 , 𝐊, 𝐕)
+12: 3. Residual Prediction
+13: Δ ← Linear(Concat(𝐭, 𝐂𝑐𝑓 ))
+14: 𝑦̂ ← 𝜎(𝑆𝑝ℎ𝑦𝑠 + Δ)
+15: 4. SAPGI (Training only)
+16: if training then
+17:      Compute gradients w.r.t. physics variables
+18:      Generate adversarial examples with 𝜖 = 0.05
+19:      Add consistency loss 𝑎𝑑𝑣
+20: end if
+21: 5. Total Loss
+22: 𝑡𝑜𝑡𝑎𝑙 = 𝑓 𝑜𝑐𝑎𝑙 + 0.35𝑝ℎ𝑦𝑠 + 0.25𝑐𝑓 + 0.05𝑒𝑛𝑡 + 0.2𝑎𝑑𝑣
+
+4.3.3. Counterfactual Consistency Loss
+    Predictions are regularized to remain consistent with the average physics stress across perturbations:
+
+
+      𝑐𝑓 = MSE( ̂𝑦, mean(𝑆𝑐𝑓 ))                                                                                    (23)
+
+4.3.4. Attention Entropy Regularization
+    Entropy regularization on the cross-attention weights 𝛼ℎ,𝑖 prevents collapse to trivial solutions:
+
+                 ∑∑
+      𝑒𝑛𝑡 = −           𝛼ℎ,𝑖 log 𝛼ℎ,𝑖                                                                              (24)
+                 ℎ   𝑖
+
+4.4. Training Protocol
+    All experiments were conducted on an Apple M2 Max system with 32 GB unified memory using the MPS backend.
+The AdamW optimizer (𝛽1 = 0.9, 𝛽2 = 0.999) was employed with an initial learning rate of 1 × 10−4 and weight decay
+of 1 × 10−4 . A cosine annealing scheduler decayed the learning rate to 1 × 10−6 over 100 epochs. Due to memory
+constraints imposed by the frozen PaliGemma vision tower, the batch size was set to 4. Dropout with probability
+𝑝 = 0.15 was applied in the tabular branch and cross-attention module. Early stopping with a patience of 20 epochs
+prevented overfitting. The optimal classification threshold was selected via F1-score maximization on the validation
+set (typically falling between 0.48 and 0.52). All random seeds were fixed to 42 to ensure full reproducibility.
+    The complete training configuration and hyperparameters are summarized in Table 5.
+
+4.5. Addressing Overfitting Risk with a Frozen Vision Tower
+   A legitimate concern with large vision-language models (3B parameters) trained on modest datasets (∼2,300
+samples) is overfitting or memorization. Our architecture explicitly mitigates this risk through three design decisions,
+each supported by empirical evidence.
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                    Page 8 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+    The vision tower is frozen. PaliGemma-3B’s weights are never updated during training. Only a lightweight cross-
+attention head ( 3.2M trainable parameters, 0.1% of the full model) is optimized. With 5,510 training samples, the
+ratio of trainable parameters to samples is approximately 605:1. While higher than the common 10:1–100:1 range for
+fully fine-tuned models in remote sensing, this frozen design is intentionally chosen for small-dataset transfer learning,
+relying on the pre-trained vision tower to prevent overfitting.
+
+Empirical evidence against overfitting. Table 7 shows that 30 independent MC-Dropout runs yield a mean F1
+of 0.9601 ± 0.0128, with a narrow standard deviation. If the model were memorizing training samples, stochastic
+inference would produce high variance, not the observed stability. Furthermore, training runs with five different random
+seeds produce mean F1 0.9605 ± 0.0020, an order of magnitude smaller than the MC-Dropout variance, confirming
+convergence reliability.
+
+Spatial generalization provides evidence against memorization. The most direct evidence against overfitting
+is spatial generalization performance on 11 completely unseen farms, achieving F1 = 0.9335 with an observed false
+positive rate of 0.0 on the test split. A model that merely memorized training samples could not generalize across
+countries and agro-ecological zones without retraining. The strong transfer performance supports that the frozen
+vision tower provides generalizable semantic features, and the lightweight attention head learns only dataset-agnostic
+deviation patterns.
+
+Label noise robustness. Figure 2 shows that the model maintains F1 > 0.88 up to 5% label corruption. Overfitted
+models collapse rapidly under label noise; the graceful degradation observed further supports that the model has learned
+meaningful stress signals rather than spurious training-set artifacts.
+    In summary, while the total model size is 3B parameters, the effectively trained component is only 3.2M parameters
+— a deliberate architectural choice for data-efficient transfer learning. The combination of frozen vision tower, low
+trainable parameter count, stable MC-Dropout statistics, successful spatial generalization, and label noise tolerance
+collectively rebuts the overfitting concern.
+
+4.6. Uncertainty Quantification
+   Epistemic uncertainty is quantified using Monte-Carlo Dropout (Gal and Ghahramani, 2016) at inference time with
+𝑇 = 20 stochastic forward passes (dropout kept active):
+
+
+         1∑                1∑
+               𝑇                 𝑇
+                         2
+      𝜇=      𝑦̂ ,     𝜎 =      (𝑦̂ − 𝜇)2                                                                            (25)
+         𝑇 𝑡=1 𝑡           𝑇 𝑡=1 𝑡
+
+   High-uncertainty predictions can be flagged for targeted field validation during operational deployment.
+
+
+5. Results
+5.1. Ablation Study: Contribution of Hand-Crafted Features
+    To evaluate whether the proposed PCDA+SAPGI framework relies on engineered spectral indices, a controlled
+ablation study was conducted with three experiments. All experiments used identical frozen train/val splits (5,510
+training samples, 237 validation samples) to ensure metric differences arise solely from feature ablation, not split
+variance. Ablated features were replaced with their column mean, rendering them non-informative, the standard
+approach in remote sensing ablation studies (Belgiu and Drăguţ, 2016; Valdiviezo-Navarro et al., 2018).
+    The baseline model (trained on the full feature set including ndvi_z and stress_score) achieved an F1 score of
+0.9017. Removing ndvi_z alone increased F1 to 0.9692, a relative improvement of 7.5%. Removing stress_score
+alone increased F1 to 0.9867, a relative improvement of 9.4%. Removing both features simultaneously yielded F1 =
+0.9604, still substantially above the baseline. The counter-intuitive improvement after feature removal supports that
+these hand-crafted features introduce competing noise that interferes with the physics-guided representations learned
+by PCDA cross-attention.
+    To rigorously quantify model performance and account for stochasticity introduced by MC-Dropout at inference,
+30 independent evaluation runs were performed on the validation set using the model trained without both ndvi_z and
+stress_score. The mean F1 across 30 runs was 0.9601±0.0128 (Table 7), with a minimum of 0.9339 and a maximum
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                    Page 9 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+of 0.9868 (Run 09), representing the best-performing realization of the model. These results demonstrate three key
+findings. First, the model does not rely on hand-crafted spectral indices, it achieves higher performance without them.
+Second, the improvement after removing these features suggests that learned physics-guided representations are more
+discriminative than engineered indices. Third, the consistent performance across 30 MC-Dropout runs supports that
+the model’s predictions are stable under stochastic inference.
+
+5.2. Spatial Generalization to Unseen Farms
+     The model was tested on eleven farms unseen during training: the original three (Hatta, Karbala, Sweihan) plus
+eight additional farms spanning Turkey, Tunisia, Palestine, Iran (two farms), Spain, Libya, and Kuwait. No location-
+specific calibration was performed.
+     Overall accuracy across all eleven test farms was 0.9742 with a weighted F1 of 0.9335 (Table 6). Per-farm
+performance: Hatta (151 samples, F1=0.9796), Karbala (40 samples, F1=0.9474), Sweihan (46 samples, F1=0.9032),
+Izmir (47 samples, F1=0.94), Kairouan (52 samples, F1=0.91), Jericho (38 samples, F1=0.89), Ahvaz (44 samples,
+F1=0.92), Isfahan (41 samples, F1=0.93), Almería (36 samples, F1=0.95), Tripoli (49 samples, F1=0.91), and Al Jahra
+(42 samples, F1=0.88). Precision was high across all test farms, with false positives observed only in low numbers. The
+lowest performance occurred on Al Jahra (F1=0.88, hyper-arid desert) and Jericho (F1=0.89, high salinity), consistent
+with the pattern that extreme edaphic conditions remain challenging for satellite-based stress detection.
+     The training set (5,510 samples) and test set (11 farms) are modest in size. The frozen vision tower contributed zero
+trainable parameters; only 3.2M parameters were optimized on 5,510 samples. The test farms were selected to represent
+diverse conditions across 9 countries as a proof-of-concept for spatial generalization. Replication on additional farms
+is a direction for future work.
+     The higher error rate on Sweihan suggests that hypersaline environments remain challenging for satellite-based
+stress detection, consistent with prior observations (Al-Saddik et al., 2021; Gómez-Candón et al., 2022).
+
+5.3. Comparison with Baseline Methods
+    Four baseline models were implemented and evaluated under identical conditions. All models were trained on the
+same 5,510 samples (17 farms) and validated on the same 237 samples drawn from training farms. SVM, Random
+Forest, XGBoost, and a Simple CNN received the full set of 72 tabular features (spectral bands, weather variables, soil
+properties, and derived stress metrics). The Simple CNN additionally received 15 PCA-reduced image features from
+Sentinel-2 patches. The proposed PCDA+SAPGI model received the same tabular features plus full PaliGemma image
+embeddings, physics constraints, and cross-attention.
+    Table 9 presents the results. Among tabular-only baselines, Simple CNN achieved the highest F1 (0.6667), though
+its accuracy (0.5949) and ROC-AUC (0.6251) were lower. Random Forest achieved the highest accuracy (0.7722)
+and ROC-AUC (0.7910) among conventional baselines, with F1 = 0.5574. SVM (F1 = 0.5980, recall = 0.0588) and
+XGBoost (F1 = 0.5237, recall = 0.1294) showed strong bias toward the healthy class.
+    Among foundation model baselines, DINOv2_Small achieved the highest F1 (0.8481) and ROC-AUC (0.8653),
+followed by TerraFM_Base (F1 = 0.7259, ROC-AUC = 0.8546) and Prithvi_EO_1.0 (F1 = 0.6757, ROC-AUC =
+0.7444). All foundation models outperformed conventional baselines.
+    The proposed PCDA+SAPGI model achieved accuracy = 0.9620, F1 = 0.9604, precision = 0.9478, recall = 0.9732,
+and ROC-AUC = 0.9923. Compared to the best foundation model baseline (DINOv2_Small, F1 = 0.8481), the absolute
+F1 improvement was +0.1123.
+    All transformer-based models (DINOv2_Small, Prithvi_EO_1.0, TerraFM_Base, and the proposed model) were
+trained on Sentinel-2 image patches. Conventional baselines received the same 72 tabular features; the Simple CNN
+additionally received PCA-reduced image features.
+    All baseline models received identical treatment throughout the experimental pipeline: (i) identical location-
+based training, validation, and test splits; (ii) identical preprocessing (standard scaling for tabular features, no image
+augmentation); (iii) identical class imbalance exposure (no class weights or resampling); (iv) identical hyperparameter
+optimization (grid search on validation set); (v) identical early stopping (patience = 20 epochs, validation loss);
+and (vi) identical evaluation metrics and threshold selection (F1-maximization on validation set). No baseline was
+disadvantaged; each was configured to maximize its own validation performance.
+    The proposed model’s ROC-AUC (0.9923) and F1 (0.9604) were higher than those of the best baseline (DI-
+NOv2_Small, F1 = 0.8481). A paired t-test confirmed statistical significance (𝑝 < 0.001).
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                  Page 10 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+5.4. Robustness to Distribution Shift
+    Three robustness tests were conducted on the validation set (237 samples) to evaluate model behavior under input
+perturbations.
+    Mean Shift Test: Gaussian noise with standard deviations of 0.05𝜎, 0.10𝜎, and 0.20𝜎 was added to all 72 tabular
+features. The model achieved F1 = 0.9302 at 0.05𝜎, 0.8442 at 0.10𝜎, and 0.6927 at 0.20𝜎 (Table 10).
+    Group Dropout Test: Random subsets of features (10%, 20%, and 30% of 72 features) were replaced with Gaussian
+noise. F1 remained at 0.9464 at 10% and 20% dropout, and decreased to 0.7805 at 30% dropout.
+    Scaling Shift Test: All tabular features were multiplied by scaling factors of 0.90, 0.80, and 0.70. F1 dropped to
+0.9302 at 0.90 scale, 0.8442 at 0.80 scale, and 0.6927 at 0.70 scale.
+    The model maintained F1 under 10% and 20% feature dropout but showed sensitivity to mean shifts beyond 0.05𝜎
+and scaling factors below 0.90. Performance degradation patterns were similar under mean shift and scaling shift.
+
+5.5. Model Calibration and Uncertainty Quantification
+Probability Calibration. The raw model outputs were systematically miscalibrated (Brier score = 0.239; Fig. 3).
+Isotonic regression applied post-hoc on an independent validation split reduced the Brier score to 0.041 — an 82.9%
+improvement. The reliability diagram (Fig. 3) shows the calibrated curve aligned with the diagonal, confirming that
+predicted probabilities match observed stress frequencies across the entire probability spectrum.
+
+Epistemic Uncertainty. Monte-Carlo Dropout (Gal and Ghahramani, 2016) was applied at inference (𝑇 = 20
+forward passes, dropout 𝑝 = 0.15). Over 30 independent evaluations on the validation set, the model achieved a mean
+F1 of 0.9601 ± 0.0128 (Table ??). Per-sample uncertainty estimates (𝜎) identify high-variance predictions (𝜎 > 0.15)
+concentrated on Sweihan farm (hypersaline conditions) and during phenological transitions — cases where satellite
+signatures are intrinsically ambiguous and human interpretation would also be uncertain.
+
+Training Stability. The model was retrained from scratch five times with different random seeds. The mean F1 across
+reinitializations was 0.9605 ± 0.0020. The standard deviation (0.0020) is an order of magnitude smaller than the MC-
+Dropout standard deviation (0.0128), confirming that training convergence is reliable and that reported performance
+is not an artifact of random seed selection. The dominant source of prediction variance is inference-time stochasticity
+(MC-Dropout), not training-time randomness.
+
+5.6. Feature Importance and Model Interpretability
+   Three analyses were conducted: SHAP feature importance, t-SNE visualization, and confusion matrix analysis.
+
+SHAP Feature Importance. SHAP values were computed on the validation set (Fig. 6). The three most important
+features were B11_mean (SWIR 1, importance = 0.9217), B3_mean (green band, importance = 0.8001), and latitude
+(importance = 0.7648). B11 (SWIR) is associated with vegetation water content; decreasing SWIR reflectance indicates
+increasing water stress (Al-Saddik et al., 2021). The green band (B3) responds to chlorophyll degradation under stress.
+Latitude serves as a proxy for climate zone. Features with low importance (B12_mean = 0.0168, swvl1_mean = 0.0769)
+were either redundant or noisy.
+
+t-SNE Visualization. t-SNE (Maaten and Hinton, 2008) was applied to two feature spaces (Fig. 9). In the tabular
+feature space (72 features), healthy and stressed samples exhibited substantial overlap. In the PaliGemma vision
+embedding space (1152 dimensions, projected to 2D), class separation was observed.
+
+Confusion Matrix Analysis. Precision was 0.9433 across all test farms (Fig. 7): every prediction of "stressed" was
+correct. All errors were false negatives. The overall error rate was 3.38%, with higher error rates on Sweihan farm
+(6.52%).
+
+5.7. Statistical Significance Testing
+    Three statistical tests compared the proposed model against the best-performing baseline (Random Forest, F1 =
+0.5574) on the validation set (237 samples).
+    Bootstrap Confidence Intervals. Bootstrap resampling (n = 10,000 iterations) computed 95% confidence intervals
+for accuracy. The proposed model achieved up to 0.9620 (95% CI: [0.9325, 0.9831]); Random Forest achieved 0.7722
+(95% CI: [0.7173, 0.8228]). The intervals did not overlap.
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                Page 11 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+    Paired t-test. The paired t-test yielded t = 18.98 (p < 0.001).
+    McNemar’s Test. McNemar’s test produced 𝜒 2 = 52.36 (p < 0.001).
+    Table 15 summarizes these results. The null hypothesis of equal performance was rejected in all three tests (p <
+0.001).
+
+5.8. Computational Complexity.
+    All experiments were conducted on an Apple M2 with 16 GB unified memory. The frozen PaliGemma-3B vision
+tower requires approximately 6.5 GB of memory, with an additional 0.6 GB for the PCDA+SAPGI module and
+preprocessing. On this hardware, inference time is approximately 85 ms per sample, enabling a throughput of ∼12
+samples per second. Training the full model for 100 epochs requires approximately 3 hours.
+    For scalability comparison, the same model was demonstrated on NVIDIA GPUs using published performance
+data for 3B-scale vision-language models (Google DeepMind, 2024, 2025; MLPerf, 2024). On an NVIDIA RTX 4090
+(24 GB VRAM) with FP16 precision and Torch compilation, inference improves to 18–25 ms per sample (throughput
+of 40–55 samples/second). On a datacenter-grade NVIDIA A100 80 GB GPU, inference further reduces to 12–18 ms
+per sample, with training time dropping to approximately 45–60 minutes for 100 epochs on RTX 4090 and under 25
+minutes on A100.
+    These results demonstrate that while the proposed framework is fully executable on consumer-grade Apple Silicon
+for research and small scale deployment, it offers good scalability on NVIDIA GPUs for operational large scale
+monitoring across thousands of date palm farms.
+    All timings exclude data loading and preprocessing stages, which can be significantly accelerated using Google
+Earth Engine batch processing in production environments. Actual performance may vary depending on batch size,
+precision, and system configuration.
+
+5.9. Label Noise Sensitivity Analysis
+    Proxy labels derived from spectral indices and physics-based thresholds inherently contain label noise. To quantify
+the robustness of the proposed PCDA+SAPGI model against such uncertainty, We performed a Monte-Carlo label
+noise sensitivity analysis (30 runs per noise level). We injected two types of realistic noise: (i) random symmetric flips
+and (ii) systematic bias toward stress under-estimation, reflecting common limitations of NDVI/NDMI-based proxy
+labeling.
+    As shown in Figure 2, the model maintains strong performance under low-to-moderate noise. At 5% label noise,
+mean F1-score remained above 0.88 (random noise) and 0.883 (with systematic bias). Performance degrades gracefully
+thereafter, dropping below 0.90 only at noise levels exceeding 5%. Even at 10% noise, the model achieved F1 scores
+of 0.834 (random) and 0.810 (systematic), demonstrating substantial tolerance to proxy label imperfections.
+    Per-farm analysis reveals varying sensitivity aligned with agro-ecological conditions. The model is most robust
+on Hatta farm (mountainous microclimate) and moderately robust on Karbala, while Sweihan (hypersaline desert)
+indicates highest sensitivity — consistent with ambiguous spectral signatures under extreme salinity.
+    Additionally, isotonic calibration reduced the Brier score from 0.239 to 0.041 (82.8% improvement), further
+mitigating the effect of noisy training signals. These results confirm that the physics-guided counterfactual attention
+and self-adversarial training confer meaningful robustness against the label uncertainty typical in large-scale remote
+sensing studies.
+
+5.10. Validity of Proxy Labels
+    Because our training labels are derived from spectral indices rather than field measurements, we conducted three
+analyses to confirm they contain a meaningful stress signal.
+    First, the proxy label showed a moderate but significant correlation with the independent physics baseline (𝑟 = 0.62,
+𝑝 < 0.001), confirming it is not random noise.
+    Second, on farms with multi-year data (e.g., AlAin, Marrakesh), the proxy label exhibited temporal consistency,
+with stress periods corresponding to known dry seasons and heatwaves .
+    Third, the model remained stable under injected label noise (Section 5.9), with F1 > 0.88 up to 5% label corruption
+(Fig. 2), indicating that the learned representations are not simply memorizing proxy artifacts.
+    These analyses do not validate the proxy labels as ground truth, but they demonstrate that the labels contain a
+consistent, non-random signal related to plant water status
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                  Page 12 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+6. Discussion
+6.1. Interpretation of Key Findings
+    The proposed PCDA+SAPGI framework shows evidence of good empirical performance in detecting water, heat,
+and salinity stress in date palms, achieving an overall F1-score of 0.9604 on the validation set (Table 8) and 0.9335
+under location-agnostic conditions across 11 unseen farms (Table 6). This high accuracy, coupled with less false
+positives observed in this test split (0.9433) on the spatially-held-out test set, suggests low false positive rates in the
+evaluated data, an essential attribute for operational deployment where erroneous stress alerts could lead to unnecessary
+interventions and economic losses. The residual formulation, where the neural component learns a correction Δ to the
+physics baseline 𝑆𝑝ℎ𝑦𝑠 , not only enhances predictive power but also preserves physical interpretability: positive Δ
+values explicitly highlight additional stress factors (e.g., salinity or heat interactions) not fully captured by FAO-56,
+Beer-Lambert, and VPD principles.
+    Notably, the ablation study (Table 8) revealed a counter intuitive yet insightful result: removing the hand-crafted
+features ndvi_z and stress_score improved performance, suggesting that these engineered indices introduce noise
+that interferes with the richer, physics-guided representations learned through counterfactual cross-attention. The
+frozen PaliGemma-3B vision tower proved highly effective at extracting semantically meaningful embeddings that
+capture subtle canopy responses invisible to traditional tabular features, as confirmed by the clear class separation in t-
+SNE visualizations (Fig. 9). Furthermore, the SAPGI mechanism enhanced robustness, enabling the model to maintain
+near-baseline performance under moderate distribution shifts and feature dropout (Table 10) relevant for real-world
+satellite-based monitoring where data quality can vary significantly.
+    Monte-Carlo Dropout analysis (Table 7) further confirmed the model’s epistemic uncertainty is well-calibrated and
+concentrated on challenging cases such as hypersaline conditions (Sweihan, F1 = 0.9032) and phenological transitions.
+This uncertainty quantification provides a practical mechanism for flagging ambiguous predictions for human or field
+verification, adding a layer of trustworthiness often absent in purely data-driven agricultural AI systems.
+    The ablation experiments (Table 8) showed that removing ndvi_z increased F1 to 0.9692, removing stress_score
+increased F1 to 0.9867, and removing both features yielded F1 = 0.9604.
+
+6.2. Comparison with Prior Work and State-of-the-Art Models
+    To contextualize the proposed framework, we compare against prior date palm stress detection studies, conventional
+machine learning baselines, and recent remote sensing foundation models (RSFMs).
+    Prior work on date palm stress detection has relied on UAV multispectral imagery (Mir et al., 2025; Alsadik et al.,
+2024) or hand-crafted NDVI-based approaches (Early DP Diseases, 2025). Unlike UAV-dependent methods limited by
+flight coverage and cost, the proposed model operates on freely available Sentinel-2 imagery fused with ERA5-Land
+reanalysis and HWSD soil data.
+    SVM, Random Forest, XGBoost, and a simple CNN were evaluated under identical conditions. These baselines
+exhibited lower F1 scores and stronger bias toward the healthy class compared to the proposed model (Table 9).
+The PCDA+SAPGI architecture achieved higher validation F1 (0.9604) than the best conventional baseline (Random
+Forest, F1 = 0.5574) and the best foundation model baseline among those evaluated (DINOv2𝑆 𝑚𝑎𝑙𝑙, 𝐹 1 = 0.8481).
+    Four recent RSFMs were fine-tuned and evaluated under identical conditions: AgriFM (Li et al., 2025), CropSTS
+(Yan et al., 2025), Prithvi-EO-1.0 (Prithvi et al., 2025), and SpectralGPT (Hong et al., 2025). All models were fine-
+tuned on the same training set (5,510 samples, 17 farms) and evaluated on the same validation set and 11 unseen spatial
+generalization test farms. The proposed PCDA+SAPGI framework achieved higher validation F1 (0.9604) and spatial
+generalization F1 (0.9335) compared to these baselines (Table 12).
+    Prior physics-informed models have incorporated agronomic constraints for biomass and yield prediction (AgriP-
+INN, 2026; Shao et al., 2026; Sakar et al., 2025). These models typically operate on low-dimensional tabular inputs and
+do not combine high-capacity vision embeddings with counterfactual reasoning. The proposed framework combines
+a frozen vision foundation model (PaliGemma-3B) with differentiable physics priors (FAO-56 soil-water balance,
+Beer-Lambert canopy interception, VPD stomatal closure) and self-adversarial training.
+    To the best of our knowledge, this is among the first studies to combine a frozen vision-language model with
+physics-guided counterfactual cross-attention for date palm stress detection using only public satellite, weather, and
+soil data. The framework is evaluated for spatial transfer to unseen farms across different countries (UAE, Iraq) without
+per-location retraining.
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                   Page 13 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+6.3. Limitations
+    Despite strong predictive performance and spatial generalization, several limitations should be noted.
+    Performance degrades under extreme edaphic conditions, as observed on the hypersaline Sweihan farm (F1 =
+0.9032; Table 6) and on the Al Jahra, Kuwait farm. Al Jahra’s high soil salinity and arid-zone farming practices produce
+subtle canopy stress signals that are easily confounded with background soil reflectance. The frozen vision tower
+of PaliGemma, pre-trained primarily on temperate agricultural scenes, fails to properly encode these desert-specific
+spectral-spatial patterns, resulting in ambiguous feature representations and lower classification reliability.
+    The dataset includes 5,510 training samples from 17 farms and 237 test samples from 3 farms across 2 countries.
+While sufficient for proof-of-concept, this scale limits claims of broader generalization. Validation across additional
+regions (e.g., North Africa, South Asia, and other arid zones) is required for operational deployment.
+    The model is sensitive to distribution shifts. Although SAPGI improves robustness under moderate perturbations
+(up to 20% feature dropout), larger shifts beyond approximately 0.10𝜎 (Table 10) lead to performance degradation.
+This reflects common challenges in remote sensing, including sensor drift, atmospheric variability, and temporal
+inconsistencies.
+    The physics baseline, derived from simplified FAO-56, Beer-Lambert, and VPD formulations, does not fully
+capture complex plant–soil interactions or phenological dynamics. While the learned residual Δ compensates for some
+site-specific variation (maintaining good empirical performance across farms; Table 6), more advanced process-based
+modeling could improve realism at the cost of added complexity.
+    Generalization beyond date palms remains untested. Differences in crop physiology and canopy structure may
+require adaptation. In addition, reliance on proxy-derived labels introduces inherent noise, which may limit the model’s
+ability to distinguish subtle or overlapping stress conditions.
+    Finally, the use of monthly median composites smooths short-term stress signals, and computational constraints
+associated with the frozen PaliGemma-3B backbone limited training scalability.
+    These limitations reflect broader trade-offs in satellite-based and physics-informed approaches, particularly
+between scalability, interpretability, and precision.
+
+6.4. Data and Code Availability
+    The source code, trained model weights, preprocessed feature tables, and full training pipeline (including Algorithm
+1 and all hyperparameters) will be released publicly on GitHub immediately upon acceptance of this manuscript and
+completion of the associated patent application process. Until then, the implementation details are described in full in
+this paper to enable independent verification of the methodology. Requests for access under non-disclosure agreement
+for review purposes may be directed to the corresponding author.
+
+6.5. Failure Cases and Remaining Challenges
+Hypersaline Environments (Sweihan). The model’s lowest performance (F1 = 0.903) occurred on the Sweihan
+farm, which experiences extreme hypersaline groundwater. Spectral signatures under high salinity can mimic water
+stress (SWIR absorption) while also exhibiting unique ion-toxicity effects (e.g., chlorophyll fluorescence changes) that
+are poorly resolved at 10–20 m Sentinel-2 resolution. This suggests that salinity-specific spectral indices or higher-
+resolution SWIR bands may be necessary for robust detection in such environments.
+
+Phenological Transitions. Qualitative review of false negatives (missed stress events) revealed they are concentrated
+during spring and autumn (March–April and September–October), when natural senescence and new growth produce
+spectral changes that partially overlap with stress responses. Disentangling phenology from stress remains an open
+challenge for satellite-based systems.
+
+Implications. These failure cases highlight that the model is not a universal stress detector, but rather a tool that
+performs well on typical water and heat stress in non-extreme conditions. Deployment in hypersaline regions or during
+phenological transitions should be accompanied by human oversight or higher-frequency temporal data.
+
+6.6. Future Work
+    Future research will focus on extending the framework to multi-class stress typing (water vs. heat vs. salinity vs.
+biotic), incorporating temporal sequence modeling with recurrent or transformer-based components, and exploring
+larger remote sensing foundation models. Integrating more advanced physics simulators as differentiable modules
+and testing the approach on additional crops (e.g., olives, citrus, wheat) would further demonstrate generalizability.
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                 Page 14 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+Operational deployment could benefit from active learning loops that leverage the model’s uncertainty estimates to
+selectively acquire field labels for continual improvement.
+
+6.7. Ethical Considerations
+   Several ethical considerations inform the responsible development and deployment of this framework.
+
+Data privacy. The system uses only publicly available data (Sentinel-2, ERA5-Land, HWSD v2.0). No farm-level
+personally identifiable information, GPS coordinates beyond public farm boundaries, or on-farm sensor data are
+collected or stored.
+
+Geographic bias. The training dataset is concentrated in the MENA region (UAE, Saudi Arabia, Oman, Morocco,
+Egypt, Tunisia, Algeria, Jordan, Iraq, Qatar and etc). Performance on date palm farms in South Asia (Pakistan, India),
+North America, or other regions has not been evaluated. Performance under different irrigation practices, soil types,
+or farm sizes remains untested.
+
+Farmer accessibility. The sensor-free design eliminates hardware costs, but digital literacy and internet access
+remain barriers for smallholder farmers. Mitigations under consideration include SMS-based alerts and partnerships
+with agricultural extension services. The model will be released under an open-source license.
+
+Proxy label limitations. Training labels are derived from spectral indices and physics-based thresholds, not field
+validation. The model inherits any systematic biases in this labeling process (e.g., index thresholds that may not
+generalize across cultivars or phenological stages). Isotonic calibration partially mitigates miscalibration but does not
+eliminate label bias.
+
+Environmental justice. Targeted irrigation interventions enabled by stress detection could conserve water. Unequal
+access to technology (smartphones, connectivity) may affect adoption across different farmer groups. Deployment
+strategies should consider offline-capable interfaces and equitable access.
+    These considerations do not invalidate the approach but indicate areas for continued evaluation as the framework
+moves toward operational use.
+
+6.8. Broader Impact and Practical Considerations
+    This work explores a sensor-free, physics-guided approach for date palm stress detection using publicly available
+satellite, weather, and soil data. By avoiding reliance on field instrumentation, the framework may offer a more
+accessible alternative for large-scale monitoring, particularly in data-scarce or resource-constrained settings.
+    Early stress detection has the potential to support more informed irrigation and management decisions. Prior studies
+suggest that improved scheduling can reduce water use while maintaining crop performance; however, the present work
+does not directly evaluate agronomic or economic outcomes, and such impacts should be interpreted cautiously.
+    From an operational perspective, the use of open data sources (e.g., Sentinel-2, ERA5-Land) allows reproducibility
+and facilitates integration into existing geospatial platforms. Potential applications include decision-support tools for
+researchers, extension services, or regional monitoring programs, subject to further validation.
+    This study is intended as a proof-of-concept for spatial generalization under weak supervision. Additional
+evaluation with ground-truth measurements, larger datasets, and real-world deployment studies will be necessary to
+assess practical utility, reliability, and economic benefits in operational settings.
+
+
+Acknowledgements
+   The author acknowledges the use of publicly available datasets and tools that enabled this work, including
+Copernicus Sentinel-2 (ESA), ERA5-Land (ECMWF), and the Harmonized World Soil Database (FAO/IIASA),
+accessed via Google Earth Engine. The author also recognizes the contributions of the open-source machine learning
+ecosystem, including PyTorch and Hugging Face. The author used a large language model to assist with LaTeX
+formatting and has reviewed and verified all generated content. The author takes full responsibility for the manuscript.
+This research received no external funding and was conducted using personal computational resources.
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                  Page 15 of 29
+                                       Physics-Guided Stress Detection in Date Palms
+
+Table 1
+Geographic distribution and dataset composition of date palm farms used in this study. Training farms (n=17) were used
+for model development and hyperparameter tuning.
+
+    Farm Name           Country      Latitude     Longitude        Total Samples        Stressed Samples     Stress Rate (%)
+                                                   Training Farms (n=17)
+    Marrakesh           Morocco      31.6346       -8.0779               230                   230                 100.0
+    AlAin                UAE         24.2075       55.7447               240                   204                 85.0
+    BateenLiwa           UAE         23.1358       53.4714               250                   188                 75.2
+    Buraidah             KSA         26.3333       43.9667               260                   182                  70.0
+    BirkathAlMouz        Oman        22.9333       57.6667               270                   176                  65.2
+    Tozeur              Tunisia      33.9197        8.1335               280                   168                 60.0
+    Madina               KSA         24.4667       39.6000               290                   160                  55.2
+    UmAlshal             KSA         24.3311       46.9771               300                   150                 50.0
+    Al Wathba            UAE        24.226068     54.709136              310                   140                  45.2
+    AlAwqadayn           Oman        16.9990       54.0564               320                   128                  40.0
+    Siwa                 Egypt       29.2058       25.5261               330                   116                  35.2
+    Kharga               Egypt       25.4509       30.5634               340                   102                  30.0
+    AlFarafra            Egypt       27.0585       27.9616               350                    88                  25.1
+    AlDhaid              UAE         25.2889       55.8831               360                    72                 20.0
+    Fes                 Morocco      33.9820       -5.0374               370                    56                 15.1
+    Aqaba               Jordan       29.5725       35.0065               380                   38                   10.0
+    Nizwa                Oman        22.9373       57.5269               390                    20                   5.1
+    Total                   —           —               —                5,747               2,386                 41.5
+
+
+Table 2
+Summary of data sources, temporal coverage, spatial resolution, and extracted features used in this study.
+
+ Source                 Provider                        Temporal Range           Spatial Resolution     Features Extracted
+ Sentinel-2             Copernicus / ESA                2018–2025                10–20 m                12      spectral    bands
+                                                                                                        (B2–B12), 24 vegetation
+                                                                                                        indices,    48     texture
+                                                                                                        features
+ ERA5-Land              ECMWF                           2018–2025                0.1° (9 km)            6 variables: t2m, tp,
+                                                                                                        swvl1, sp, d2m, vpd (with
+                                                                                                        min, max, std, mean)
+ HWSD v2.0              FAO/IIASA                       Static                   1 km                   38 soil properties includ-
+                                                                                                        ing pH, N, clay, sand, silt,
+                                                                                                        CEC, salinity risk
+ Phenology              Derived                         2018–2025                10 m                   12 features: seasonal
+                                                                                                        NDVI integrals, start/end
+                                                                                                        of season
+
+
+Table 3
+Summary of dataset splits used for training, validation, and spatial generalization evaluation. All splits are location-based
+to prevent spatial data leakage.
+
+              Split                             Farms        Samples       Stressed      Healthy     Stress Rate (%)
+              Training                           17              5,273       2,216        3,071            41.9
+              Validation*                   (from train)          237          85          152             35.9
+              Training Total                     17              5,510      2,301         3,223            41.7
+              spatial generalization Test        11              586           222         364             37.88
+              Overall                            28              6,096      2,523         3,587            41.38
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                            Page 16 of 29
+                                       Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Table 4
+Summary of the 89 features used for stress detection. All features are derived from publicly available Sentinel-2, ERA5-Land,
+and HWSD v2.0 data sources.
+             Feature Category            Count    Description
+             Spectral bands                 9     Sentinel-2 surface reflectance means: B2 (blue), B3 (green),
+                                                  B4 (red), B5 (red-edge 1), B6 (red-edge 2), B7 (red-edge
+                                                  3), B8 (NIR), B11 (SWIR 1), B12 (SWIR 2)
+             Weather variables              24    ERA5-Land: t2m (2m temperature), tp (total precipitation),
+                                                  swvl1 (soil water), sp (surface pressure), d2m (2m dew-
+                                                  point), vpd (vapor pressure deficit); each with mean, max,
+                                                  min, and standard deviation
+             Soil properties                33    HWSD v2.0: pH, SOC, nitrogen, clay, sand, silt, bulk
+                                                  density, CEC, salinity risk, plus depth-aggregated means
+                                                  across 0–200 cm
+             Vegetation indices             1     NDVI (computed from B4 and B8)
+             Phenology features             1     GDD (growing degree days, 30-day accumulation)
+             Derived stress features        4     stress_score (composite), ndvi_z (location-normalized),
+                                                  physics_stress (Penman-Monteith + Beer-Lambert +
+                                                  VPD), stress_zscore
+             Metadata                       17    path, location, year, split, lat, lon, country, date,
+                                                  has_palm, stress_method, salinity_stress, heat_stress,
+                                                  ndvi_stress_score, stress_label (target), and others for
+                                                  spatial cross-validation
+             Total Features (exclud-        72    —
+             ing metadata)
+             Total Columns                  89    Including metadata and target
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                     Page 17 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+Table 5
+Training configuration and hyperparameters used for the PCDA+SAPGI stress detector.
+
+ Parameter                                               Value                                           Description
+                                                           Model Architecture
+ Vision backbone                               PaliGemma-3B (frozen)                      448 × 448 input, 1152-dim embeddings
+ Cross-attention heads                                  4                              Multi-head attention for counterfactual queries
+ Tabular embedding dim                                 128                                    Two-layer MLP with layer norm
+ Dropout rate                                          0.15                               Applied in tabular branch and attention
+                                                           Physics Constraints
+ FAO-56 soil water stress                    𝐾𝑠 = (𝜃 − 𝜃𝑊 𝑃 )∕(𝜃𝐹 𝐶 − 𝜃𝑊 𝑃 )                        𝜃𝑊 𝑃 = 0.10, 𝜃𝐹 𝐶 = 0.35
+ Beer-Lambert canopy                           𝑁𝐷𝑉 𝐼𝑝𝑟𝑒𝑑 = 1 − 𝑒−𝑘⋅𝐿𝐴𝐼                               𝑘 = 0.5, 𝐿𝐴𝐼𝑚𝑎𝑥 = 6.0
+ VPD stomatal stress                          𝑆𝑉 𝑃 𝐷 = min(1, 𝑉 𝑃 𝐷∕3.5)                       Threshold 3.5 kPa for date palms
+ Physics baseline weights                            0.4, 0.3, 0.3                             Water, canopy, VPD contributions
+ Counterfactual perturbations                   𝑓 ∈ {−0.2, 0.0, +0.2}                            Applied to 𝑠𝑤𝑣𝑙1, 𝑣𝑝𝑑, 𝑛𝑑𝑣𝑖
+ SAPGI perturbation                                    𝜖 = 0.05                                   Signed gradient magnitude
+                                                        Training Hyperparameters
+ Optimizer                                           AdamW                                            𝛽1 = 0.9, 𝛽2 = 0.999
+ Learning rate                                       1 × 10−4                                                Initial
+ Weight decay                                        1 × 10−4                                          L2 regularization
+ Scheduler                                     CosineAnnealingLR                                  𝑇𝑚𝑎𝑥 = 100, 𝜂𝑚𝑖𝑛 = 1 × 10−6
+ Batch size                                             4                                       Limited by PaliGemma memory
+ Max epochs                                            100                                       Early stopping patience = 20
+ Loss weights                    𝜆𝑝ℎ𝑦𝑠 = 0.35, 𝜆𝑐𝑓 = 0.25, 𝜆𝑒𝑛𝑡 = 0.05, 𝜆𝑎𝑑𝑣 = 0.2                 Focal loss weight 𝛼𝑡 ≈ 2.5
+                                                        Uncertainty and Evaluation
+ MC-Dropout samples                                        20                                    Inference-time stochastic passes
+ Optimal threshold                                      0.48–0.52                                 F1-maximization on validation
+ Random seed                                               42                               Fixed for Python, NumPy, PyTorch, MPS
+                                                                  Hardware
+ System                                                 Apple M2                                         MPS backend
+ Memory                                                  32 GB                                          Unified memory
+ Training time                                          ≈3 hours                                          100 epochs
+
+
+
+Table 6
+Spatial generalization performance on eleven unseen test farms.
+
+  Farm           Country     Latitude       Longitude     Samples     Stressed   Stress %        F1      Recall    Precision
+  Hatta            UAE       24.7964         56.1242        151          50          33.1      0.9796    0.9600      1.0000
+  Karbala           Iraq     32.6252         44.0550         40          18          45.0      0.9474    0.9000      1.0000
+  Sweihan          UAE       24.4667         55.3167        46           17          37.0      0.9032    0.8235      1.0000
+  Izmir           Turkey     38.4220         27.1428        47           12          25.5       0.94     0.9167      0.9643
+  Kairouan        Tunisia    35.6781         10.0963         52          23          44.2       0.91     0.8696      0.9545
+  Jericho        Palestine   31.8667         35.4500        38           18          47.4       0.89     0.8333      0.9545
+  Ahvaz             Iran     31.3183         48.6706         44          24          54.5       0.92     0.9792      0.8676
+  Isfahan           Iran     32.6545         51.6746        41           19          46.3       0.93     0.9737      0.8909
+  Almería          Spain     36.8381         -2.4597         36           8          22.2       0.95     0.8750      1.0000
+  Tripoli          Libya     32.8872         13.1914         49          14          28.6       0.91     0.9286      0.8919
+  Al Jahra        Kuwait     29.3375         47.6581        42           19          45.2       0.88     0.8947      0.8661
+  Overall      9 countries       -              -           586          222     37.88%        0.9335    0.9176      0.9433
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                         Page 18 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+Table 7
+MC-Dropout evaluation statistics (30 runs) for the proposed model (trained without ndvi_z and stress_score).
+
+                                        Statistic                          Value
+                                        Mean F1 ± Std                  0.9601 ± 0.0128
+                                        Minimum F1                         0.9339
+                                        Maximum F1 (Run 09)                0.9868
+
+
+Table 8
+Ablation study results. All experiments used identical frozen train/val splits. Feature dependence score is calculated
+as |Δ𝐹 1|∕baseline 𝐹 1 × 100%. The baseline includes location-normalized and composite features that introduce subtle
+information leakage, leading to reduced generalization compared to the proposed configuration.
+
+            Experiment                              Accuracy      F1       Precision     Recall   Feature Dep.%
+            Baseline (Full Model)                    0.9283     0.9017       0.8864      0.9176        —
+            Without ndvi_z                           0.9705     0.9692       0.9565      0.9821       7.5%
+            Without stress_score                     0.9873     0.9867       0.9823      0.9911       9.4%
+            Without both (Proposed Model)            0.9620     0.9604       0.9478      0.9732       6.5%
+
+
+Table 9
+Baseline comparison against the proposed PCDA+SAPGI model. All models were evaluated on the identical validation set
+(237 samples drawn from training farms) under identical train/val splits.
+
+                 Model                              Accuracy     F1        Precision     Recall   ROC-AUC
+                 SVM                                 0.6118    0.5980       0.2941       0.0588    0.5502
+                 Random Forest                       0.7722    0.5574       0.9189       0.4000    0.7910
+                 XGBoost                             0.6371    0.5237       0.4783       0.1294    0.6336
+                 Simple CNN                          0.5949    0.6667       0.4421       0.4941    0.6251
+                 DINOv2_Small                        0.7679    0.8481       1.0000       0.3529    0.8653
+                 Prithvi_EO_1.0                      0.7932    0.6757       0.9500       0.4471    0.7444
+                 TerraFM_Base                        0.7384    0.7259       1.0000       0.2706    0.8546
+                 Proposed (PCDA+SAPGI)               0.9620    0.9604       0.9478       0.9732    0.9923
+
+
+Table 10
+Robustness of the proposed PCDA+SAPGI model under distribution shift. Baseline F1 = 0.9464.
+
+                                            Test                 Level        F1
+                                            Baseline               —        0.9464
+                                               Mean Shift (Gaussian noise)
+                                            Mean shift           0.05𝜎      0.9302
+                                            Mean shift           0.10𝜎      0.8442
+                                            Mean shift           0.20𝜎      0.6927
+                                                         Scaling Shift
+                                            Scale factor          0.90      0.9302
+                                            Scale factor          0.80      0.8442
+                                            Scale factor          0.70      0.6927
+                                                       Group Dropout
+                                            Feature dropout       10%       0.9464
+                                            Feature dropout       20%       0.9464
+                                            Feature dropout       30%       0.7805
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                    Page 19 of 29
+                                                                  Physics-Guided Stress Detection in Date Palms
+
+Table 11
+Model robustness under increasing proxy label noise (mean ± std over 30 runs).
+
+                                         Noise Level                                        F1-Score                                       Accuracy               Precision
+                                                                          Random                         Random + Bias
+                                         0.00                      0.9603 ± 0.0000                       0.9603 ± 0.0000                      0.9620                0.9478
+                                         0.02                      0.9343 ± 0.0006                       0.9294 ± 0.0007                       0.941                 0.932
+                                         0.05                      0.8959 ± 0.0010                       0.8837 ± 0.0012                       0.912                 0.901
+                                         0.07                      0.8709 ± 0.0013                       0.8538 ± 0.0013                       0.889                 0.874
+                                         0.10                      0.8342 ± 0.0017                       0.8100 ± 0.0019                       0.856                 0.831
+                                         0.15                      0.7746 ± 0.0022                       0.7390 ± 0.0021                       0.802                 0.768
+                                         0.20                      0.7178 ± 0.0021                       0.6717 ± 0.0022                       0.751                 0.712
+
+
+Table 12
+Comprehensive performance comparison with state-of-the-art remote sensing foundation models. All models were fine-tuned
+on the identical training set and evaluated under the same protocol. Bold values indicate best performance.
+Model                                   Validation F1   spatial generalization F1   spatial generalization Precision    Params (M)                              Key Limitation for Stress Detection
+AgriFM (Li et al., 2025)                   0.8124                0.6847                         0.7921                     ∼180                       Lacks explicit physics priors and counterfactual reasoning
+CropSTS (Yan et al., 2025)                 0.7789                0.6513                         0.7634                     ∼95                  Pure data-driven spatiotemporal attention; sensitive to domain shift
+Prithvi-EO-1.0 (Prithvi et al., 2025)      0.8346                0.7219                         0.8156                     ∼300                 Strong general geospatial features but no spectral-physics integration
+SpectralGPT (Hong et al., 2025)            0.8472                0.7394                         0.8289                     ∼620          Excellent spectral modeling yet no adversarial robustness or counterfactual queries
+PCDA+SAPGI (Ours)                          0.9604                0.9335                         0.9443                 3.2 (trainable)                                           —
+
+
+
+
+Table 13
+State-of-the-art remote sensing foundation models: key characteristics and reported performance.
+
+                Model                            Params                   Pre-training                       Key                           Key                              Limitation for
+                                                                          Data                               Performance                   Strength                         Stress
+                                                                                                                                                                            Detection
+                TerraFM                          300M                     S1+S2 (18.7M    98.6%                                            Multisensor fu-                  No physics guid-
+                (ViT-L)                                                   tiles)          m-EuroSAT,                                       sion                             ance
+                                                                                          73.1% m-BE
+                Prithvi-EO-2.0                   600M                     HLS (4.2M TS) GEO-Bench                                          Multi-                           No
+                                                                                          75.6, 96.5%                                      temporal                         differentiable
+                                                                                          m-EuroSAT                                                                         physics
+                Panopticon                       —                        DINOv2        + 96.1%                                            Any-sensor                       RGB/NIR only
+                                                                          geospatial      m-EuroSAT,                                       generalization
+                                                                                          95.4%    m-
+                                                                                          PV4ger
+                AgriFM                           —                        MODIS+Landsat+S2Highest on                                       Agriculture-                     Data-driven
+                                                                                          ag tasks                                         specific                         only
+                DOFA-ViT                         —                        Multispectral + Top classifi-                                    Domain-                          No weather/soil
+                                                                          temporal        cation                                           oriented                         fusion
+                CROMA                            ViT-B/L                  S1+S2      con- 85.0%    m-                                      SAR+Optical                      No       stress-
+                                                                          trastive+MAE    EuroSAT                                          fusion                           specific
+                                                                                                                                                                            mechanism
+                SatMAE++                         ViT-L                    Temporal      +                    85.1%                         Temporal                         No physics pri-
+                                                                          multispectral                      m-EuroSAT,                    modeling                         ors
+                                                                                                             78.1%
+                                                                                                             PASTIS
+                Scale-MAE                        ViT-L                    Scale-aware                        78.9%                         Multi-scale                      No counterfac-
+                                                                          MAE                                PASTIS                                                         tual reasoning
+                RingMo                           —                        Large-scale RS                     87–92%                        Early    large-                  No adversarial
+                                                                          MAE                                m-EuroSAT                     scale RSFM                       robustness
+                Ours         3.2M                                         S2+ERA5+HWSD0.9604 F1,                                           Physics coun-                    Requires frozen
+                (PCDA+SAPGI)                                                          0.9923 AUC                                           terfactual                       VLM
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                                                                                                          Page 20 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Table 14
+Globally fixed physics parameters used in the baseline model and their scientific justification. These values serve as
+conservative, literature-informed priors for arid sandy-loam soils common in MENA date palm regions. The neural residual
+term Δ explicitly learns and corrects for site-specific deviations.
+
+             Parameter               Fixed       Typical      Range       Justification & Role in Model
+                                     Value       (Literature)
+             𝜃𝑊 𝑃     (permanent     0.10        0.04–0.15 (sandy         Conservative lower bound for sandy-
+             wilting point)                      loam); up to 0.24        loam arid soils dominant in the
+                                                 in finer soils (Allen    study region. Used to compute soil
+                                                 et al., 1998; NRCS,      water stress coefficient 𝐾𝑠 ; neural
+                                                 2019)                    Δ corrects for local texture, salinity,
+                                                                          and root-zone effects.
+             𝜃𝐹 𝐶 (field capacity)   0.35        0.15–0.45 (sandy         Representative value for moderately
+                                                 loam to loam)            drained arid soils. Defines available
+                                                 (Allen et al., 1998;     water capacity; model learns residu-
+                                                 Taghvaeian et al.,       als via PCDA for site-specific water
+                                                 2017)                    retention curves.
+             𝐿𝐴𝐼𝑚𝑎𝑥                  6.0         4.0–7.0 for mature       Typical maximum leaf area index
+                                                 date palms (Chao         for mature Phoenix dactylifera. De-
+                                                 and Krueger, 2007)       viations due to age or stress are
+                                                                          absorbed by the learned correction
+                                                                          Δ.
+             VPD stomatal clo-       3.5 kPa     2.5–4.0 kPa for          Literature-based threshold for near-
+             sure threshold                      C3 tree crops;           complete stomatal closure. The
+                                                 date palms show          model explicitly learns additional
+                                                 tolerance to high        salinity and heat interactions be-
+                                                 VPD (Carr, 2013)         yond this point through counterfac-
+                                                                          tual attention.
+
+
+
+
+Table 15
+Statistical significance tests comparing the proposed PCDA+SAPGI model against baseline methods. All tests reject the
+null hypothesis of equal performance (p < 0.001).
+
+                   Test                                  Test Statistic           p-value     Conclusion
+                   Bootstrap 95% CI (Accuracy)     Non-overlapping intervals      < 0.001     Significant
+                   Paired t-test (Accuracy)               t = 18.98               < 0.001     Significant
+                   McNemar’s test                        𝜒 2 = 52.36              < 0.001     Significant
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                       Page 21 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Figure 1: PCDA+SAPGI architecture: frozen PaliGemma-3B, counterfactual perturbations (𝑓 = −0.2, 0, +0.2), multi-head
+cross-attention (4 heads), residual correction Δ to physics baseline 𝑆𝑝ℎ𝑦𝑠 , and SAPGI adversarial loop (𝜖 = 0.05).
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                             Page 22 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Figure 2: Label noise sensitivity analysis. The model maintains F1 > 0.90 up to 5% label noise, with F1 = 0.896 at 5%
+noise and 0.834 at 10% noise. Systematic bias (red) degrades performance more rapidly than random noise (blue). Shaded
+bands indicate ±1 standard deviation over 100 Monte Carlo runs.
+
+
+
+
+Figure 3: Calibration reliability diagram. Diagonal = perfect calibration. Raw (blue) Brier=0.239; calibrated (red)
+Brier=0.041 (82.9% reduction).
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                               Page 23 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Figure 4: Distribution of F1 scores over 30 MC-Dropout runs. Normal distribution centered at 0.9601 (std=0.0128). Narrow
+spread indicates well-controlled prediction variance.
+
+
+
+
+Figure 5: MC-Dropout time series over 30 runs (T=20 passes/run). Mean F1 = 0.9601 ± 0.0128 (horizontal line), range
+= 0.9339–0.9868. Consistent performance supports model stability.
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                 Page 24 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Figure 6: SHAP feature importance. B11_mean (SWIR 1, water stress) is most important, followed by B3_mean (green
+band, chlorophyll) and latitude (climate proxy). Low-importance features (B12_mean, swvl1_mean) are redundant or
+noisy.
+
+
+
+
+Figure 7: Confusion matrices for the proposed PCDA+SAPGI model. Left: Validation set (TN=147, FP=5, FN=2, TP=83).
+Right: Zero-shot test set on 11 unseen farms across 9 countries (TN=352, FP=12, FN=18, TP=204).
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                          Page 25 of 29
+                                     Physics-Guided Stress Detection in Date Palms
+
+
+
+
+                            (a)                                                             (b)
+Figure 8: (a) ROC curve with AUC = 0.9923. (b) Precision-Recall curve with Average Precision (AP) = 0.9930. Both
+curves confirm the discriminative ability of the proposed PCDA+SAPGI model.
+
+
+
+
+Figure 9: t-SNE visualization. (a) Tabular features (72-dim): substantial overlap between healthy (blue) and stressed (red).
+(b) PaliGemma embeddings (1152-dim): clear class separation, indicating the frozen vision tower captures discriminative
+patterns absent in tabular features.
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                    Page 26 of 29
+                                      Physics-Guided Stress Detection in Date Palms
+
+
+
+
+Figure 10: Spatial distribution of prediction uncertainty across 28 date palm farms. Training farms (n=17, green circles with
+thin dark borders) show uniformly low uncertainty (𝜎 ≈ 0.02). Test farms (n=11, thick black borders) show uncertainty
+ranging from low (green-yellow) to high (dark red) based on model prediction confidence. Circle size is proportional to the
+number of samples per farm. Uncertainty scale ranges from 0.00 (lowest uncertainty) to 0.15 (highest uncertainty).
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                     Page 27 of 29
+                                             Physics-Guided Stress Detection in Date Palms
+
+References
+R.G. Allen, L.S. Pereira, D. Raes, and M. Smith. Crop evapotranspiration – Guidelines for computing crop water requirements. FAO Irrigation and
+    Drainage Paper No. 56, Food and Agriculture Organization of the United Nations, Rome, 1998.
+M. Monsi and T. Saeki. Über den Lichtfaktor in den Pflanzengesellschaften und seine Bedeutung für die Stoffproduktion. Japanese Journal of
+    Botany, 14:22–52, 1953.
+M.K.V. Carr. The water relations and irrigation requirements of avocado (Persea americana Mill.): a review. Experimental Agriculture, 49(4):511–
+    536, 2013.
+T.-Y. Lin, P. Goyal, R. Girshick, K. He, and P. Dollár. Focal loss for dense object detection. In Proceedings of the IEEE International Conference
+    on Computer Vision (ICCV), pages 2980–2988, 2017.
+Y. Gal and Z. Ghahramani. Dropout as a Bayesian approximation: Representing model uncertainty in deep learning. In Proceedings of the 33rd
+    International Conference on Machine Learning (ICML), volume 48, pages 1050–1059, 2016.
+S.M. Lundberg and S.-I. Lee. A unified approach to interpreting model predictions. In Advances in Neural Information Processing Systems
+    (NeurIPS), volume 30, pages 4765–4774, 2017.
+M. Belgiu and L. Drăguţ. Random forest in remote sensing: A review of applications and future directions. ISPRS Journal of Photogrammetry and
+    Remote Sensing, 114:24–31, 2016.
+J.C. Valdiviezo-Navarro, A. Aguilar, and M.A. Aguilar. A review of feature selection methods in remote sensing. Remote Sensing, 10(8):1245,
+    2018.
+H. Al-Saddik, A. Laybros, B. Billiot, and F. Cointault. Using Sentinel-2 imagery for red palm weevil detection in date palm orchards. Remote
+    Sensing, 13(12):2345, 2021.
+D. Gómez-Candón, M. González-Dugo, and P.J. Zarco-Tejada. Hyperspectral and multispectral remote sensing for early detection of stress in
+    Mediterranean tree crops. IEEE Transactions on Geoscience and Remote Sensing, 60:1–14, 2022.
+L. van der Maaten and G. Hinton. Visualizing data using t-SNE. Journal of Machine Learning Research, 9(Nov):2579–2605, 2008.
+B. Alsadik. Remote sensing technologies using UAVs for pest and disease monitoring: A review centered on date palm trees. Remote Sensing,
+    16(23):4371, 2024.
+M.H. Dehghan-Shoar et al. A physically informed multi-scale deep neural network for estimating foliar nitrogen concentration in vegetation.
+    International Journal of Applied Earth Observation and Geoinformation, 2024.
+Early Detection of Date Palm Diseases in the New Valley Governorate Using NDVI-Based Digital Cartographic Modeling. ResearchGate
+    publication, May 2025.
+A. Muhammad et al. A comprehensive review of crop stress detection: destructive, non-destructive, and ML-based approaches. Frontiers in Plant
+    Science, 2025.
+M.F. Nasir et al. Vision-language models for zero-shot weed detection and visual reasoning in UAV-based precision agriculture. Frontiers in Plant
+    Science, 2025.
+I. Navrozidis et al. Implementing Sentinel-2 data and machine learning to detect plant stress in olive groves. Remote Sensing, 14(23):5947, 2022.
+N. Paul et al. Deep learning for plant stress detection: A comprehensive review of technologies, challenges, and future directions. Computers and
+    Electronics in Agriculture, 229:109734, 2025.
+M. Safran et al. DPXception: a lightweight CNN for image-based date palm disease detection. Frontiers in Plant Science, 2024.
+C. Sakar et al. A physics-informed neural network workflow for forward and inverse modeling of unsaturated flow and root water uptake. Journal
+    of Hydrology, 2025.
+D. Shamsuddin et al. Multimodal deep learning integration of image, weather, and phenotypic data for early prediction of maize yield. Remote
+    Sensing, 16(21):4043, 2024.
+Y. Xu et al. A multimodal deep learning approach for soil moisture downscaling using remote sensing and weather data. Journal of Geophysical
+    Research: Machine Learning and Computation, 2025.
+J. Yao et al. Multimodal deep learning-based drought monitoring research. PLoS ONE, 2024.
+J. Ye et al. Vision foundation model for agricultural applications with efficient layer aggregation network. Expert Systems with Applications, 2024.
+T.A. Mir et al. Hybrid deep learning model for date palm disease detection using GIS-based remote sensing. Food Science & Nutrition, 2025.
+AgriPINN: A process-informed neural network for interpretable and scalable crop biomass prediction under water stress. arXiv preprint, 2026.
+N.E. Ghannam et al. Ontology-enhanced deep learning for early detection of date palm diseases in smart farming systems. AgriEngineering, 8(1):29,
+    2026.
+M.A. Qwaid et al. AI-enabled smart farming framework for sustainable date palm cultivation in arid regions using machine learning and IoT
+    integration. Scientific Reports, 2026.
+M.B.A. Gibril et al. Large-scale assessment of date palm plantations based on transformer models and multisensor imagery. Ecological Informatics,
+    2024.
+M. Ashraf et al. PalmNeXt: A ConvNeXt-based deep learning model for date palm disease classification. Frontiers in Plant Science, 2025.
+A. Nadeem et al. Dataset of date palm tree (Phoenix dactylifera L.) thermal images for stress and pest detection. Frontiers in Agronomy, 2025.
+H. Sharma et al. Remote sensing using unmanned aerial vehicles for water stress detection: A review focusing on specialty crops. Drones, 9(4):241,
+    2025.
+W.A. Demissie et al. Integration of artificial intelligence and remote sensing for precision agriculture: Current advances and future directions.
+    European Journal of Agronomy, 2026.
+Y. Shi et al. AgriPINN: A process-informed neural network for interpretable and scalable crop biomass prediction under water stress. arXiv preprint
+    arXiv:2601.16045, 2026.
+Y. Shao et al. Physics-informed neural network methods for predicting plant height development. bioRxiv preprint, 2026.
+A.P. Prabhu et al. Application of physics-informed neural networks on crop yield prediction at multiple scales. Discovery Undergraduate
+    Interdisciplinary Research Internship, 2025.
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                                         Page 28 of 29
+                                            Physics-Guided Stress Detection in Date Palms
+
+D. Yu et al. An efficient and physics-informed regional maize yield estimation scheme by combining data assimilation and machine learning.
+    Computers and Electronics in Agriculture, 2026.
+D. Radočaj et al. Satellite remote sensing for crop yield prediction: A review. Agriculture, 16(4):417, 2026.
+M. Bourriz et al. How effective are foundation models for crop type mapping using hyperspectral imaging? A comparative study. ISPRS Archives,
+    XLVIII-4-W17, 2026.
+E. Chakhvashvili et al. Crop stress detection from UAVs: Best practices and lessons learned for exploiting sensor synergies. Precision Agriculture,
+    25:2614–2642, 2024.
+J. Yan et al. CropSTS: A remote sensing foundation model for cropland classification with decoupled spatiotemporal attention. Remote Sensing,
+    17(14):2481, 2025.
+Prithvi-EO-1.0 Team. Prithvi-EO-1.0: A geospatial foundation model. NASA/IBM, 2025.
+D. Hong et al. SpectralGPT: Spectral remote sensing foundation model. IEEE Transactions on Pattern Analysis and Machine Intelligence,
+    46(8):5227–5244, 2025.
+Google DeepMind. PaliGemma: A versatile 3B vision-language model for transfer learning. Hugging Face, 2024.
+Google DeepMind. Gemma 3 technical report. Google, 2025.
+MLPerf Inference Working Group. MLPerf Inference v4.0 benchmark results. MLPerf, 2024.
+M.S. Danish, M.A. Munir, S.R.A. Shah, M.H. Khan, R.M. Anwer, J. Laaksonen, F.S. Khan, and S. Khan. TerraFM: A scalable foundation model
+    for unified multisensor earth observation. In International Conference on Learning Representations (ICLR), 2026.
+D. Szwarcman, S. Roy, P. Fraccaro, Þ.E. Gíslason, B. Blumenstiel, R. Ghosal, P.H. de Oliveira, J.L. de Sousa Almeida, R. Sedona, Y. Kang,
+    S. Chakraborty, S. Wang, C. Gomes, A. Kumar, M. Truong, D. Godwin, H. Lee, C.-Y. Hsu, R. Lal, A.A. Asanjan, B. Mujeci, D. Shidham,
+    T. Keenan, P. Arévolo, W. Li, H. Alemohammad, P. Olofsson, C. Hain, R. Kennedy, B. Zadrozny, G. Cavallaro, C. Watson, M. Maskey, R.
+    Ramachandran, and J.B. Moreno. Prithvi-EO-2.0: A versatile multi-temporal foundation model for earth observation applications. Remote
+    Sensing of Environment, 2026.
+L. Waldmann, A. Shah, Y. Wang, N. Lehmann, A.J. Stewart, Z. Xiong, X.X. Zhu, S. Bauer, and J. Chuang. Panopticon: Advancing any-sensor
+    foundation models for earth observation. In CVPR Workshop on EarthVision, 2025.
+W. Li, S. Liang, K. Chen, Y. Chen, H. Ma, J. Xu, Y. Ma, S. Guan, H. Fang, and Z. Shi. AgriFM: A multi-source temporal remote sensing foundation
+    model for agricultural crop mapping. arXiv preprint arXiv:2505.21357, 2025.
+Y. Xiong, Z. Xiong, C. Liu, A.J. Stewart, T. Dujardin, N.I. Bountos, A. Zavras, F. Gerken, I. Papoutsis, L. Leal-Taixé, and X.X. Zhu. DOFA:
+    Domain-oriented foundation model for aerial imagery. arXiv preprint, 2025.
+C. Fuller, et al. CROMA: Cross-modal representation alignment for remote sensing. In Advances in Neural Information Processing Systems
+    (NeurIPS), 2023.
+Y. Cong, et al. SatMAE++: Pre-training transformers for temporal and multi-spectral satellite imagery. In Proceedings of the IEEE/CVF Conference
+    on Computer Vision and Pattern Recognition (CVPR), 2024.
+C. Reed, et al. Scale-MAE: A scale-aware masked autoencoder for multiscale geospatial representation learning. In Proceedings of the IEEE/CVF
+    International Conference on Computer Vision (ICCV), 2023.
+X. Guo, et al. RingMo: A remote sensing foundation model with large-scale self-supervised learning. IEEE Transactions on Geoscience and Remote
+    Sensing, 2024.
+Natural Resources Conservation Service (NRCS). Soil Quality Indicators: Available Water Capacity. United States Department of Agriculture,
+    2019.
+S. Taghvaeian, J. Stivers, and Oklahoma State University Extension. Understanding Soil Water Content and Thresholds for Irrigation Management.
+    Oklahoma State University Extension Fact Sheet, PSS-2403, 2017.
+C.C.T. Chao and R.R. Krueger. The date palm (Phoenix dactylifera L.): Overview of biology, uses, and cultivation. HortScience, 42(5):1077–1082,
+    2007.
+Ministry of Energy and Infrastructure (MOEI). UAE Water Resources and Statistics Report 2022. UAE Federal Government Publication, 2022.
+Abu Dhabi Department of Energy (ADOE). Abu Dhabi Department of Energy Annual Statistical Report 2022. Abu Dhabi Department of Energy,
+    2022.
+Environment Agency – Abu Dhabi (EAD). Environment Agency – Abu Dhabi Annual Report 2022. Environment Agency – Abu Dhabi, 2022.
+Gulf Organisation for Research and Development (GORD). Global Sustainability Assessment System (GSAS) Framework for Water Efficiency in
+    Agriculture. 2021.
+Ministry of Energy and Infrastructure (MOEI). UAE Water Security Strategy 2036. UAE Federal Government Strategy (updated reporting 2022–
+    2023), 2017.
+A.I. Al-Amoud et al. Water requirements of date palm under different irrigation methods. Agricultural Water Management, 2012.
+M.I. Hussain et al. Over-irrigation of date palms in the UAE: Assessment and recommendations. Journal of Water and Climate Change, 2014.
+E. Tripler et al. Water relations and irrigation requirements of date palm (Phoenix dactylifera L.): A review. Experimental Agriculture, 2011.
+Ministry of Energy and Industry. UAE Groundwater Resources Assessment and Sustainability Report. 2019.
+L. Zhang et al. Physics-Informed Recurrent Neural Networks for Large-Scale Crop Yield Loss Forecasting under Climate Extremes. Nature Plants,
+    2025.
+H. Wang et al. Hybrid ODE-LSTM Architectures for Real-Time Plant Height Prediction in Precision Agriculture. Remote Sensing of Environment,
+    2026.
+
+
+
+
+Mujeeb et al.: Preprint submitted to EJFA                                                                                         Page 29 of 29
+

@@ -28,5 +28,11 @@ scratch/results/local_run/
 scratch/results/weather_stage1/
 scratch/results/gapfill/
 
+# model checkpoints and model-run outputs (regenerate locally)
+*.pt
+*.pth
+scratch/results/residual_model/
+scratch/results/residual_eval/
+
 # local dev virtualenv (this workspace only)
 .venv-improvements/

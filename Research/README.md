@@ -57,6 +57,10 @@ this repository's data.
 | `23_G2_Owner_Decision_2026-12-08.md` | **Owner G2 verdict: `PISSM-Full` NOT ADMITTED** on this estate; all FAIL gates rejected; D4/D6/AC-16 machine comparisons ratified; mandated fallback **`DOY/AGDD + OU → A2`** (`15_` §5.5); `G3` FORBIDDEN; thresholds untouched; L2 ceiling | Decision recorded 2026-12-08 |
 | `24_APSIM_Deep_Dive.md` | Deep research on APSIM (architecture, sugarcane port, validation boundary = calibration population, licence = custom non-commercial GUGL): process reference & synthetic-storyline generator only; any use owner-gated and post-Stage-3; no code/gates changed | Design-only; grants nothing |
 | `25_Physics_Informed_Sugarcane_Growth_Model_Spec.md` | Owner-attached Technical Research Specification (2026-12-08), verbatim: physics-informed growth-state/dynamic model (Layer 1 observation -> Layer 2 physics-informed growth modeling -> Layer 3 flexible applications); core independent of downstream tasks; includes capability map, limitations, ablation design | Design-only; anchors thesis re-scope; grants nothing |
+| `26_Weather_And_Architecture_Plan_2026-12-08.md` | Plan: weather per ERA5 cell (multi-point Open-Meteo), causal VPD/dew point, Ahvaz dew-point bias correction; two-scale state-space architecture and ablations | Plan only; no code changed |
+| `27_LitReview_Hybrid_MultiOutput_Crop_Models.md` | Lit review: differentiable/hybrid crop models with many outputs from one physical state; recommended CPU-only sugarcane design | [F]/[A]/[M] evidence labels; [M] numbers need PDFs |
+| `28_LitReview_Crop_Generic_Transfer.md` | Lit review: one model across sugarcane, rice, wheat, canola; crop parameter priors; transfer evaluation (`crop_params/` holds WOFOST yaml + AquaCrop defaults) | Priors, not constants |
+| `29_LitReview_PixelDate_Stress_LabelFree.md` | Lit review: expected-vs-observed pixel×date stress, Khuzestan/Amirkabir CWSI work, label-free evaluation protocol E1–E7 | Synthesis is a proposal |
 
 *Table 1. Contents of the package. Source: this repository.*
 

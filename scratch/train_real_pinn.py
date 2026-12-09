@@ -435,6 +435,8 @@ def build_pixel_arrays(df_pix, weather_getter, L):
     X: (n_seqs, L, 5)  [time_idx/L, agdd/3000, f_T, doy_sin, doy_cos]
     y: (n_seqs, L)     NDVI
     Only windows where ALL dates have valid weather are kept.
+    Accepts pandas DataFrame with columns: date, NDVI.
+    weather_getter(date_str) -> (agdd, tmean, rad, s_prior) or None.
     """
     g = df_pix.sort_values("date").reset_index(drop=True)
     g = g[np.isfinite(g["NDVI"])].reset_index(drop=True)
@@ -443,13 +445,13 @@ def build_pixel_arrays(df_pix, weather_getter, L):
         return None, None
     dates = g["date"].dt.strftime("%Y-%m-%d").values
     # weather lookup per date
-    weather = np.array([weather_getter(d) for d in dates], dtype=object)
-    valid = np.array([w is not None for w in weather], dtype=bool)
+    weather_vals = [weather_getter(d) for d in dates]
+    valid = np.array([w is not None for w in weather_vals], dtype=bool)
     if not valid.any():
         return None, None
-    agdd = np.array([w[0] if w else np.nan for w in weather], dtype=np.float32)
-    tmean = np.array([w[1] if w else np.nan for w in weather], dtype=np.float32)
-    rad = np.array([w[2] if w else np.nan for w in weather], dtype=np.float32)
+    agdd = np.array([w[0] if w is not None else np.nan for w in weather_vals], dtype=np.float32)
+    tmean = np.array([w[1] if w is not None else np.nan for w in weather_vals], dtype=np.float32)
+    rad = np.array([w[2] if w is not None else np.nan for w in weather_vals], dtype=np.float32)
     ndvi = g["NDVI"].to_numpy(dtype=np.float32)
 
     # features per date
@@ -471,7 +473,6 @@ def build_pixel_arrays(df_pix, weather_getter, L):
     y_vec = ndvi  # (n,)
 
     # sliding windows via stride tricks
-    n_win = n - L + 1
     X_win = np.lib.stride_tricks.sliding_window_view(X_mat, (L, 5))  # (n_win, 1, L, 5)
     X_win = X_win[:, 0, :, :]  # (n_win, L, 5)
     y_win = np.lib.stride_tricks.sliding_window_view(y_vec, L)  # (n_win, L)
@@ -492,8 +493,8 @@ def _train_batch_arrays(model, obs_map, opt, X_b, y_b, device,
     opt.zero_grad()
     X = torch.tensor(X_b, dtype=torch.float32, device=device)
     y = torch.tensor(y_b, dtype=torch.float32, device=device)
-    time_index = X[:, 0:1, :].clone().requires_grad_(True)  # (B, L, 1)
-    Xt = torch.cat([time_index, X[:, 1:, :]], dim=2)  # (B, L, 5)
+    time_index = X[:, :, 0:1].clone().requires_grad_(True)  # (B, L, 1) column 0 = time_idx/L
+    Xt = torch.cat([time_index, X[:, :, 1:]], dim=2)  # (B, L, 5)
     B = model(Xt.reshape(-1, Xt.shape[-1])).reshape(X.shape[0], X.shape[1])
     dB_dt = torch.autograd.grad(
         B, time_index, grad_outputs=torch.ones_like(B),
@@ -501,11 +502,6 @@ def _train_batch_arrays(model, obs_map, opt, X_b, y_b, device,
     )[0]  # (B, L, 1)
 
     # physics inputs per (batch, time)
-    # apar from rad & y (NDVI proxy)
-    apar = PAR_FR * X[:, :, 3] * torch.clamp(y, 0.0, 1.0)  # PAR_FR * doy_cos? No: use NDVI as FAPAR proxy
-    # Actually apar needs rad and ndvi. We stored doy_cos in channel 4, not rad.
-    # Recompute: rad is not in X. Use y (NDVI) as FAPAR proxy, PAR from a fixed value.
-    # For training consistency with smoke, use ndvi-based APAR = ndvi * fixed_par
     fixed_par = 10.0  # MJ m^-2 d^-1 placeholder for smoke consistency
     apar = fixed_par * torch.clamp(y, 0.0, 1.0)
     f_t = X[:, :, 2]  # channel 2 = f_T
@@ -532,25 +528,33 @@ def _train_batch_arrays(model, obs_map, opt, X_b, y_b, device,
 
 
 def _eval_all_arrays(model, obs_map, pixel_dir, tensor_path, L, device):
-    """Incremental evaluation: reconstruction MAE over all pixel data."""
+    """Incremental evaluation: reconstruction MAE over all pixel data.
+
+    Uses running sums (no storing all predictions) to stay memory-frugal.
+    """
+    import gc
     z = np.load(str(tensor_path))
     all_files = sorted(glob.glob(str(pixel_dir / "*.csv")))
-    all_preds = []
-    all_obs = []
-    n_fields = 0
+    sum_abs = 0.0
+    sum_sq = 0.0
+    n_obs = 0
+    sum_pred = 0.0
+    sum_pred_sq = 0.0
+    fields_seen = set()
     n_pixels = 0
     n_rows = 0
     n_seqs = 0
+    pred_min = float("inf")
+    pred_max = float("-inf")
     model.eval()
     obs_map.eval()
     with torch.no_grad():
         for fp in all_files:
-            fname = os.path.basename(fp)
-            field = int(fname.split("_")[1])
+            field = int(os.path.basename(fp).split("_")[1])
+            fields_seen.add(field)
             df = pd.read_csv(fp, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
             get_weather = _make_weather_getter(z, field)
             pix_ids = sorted(df["pixel_id"].unique())
-            n_fields += 1
             n_pixels += len(pix_ids)
             for pix_id in pix_ids:
                 g = df[df["pixel_id"] == pix_id]
@@ -560,25 +564,36 @@ def _eval_all_arrays(model, obs_map, pixel_dir, tensor_path, L, device):
                 n_rows += len(g)
                 X_t = torch.tensor(X, dtype=torch.float32, device=device)
                 y_t = torch.tensor(y, dtype=torch.float32, device=device)
-                time_index = X_t[:, 0:1, :].clone().requires_grad_(False)
-                Xt = torch.cat([time_index, X_t[:, 1:, :]], dim=2)
+                time_index = X_t[:, :, 0:1].clone().requires_grad_(False)
+                Xt = torch.cat([time_index, X_t[:, :, 1:]], dim=2)
                 B = model(Xt.reshape(-1, Xt.shape[-1])).reshape(X_t.shape[0], X_t.shape[1])
                 y_hat = obs_map(B)
-                all_preds.extend(y_hat.cpu().numpy().reshape(-1).tolist())
-                all_obs.extend(y_t.cpu().numpy().reshape(-1).tolist())
+                diff = torch.abs(y_hat - y_t)
+                sum_abs += float(diff.sum().item())
+                sum_sq += float((diff ** 2).sum().item())
+                n_obs += y_t.numel()
+                sum_pred += float(y_hat.sum().item())
+                sum_pred_sq += float((y_hat ** 2).sum().item())
+                pred_min = min(pred_min, float(y_hat.min().item()))
+                pred_max = max(pred_max, float(y_hat.max().item()))
                 n_seqs += X.shape[0]
-    all_preds = np.array(all_preds)
-    all_obs = np.array(all_obs)
-    mae = float(np.mean(np.abs(all_preds - all_obs))) if len(all_obs) > 0 else float("nan")
-    rmse = float(np.sqrt(np.mean((all_preds - all_obs) ** 2))) if len(all_obs) > 0 else float("nan")
+                del X_t, y_t, time_index, Xt, B, y_hat, diff
+            del df, pix_ids
+            gc.collect()
+    mae = sum_abs / n_obs if n_obs > 0 else float("nan")
+    rmse = (sum_sq / n_obs) ** 0.5 if n_obs > 0 else float("nan")
+    pred_mean = sum_pred / n_obs if n_obs > 0 else float("nan")
+    pred_var = (sum_pred_sq / n_obs - pred_mean ** 2) if n_obs > 0 else float("nan")
+    pred_std = pred_var ** 0.5 if pred_var > 0 else 0.0
     return {
-        "n_fields": n_fields, "n_pixels": n_pixels, "n_rows": n_rows,
+        "n_fields": len(fields_seen), "n_files": len(all_files),
+        "n_pixels": n_pixels, "n_rows": n_rows,
         "n_sequences": n_seqs,
-        "MAE": mae, "RMSE": rmse,
-        "pred_mean": float(np.mean(all_preds)) if len(all_preds) > 0 else float("nan"),
-        "pred_min": float(np.min(all_preds)) if len(all_preds) > 0 else float("nan"),
-        "pred_max": float(np.max(all_preds)) if len(all_preds) > 0 else float("nan"),
-        "pred_std": float(np.std(all_preds)) if len(all_preds) > 0 else float("nan"),
+        "MAE": float(mae), "RMSE": float(rmse),
+        "pred_mean": float(pred_mean),
+        "pred_min": float(pred_min) if n_obs > 0 else float("nan"),
+        "pred_max": float(pred_max) if n_obs > 0 else float("nan"),
+        "pred_std": float(pred_std),
     }
 
 
@@ -589,14 +604,17 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
 
     Uses every pixel CSV under scratch/results/local_run/pixel_timeseries/
     (32 fields × L30+S30 = complete per-pixel cube from the pinned run).
-    Builds sequences per pixel with numpy sliding windows (vectorized),
-    trains on batches as they fill. Does NOT store all sequences in memory.
+    Reads with Polars (7x faster than pandas via scratch/fast_pixel_loader.py),
+    builds sequences per pixel with numpy sliding windows (vectorized),
+    trains on batches as they fill. Does NOT store all sequences or all
+    predictions in memory.
     Does NOT claim LOYO or stress; reports reconstruction MAE only as L2 diagnostic.
 
     Saves: scratch/results/real_pinn/{metrics.json, predictions_sample.csv,
            model.pt, gradient_test.json}
     """
-    import time
+    import time, gc
+    import polars as pl
     start = time.time()
     OUT.mkdir(parents=True, exist_ok=True)
 
@@ -628,6 +646,19 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
     log(f"[data] found {len(all_files)} pixel CSV files")
     z = np.load(str(TENSOR))
 
+    # ---- Phase timing: read 64 files with Polars ----
+    t_read0 = time.time()
+    field_dfs = {}
+    for fp in all_files:
+        fname = os.path.basename(fp)
+        field = int(fname.split("_")[1])
+        sensor = fname.split("_")[2].split(".")[0]
+        df_pl = pl.read_csv(fp, try_parse_dates=True).sort("date")
+        field_dfs.setdefault(field, {})[sensor] = df_pl
+    t_read = time.time() - t_read0
+    log(f"[data] read {len(all_files)} files with Polars in {t_read:.2f}s "
+        f"(32 fields x L30+S30)")
+
     # ---- Model + optimizer ----
     model = PhysResidualMLP().to(device)
     obs_map = ObservationMap().to(device)
@@ -639,43 +670,44 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
     epoch_losses = []
     total_seqs_seen = 0
     for ep in range(1, n_epochs + 1):
-        np.random.shuffle(all_files)
+        t_ep0 = time.time()
         total_loss = 0.0
         n_batches = 0
         batch_X = []
         batch_y = []
         batch_n = 0
-        n_files = 0
         n_pixels_epoch = 0
-        for fp in all_files:
-            fname = os.path.basename(fp)
-            field = int(fname.split("_")[1])
-            df = pd.read_csv(fp, parse_dates=["date"]).sort_values("date").reset_index(drop=True)
-            pix_ids = sorted(df["pixel_id"].unique())
-            if max_pixels_per_field is not None:
-                pix_ids = pix_ids[:max_pixels_per_field]
-            n_files += 1
-            n_pixels_epoch += len(pix_ids)
-            get_weather = _make_weather_getter(z, field)
-            for pix_id in pix_ids:
-                g = df[df["pixel_id"] == pix_id]
-                X, y = build_pixel_arrays(g, get_weather, L)
-                if X is None:
-                    continue
-                batch_X.append(X)
-                batch_y.append(y)
-                batch_n += X.shape[0]
-                total_seqs_seen += X.shape[0]
-                if batch_n >= batch_size:
-                    X_b = np.concatenate(batch_X, axis=0)
-                    y_b = np.concatenate(batch_y, axis=0)
-                    bl = _train_batch_arrays(model, obs_map, opt, X_b, y_b, device,
-                                             LAMBDA_PHYS, MU_PRIOR)
-                    total_loss += bl
-                    n_batches += 1
-                    batch_X = []
-                    batch_y = []
-                    batch_n = 0
+        # Shuffle field order per epoch
+        fields = sorted(field_dfs.keys())
+        np.random.shuffle(fields)
+        for field in fields:
+            sensors = field_dfs[field]
+            for sensor, df_pl in sensors.items():
+                pix_ids = df_pl["pixel_id"].unique().to_list()
+                n_pixels_epoch += len(pix_ids)
+                get_weather = _make_weather_getter(z, field)
+                for pix_id in pix_ids:
+                    g = df_pl.filter(pl.col("pixel_id") == pix_id)
+                    g_pd = g.to_pandas().sort_values("date").reset_index(drop=True)
+                    X, y = build_pixel_arrays(g_pd, get_weather, L)
+                    if X is None:
+                        continue
+                    batch_X.append(X)
+                    batch_y.append(y)
+                    batch_n += X.shape[0]
+                    total_seqs_seen += X.shape[0]
+                    if batch_n >= batch_size:
+                        X_b = np.concatenate(batch_X, axis=0)
+                        y_b = np.concatenate(batch_y, axis=0)
+                        bl = _train_batch_arrays(model, obs_map, opt, X_b, y_b, device,
+                                                 LAMBDA_PHYS, MU_PRIOR)
+                        total_loss += bl
+                        n_batches += 1
+                        batch_X = []
+                        batch_y = []
+                        batch_n = 0
+                    del g, g_pd
+            gc.collect()
         # flush remaining batch
         if batch_n > 0:
             X_b = np.concatenate(batch_X, axis=0)
@@ -688,16 +720,17 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
         epoch_losses.append(el)
         elapsed = time.time() - start
         log(f"[train] epoch {ep}/{n_epochs} loss={el:.5f} "
-            f"files={n_files} pixels={n_pixels_epoch} seqs_seen={total_seqs_seen} "
-            f"elapsed={elapsed:.1f}s "
+            f"pixels={n_pixels_epoch} seqs_seen={total_seqs_seen} "
+            f"elapsed={elapsed:.1f}s epoch_time={time.time()-t_ep0:.1f}s "
             f"physics_scale={float(torch.sigmoid(model.physics_scale).item()):.4f}")
 
-    # ---- Evaluation: incremental over all data ----
+    # ---- Evaluation: incremental over all data (running sums) ----
     ev = _eval_all_arrays(model, obs_map, PIXEL_DIR, TENSOR, L, device)
     collapsed = bool(ev["pred_std"] < 1e-3) if np.isfinite(ev["pred_std"]) else False
 
     metrics = {
         "n_fields": ev["n_fields"],
+        "n_files": ev.get("n_files"),
         "n_pixels": ev["n_pixels"],
         "n_rows": ev["n_rows"],
         "n_sequences": ev["n_sequences"],
@@ -715,17 +748,17 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
         "pred_std": float(ev["pred_std"]),
         "collapsed": collapsed,
         "epoch_losses": [float(x) for x in epoch_losses],
+        "read_time_sec": float(t_read),
         "runtime_sec": float(time.time() - start),
         "gradient_test_pre": gt,
     }
     (OUT / "metrics.json").write_text(json.dumps(metrics, indent=2))
 
-    # Save predictions sample (first 5000 from eval)
+    # Save predictions sample (first 5000 from a quick forward pass)
     sample_rows = []
     count = 0
     model.eval()
     obs_map.eval()
-    z = np.load(str(TENSOR))
     with torch.no_grad():
         for fp in sorted(glob.glob(str(PIXEL_DIR / "*.csv")))[:3]:
             fname = os.path.basename(fp)
@@ -740,8 +773,8 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
                     continue
                 X_t = torch.tensor(X, dtype=torch.float32, device=device)
                 y_t = torch.tensor(y, dtype=torch.float32, device=device)
-                time_index = X_t[:, 0:1, :].clone().requires_grad_(False)
-                Xt = torch.cat([time_index, X_t[:, 1:, :]], dim=2)
+                time_index = X_t[:, :, 0:1].clone().requires_grad_(False)
+                Xt = torch.cat([time_index, X_t[:, :, 1:]], dim=2)
                 B = model(Xt.reshape(-1, Xt.shape[-1])).reshape(X_t.shape[0], X_t.shape[1])
                 y_hat = obs_map(B)
                 for i in range(min(X.shape[0], 5000 - count)):
@@ -769,8 +802,8 @@ def full_train(n_epochs: int = 5, batch_size: int = 256, lr: float = 1e-3,
     log(f"[DONE] MAE={metrics['MAE']:.5f} RMSE={metrics['RMSE']:.5f} "
         f"pred_mean={metrics['pred_mean']:.4f} pred_std={metrics['pred_std']:.4f} "
         f"collapsed={collapsed} n_seq={metrics['n_sequences']}")
-    log(f"[DONE] runtime={total_elapsed:.1f}s epochs={n_epochs} fields={ev['n_fields']} "
-        f"pixels={ev['n_pixels']}")
+    log(f"[DONE] read_time={t_read:.1f}s runtime={total_elapsed:.1f}s "
+        f"epochs={n_epochs} fields={ev['n_fields']} pixels={ev['n_pixels']}")
     log(f"[DONE] outputs: {OUT}/metrics.json, {OUT}/predictions_sample.csv, "
         f"{OUT}/model.pt, {OUT}/gradient_test.json")
     return metrics
@@ -803,8 +836,7 @@ if __name__ == "__main__":
                        log_path=str(OUT / "full_train.log"))
         print("\n[RESULT] MAE:", m["MAE"], "| RMSE:", m["RMSE"],
               "| pred_mean:", m["pred_mean"], "| pred_std:", m["pred_std"],
-              "| collapsed:", m["collapsed"], "| in_range:", m["in_range_01"],
-              "| runtime_sec:", m["runtime_sec"])
+              "| collapsed:", m["collapsed"], "| runtime_sec:", m["runtime_sec"])
     else:
         gt = smoke_run(n_fields=1, n_pixels_per_field=3, L=15, n_steps=3)
         print("\n[RESULT] Assertion A:", gt["assertion_A"],

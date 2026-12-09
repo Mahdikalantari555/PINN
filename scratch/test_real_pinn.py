@@ -126,6 +126,36 @@ def test_no_metric_input():
         assert var not in src, f"METRIC data variable '{var}' must not appear"
 
 
+def test_eval_all_arrays_counts_fields_and_minmax(tmp_path):
+    """Regression: n_fields must count distinct fields (not files, not 0)
+    and pred_min/pred_max must be tracked finite values, not NaN.
+    Fixture: 2 sensor files for 1 field (999), 1 pixel, 20 dates, L=5."""
+    import pandas as pd
+    from train_real_pinn import _eval_all_arrays
+
+    dates = pd.date_range("2024-01-01", periods=20, freq="D")
+    date_strs = [d.strftime("%Y-%m-%d") for d in dates]
+    for sensor in ("L30", "S30"):
+        pd.DataFrame({
+            "pixel_id": [1] * 20,
+            "date": date_strs,
+            "NDVI": np.linspace(0.2, 0.8, 20),
+        }).to_csv(tmp_path / f"field_999_{sensor}.csv", index=False)
+    tensor_path = tmp_path / "tensor.npz"
+    np.savez(tensor_path,
+             f999_daily_dates=np.array(date_strs),
+             f999_agdd=np.linspace(0.0, 100.0, 20),
+             f999_tmean=np.full(20, 25.0),
+             f999_rad=np.full(20, 15.0))
+    ev = _eval_all_arrays(PhysResidualMLP(), ObservationMap(),
+                          tmp_path, tensor_path, L=5, device="cpu")
+    assert ev["n_fields"] == 1, ev
+    assert ev["n_files"] == 2, ev
+    assert np.isfinite(ev["pred_min"]) and np.isfinite(ev["pred_max"]), ev
+    assert ev["pred_min"] <= ev["pred_max"], ev
+    assert np.isfinite(ev["MAE"]) and ev["n_sequences"] > 0, ev
+
+
 def test_loss_has_physics_term_lambda_gt_zero():
     """Loss L = L_obs + lambda*L_phys + mu*L_prior with lambda > 0."""
     assert LAMBDA_PHYS > 0.0, "lambda must be > 0 for physics gradient to flow"

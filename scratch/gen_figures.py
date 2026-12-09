@@ -34,6 +34,10 @@ for ax, fid in zip(axes, FIELDS):
     # date labels on every panel
     ax.tick_params(axis='x', rotation=30, labelbottom=True)
 axes[-1].set_xlabel('Date')
+# hold x-axis to the real data extent (2020-01 .. 2025-12) so ticks don't spill into 2026
+_all_dates = pd.concat([ts[(ts.field == f)]['date'] for f in FIELDS])
+for _ax in axes:
+    _ax.set_xlim(_all_dates.min(), _all_dates.max())
 fig.suptitle('Multi-index Growth Timeline (L30 sensor, 2020-2025)', fontsize=14, fontweight='bold')
 plt.tight_layout()
 for ext in ['png','pdf','svg']:

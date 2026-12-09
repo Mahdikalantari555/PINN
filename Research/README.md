@@ -61,6 +61,7 @@ this repository's data.
 | `27_LitReview_Hybrid_MultiOutput_Crop_Models.md` | Lit review: differentiable/hybrid crop models with many outputs from one physical state; recommended CPU-only sugarcane design | [F]/[A]/[M] evidence labels; [M] numbers need PDFs |
 | `28_LitReview_Crop_Generic_Transfer.md` | Lit review: one model across sugarcane, rice, wheat, canola; crop parameter priors; transfer evaluation (`crop_params/` holds WOFOST yaml + AquaCrop defaults) | Priors, not constants |
 | `29_LitReview_PixelDate_Stress_LabelFree.md` | Lit review: expected-vs-observed pixel×date stress, Khuzestan/Amirkabir CWSI work, label-free evaluation protocol E1–E7 | Synthesis is a proposal |
+| `34_Physics_Integrity_Fix_Plan.md` | 2026-12-09 review: root cause, fix steps F0–F10 for defects D1–D13 (ARCHITECTURE.md §6), twin identifiability test, retraining rule | Plan; model code unchanged |
 
 *Table 1. Contents of the package. Source: this repository.*
 

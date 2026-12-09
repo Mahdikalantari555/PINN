@@ -36,3 +36,6 @@ scratch/results/residual_eval/
 
 # local dev virtualenv (this workspace only)
 .venv-improvements/
+
+# fast-anything local tool state
+.fast/

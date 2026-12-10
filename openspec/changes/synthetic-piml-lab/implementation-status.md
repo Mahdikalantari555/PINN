@@ -162,3 +162,13 @@
 - Eight disjoint folds (1,080 pixel-days per holdout/fold, 16 bins): primary RMSE fixed NDVI 0.3034 ± 0.0196; isotonic NDVI 0.2348 ± 0.0479; isotonic SAVI 0.2256 ± 0.0491; isotonic MSAVI2 0.2228 ± 0.0503. MSAVI2 is the best in-domain mean, but the difference from SAVI is small and not statistically tested.
 - Independent twin: fixed NDVI 0.2724 ± 0.0178; isotonic NDVI 0.3220 ± 0.0480; SAVI 0.3364 ± 0.0422; MSAVI2 0.3316 ± 0.0411. All calibrated mappings are worse than fixed NDVI in 8/8 folds; MSAVI2 does not resolve transfer.
 - **Decision:** no global NDVI/SAVI/MSAVI2→fAPAR mapping. Keep MSAVI2 as a candidate feature only. Clouds are still not QA-masked, and no soil-endmember strata are available; this is synthetic diagnostic evidence, not field validation or clearance for real-data training.
+
+## Soil-specific temporal FVC unmixing diagnostic (2026-12-10)
+
+- Added `soil_unmixing.py`: per-pixel temporal soil/green endmember extraction and constrained two-endmember least-squares projection for **FVC only**.
+- Added tests for primary and independent-twin synthetic mixture recovery, invalid inputs, unidentifiable endmembers, and an evaluator-only oracle-clear cloud-mask upper bound.
+- Evidence dossier: `Research/physics_registry/soil_specific_fvc_unmixing.md`. The design follows soil-specific endmember work for Landsat/Sentinel-2 time series but is substantially simpler than the cited MESMA/SVR methods.
+- Critical limitation: current observation schema has acquisition availability but no model-facing cloud QA. The oracle cloud mask is used only to quantify an upper bound in a test; it is not an operational input.
+- Critical limitation: endmembers are fitted from the full per-pixel time series, so the method is retrospective/transductive. It cannot be called a causal or prospective estimator.
+- FVC is not fAPAR/LAI/biomass. No conversion to APAR is implemented.
+- CI result and any failure interpretation will be recorded after the new tests complete.

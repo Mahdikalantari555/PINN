@@ -280,54 +280,107 @@ def audit_manifest(root: Path) -> dict:
     }
 
 
+def _boolean_scene_flag(values: np.ndarray) -> np.ndarray:
+    """Interpret bool or 0/1 flags correctly; NaN means unavailable/false."""
+    raw = np.asarray(values)
+    if raw.dtype.kind == "b":
+        return raw.astype(bool, copy=False)
+    if raw.dtype.kind in "iuf":
+        return np.isfinite(raw) & (raw != 0)
+    raise ValueError(f"unsupported scene-flag dtype: {raw.dtype}")
+
+
 def audit_zarr_verbatim(root: Path, zarr_path: Path) -> dict:
-    """Compare the Stage-0 zarr crop against the source GeoTIFF window."""
+    """Compare every Stage-0 HLS time slice with its uniquely matched source raster."""
     import xarray as xr
-    result: dict = {"zarr": str(zarr_path)}
+
+    result: dict = {"zarr": str(zarr_path), "comparison_scope": "all_time_slices_and_all_declared_bands"}
     for group in ("L30", "S30"):
         try:
             ds = xr.open_zarr(str(zarr_path), group=group, consolidated=False)
         except Exception as exc:  # noqa: BLE001
             result[group] = {"error": f"{type(exc).__name__}: {exc}"}
             continue
-        win = ds.attrs.get("grid", {}).get("window", {})
-        sl = (slice(win.get("row0", 0), win.get("row1")), slice(win.get("col0", 0), win.get("col1")))
-        resampled_flag = (np.isfinite(ds["resampled_to_grid"].values)
-                          if "resampled_to_grid" in ds else np.zeros(int(ds.sizes["time"]), bool))
-        picks = []
-        for wanted in (False, True):
-            idx = [i for i in range(int(ds.sizes["time"])) if bool(resampled_flag[i]) is wanted]
-            if idx:
-                picks.append(idx[0])
-        checks = []
-        for i in picks:
-            day = str(ds.time.values[i])[:10]
-            dirs = [d for d in _scene_dirs(root, group) if d.name.startswith(day)]
-            if not dirs:
-                continue
-            diffs = total = 0
-            dmax = 0.0
-            for j, b in enumerate(ds.bands.values):
-                with rasterio.open(dirs[0] / f"{b}.tif") as dsb:
-                    a = dsb.read(1)[sl]
-                v = ds["data"].values[i, j]
-                if a.shape != v.shape:
-                    diffs = total = -1
-                    break
-                diffs += int((a != v).sum())
-                total += a.size
-                dmax = max(dmax, float(np.nanmax(np.abs(a.astype("float64") - v))))
-            checks.append({
-                "date": day,
-                "pixel_m": round(float(ds["scene_res"].values[i]), 4) if "scene_res" in ds else None,
-                "resampled": bool(resampled_flag[i]),
-                "n_diff_px": diffs, "n_total_px": total,
-                "diff_pct": (100.0 * diffs / total) if total > 0 else None,
-                "max_abs_diff": dmax,
-            })
-        result[group] = checks
+        try:
+            win = ds.attrs.get("grid", {}).get("window", {})
+            sl = (
+                slice(win.get("row0", 0), win.get("row1")),
+                slice(win.get("col0", 0), win.get("col1")),
+            )
+            if "resampled_to_grid" in ds:
+                resampled_flag = _boolean_scene_flag(ds["resampled_to_grid"].values)
+            else:
+                resampled_flag = np.zeros(int(ds.sizes["time"]), dtype=bool)
+            source_dirs = _scene_dirs(root, group)
+            checks = []
+            for i in range(int(ds.sizes["time"])):
+                day = str(ds.time.values[i])[:10]
+                candidates = [d for d in source_dirs if d.name.startswith(day)]
+                if len(candidates) != 1:
+                    checks.append({
+                        "date": day,
+                        "status": "missing_source" if not candidates else "ambiguous_source",
+                        "n_source_candidates": len(candidates),
+                    })
+                    continue
+                source_dir = candidates[0]
+                diffs = total = 0
+                dmax = 0.0
+                band_checks = []
+                for j, band_value in enumerate(ds.bands.values):
+                    band = str(band_value)
+                    source_path = source_dir / f"{band}.tif"
+                    if not source_path.is_file():
+                        band_checks.append({"band": band, "status": "missing_source_band"})
+                        continue
+                    with rasterio.open(source_path) as source:
+                        source_array = source.read(1, window=None)[sl]
+                    zarr_array = np.asarray(ds["data"].isel(time=i, band=j).values)
+                    if source_array.shape != zarr_array.shape:
+                        band_checks.append({
+                            "band": band, "status": "shape_mismatch",
+                            "source_shape": list(source_array.shape),
+                            "zarr_shape": list(zarr_array.shape),
+                        })
+                        continue
+                    equal = (source_array == zarr_array) | (
+                        np.isnan(source_array) & np.isnan(zarr_array)
+                    ) if source_array.dtype.kind in "fc" and zarr_array.dtype.kind in "fc" else (
+                        source_array == zarr_array
+                    )
+                    n_diff = int((~equal).sum())
+                    n_total = int(equal.size)
+                    diffs += n_diff
+                    total += n_total
+                    if n_total:
+                        delta = np.abs(source_array.astype("float64") - zarr_array.astype("float64"))
+                        finite_delta = delta[np.isfinite(delta)]
+                        if finite_delta.size:
+                            dmax = max(dmax, float(finite_delta.max()))
+                    band_checks.append({
+                        "band": band, "status": "compared",
+                        "n_diff_px": n_diff, "n_total_px": n_total,
+                        "diff_pct": 100.0 * n_diff / n_total if n_total else None,
+                    })
+                checks.append({
+                    "date": day,
+                    "source_scene": source_dir.name,
+                    "pixel_m": round(float(ds["scene_res"].values[i]), 4) if "scene_res" in ds else None,
+                    "resampled": bool(resampled_flag[i]),
+                    "n_diff_px": diffs, "n_total_px": total,
+                    "diff_pct": 100.0 * diffs / total if total else None,
+                    "max_abs_diff": dmax,
+                    "bands": band_checks,
+                })
+            result[group] = {
+                "n_time_slices": int(ds.sizes["time"]),
+                "n_compared": sum(x.get("n_total_px", 0) > 0 for x in checks),
+                "n_missing_or_ambiguous_source": sum(x.get("status") in {"missing_source", "ambiguous_source"} for x in checks),
+                "checks": checks,
+            }
+        finally:
+            ds.close()
     return result
-
 
 def audit(root: str | Path, zarr_path: str | Path | None = None) -> dict:
     base = Path(root).expanduser().resolve()

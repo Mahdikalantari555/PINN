@@ -42,3 +42,5 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli transfer-growth --fields 1 --pixels 2 --days 60 --epochs 5 --source-crop maize --target-crop wheat --seed 81 --validation-seed 82
       - name: Multi-seed NN/PIML robustness smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli train-growth-sweep --fields 1 --pixels 2 --days 50 --epochs 3 --train-seeds 401 402 --validation-seeds 501 502 --crop-types maize
+      - name: Misspecified-physics falsification smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli physics-negative-control --fields 1 --pixels 2 --days 50 --epochs 3 --seed 601 --validation-seed 602 --crop-types maize

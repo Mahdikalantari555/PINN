@@ -220,3 +220,10 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Test endmember stability under sparse/irregular acquisition, no bare-soil/no high-cover periods, soil moisture/background variation, NPV/residue and cloud contamination.
 - [ ] Replace the retrospective full-series fit with a temporally valid calibration protocol if prospective inference is required.
 - [ ] Do not connect FVC to fAPAR/APAR until an independently justified and tested canopy radiative-transfer relation exists.
+
+## HLS observation contract — remaining real-data checks
+
+- [ ] Under Stage-0 read-only scope, inspect actual L30/S30 Zarr array names and per-scene metadata; map semantic aliases to official HLS band codes, never infer from names alone.
+- [ ] Verify stored dtype, scale/offset, fill values and QA fill values against scene metadata; determine whether Zarr values are already scaled before any conversion.
+- [ ] Confirm L30 thermal alias mapping (B10 vs B11) and keep TOA brightness temperature separate from LST.
+- [ ] Validate common NBAR stack and S30 bandpass/BRDF metadata across L30/S30 scenes before sensor-fusion experiments.

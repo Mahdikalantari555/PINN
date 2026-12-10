@@ -8,6 +8,11 @@
 - The objective no longer counts the same residual-head output twice as both `dynamics` and `residual`. `dynamics_weight` defaults to zero, and config validation now rejects nonzero values until an independent process-closure loss is implemented; the normalized residual regularizer remains active. Regression assertions were added.
 - These are code-level corrections only. The new tests have **not** been executed in the current GitHub-only editing session. R1/R2 remain NOT PASSED, and the 70/30 event allocation must be calibrated or replaced using crop-specific evidence before scientific interpretation.
 
+## Harvest allocation parameterization (2026-12-10; not yet runtime-verified)
+
+- Canopy-removal fraction and residue-return fraction are now explicit `RadiantConfig` parameters, validated in [0,1] and passed through the model to the process step. Defaults remain provisional placeholders, not calibrated constants. Tests check custom allocation values and invalid configuration.
+- Scientific limitation: APSIM-Sugarcane tracks multiple living biomass pools and separate senescent/residue pools, whereas RADIANT currently has one aggregate above-ground biomass state plus one residue state. The present two-fraction transfer is therefore only bookkeeping, not a crop-specific harvest/partitioning model.
+
 ## Additional water-balance correction (2026-12-10; not yet runtime-verified)
 
 - Root-zone actual ET is now capped by available water above the model's 0.02 volumetric lower bound plus same-day infiltration. A `water_balance_error_mm` diagnostic now reports the continuous-step balance after infiltration, actual ET, drainage and runoff; an extreme-ET regression assertion was added.

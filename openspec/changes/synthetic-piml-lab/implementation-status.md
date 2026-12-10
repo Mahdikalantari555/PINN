@@ -65,3 +65,11 @@
 - The negative-control arm is explicitly marked as deliberately misspecified and must not be interpreted as a candidate model.
 - Dedicated PyTorch CPU workflow: [run 48614374981](https://github.com/Mahdikalantari555/PINN/actions/runs/48614374981) — **PASS**; tests, compile, CPU training, cross-crop, multi-seed and negative-control CLI smoke all completed. The three-epoch negative-control smoke produced near-identical RMSEs (NN 190.49, correct PIML 190.51, wrong-sign PIML 190.50 g m⁻²); this is a wiring check, not evidence that the evaluation can discriminate physical correctness. A longer preregistered seed sweep is still required.
 - This is a falsification diagnostic only. It does not repair the weak RUE formulation or demonstrate real-world physical validity.
+
+
+## Paired three-arm multi-seed falsification (2026-12-10)
+
+- Extended the paired seed-sweep evaluator to run three matched arms: data-only NN, correctly signed RUE/APAR regularization, and deliberately wrong-sign APAR regularization. Each arm uses the same architecture, initialization seed, optimizer and epoch budget within a fold.
+- Both in-domain and independent-generator validation now report mean/std metrics and paired RMSE deltas. The paired summaries are descriptive effect sizes and explicitly are not significance tests.
+- Strengthened the PyTorch workflow from a 2-fold/3-epoch smoke to a 3-fold/10-epoch smoke; this remains a CI wiring/robustness check, not a powered scientific experiment.
+- CI for commit `91dafe0c3c8cfc18f019cd1d8021fd1e5b5b0cca`: [run 48617513890](https://github.com/Mahdikalantari555/PINN/actions/runs/48617513890) — pending at documentation time.

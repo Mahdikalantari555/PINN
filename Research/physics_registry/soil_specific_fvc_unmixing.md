@@ -44,7 +44,7 @@ The projection is the constrained two-endmember least-squares solution for a sin
 
 - Compare against evaluator-only synthetic mixture fraction in both the primary and independent-twin generators.
 - Test boundedness, finite outputs, invalid-input rejection, minimum-observation behavior and endmember non-identifiability.
-- Use evaluator-only cloud truth only as an oracle-clear upper-bound diagnostic. It must never enter model-facing features or be described as an operational QA implementation.
+- Use the imperfect model-facing synthetic cloud-QA mask for the operational diagnostic; evaluator-only cloud truth is used only as an oracle-clear upper-bound comparison and never enters model-facing features.
 - Report primary and twin errors separately. Do not select a global sensor-independent endmember library from these tests.
 - Before any real sensor use, add product-specific HLS QA parsing, surface-reflectance scaling checks, band/SRF contracts, per-sensor resolution/geometry handling, and independent FVC reference data.
 
@@ -56,6 +56,28 @@ The new module is a research probe, not an accepted observation operator. It est
 
 The first primary/twin comparison exposed an important failure: the independent twin FVC RMSE was 0.2220709, above the diagnostic acceptance threshold 0.12. This is consistent with the fact that high-NDVI temporal samples are not guaranteed to be pure green endmembers, especially when the canopy trajectory does not saturate. The failure is retained as a regression diagnostic; the threshold was not relaxed.
 
-The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test uses evaluator-only cloud truth as an oracle upper bound; the current ObservationDataset has no model-facing cloud QA. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
+The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test compares acquisition-only masking, imperfect model-facing synthetic QA, and evaluator-only cloud truth as an oracle upper bound. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
 
 **Decision:** do not promote the current estimator. The next scientific step is to determine whether endmember purity/variability and QA explain the twin failure, then compare per-pixel temporal endmembers with a soil-specific library/MESMA-style approach under explicit FVC targets. A future-causal variant must fit endmembers using only past/calibration observations.
+
+
+### QA interface update (2026-12-10)
+
+The synthetic observation schema now separates acquisition availability from an imperfect model-facing cloud flag with configurable omission and commission rates. The FVC tests compare acquisition-only masking, model-facing imperfect QA, and evaluator-only oracle clear sky. The oracle mask is never passed as a model feature.
+
+A separate `hls_qa.py` decoder implements the official HLS v2.0 Fmask bit contract; see `Research/physics_registry/hls_fmask_qa.md`. This does not make the synthetic cloud QA equivalent to HLS Fmask. Actual Zarr QA arrays remain uninspected.
+
+### HLS adapter compatibility correction (2026-12-10)
+
+A code-path review found that the FVC estimator rejected any NaN anywhere in the reflectance cube, even when the corresponding acquisition was correctly marked invalid, and rejected all negative reflectance. Both behaviors conflict with the HLS adapter contract: fill values are represented as NaN and atmospherically corrected surface reflectance can contain small negative values. The estimator now requires finite values only where `valid_mask=True` and does not impose a [0,1] reflectance bound or clip the spectra. This preserves the caller's QA semantics and avoids silently biasing endmembers.
+
+Regression test covers a masked NaN fill and a valid negative reflectance sample. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; compile and CLI smokes passed. Static audit remains 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+
+
+### Endmember-support and NDVI robustness guard (2026-12-10)
+
+The estimator now reports the NDVI of its fitted soil and vegetation endmembers, their contrast, and the number of observations with a numerically valid NDVI denominator. Optional caller-supplied soil_ndvi_max and vegetation_ndvi_min thresholds can fail closed when the time series does not contain the required low- and high-cover support. They default to None: no universal thresholds are asserted, and applications must justify thresholds for their crop, soil, sensor and season. The estimator remains retrospective and these checks are support diagnostics, not proof that an endmember is pure soil or pure green vegetation.
+
+NDVI now uses its signed denominator and marks near-zero denominators invalid for endmember ranking instead of forcing them to a small positive value. Reflectance-valid observations with invalid NDVI can still receive a projected fraction only when the other observations establish identifiable endmembers.
+
+Regression tests cover a trajectory with no supported bare-soil or dense-vegetation state (fail-closed with application thresholds), a supported trajectory, negative reflectance denominators, and near-zero denominators. These are software/diagnostic checks, not empirical validation.

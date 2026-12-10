@@ -216,7 +216,24 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 ## Observation-model follow-up — soil-specific FVC (2026-12-10)
 
-- [ ] Add a model-facing optical QA contract (clear/cloud/shadow/snow/invalid semantics) and test commission/omission errors; do not use evaluator cloud truth as model input.
+- [ ] Validate the HLS v2.0 Fmask decoder against actual Stage-0 Zarr QA arrays and per-scene metadata under read-only scope; do not infer product validity from synthetic QA tests.
 - [ ] Test endmember stability under sparse/irregular acquisition, no bare-soil/no high-cover periods, soil moisture/background variation, NPV/residue and cloud contamination.
 - [ ] Replace the retrospective full-series fit with a temporally valid calibration protocol if prospective inference is required.
 - [ ] Do not connect FVC to fAPAR/APAR until an independently justified and tested canopy radiative-transfer relation exists.
+
+## HLS observation contract — remaining real-data checks
+
+- [ ] Under Stage-0 read-only scope, inspect actual L30/S30 Zarr array names and per-scene metadata; map semantic aliases to official HLS band codes, never infer from names alone.
+- [ ] Verify stored dtype, scale/offset, fill values and QA fill values against scene metadata; determine whether Zarr values are already scaled before any conversion.
+- [ ] Confirm L30 thermal alias mapping (B10 vs B11) and keep TOA brightness temperature separate from LST.
+- [ ] Validate common NBAR stack and S30 bandpass/BRDF metadata across L30/S30 scenes before sensor-fusion experiments.
+
+
+## HLS scene adapter — implementation status
+
+- [x] Implement explicit L30/S30 common-NBAR scene adapter with no implicit scale guessing.
+- [x] Separate radiometric validity, optional Fmask QA validity, and clear-observation mask.
+- [x] Keep L30 thermal brightness temperature separate from optical reflectance and do not label it LST.
+- [x] Add synthetic contract tests for band mapping, scaling, fill handling, QA, thermal separation and fail-closed behavior.
+- [ ] Stage-0 read-only inspection of real KSC Zarr array aliases, scene identifiers, dtype, scale/offset and fill metadata.
+- [ ] Validate adapter output against sampled real-scene metadata and independent QA counts before any real-data model run.

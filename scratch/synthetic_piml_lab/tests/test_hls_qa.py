@@ -14,7 +14,7 @@ def test_hls_v2_bit_layout_and_default_clear_policy():
     )
     np.testing.assert_array_equal(
         result["aerosol_level"],
-        [0, 0, 0, 0, 0, 0, 0, 1, 2, 3, -1],
+        [0, 0, 0, 0, 0, 0, 0, 2, 1, 3, -1],
     )
     assert result["cirrus_reserved"][1]
     assert not result["cloud"][1]  # bit 0 is reserved, not a cloud flag
@@ -23,6 +23,11 @@ def test_hls_v2_bit_layout_and_default_clear_policy():
     assert result["cloud_shadow"][4]
     assert result["snow_ice"][5]
     assert result["water"][6]
+    assert result["aerosol_code"][7] == 2  # binary 10 = low AOT
+    assert result["aerosol_label"][7] == "low"
+    assert result["aerosol_code"][8] == 1  # binary 01 = medium AOT
+    assert result["aerosol_label"][8] == "medium"
+    assert result["aerosol_label"][-1] is None
     assert result["nodata"][-1]
     assert not result["cloud"][-1]  # nodata bits are not interpreted as flags
 

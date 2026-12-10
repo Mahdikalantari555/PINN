@@ -187,4 +187,37 @@
 - Tests verify commission/omission rates, process/sensor RNG isolation, and that QA-filtered FVC error improves over acquisition-only masking; evaluator cloud truth remains an oracle-only upper bound.
 - Both synthetic CI workflows passed on commit `c7af82152319071f96b66dd7b860a9ec64dbf60d`: NumPy suite and all CLI smokes passed; PyTorch CPU tests, compile, training, cross-crop and falsification smokes passed.
 - Added `hls_qa.py`, a strict HLS v2.0 Fmask decoder for the documented 8-bit contract; unit tests use constructed QA values only. It validates float32 integral values before uint8 conversion and excludes the current Zarr nodata sentinel 255.
+- Synthetic Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) — **PASS**, 90 passed / 2 skipped; compile and all existing CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (fAPAR evaluator), 0 waived.
 - HLS decoder default policy: cloud, adjacency, shadow, snow and high aerosol are masked; water remains a separate flag and is retained by default. Actual Stage-0 Zarr QA arrays and metadata have not been inspected by this code path; no real-data claim or KSC readiness is implied.
+### Final verification after HLS QA integration (2026-12-10)
+
+- Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
+- Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
+- These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.
+
+## HLS L30/S30 band contract (2026-12-10)
+
+- Added `hls_contract.py` and `Research/physics_registry/hls_band_contract.md`, based on the official NASA/USGS HLS v2.0 User Guide Tables 2, 3, 6 and 7.
+- Encodes semantic band roles and product-specific code collisions; distinguishes NBAR surface reflectance, TOA reflectance and L30 TOA brightness temperature.
+- Records source scale/fill, BRDF-adjustment and bandpass-adjustment exceptions. Default reflectance validation requires NBAR and rejects thermal BT; TOA-only bands require explicit opt-in.
+- CI on commit `996eb8e7f6de1006797d75c7d2c9ba847ad33a45`: NumPy suite **94 passed / 2 skipped**, compile and all CLI smokes passed; static audit 0 HIGH, 1 MEDIUM, 0 waived. PyTorch trainable CPU workflow **PASS** on the same code state.
+- No actual Zarr array names, dtype, scale/offset, fill values or per-scene metadata have been checked. Do not infer mappings for `nir08`, `lwir11`, `swir16`, or `swir22` from their aliases alone.
+
+## HLS scene adapter (2026-12-10)
+
+- Added `hls_observation.py` and `Research/physics_registry/hls_observation_adapter.md`; public package entrypoint is `adapt_hls_scene`.
+- Requires explicit `input_encoding` (`raw_int16` or `scaled`); validates dtypes and identical array shapes, resolves semantic common NBAR channels, masks fill/non-finite values, and combines radiometric validity with optional HLS Fmask.
+- L30 B10/B11 remain a separate TOA apparent brightness-temperature branch; never mixed into reflectance or labelled LST.
+- Reflectance is not clipped to [0,1]; diagnostic reports out-of-range fraction.
+- NumPy workflow [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753): **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+- PyTorch workflow [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730): **PASS**; CPU training, cross-crop transfer, paired three-arm and misspecified-physics falsification passed.
+- Real archive validation remains open: actual KSC Zarr aliases, scene metadata, stored dtype/scales/fill and Fmask values are not inspected.
+
+## HLS/FVC interface compatibility fix (2026-12-10)
+
+- `soil_unmixing.py` now accepts NaN fill values outside the supplied valid mask and negative valid surface reflectance; valid samples must remain finite. No clipping to [0,1] is performed before endmember fitting.
+- Regression test added for masked fill and negative reflectance.
+- NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; compile and CLI smokes passed; static audit 0 HIGH, 1 MEDIUM, 0 waived.
+
+- Added an end-to-end synthetic adapter → semantic blue/red/NIR selection → FVC test. Cloud and QA-nodata samples are excluded through the clear mask; no NaN fill leakage occurs.
+- Latest NumPy workflow [48628496923](https://github.com/Mahdikalantari555/PINN/actions/runs/48628496923): **PASS**, 105 passed / 2 skipped; compile and CLI smokes passed; static audit 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.

@@ -134,12 +134,49 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 
 - Added `scratch/synthetic_piml_lab/hls_qa.py` and tests for bit positions, AOT decoding, nodata, non-mutually-exclusive flags, water/adjacency policy, and malformed values.
 - Added evidence dossier `Research/physics_registry/hls_fmask_qa.md` based on the NASA HLS data-products page and April 2026 HLS v2.0 User Guide §§4.2 and 6.4/Table 9.
-- Unit tests run through Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423); CI result will be appended after completion.
+- Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) — **PASS**, 90 passed / 2 skipped; compile and all existing CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (pre-existing fAPAR evaluator warning), 0 waived.
 - Boundary: parser only; no real KSC Zarr QA arrays have been read or validated.
-
 ## RADIANT preflight + fail-closed train CLI — 2026-12-10
 
 - [x] Owner authorization recorded (`Research/41_RADIANT_Training_Authorization_2026-12-10.md`): split = group+year disjoint; scope = preflight + fail-closed CLI, no real training until Conditions precedent pass.
 - [x] `geo`-env verification: `real-preflight` → `READY_FOR_OWNER_AUTHORIZATION` (hashes of Stage-1 tensor `42e752a4…`, field_timeseries `94766bad…`, farm mask, s1_features verified; no labels read); `twin-smoke --pixels 32 --days 365 --seed 42` → synthetic OK; RADIANT pytest → **39 passed**; targeted physics audit → 0 findings.
 - [x] Added fail-closed `radiant train` CLI + 7 tests (`tests/test_cli_train_blocked.py`); end-to-end run exit 2 `BLOCKED` (split manifest / SRF / `u2` contract / wiring), no checkpoint, no metric. Wind unit resolved from payload: `wind_speed_10m_max` km/h ≠ `u2` m/s.
 - Boundary: R0–R6 still NOT PASSED; no real-data training or metric; claim stays L1 synthetic. Details in `openspec/changes/radiant-experimental/implementation-status.md`.
+
+### Final verification after HLS QA integration (2026-12-10)
+
+- Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
+- Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
+- These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.
+
+## HLS L30/S30 band-role and measurement contract — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/hls_contract.py` and `Research/physics_registry/hls_band_contract.md`.
+- Encodes common NBAR mappings and protects product-specific code collisions (e.g. L30 B05 vs S30 B05; L30 B11 vs S30 B11).
+- Separates NBAR surface reflectance, TOA reflectance and L30 TOA brightness temperature; records wavelength ranges, BRDF/bandpass adjustment flags, source scale and fill values.
+- NumPy CI [48626743713](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743713) — **PASS**, 94 passed / 2 skipped; compile and all CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
+- PyTorch CPU CI [48626743653](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743653) — **PASS**; trainable tests, CPU training, cross-crop transfer and both physics falsification smokes passed.
+- Boundary: metadata contract and synthetic unit tests only. No actual KSC Zarr aliases, scene metadata, scaling or reflectance arrays were read.
+
+## HLS scene adapter — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/hls_observation.py`, exported `adapt_hls_scene`, and added `Research/physics_registry/hls_observation_adapter.md`.
+- Explicit `raw_int16` vs `scaled` input declaration; no scale guessing or double scaling.
+- Semantic common-NBAR stack, fill/non-finite masking, optional Fmask intersection, and separate L30 TOA brightness-temperature channels.
+- Does not clip reflectance to [0,1]; reports out-of-range values. Missing QA is explicitly represented as unavailable.
+- NumPy CI [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753) — **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+- PyTorch CPU CI [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730) — **PASS**, including CPU training, cross-crop transfer and physics falsification smokes.
+- This verifies software behavior on synthetic arrays only. It does not validate actual KSC Zarr band aliases, per-scene metadata, scale/offset, fill values or QA arrays.
+
+## FVC/HLS input compatibility fix — 2026-12-10
+
+- Corrected a real integration bug: FVC previously rejected masked NaN fill values and all negative reflectance, despite the HLS adapter preserving those states.
+- Now only valid samples must be finite; masked fill values are allowed, and negative reflectance is retained without clipping.
+- Added regression coverage. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived.
+
+## HLS-to-FVC integration regression — 2026-12-10
+
+- Added an end-to-end synthetic test from adapted L30 scene arrays through semantic blue/red/narrow-NIR selection into soil-specific FVC estimation.
+- Fmask cloud and QA-nodata observations are excluded; masked NaN fills do not leak into valid FVC estimates.
+- NumPy CI [48628496923](https://github.com/Mahdikalantari555/PINN/actions/runs/48628496923): **PASS**, 105 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
+- This is an interface regression only. The adapter still requires Stage-0 inspection of actual KSC archive metadata before real-data use.

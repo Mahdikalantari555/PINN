@@ -38,4 +38,8 @@ The integer expression `(qa >> 6) & 0b11` maps the aerosol classes to 0=climatol
 
 This module decodes the QA contract only. It does not detect clouds, correct atmospheric effects, validate Fmask accuracy, read the HLS Zarr, or harmonize L30/S30 reflectance. The implementation must still be exercised against actual QA arrays and metadata under the separately authorized Stage-0 read-only diagnostic scope before any real-data pipeline is declared ready.
 
+## 5. Unit-test result (2026-12-10)
+
+Synthetic Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) passed: 90 tests passed, 2 skipped; compilation and all existing CLI smokes passed. Static audit completed with 0 HIGH, 1 MEDIUM (the pre-existing fAPAR evaluator warning), and 0 waived. This verifies decoder software behavior on constructed byte values only; it does not validate any actual HLS Zarr values.
+
 The policy choice for water and aerosol thresholds must be recorded in every experiment manifest. The HLS QA byte itself is not a calibrated probability of clear sky.

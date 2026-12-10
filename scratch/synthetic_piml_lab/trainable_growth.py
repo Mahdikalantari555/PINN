@@ -88,16 +88,17 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
         def __init__(self):
             super().__init__()
             self.net = nn.Sequential(
-                nn.Linear(12, 64), nn.Tanh(),
-                nn.Linear(64, 32), nn.Tanh(),
-                nn.Linear(32, 1), nn.Softplus(),
+                nn.Linear(12, 32), nn.Tanh(),
+                nn.Dropout(.10),
+                nn.Linear(32, 16), nn.Tanh(),
+                nn.Linear(16, 1), nn.Softplus(),
             )
 
         def forward(self, x):
             return self.net(x).squeeze(-1)
 
     model = GrowthMLP()
-    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-3)
     tx = torch.from_numpy(x_train)
     ty = torch.from_numpy(y_train / 500.0)
     t_growth = torch.from_numpy(growth_train[..., 1:])
@@ -137,7 +138,7 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     train_metrics = regression_metrics(y_train[train_valid], train_prediction[train_valid])
     return {
         "model": model_kind,
-        "architecture": "temporal_context_mlp_12x64x32x1",
+        "architecture": "regularized_temporal_mlp_12x32x16x1",
         "physics_constraint": "discrete_biomass_balance_rue_apar_minus_senescence",
         "epochs": int(epochs),
         "learning_rate": float(learning_rate),

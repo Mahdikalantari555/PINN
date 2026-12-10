@@ -45,3 +45,20 @@ def test_fapar_calibration_reports_primary_and_independent_twin_holdouts():
 def test_fapar_calibrator_rejects_insufficient_bins():
     with pytest.raises(ValueError, match="at least four bins"):
         fit_monotone_fapar_mapping(np.arange(5), np.linspace(0, 1, 5), bins=3)
+
+
+def test_fapar_calibration_sweep_reports_paired_effects_and_rejects_seed_overlap():
+    from synthetic_piml_lab.fapar_calibration import evaluate_fapar_calibration_seed_sweep
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=2, days=50, seed=830,
+                           crop_types=("maize",), cloud_probability=0,
+                           missing_probability=.05)
+    result = evaluate_fapar_calibration_seed_sweep(
+        cfg, [831, 832, 833], [841, 842, 843], [851, 852, 853], bins=8)
+    for condition in ("primary_holdout", "twin_holdout"):
+        effect = result["paired_effects"][condition]["isotonic_minus_fixed_rmse"]
+        assert effect["n_pairs"] == 3
+        assert "not a significance test" in effect["interpretation"]
+        assert result["aggregate"][condition]["fixed_linear"]["rmse"]["n_folds"] == 3
+    with pytest.raises(ValueError, match="unique and disjoint"):
+        evaluate_fapar_calibration_seed_sweep(
+            cfg, [831, 832], [841, 842], [851, 831], bins=8)

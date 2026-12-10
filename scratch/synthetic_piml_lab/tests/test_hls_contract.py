@@ -25,6 +25,9 @@ def test_identical_band_codes_have_product_specific_roles():
     assert classify_hls_band("S30", "B11")["role"] == "swir1"
     assert classify_hls_band("L30", "B10")["is_thermal"]
     assert not classify_hls_band("S30", "B10")["is_thermal"]
+    assert classify_hls_band("L30", "B09")["measurement"] == "toa_reflectance"
+    assert classify_hls_band("S30", "B10")["measurement"] == "toa_reflectance"
+    assert classify_hls_band("S30", "B11")["is_nbar"]
 
 
 def test_thermal_brightness_temperature_cannot_enter_reflectance_stack():
@@ -35,6 +38,13 @@ def test_thermal_brightness_temperature_cannot_enter_reflectance_stack():
         validate_reflectance_band_selection("L30", ["B02", "B10"])
     with pytest.raises(ValueError, match="brightness-temperature"):
         validate_reflectance_band_selection("L30", ["B11"])
+    with pytest.raises(ValueError, match="TOA-only"):
+        validate_reflectance_band_selection("L30", ["B02", "B09"])
+    with pytest.raises(ValueError, match="TOA-only"):
+        validate_reflectance_band_selection("S30", ["B02", "B10"])
+    assert validate_reflectance_band_selection(
+        "S30", ["B10"], require_nbar=False
+    ) == ("B10",)
 
 
 def test_band_selection_rejects_unknown_duplicate_and_empty_codes():

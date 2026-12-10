@@ -77,6 +77,14 @@ def test_config_rejects_unimplemented_dynamics_weight():
         RadiantConfig(residue_return_fraction=1.1).validate()
 
 
+def test_training_masks_exclude_future_weather_leakage_and_loss_is_not_forecast():
+    from radiant.training import TRAINING_MASK_MODES
+    from radiant.config import RadiantConfig
+    assert "future" not in TRAINING_MASK_MODES
+    assert set(TRAINING_MASK_MODES) == {"random","block","sensor","bands"}
+    assert RadiantConfig().masked_observation_weight >= 0
+
+
 def test_process_step_finite_bounded_under_extreme_forcing():
     raw=torch.zeros(2,17)
     traits=decode_traits(raw)

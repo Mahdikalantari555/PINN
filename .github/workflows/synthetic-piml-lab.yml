@@ -7,6 +7,7 @@ on:
       - "scratch/synthetic_piml_lab/**"
       - "scratch/test_stage0_fixture.py"
       - "scratch/test_stage0_pixel_audit.py"
+      - "scratch/synthetic_piml_lab/stage0_pixel_audit.py"
       - "scratch/local_tools/common.py"
       - "scratch/local_tools/run_local_pipeline.py"
       - "scratch/fixtures/stage0_sample/**"

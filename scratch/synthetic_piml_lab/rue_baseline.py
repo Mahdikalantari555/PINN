@@ -7,14 +7,19 @@ responses; its purpose is a transparent comparator, not a complete crop model.
 from __future__ import annotations
 import numpy as np
 from .metrics import regression_metrics
-from .physics import rue_growth_increment
+from .physics import root_zone_bucket_step, rue_growth_increment
 from .reconstruction import linear_interpolation_ndvi
 
 
 def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          initial_biomass_g_m2: float = 30.0,
                          ndvi_min: float = 0.10, ndvi_max: float = 0.80,
-                         par_fraction: float = 0.48) -> tuple[np.ndarray, np.ndarray]:
+                         par_fraction: float = 0.48,
+                         initial_soil_water_fraction: float = 0.29,
+                         soil_water_capacity: float = 0.34,
+                         root_depth_mm: float = 1000.0,
+                         temperature_optimum_c: float = 29.0,
+                         temperature_width_c: float = 11.0) -> tuple[np.ndarray, np.ndarray]:
     """Estimate biomass from optical observations and radiation only.
 
     Inputs are the model-facing ObservationDataset. Output arrays have shape
@@ -24,7 +29,12 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     for name, value in (("rue_g_mj", rue_g_mj),
                         ("initial_biomass_g_m2", initial_biomass_g_m2),
                         ("ndvi_min", ndvi_min), ("ndvi_max", ndvi_max),
-                        ("par_fraction", par_fraction)):
+                        ("par_fraction", par_fraction),
+                        ("initial_soil_water_fraction", initial_soil_water_fraction),
+                        ("soil_water_capacity", soil_water_capacity),
+                        ("root_depth_mm", root_depth_mm),
+                        ("temperature_optimum_c", temperature_optimum_c),
+                        ("temperature_width_c", temperature_width_c)):
         if not np.isfinite(value):
             raise ValueError(f"{name} must be finite")
     if rue_g_mj < 0 or initial_biomass_g_m2 < 0:
@@ -33,6 +43,10 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
         raise ValueError("ndvi_max must be greater than ndvi_min")
     if not 0 <= par_fraction <= 1:
         raise ValueError("par_fraction must be in [0, 1]")
+    if root_depth_mm <= 0 or temperature_width_c <= 0:
+        raise ValueError("root_depth_mm and temperature_width_c must be positive")
+    if not 0.04 <= initial_soil_water_fraction <= soil_water_capacity <= 1.0:
+        raise ValueError("soil water must satisfy theta_min <= initial <= capacity <= 1")
 
     ndvi = linear_interpolation_ndvi(observations.reflectance,
                                     observations.observation_mask)
@@ -40,9 +54,25 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     # A pixel with no valid optical acquisitions receives zero inferred fAPAR.
     fapar_proxy = np.nan_to_num(fapar_proxy, nan=0.0, posinf=0.0, neginf=0.0)
     global_radiation = np.asarray(observations.weather[..., 0], dtype=np.float64)
+    mean_temperature = np.asarray(observations.weather[..., 1], dtype=np.float64)
+    precipitation = np.asarray(observations.weather[..., 2], dtype=np.float64)
+    et0 = np.asarray(observations.weather[..., 3], dtype=np.float64)
+    canopy_coefficient = np.clip(.35 + .85 * fapar_proxy, .2, 1.3)
+    et_demand = et0[:, None, :] * canopy_coefficient
+    soil_water = np.full(fapar_proxy.shape[:2], initial_soil_water_fraction, dtype=np.float64)
+    water_factor = np.zeros_like(fapar_proxy)
+    for day in range(fapar_proxy.shape[-1]):
+        soil_water, _, _, _ = root_zone_bucket_step(
+            soil_water, precipitation[:, None, day], et_demand[:, :, day],
+            soil_water_capacity, root_depth_mm=root_depth_mm, theta_min=.04,
+        )
+        water_factor[:, :, day] = np.clip((soil_water - .08) / .22, 0.0, 1.0)
+    temperature_factor = np.exp(
+        -((mean_temperature[:, None, :] - temperature_optimum_c) / temperature_width_c) ** 2
+    )
     growth = rue_growth_increment(
         rue_g_mj, global_radiation[:, None, :], fapar_proxy,
-        temperature_factor=1.0, water_factor=1.0,
+        temperature_factor=temperature_factor, water_factor=water_factor,
         nutrient_factor=1.0, par_fraction=par_fraction,
     )
     biomass = initial_biomass_g_m2 + np.cumsum(growth, axis=-1)
@@ -68,7 +98,12 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
             "ndvi_min": float(parameters.get("ndvi_min", 0.10)),
             "ndvi_max": float(parameters.get("ndvi_max", 0.80)),
             "par_fraction": float(parameters.get("par_fraction", 0.48)),
+            "initial_soil_water_fraction": float(parameters.get("initial_soil_water_fraction", 0.29)),
+            "soil_water_capacity": float(parameters.get("soil_water_capacity", 0.34)),
+            "root_depth_mm": float(parameters.get("root_depth_mm", 1000.0)),
+            "temperature_optimum_c": float(parameters.get("temperature_optimum_c", 29.0)),
+            "temperature_width_c": float(parameters.get("temperature_width_c", 11.0)),
         },
-        "known_omissions": ["senescence", "harvest", "explicit stress response", "crop-specific RUE"],
+        "known_omissions": ["senescence", "harvest", "nutrient stress response", "crop-specific RUE"],
         "claim_boundary": "synthetic-only; analytical baseline, not validated crop growth model",
     }

@@ -27,6 +27,11 @@ PINN Research Studio is a **research platform**, not merely a PINN trainer, mode
 The corresponding OpenSpec change is:
 [`openspec/changes/scientific-research-studio/`](../../openspec/changes/scientific-research-studio/).
 
+Mandatory physics implementation rule: [`skills/physics-research-first/SKILL.md`](../../skills/physics-research-first/SKILL.md).
+
+RADIANT v2 research, repair, benchmark, and owner-local real-training plan:
+[`openspec/changes/radiant-v2-research-and-training/`](../../openspec/changes/radiant-v2-research-and-training/).
+
 ## Product definition
 
 Three user-facing workspaces share the same underlying engines:

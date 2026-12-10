@@ -72,3 +72,12 @@ A separate `hls_qa.py` decoder implements the official HLS v2.0 Fmask bit contra
 A code-path review found that the FVC estimator rejected any NaN anywhere in the reflectance cube, even when the corresponding acquisition was correctly marked invalid, and rejected all negative reflectance. Both behaviors conflict with the HLS adapter contract: fill values are represented as NaN and atmospherically corrected surface reflectance can contain small negative values. The estimator now requires finite values only where `valid_mask=True` and does not impose a [0,1] reflectance bound or clip the spectra. This preserves the caller's QA semantics and avoids silently biasing endmembers.
 
 Regression test covers a masked NaN fill and a valid negative reflectance sample. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; compile and CLI smokes passed. Static audit remains 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+
+
+### Endmember-support and NDVI robustness guard (2026-12-10)
+
+The estimator now reports the NDVI of its fitted soil and vegetation endmembers, their contrast, and the number of observations with a numerically valid NDVI denominator. Optional caller-supplied soil_ndvi_max and vegetation_ndvi_min thresholds can fail closed when the time series does not contain the required low- and high-cover support. They default to None: no universal thresholds are asserted, and applications must justify thresholds for their crop, soil, sensor and season. The estimator remains retrospective and these checks are support diagnostics, not proof that an endmember is pure soil or pure green vegetation.
+
+NDVI now uses its signed denominator and marks near-zero denominators invalid for endmember ranking instead of forcing them to a small positive value. Reflectance-valid observations with invalid NDVI can still receive a projected fraction only when the other observations establish identifiable endmembers.
+
+Regression tests cover a trajectory with no supported bare-soil or dense-vegetation state (fail-closed with application thresholds), a supported trajectory, negative reflectance denominators, and near-zero denominators. These are software/diagnostic checks, not empirical validation.

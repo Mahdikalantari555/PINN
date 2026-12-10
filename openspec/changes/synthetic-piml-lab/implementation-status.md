@@ -202,3 +202,13 @@
 - Records source scale/fill, BRDF-adjustment and bandpass-adjustment exceptions. Default reflectance validation requires NBAR and rejects thermal BT; TOA-only bands require explicit opt-in.
 - CI on commit `996eb8e7f6de1006797d75c7d2c9ba847ad33a45`: NumPy suite **94 passed / 2 skipped**, compile and all CLI smokes passed; static audit 0 HIGH, 1 MEDIUM, 0 waived. PyTorch trainable CPU workflow **PASS** on the same code state.
 - No actual Zarr array names, dtype, scale/offset, fill values or per-scene metadata have been checked. Do not infer mappings for `nir08`, `lwir11`, `swir16`, or `swir22` from their aliases alone.
+
+## HLS scene adapter (2026-12-10)
+
+- Added `hls_observation.py` and `Research/physics_registry/hls_observation_adapter.md`; public package entrypoint is `adapt_hls_scene`.
+- Requires explicit `input_encoding` (`raw_int16` or `scaled`); validates dtypes and identical array shapes, resolves semantic common NBAR channels, masks fill/non-finite values, and combines radiometric validity with optional HLS Fmask.
+- L30 B10/B11 remain a separate TOA apparent brightness-temperature branch; never mixed into reflectance or labelled LST.
+- Reflectance is not clipped to [0,1]; diagnostic reports out-of-range fraction.
+- NumPy workflow [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753): **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+- PyTorch workflow [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730): **PASS**; CPU training, cross-crop transfer, paired three-arm and misspecified-physics falsification passed.
+- Real archive validation remains open: actual KSC Zarr aliases, scene metadata, stored dtype/scales/fill and Fmask values are not inspected.

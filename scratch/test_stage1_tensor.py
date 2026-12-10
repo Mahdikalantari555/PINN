@@ -127,6 +127,17 @@ def test_collapse_same_day_dual_sensors():
     assert out["RENDVI"][0] == pytest.approx(0.05)
 
 
+def test_build_requires_hashed_observation_provenance(tmp_path):
+    import pandas as pd
+    wd = _fixture_weather(tmp_path)
+    csv = tmp_path / "field_timeseries.csv"
+    pd.DataFrame([{"field": 184, "date": "2020-01-01", "sensor": "L30", "SAVI": 0.4,
+                   "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.0, "BT_K": 288.0,
+                   "RENDVI": np.nan}]).to_csv(csv, index=False)
+    with pytest.raises(SystemExit, match="missing field-timeseries provenance"):
+        st.build(str(csv), str(wd), str(tmp_path / "out"), {184}, expected_fields=1)
+
+
 def test_build_writes_tensor_and_structural_labels(tmp_path):
     import pandas as pd
     wd = _fixture_weather(tmp_path)
@@ -134,6 +145,10 @@ def test_build_writes_tensor_and_structural_labels(tmp_path):
     pd.DataFrame([{"field": 184, "date": "2020-01-01", "sensor": "L30", "SAVI": 0.4,
                    "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.0, "BT_K": 288.0,
                    "RENDVI": np.nan}]).to_csv(csv, index=False)
+    from local_tools.common import sha256_file
+    (tmp_path / "run_manifest.json").write_text(json.dumps({
+        "csv_sha256": sha256_file(csv), "n_rows": 1, "fields": [184]
+    }))
     out = tmp_path / "tensor_out"
     m = st.build(str(csv), str(wd), str(out), {184}, expected_fields=1)
     d = np.load(out / "tensor.npz")

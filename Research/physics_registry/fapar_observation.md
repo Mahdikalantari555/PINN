@@ -46,9 +46,9 @@ Workflow [48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48
 |---|---|---:|---:|---:|
 | Primary | Fixed linear NDVI | 0.3034 ± 0.0196 | reference | — |
 | Primary | Isotonic NDVI | 0.2348 ± 0.0479 | −0.0686 | 1/8 |
-| Primary | Isotonic SAVI (L=0.5) | 0.2256 ± 0.0453 | −0.0778 | 1/8 |
+| Primary | Isotonic SAVI (L=0.5) | 0.2256 ± 0.0491 | −0.0778 | 1/8 |
 | Independent twin | Fixed linear NDVI | 0.2724 ± 0.0178 | reference | — |
 | Independent twin | Isotonic NDVI | 0.3220 ± 0.0480 | +0.0496 | 8/8 |
-| Independent twin | Isotonic SAVI (L=0.5) | 0.3364 ± 0.046? | +0.0640 | 8/8 |
+| Independent twin | Isotonic SAVI (L=0.5) | 0.3364 ± 0.0422 | +0.0640 | 8/8 |
 
 SAVI gives a small additional in-domain improvement over isotonic NDVI (mean RMSE 0.2256 vs 0.2348), but it does not solve domain transfer: it is worse than the fixed NDVI baseline on all 8 twin folds. This supports the literature-based concern that a vegetation-index calibration depends on the observation operator/background. Do not select either isotonic map as a global sensor-independent fAPAR retrieval. SAVI remains a promising soil-adjusted predictor for a sensor-/soil-specific model, pending real reference data.

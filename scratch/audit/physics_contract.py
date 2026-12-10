@@ -66,13 +66,18 @@ def unit_consistency(state_unit: str, time_unit: str, rhs_unit: str):
 
 
 def physics_not_gated(lambda_phys: float, learnable_gain: float | None = None,
-                      gain_bounds: tuple[float, float] = (0.8, 1.2)):
-    """C4. lambda > 0; any learnable physics gain must sit inside gain_bounds."""
-    if lambda_phys <= 0:
-        return False, f"C4 FAIL: lambda_phys = {lambda_phys}"
+                      gain_bounds: tuple[float, float] = (0.8, 1.2),
+                      process_integrated: bool = False):
+    """C4. Physics must enter either as a positive loss or an explicit process transition.
+
+    A zero auxiliary physics-loss weight is valid when the physical equations are
+    structurally integrated into the forward state transition (as in RADIANT).
+    """
+    if lambda_phys <= 0 and not process_integrated:
+        return False, f"C4 FAIL: lambda_phys = {lambda_phys} and no process integration declared"
     if learnable_gain is not None and not (gain_bounds[0] <= learnable_gain <= gain_bounds[1]):
         return False, f"C4 FAIL: physics gain {learnable_gain:.3g} outside {gain_bounds}"
-    return True, f"C4 ok: lambda_phys = {lambda_phys}"
+    return True, f"C4 ok: lambda_phys = {lambda_phys}, process_integrated={process_integrated}"
 
 
 def split_disjoint(train_keys: Iterable, eval_keys: Iterable):

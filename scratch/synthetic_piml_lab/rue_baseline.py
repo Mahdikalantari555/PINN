@@ -152,7 +152,8 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
 
 
 def crop_prior_arrays(crop_types) -> dict:
-    """Return ordered crop RUE, maturity and base-temperature prior arrays."""
+    """Return ordered crop-specific synthetic RUE priors."""
+
     rows = [CROP_PARAMETERS[name] for name in crop_types]
     return {"crop_rue_values": [row["rue"] for row in rows]}
 

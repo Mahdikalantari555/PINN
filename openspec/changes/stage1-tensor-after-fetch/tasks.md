@@ -6,3 +6,4 @@
 - [x] 1.5 Emit `tensor.npz` (untracked) + `tensor_manifest.json`; split labels `causal_nowcast_early` / `true_forecast_risk`. — 32 fields, 961 arrays; forecast boundary `2025-10-01T00:00` from verified manifest; `s_prior=NaN`.
 - [x] 1.6 QA report: coverage table, Δt distribution on joined rows, dual-collapse audit; pytest green. — `tensor_qa.md`; 27 pytest passed with `RuntimeWarning` as error.
 - [ ] 1.7 Hand off to `d2-d8-g2-report`; update root OpenSpec `tasks.md` only after review.
+- [x] 1.8 Harden tensor input integrity: contiguous/unique daily and hourly axes, exact manifest bounds, variable lengths/units, cross-field forecast-boundary consistency, no duplicate date/sensor observations, finite complete forecast leads, bounded valid_frac, and hashed field-timeseries provenance. Synthetic tests run in CPU CI; the local extraction must be rerun once to emit csv_sha256 in run_manifest.json.

@@ -96,6 +96,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Field-group and chronological split helpers; config/observation hashes and JSON manifests.
 - [x] Metrics and first Application 10 interpolation/persistence baselines.
 - [x] First analytical Application 04 RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics.
+- [x] Multi-seed RUE baseline evaluator with per-seed metrics and mean/std; no parameter tuning is performed.
 - [x] CLI smoke, NDVI baseline and RUE baseline commands.
 - [x] Fixed CI bug where a healthy short simulation was rejected because the default stress window started after simulation end.
 - [x] Added finite-value and non-negative RUE validation to the physical equation primitives, with regression tests.

@@ -46,6 +46,7 @@ def main() -> None:
     anomaly.add_argument("--threshold", type=float, default=3.0)
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
+    rue_cal.add_argument("--quick", action="store_true", help="use a compact smoke-test parameter grid")
     rue_sens = sub.add_parser("rue-sensitivity", help="run a local one-at-a-time RUE parameter sensitivity audit")
     rue_sens.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
@@ -108,7 +109,16 @@ def main() -> None:
         print(json.dumps(result, sort_keys=True))
         return
     if args.command == "rue-calibrate":
-        result = calibrate_rue_baseline(config, args.calibration_seeds, args.validation_seeds)
+        quick_grid = {
+            "rue_g_mj": (1.8, 2.4, 3.0),
+            "ndvi_min": (0.10,),
+            "ndvi_max": (0.80,),
+            "temperature_width_c": (8.0, 11.0),
+            "initial_soil_water_fraction": (0.22, 0.29),
+        } if args.quick else None
+        result = calibrate_rue_baseline(
+            config, args.calibration_seeds, args.validation_seeds,
+            parameter_grid=quick_grid)
         print(json.dumps(result, sort_keys=True))
         return
     if args.command == "rue-cross-generator":

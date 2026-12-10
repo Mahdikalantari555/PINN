@@ -21,7 +21,7 @@ class RadiantConfig:
     tmax_c: float = 45.0
     event_temperature: float = 0.5
     event_sparsity_weight: float = 1e-3
-    dynamics_weight: float = 0.0  # reserved; no independent closure loss is implemented yet
+    dynamics_weight: float = 0.0  # reserved; no independent closure loss is implemented yet\n    canopy_removal_fraction: float = 0.70  # provisional; requires local calibration\n    residue_return_fraction: float = 0.70  # provisional; requires local calibration
     kl_weight: float = 1e-3
     residual_weight: float = 0.1
     forecast_weight: float = 0.1
@@ -50,6 +50,8 @@ class RadiantConfig:
             raise ValueError("CPU threads and batch size must be positive")
         if self.dynamics_weight != 0:
             raise ValueError("dynamics_weight must be zero until an independent process-closure loss is implemented")
+        if not 0 <= self.canopy_removal_fraction <= 1 or not 0 <= self.residue_return_fraction <= 1:
+            raise ValueError("canopy removal and residue-return fractions must be in [0,1]")
         if not 0 <= self.max_cloud_fraction <= 1:
             raise ValueError("max_cloud_fraction must be in [0,1]")
         years=set(self.train_years)|set(self.validation_years)|set(self.test_years)

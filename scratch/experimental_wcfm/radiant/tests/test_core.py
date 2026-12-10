@@ -383,3 +383,14 @@ def test_independent_scalar_auditor_recomputes_all_mass_ledgers():
     report=audit_process_step(initial,weather,traits,events)
     assert report["status"]=="PASS_INTERNAL_ADVERSARIAL_AUDIT"
     assert max(report["checks_max_abs"].values())<5e-4
+
+
+def test_radiant_process_fit_reports_sla_extinction_nonidentifiability():
+    from radiant.identifiability import fit_radiant_growth_parameters_to_twin
+    twin=generate_twin(2,120,418)
+    report=fit_radiant_growth_parameters_to_twin(twin,0,max_nfev=60)
+    ident=report["identifiability"]
+    assert report["status"] in ("FIT_COMPLETED","FIT_FAILED")
+    assert ident["rank"]<3 or ident["condition_number"]>1e6
+    assert ident["absolute_parameter_correlation"][1][2]>.999
+    assert "oracle_initial_conditions" in report

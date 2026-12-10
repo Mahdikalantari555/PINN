@@ -55,7 +55,7 @@ class ObservationDataset:
     """Model-facing data; deliberately contains no latent target/label arrays."""
     reflectance: np.ndarray
     weather: np.ndarray
-    observation_mask: np.ndarray
+    observation_mask: np.ndarray  # acquisition present; may be cloud-contaminated
     day_index: np.ndarray
     crop_domain: np.ndarray
 
@@ -76,6 +76,8 @@ class GroundTruth:
     stress_severity: np.ndarray
     runoff_mm_day: np.ndarray
     water_balance_error_mm: np.ndarray
+    cloud_mask: np.ndarray
+    missing_mask: np.ndarray
 
 @dataclass(frozen=True)
 class SyntheticBundle:
@@ -217,7 +219,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     cloud = cloud_rng.random((f, p, d)) < cfg.cloud_probability
     observed[cloud] = np.clip(observed[cloud] * .35 + .55, 0.0, 1.0)
     missing = missing_rng.random((f, p, d)) < cfg.missing_probability
-    valid = ~(cloud | missing)
+    valid = ~missing  # clouds remain visible as contaminated observations
     observed = np.clip(observed, 0.0, 1.0).astype(np.float32)
 
     return SyntheticBundle(
@@ -225,6 +227,6 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         truth=GroundTruth(biomass, lai, soil_water, et, ndvi.astype(np.float32),
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
                           stress_type, phase_state, harvest_mask, stress_severity,
-                          runoff, water_balance_error),
+                          runoff, water_balance_error, cloud, missing),
         config=cfg,
     )

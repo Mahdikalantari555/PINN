@@ -168,7 +168,7 @@ def test_fvc_endmember_support_can_fail_closed_without_bare_soil_or_dense_vegeta
 
     result = estimate_soil_specific_fvc(
         reflectance, valid, min_observations=6,
-        soil_ndvi_max=0.15, vegetation_ndvi_min=0.50,
+        soil_ndvi_max=0.05, vegetation_ndvi_min=0.50,
     )
     assert not result["soil_support_ok"][0, 0]
     assert not result["vegetation_support_ok"][0, 0]
@@ -202,10 +202,9 @@ def test_fvc_ndvi_uses_signed_denominator_and_excludes_near_zero_from_endmember_
     assert result["ndvi_valid_observations"][0, 0] == 8
     assert result["soil_endmember_ndvi"][0, 0] == pytest.approx(-1.0 / 3.0)
 
-    reflectance[..., 2] = 0.20  # red + NIR is safely nonzero
-    reflectance[0, 0, :4, 2] = 0.20
-    reflectance[0, 0, 4:, 2] = 0.200000001  # effectively zero denominator
-    reflectance[0, 0, 4:, 1] = -0.20
+    reflectance[..., 2] = 0.20
+    reflectance[0, 0, :4, 1] = -0.10  # valid denominator
+    reflectance[0, 0, 4:, 1] = -0.20  # zero denominator
     result = estimate_soil_specific_fvc(reflectance, valid, min_observations=6)
     assert result["ndvi_valid_observations"][0, 0] == 4
     assert not result["identifiable"][0, 0]

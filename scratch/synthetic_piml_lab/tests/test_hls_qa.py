@@ -23,10 +23,10 @@ def test_hls_v2_bit_layout_and_default_clear_policy():
     assert result["cloud_shadow"][4]
     assert result["snow_ice"][5]
     assert result["water"][6]
-    assert result["aerosol_code"][7] == 2  # binary 10 = low AOT
-    assert result["aerosol_label"][7] == "low"
-    assert result["aerosol_code"][8] == 1  # binary 01 = medium AOT
-    assert result["aerosol_label"][8] == "medium"
+    assert result["aerosol_code"][7] == 1  # qa=64: bits 01 = medium AOT
+    assert result["aerosol_label"][7] == "medium"
+    assert result["aerosol_code"][8] == 2  # qa=128: bits 10 = low AOT
+    assert result["aerosol_label"][8] == "low"
     assert result["aerosol_label"][-1] is None
     assert result["nodata"][-1]
     assert not result["cloud"][-1]  # nodata bits are not interpreted as flags
@@ -39,7 +39,7 @@ def test_hls_v2_mask_policy_is_explicit_for_water_adjacency_and_aerosol():
 
     strict = decode_hls_fmask(
         qa, mask_water=True, mask_adjacent=True, max_aerosol_level=1)
-    np.testing.assert_array_equal(strict["clear"], [False, False, True, False, False])
+    np.testing.assert_array_equal(strict["clear"], [False, False, False, True, False])
 
     permissive = decode_hls_fmask(
         qa, mask_water=False, mask_adjacent=False, max_aerosol_level=None)

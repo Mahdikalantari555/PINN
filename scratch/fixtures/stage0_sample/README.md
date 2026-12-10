@@ -48,12 +48,12 @@ arrays of the same nominal location. Do not stack them without resampling.
 from. Values are copied, never resampled or rescaled: what is here is bit-identical
 to the archive window.
 
-Rebuild (read-only on the archive):
+Rebuild (read-only on the archive; the existing fixture is replaced only when you pass the explicit `--replace` flag):
 
 ```bash
 cd /home/mahdi/RS/Thesis/PINN
 PYTHONPATH=scratch /home/mahdi/micromamba/envs/geo/bin/python -X utf8 \
-  -m synthetic_piml_lab.make_stage0_fixture
+  -m synthetic_piml_lab.make_stage0_fixture --replace
 ```
 
 ## Licence

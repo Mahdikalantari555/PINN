@@ -65,3 +65,15 @@ def test_heat_stress_suppresses_growth_and_latent_states_stay_bounded():
     assert np.all((stressed.truth.soil_water_fraction >= .04) &
                   (stressed.truth.soil_water_fraction <= .46))
     assert np.isfinite(stressed.truth.ndvi).all()
+
+def test_cloud_contamination_is_observed_but_missing_acquisitions_are_masked():
+    cloudy = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=3,
+        days=60, cloud_probability=1.0, missing_probability=0.0, seed=4))
+    assert cloudy.truth.cloud_mask.all()
+    assert not cloudy.truth.missing_mask.any()
+    assert cloudy.observations.observation_mask.all()
+    missing = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=3,
+        days=60, cloud_probability=0.0, missing_probability=1.0, seed=4))
+    assert not missing.truth.cloud_mask.any()
+    assert missing.truth.missing_mask.all()
+    assert not missing.observations.observation_mask.any()

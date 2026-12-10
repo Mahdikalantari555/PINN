@@ -48,8 +48,10 @@ class SimulationConfig:
         for name in ("cloud_probability", "missing_probability"):
             if not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be in [0, 1]")
-        if self.optical_noise_std < 0 or self.spatial_heterogeneity < 0:
-            raise ValueError("noise and heterogeneity must be non-negative")
+        for name in ("optical_noise_std", "spatial_heterogeneity"):
+            value = getattr(self, name)
+            if not np.isfinite(value) or value < 0:
+                raise ValueError(f"{name} must be finite and non-negative")
         return self
 
 @dataclass(frozen=True)

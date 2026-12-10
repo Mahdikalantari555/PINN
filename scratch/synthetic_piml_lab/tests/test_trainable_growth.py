@@ -80,3 +80,23 @@ def test_multiseed_growth_sweep_rejects_overlapping_seed_groups():
     with pytest.raises(ValueError, match="disjoint"):
         evaluate_growth_seed_sweep(
             cfg, train_seeds=[1, 2], validation_seeds=[2, 3], epochs=1)
+
+
+def test_misspecified_physics_is_explicit_negative_control():
+    from synthetic_piml_lab.trainable_growth import compare_physics_negative_control
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=2, days=50, seed=191,
+                           crop_types=("maize",), cloud_probability=0,
+                           missing_probability=.05)
+    training = generate_dataset(cfg)
+    validation = generate_independent_twin(SimulationConfig(
+        n_fields=1, pixels_per_field=2, days=50, seed=192,
+        crop_types=("maize",), cloud_probability=0, missing_probability=.05))
+    result = compare_physics_negative_control(
+        training, validation, epochs=2, seed=7, physics_weight=1.0)
+    assert set(result["models"]) == {"nn", "pinn", "pinn_misspecified"}
+    assert result["models"]["pinn"]["physics_is_negative_control"] is False
+    assert result["models"]["pinn_misspecified"]["physics_is_negative_control"] is True
+    assert result["models"]["pinn"]["final_losses"]["physics_loss"] > 0
+    assert result["models"]["pinn_misspecified"]["final_losses"]["physics_loss"] > 0
+    assert result["models"]["nn"]["physics_weight"] == 0
+    assert "falsification" in result["claim_boundary"]

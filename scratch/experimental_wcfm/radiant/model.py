@@ -112,10 +112,12 @@ class RADIANTModel(nn.Module):
         event_logits=self.event_head(torch.cat((ctx,weather),dim=-1))
         temp=self.config.event_temperature if temperature is None else float(temperature)
         event_prob=torch.sigmoid(event_logits/temp)
-        # Residual is bounded and reported separately from physical transition.
-        residuals=self.residual_head(torch.cat((ctx,weather,
-            torch.zeros((*weather.shape[:2],7),device=weather.device,dtype=weather.dtype)),dim=-1))
-        states,diag=rollout(s0,weather[...,:6],traits,event_prob,residuals,
+        # State-conditioned discrepancy correction: each daily residual sees
+        # the current physical state rather than a constant zero placeholder.
+        def residual_fn(state_t,weather_t,t):
+            return self.residual_head(torch.cat((ctx[:,t],weather_t,state_t),dim=-1))
+        states,diag=rollout(s0,weather[...,:6],traits,event_prob,
+                           residual_fn=residual_fn,
                            par_fraction=self.config.par_fraction,fapar_k=self.config.fapar_k,
                            canopy_removal_fraction=self.config.canopy_removal_fraction,
                            residue_return_fraction=self.config.residue_return_fraction)

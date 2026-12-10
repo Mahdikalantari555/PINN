@@ -25,6 +25,7 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
     truth["rue_g_mj"]=np.zeros(b,np.float32)
     truth["biomass_capacity_g_m2"]=np.zeros(b,np.float32)
     truth["initial_soil_water"]=np.zeros(b,np.float32)
+    truth["seasonal_multiplier"]=np.ones((b,d),np.float32)
     for i in range(b):
         phase=rng.uniform(-.3,.3)
         day=np.arange(d)
@@ -50,6 +51,7 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
             stress=0.45 if stress_start<=t<stress_start+stress_len else 1.0
             temp_factor=np.exp(-((tmean[t]-27)/13)**2)
             seasonal=rng.uniform(.985,1.015)
+            truth["seasonal_multiplier"][i,t]=seasonal
             biomass=max(1.,biomass+(rue*weather[i,t,0]*(.45+.5*soil)*temp_factor*stress*(1-biomass/capacity)-.001*biomass)*seasonal)
             event=1. if t==event_day else 0.
             if event: biomass*=rng.uniform(.12,.35)
@@ -87,3 +89,55 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
                  "column_names":["blue","green","red","nir","swir1","swir2","rededge1","rededge2"],"domain":"independent_synthetic_twin"})
     truth["cloud_contamination"]=cloud_truth
     return TwinData(batch,truth,int(seed))
+
+
+
+def recover_twin_growth_parameters(twin: TwinData, pixel_index: int, *, fapar_noise_std=0.0, seed=0):
+    """Recover RUE and biomass capacity from the independent twin's optical fAPAR series.
+
+    This is an oracle/identifiability probe, not a RADIANT-model score: soil water,
+    stress timing, and event days are treated as known covariates. Biomass is
+    inferred by inverting the twin's documented saturating fAPAR observation.
+    """
+    if not 0 <= pixel_index < twin.batch.reflectance.shape[0]:
+        raise IndexError("pixel_index outside twin")
+    if fapar_noise_std < 0:
+        raise ValueError("fAPAR noise standard deviation must be non-negative")
+    truth=twin.truth; i=int(pixel_index)
+    rng=np.random.default_rng(seed)
+    observed=np.asarray(truth["fapar"][i],float).copy()
+    if fapar_noise_std:
+        observed=np.clip(observed+rng.normal(0,fapar_noise_std,observed.shape),1e-6,1-1e-6)
+    biomass=-np.log1p(-np.clip(observed,1e-6,1-1e-6))/.00075
+    weather=np.asarray(twin.batch.weather[i],float)
+    soil=np.asarray(truth["soil_water"][i],float)
+    stress=np.asarray(truth["stress"][i],float)
+    event=np.asarray(truth["event"][i],bool)
+    seasonal=np.asarray(truth["seasonal_multiplier"][i],float)
+    tmean=weather[:,3]
+    temp_factor=np.exp(-((tmean-27)/13)**2)
+    stress_factor=1-.55*stress
+    # The current-day event is a discontinuous removal; omit those transitions.
+    valid=(~event[1:])&(weather[1:,0]>0)&np.isfinite(biomass[1:])&np.isfinite(biomass[:-1])
+    prev=biomass[:-1][valid]
+    delta=biomass[1:][valid]-prev
+    mult=seasonal[1:][valid]
+    q=(weather[1:,0][valid]*(.45+.5*soil[1:][valid])*
+       temp_factor[1:][valid]*stress_factor[1:][valid]*mult)
+    y=delta+.001*prev*mult
+    design=np.column_stack((q,-q*prev))
+    if design.shape[0]<3:
+        raise ValueError("insufficient event-free transitions for parameter recovery")
+    beta,_,rank,singular=np.linalg.lstsq(design,y,rcond=None)
+    condition=float(singular[0]/singular[-1]) if singular.size and singular[-1]>0 else float("inf")
+    if rank<2 or beta[0]<=0 or beta[1]<=0:
+        raise ValueError("RUE/capacity are not identifiable from this twin sequence")
+    estimate_rue=float(beta[0]); estimate_capacity=float(beta[0]/beta[1])
+    return {"status":"RECOVERED","claim":"independent-twin oracle probe; known soil/stress covariates",
+            "pixel_index":i,"n_transitions":int(design.shape[0]),"design_rank":int(rank),
+            "condition_number":condition,"estimated_rue_g_mj":estimate_rue,
+            "estimated_capacity_g_m2":estimate_capacity,
+            "true_rue_g_mj":float(truth["rue_g_mj"][i]),
+            "true_capacity_g_m2":float(truth["biomass_capacity_g_m2"][i]),
+            "rue_abs_error":abs(estimate_rue-float(truth["rue_g_mj"][i])),
+            "capacity_abs_error":abs(estimate_capacity-float(truth["biomass_capacity_g_m2"][i]))}

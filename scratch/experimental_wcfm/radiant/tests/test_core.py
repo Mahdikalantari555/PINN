@@ -272,3 +272,17 @@ def test_independent_twin_uses_annual_forcing_and_is_seed_reproducible():
     assert np.all((a.truth["biomass_capacity_g_m2"]>=6400)&(a.truth["biomass_capacity_g_m2"]<=7200))
     assert not np.array_equal(a.batch.weather,c.batch.weather)
     assert "candidate_physics" not in a.batch.metadata
+
+
+
+def test_independent_twin_rue_and_capacity_recovery_from_fapar():
+    from radiant.simulator import recover_twin_growth_parameters
+    twin=generate_twin(2,730,771)
+    report=recover_twin_growth_parameters(twin,0)
+    assert report["status"]=="RECOVERED"
+    assert report["design_rank"]==2
+    assert report["rue_abs_error"]<1e-4
+    assert report["capacity_abs_error"]<1.0
+    noisy=recover_twin_growth_parameters(twin,1,fapar_noise_std=0.001,seed=12)
+    assert noisy["n_transitions"]>500
+    assert np.isfinite(noisy["condition_number"])

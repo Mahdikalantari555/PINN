@@ -3,6 +3,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 import pytest
+import numpy as np
 from synthetic_piml_lab.rue_calibration import calibrate_rue_baseline
 from synthetic_piml_lab.simulator import SimulationConfig
 

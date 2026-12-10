@@ -120,7 +120,7 @@ Branch: `feat/radiant-validation-completion`
 - **Not passed:** official HLS/Sentinel SRF files and a real 100,000-sample PROSAIL oracle run were not available. The added test uses a fake oracle to validate integration mechanics only.
 
 ### Gate B — model-level parameter identifiability
-- Added `radiant.identifiability` with central finite-difference Jacobians, parameter-scale-aware SVD rank/condition/sensitivity analysis, and bounded least-squares recovery for a caller-supplied forward operator.
+- Added `radiant.identifiability` with central finite-difference Jacobians, parameter-scale-aware SVD rank/condition/sensitivity analysis, and bounded least-squares recovery for a caller-supplied forward operator.\n- Added a process-level fit to independent twin fAPAR. The controlled experiment exposes an SLA/extinction-coefficient trade-off: fAPAR alone constrains their product, not both parameters separately.
 - **Not passed:** no independent HLS observation fit or neural RADIANT parameter recovery was executed. The existing independent-twin oracle recovery remains a separate software probe with known latent covariates.
 
 ### Gate C — stock-flow conservation

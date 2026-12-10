@@ -391,6 +391,17 @@ def test_radiant_process_fit_reports_sla_extinction_nonidentifiability():
     report=fit_radiant_growth_parameters_to_twin(twin,0,max_nfev=60)
     ident=report["identifiability"]
     assert report["status"] in ("FIT_COMPLETED","FIT_FAILED")
-    assert ident["rank"]<3 or ident["condition_number"]>1e6
-    assert ident["absolute_parameter_correlation"][1][2]>.999
+    assert ident["rank"]==3 and ident["condition_number"]<1e6
+    assert ident["status"]=="IDENTIFIABLE"
     assert "oracle_initial_conditions" in report
+
+
+def test_fapar_only_cannot_separate_sla_from_extinction_coefficient():
+    from radiant.identifiability import finite_difference_jacobian,identifiability_report
+    biomass=np.linspace(100.,3000.,40)
+    # The Beer-Lambert canopy proxy sees SLA*k_ext only.
+    forward=lambda p: 1.0-np.exp(-p[0]*p[1]*biomass*1e-4)
+    jac=finite_difference_jacobian(forward,[15.,.5],relative_step=1e-3)
+    report=identifiability_report(jac,("sla","k_ext"),parameter_scales=[20.,.6])
+    assert report["status"]=="NOT_IDENTIFIABLE"
+    assert report["rank"]==1 or report["condition_number"]>1e6

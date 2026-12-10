@@ -91,3 +91,10 @@ def test_default_healthy_config_allows_short_simulation():
 def test_active_stress_must_overlap_simulation_window():
     with pytest.raises(ValueError, match="active stress window"):
         SimulationConfig(days=45, stress_type="water", stress_start_day=55).validate()
+
+
+def test_config_rejects_non_finite_noise_and_heterogeneity():
+    with pytest.raises(ValueError, match="optical_noise_std"):
+        SimulationConfig(optical_noise_std=float("nan")).validate()
+    with pytest.raises(ValueError, match="spatial_heterogeneity"):
+        SimulationConfig(spatial_heterogeneity=float("inf")).validate()

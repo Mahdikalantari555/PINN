@@ -164,3 +164,15 @@ NumPy CPU workflow [48620388106](https://github.com/Mahdikalantari555/PINN/actio
 | Independent twin | 0.3062 ± 0.0206 | 0.2626 ± 0.0245 | −0.0436 | 0/3 |
 
 The 3-fold sweep reverses the single-seed result: isotonic calibration improves RMSE in all three folds on both holdout families. Mean reduction is approximately 39% in-domain and 14% on the twin. This is promising evidence that a monotone observation calibration can help in this synthetic setup, but only when calibrated on separate synthetic latent fAPAR. Three tiny folds remain insufficient for a scientific claim; increase seed count and sample size before selecting the mapping. The method is not field-ready because real fAPAR labels are unavailable and the mapping may be sensor-, soil- and crop-dependent.
+
+
+### Eight-fold, larger-sample follow-up (supersedes the 3-fold twin result)
+
+NumPy CPU workflow [48620739192](https://github.com/Mahdikalantari555/PINN/actions/runs/48620739192) passed. Eight disjoint seed triplets (train 831–838, primary validation 841–848, twin validation 851–858), 16 quantile bins, and 1,080 pixel-days per holdout per fold:
+
+| Holdout | Fixed linear RMSE (mean ± SD) | Isotonic RMSE (mean ± SD) | Mean paired ΔRMSE | Isotonic worse fraction |
+|---|---:|---:|---:|---:|
+| Primary | 0.3034 ± 0.0196 | 0.2348 ± 0.0479 | −0.0686 | 1/8 |
+| Independent twin | 0.2724 ± 0.0178 | 0.3220 ± 0.0480 | +0.0496 | 8/8 |
+
+Conclusion: the isotonic calibration improves the primary-generator holdout on average (about 23% lower RMSE), but **fails to transfer** to the independent twin, where it is worse in every fold (about 18% higher RMSE). The earlier 3-fold twin improvement was not robust to the larger 8-fold protocol. Do not adopt a single global NDVI→fAPAR isotonic mapping. This is evidence for observation-operator dependence; future work must either calibrate separately for a known sensor/soil regime with real reference data, or use a physically grounded observation operator with uncertainty. The current model-facing dataset has no real fAPAR labels, so the synthetic calibrator is not deployable as-is.

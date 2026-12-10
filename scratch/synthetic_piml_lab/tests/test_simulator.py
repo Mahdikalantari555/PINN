@@ -80,3 +80,14 @@ def test_cloud_contamination_is_observed_but_missing_acquisitions_are_masked():
     assert not missing.truth.cloud_mask.any()
     assert missing.truth.missing_mask.all()
     assert not missing.observations.observation_mask.any()
+
+
+def test_default_healthy_config_allows_short_simulation():
+    bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=2, days=45))
+    assert bundle.observations.reflectance.shape == (1, 2, 45, 3)
+    assert not bundle.truth.stress_mask.any()
+
+
+def test_active_stress_must_overlap_simulation_window():
+    with pytest.raises(ValueError, match="active stress window"):
+        SimulationConfig(days=45, stress_type="water", stress_start_day=55).validate()

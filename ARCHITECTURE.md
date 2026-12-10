@@ -2,8 +2,8 @@
 
 > **خلاصهٔ فارسی:** این سند منبع حقیقت معماری است. هر مدل، معادله، واحد، ورودی، هدف، تقسیم داده، ادعا و نقص شناخته‌شده اینجا ثبت می‌شود. هر تغییر در کد مدل بدون به‌روزرسانی این سند ناقص است (AGENTS.md، «Physics Integrity Gate»). نمره‌ها و ادعاها فقط با artifact.
 
-**Last updated:** 2026-12-09 (created after the physics-integrity review; see `Research/34_Physics_Integrity_Fix_Plan.md`)
-**Claim ceiling:** L2 (no field labels). **G2 verdict stands:** PISSM-Full not admitted; fallback `DOY/AGDD + OU → A2`; G3 forbidden.
+**Last updated:** 2026-12-10 (synthetic experiment pipeline added; physics-integrity review: `Research/34_Physics_Integrity_Fix_Plan.md`)
+**Claim ceiling:** component-specific. `train_real_pinn.py` is L1 only (`Research/36_`); selected gap-fill/emulation tasks have separate L2 evidence; no model has field-ground-truth validation. **G2 verdict stands:** PISSM-Full not admitted; fallback `DOY/AGDD + OU → A2`; G3 forbidden.
 **Update rule:** edit §2–§6 in the same commit as any model/loss/eval change; append a line to §7.
 
 ---
@@ -28,6 +28,8 @@
 | RM | Residual GRU (NDVI, bio, fw heads) | `scratch/residual_model.py`, `train_residual.py`, `residual_eval.py` | gap reconstructor | L2 | **NO — loss = rec only** | MAE 0.07728 vs DOY climatology 0.09522 (not vs GF-E1) |
 | RP | "Real PINN" ODE-residual MLP | `scratch/train_real_pinn.py` | intended core | F1–F5 integrity rewrite done (`6fbe301`); **L1 in-model only, predictive skill NOT demonstrated** (not PDE-PINN, no stress claim) | gradient flows (SGD probe), physics live | assessment: `Research/36_F1F5_Retrain_Assessment_FA.md` |
 | AUD | Physics-integrity auditor + runtime contract | `scratch/audit/`, `skills/physics-integrity-audit/`, `agents/physics-auditor.md` | gate | active | — | 9 tests |
+| SYN | Independent synthetic crop-growth experiment | `scratch/synthetic_experiment/`, `scratch/synthetic_experiment.py` | synthetic-only model comparison | implemented; no real-data claims | hybrid APAR/GDD residual + observed moisture-proxy head | end-to-end CPU run: `scratch/results/synthetic_experiments/demo/`; 21/7/16 farms, seed 42, about 12 s; report is synthetic-only |
+| PHY | Reusable physics-engine scaffold | `scratch/physics_engine/` | unit-aware NumPy/Torch process graph + calibration/strategy contracts | scaffold only; no real-data adapter or evaluation | selectable modules; none implicitly enabled | 8 software tests; full audit/API/plan: `Research/39_Physics_Engine_Audit_Architecture_And_Plan.md`; real-data vertical slice blocked on absent inputs |
 
 ## 3. Target architecture (agreed direction, not yet implemented)
 
@@ -50,17 +52,19 @@ Sentinel-1 VV/VH (per orbit)        ─┘                                  │
 
 Loss: `L = L_obs(masked y) + λ·L_phys + μ·L_prior`, λ>0 fixed by label-free criterion (held-out reconstruction + residual share + parameter plausibility). No learnable physics gain.
 
-## 4. Equations, units and data contract of the CURRENT RP (as coded, 2026-12-09)
+## 4. Equations, units and data contract of RP (as coded, 2026-12-10)
 
-| Quantity | Coded as | Unit as coded | Problem |
+F1–F5 have been implemented in `scratch/train_real_pinn.py` and reviewed in `Research/36_F1F5_Retrain_Assessment_FA.md`. This records engineering status, not predictive skill.
+
+| Quantity | Current implementation | Unit / semantics | Remaining caveat |
 |---|---|---|---|
-| state B | MLP sigmoid output | dimensionless [0,1] | RHS is g DM m⁻² d⁻¹ → unit mismatch (D3) |
-| time | `arange(n)/n` per pixel | row-index fraction | not days, irregular sampling ignored (D4) |
-| APAR | `10.0 · clamp(y)` | "MJ m⁻² d⁻¹" | uses the **observed target** y (D1); real Rs unused (D2) |
-| f_W, f_VPD, s_vig | ones | — | stress not representable (D5) |
-| physics gain | `sigmoid(physics_scale)` learnable | — | optimiser can shrink physics (D6) |
-| encoder input | (t, AGDD, f_T, DOY sin/cos) | — | sees no observation → climatology curve (D7) |
-| evaluation | MAE over all windows | — | train data scored, no split (D8) |
+| state B | integrated daily canopy state | dimensionless [0,1] | relative state, not biomass/LAI |
+| time | actual date span expanded to daily steps | days; RHS d⁻¹ | assumed daily weather interpolation |
+| APAR | model-state fAPAR × PAR from Rs channel | MJ m⁻² d⁻¹ | RUE and scales remain literature priors |
+| f_W | bounded differentiable curve over a weather-derived deficit proxy | [0,1] availability factor | irrigation/soil water are not independently observed |
+| physics weight | fixed positive `LAMBDA_PHYS` | dimensionless | ablations and out-of-domain validation still needed |
+| encoder | GRU over masked observations + weather | causal per sequence | current held-out split is by pixels within the same fields/period |
+| empirical evidence | held-out-pixel reconstruction | L1 in-model only | poor baseline-relative skill; see `Research/36_`; no stress/yield claim |
 
 Data contract unchanged (AGENTS.md): METRIC never an input; Stage-1 weather and Stage-2 S1 only with provenance; no field labels.
 
@@ -75,14 +79,14 @@ Data contract unchanged (AGENTS.md): METRIC never an input; Stage-1 weather and 
 
 | ID | Defect | Where | Audit rule | Severity | Status | Fix (Research/34 step) |
 |---|---|---|---|---|---|---|
-| D1 | Observed target y inside APAR | `train_real_pinn.py:505,510` | R1 | HIGH | open | F2 |
-| D2 | Constant PAR 10, real Rs unused | `train_real_pinn.py:509` | R4 | HIGH | open | F2 |
-| D3 | State [0,1] vs RHS g m⁻² d⁻¹ | `train_real_pinn.py` physics_prediction | C3 | HIGH | open | F1 |
-| D4 | Row index as time | `train_real_pinn.py:459` | R7 | HIGH | open | F1 |
-| D5 | f_W/f_VPD/s_vig locked to 1 | `train_real_pinn.py:211-212,304,401,457-458,512-514` | R2 | HIGH | open | F3 |
-| D6 | Learnable physics gain | `train_real_pinn.py:114` | R5 | HIGH | open | F4 |
-| D7 | Encoder blind to observations | `train_real_pinn.py` build_pixel_arrays | review | HIGH | open | F5 |
-| D8 | Eval on training data, 5 epochs | `train_real_pinn.py:534,585` | R8 | MEDIUM | open | F6 |
+| D1 | Observed target y inside APAR | historical `train_real_pinn.py` | R1 | HIGH | fixed in F2; covered by `test_real_pinn.py` (no skill claim implied) | F2, `Research/36_` |
+| D2 | Constant PAR 10, real Rs unused | historical `train_real_pinn.py` | R4 | HIGH | fixed in F2; real Rs channel is used | F2, `Research/36_` |
+| D3 | State [0,1] vs RHS g m⁻² d⁻¹ | historical `train_real_pinn.py` | C3 | HIGH | fixed in F1; B is dimensionless and RHS d⁻¹ | F1, `Research/36_` |
+| D4 | Row index as time | historical `train_real_pinn.py` | R7 | HIGH | fixed in F1; integration uses daily steps from actual dates | F1, `Research/36_` |
+| D5 | f_W/f_VPD/s_vig locked to 1 | historical `train_real_pinn.py` | R2 | HIGH | fixed in F3/F9 scope; f_W is live, unsupported f_VPD is omitted | F3, `Research/36_` |
+| D6 | Learnable physics gain | historical `train_real_pinn.py` | R5 | HIGH | fixed in F4; physics weight is fixed | F4, `Research/36_` |
+| D7 | Encoder blind to observations | historical `train_real_pinn.py` | review | HIGH | fixed in F5; encoder receives masked observations | F5, `Research/36_` |
+| D8 | Evaluation/baseline protocol insufficient for L2 | `train_real_pinn.py` | R8 | MEDIUM | partially resolved: disjoint held-out pixels, but matched full-set baselines and independent year/field validation are absent; L1 ceiling retained | F6, `Research/36_` |
 | D9 | Residual GRU physics dead (`loss = rec`) | `train_residual.py:136` | R3 | HIGH | open | F7 |
 | D10 | RM compared with DOY climatology, not GF-E1 | `residual_eval.py` | review | MEDIUM | open | F6 |
 | D11 | Hardcoded `/home/mahdi/...` paths (10 files) | various | R6 | MEDIUM | open | F8 |
@@ -92,3 +96,25 @@ Data contract unchanged (AGENTS.md): METRIC never an input; Stage-1 weather and 
 ## 7. Change log
 
 - 2026-12-09 — created; inventory, target architecture, defect register D1–D13 from the review; auditor (R1–R8, C1–C5) added. Audit on HEAD: 14 HIGH, 17 MEDIUM, 0 waived.
+- 2026-12-10 — RP F1–F5 defect statuses reconciled with `Research/36_`; added SYN independent synthetic simulator/SSM/GRU/hybrid experiment. End-to-end run outputs and limitations are recorded in `scratch/results/synthetic_experiments/demo/research_report.md` (synthetic-only).
+- 2026-12-10 — delivered the required reuse-first physics-engine audit/API/dependency graph/mapping/priority plan in `Research/39_Physics_Engine_Audit_Architecture_And_Plan.md`; added PHY API/kernel scaffold with eight software tests. The real-data workflow remains blocked; historic results are not reproduced in this checkout.
+
+## 8. Synthetic experiment architecture (synthetic-only, 2026-12-10)
+
+The generator in `scratch/synthetic_experiment/simulator.py` is independent of the model implementation and does not import M0, PISSM-Full, or RP. Its state is a biomass pool `M` and root-zone water fraction `W`; observations and latent truth are saved separately:
+
+```text
+APAR_t = Rs_t × 0.48 × (1 − exp(−k × LAI_t))
+M[t+1] = clip(M[t] + RUE × APAR_t × fT × fW × fHeat × fOther × sink − senescence(age_t) × M[t])
+W[t+1] = clip(W[t] + (rain + latent_irrigation − ET_demand) / root_capacity, 0, 1)
+B_t = M_t / farm_capacity
+```
+
+The experiment model receives weather plus *past* noisy observations (causal shift); scenario, suppression labels, water truth and reset times are not model inputs. It compares the AGDD reference, persistence, two-sided interpolation (noncausal reconstruction only), local-trend Kalman SSM, sparse-label GRU, and a GRU with OPTRAM-proxy moisture observation loss and a robust APAR/GDD transition residual:
+
+```text
+Bdot_phys = η·APAR(B)·fT(T)·fW_hat·(1−B) − γ(AGDD)·B
+L_phys = Huber((ΔB_hat − Bdot_phys)/0.004, 0)
+```
+
+This physical residual is an experimental prior, not a calibrated crop law. Event detection uses positive forecast-minus-observed optical residuals; validation-control thresholding and synthetic dense truth make evaluation optimistic versus field deployment. Relative BT-like values are not LST. Full code, tests, configuration, artifacts and results: `scratch/synthetic_experiment/` and `scratch/results/synthetic_experiments/demo/`. Results show this first hybrid configuration is worse than persistence/SSM and did not demonstrate stress detection; see the report for subgroup false alarms and ablations. No real data were read.

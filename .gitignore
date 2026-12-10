@@ -27,6 +27,7 @@ scratch/results/figures/
 scratch/results/local_run/
 scratch/results/weather_stage1/
 scratch/results/gapfill/
+scratch/results/synthetic_experiments/
 
 # model checkpoints and model-run outputs (regenerate locally)
 *.pt
@@ -39,7 +40,8 @@ scratch/results/real_pinn/full_train*.log
 scratch/results/real_pinn/full_train*.stdout
 scratch/results/real_pinn/archive_prev/
 
-# local dev virtualenv (this workspace only)
+# local dev virtualenvs (workspace only)
+.venv/
 .venv-improvements/
 
 # fast-anything local tool state

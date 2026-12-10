@@ -51,16 +51,16 @@ def test_waiver_requires_reason_and_rule():
                 if x.rule == "R4" and x.waived]
 
 
-def test_known_defects_in_train_real_pinn_are_flagged():
+def test_real_pinn_f1_f5_integrity_fixes_remain_in_place():
     p = Path(__file__).resolve().parent / "train_real_pinn.py"
     if not p.exists():
         return
-    got = {f.rule for f in pa.audit_source(p.read_text(encoding="utf-8")) if not f.waived}
-    # Regression guard: until Research/34 fixes land these must stay visible.
-    # When a fix lands, delete the rule from this set in the same commit.
-    expected_open = {"R1", "R2", "R4", "R5", "R6", "R7", "R8"}
-    missing = expected_open - got
-    assert not missing, f"auditor no longer sees {missing}: fixed? update Research/34 + ARCHITECTURE.md"
+    findings = [f for f in pa.audit_source(p.read_text(encoding="utf-8")) if not f.waived]
+    high = [f for f in findings if f.severity == "HIGH"]
+    assert not high, f"F1-F5 integrity regression: {high}"
+    # The remaining R6 is a portability warning (hard-coded owner-machine root),
+    # not one of the physics-integrity fixes. Track it separately from HIGH rules.
+    assert {f.rule for f in findings} <= {"R6"}
 
 
 def _rhs_good(apar, f_t, f_w, f_vpd, rue=1.8):

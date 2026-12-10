@@ -87,6 +87,11 @@ def decode_hls_fmask(
         contaminated |= valid & (aerosol_rank > max_aerosol_level)
 
     clear = valid & ~contaminated
+    aerosol_label = np.full(qa.shape, None, dtype=object)
+    aerosol_names = ("climatology", "medium", "low", "high")
+    for code, name in enumerate(aerosol_names):
+        aerosol_label[valid & (aerosol_code == code)] = name
+
     return {
         "valid": valid,
         "nodata": nodata,
@@ -99,9 +104,7 @@ def decode_hls_fmask(
         "water": water,
         "aerosol_level": aerosol_rank,
         "aerosol_code": aerosol_code,
-        "aerosol_label": np.asarray(
-            ["climatology", "medium", "low", "high"], dtype=object
-        )[np.clip(aerosol_code, 0, 3)],
+        "aerosol_label": aerosol_label,
         "claim_boundary": (
             "HLS v2.0 QA bit decoder only; not a cloud-detection algorithm, "
             "not atmospheric correction, and not validation of the input product"

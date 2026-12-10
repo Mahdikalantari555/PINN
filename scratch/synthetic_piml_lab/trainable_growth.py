@@ -68,8 +68,8 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
                        epochs: int = 100, learning_rate: float = 2e-3,
                        physics_weight: float = 1.0, seed: int = 42) -> dict:
     """Train on one generator and evaluate on a separate bundle/generator."""
-    if model_kind not in ("nn", "pinn"):
-        raise ValueError("model_kind must be 'nn' or 'pinn'")
+    if model_kind not in ("nn", "pinn", "pinn_misspecified"):
+        raise ValueError("model_kind must be 'nn', 'pinn' or 'pinn_misspecified'")
     if epochs < 1 or learning_rate <= 0 or physics_weight < 0:
         raise ValueError("invalid training hyperparameters")
     try:
@@ -114,14 +114,18 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
         pred = model(tx) * scale
         data_loss = torch.mean(((pred - ty * scale) / scale) ** 2)
         physics_loss = torch.zeros((), dtype=torch.float32)
-        if model_kind == "pinn":
+        if model_kind in ("pinn", "pinn_misspecified"):
             delta_pred = pred[..., 1:] - pred[..., :-1]
             senescence = torch.relu(pred[..., :-1] - 30.0) * t_senescence
-            expected_delta = t_growth - senescence
+            # The negative control reverses the sign of APAR-driven growth.
+            # It is intentionally wrong and must never be treated as a candidate model.
+            expected_delta = ((-t_growth if model_kind == "pinn_misspecified" else t_growth)
+                              - senescence)
             residual = (delta_pred - expected_delta) / scale
             if torch.any(t_valid_physics):
                 physics_loss = torch.mean(residual[t_valid_physics] ** 2)
-        total_loss = data_loss + (physics_weight * physics_loss if model_kind == "pinn" else 0.0)
+        total_loss = data_loss + (physics_weight * physics_loss
+                                  if model_kind in ("pinn", "pinn_misspecified") else 0.0)
         total_loss.backward()
         optimizer.step()
         history.append({
@@ -141,10 +145,18 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     return {
         "model": model_kind,
         "architecture": "regularized_temporal_mlp_12x32x16x1",
-        "physics_constraint": "discrete_biomass_balance_rue_apar_minus_senescence",
+        "physics_constraint": (
+            "misspecified_negative_rue_growth_minus_senescence"
+            if model_kind == "pinn_misspecified"
+            else "discrete_biomass_balance_rue_apar_minus_senescence"
+            if model_kind == "pinn" else "none"
+        ),
+        "physics_is_negative_control": model_kind == "pinn_misspecified",
         "epochs": int(epochs),
         "learning_rate": float(learning_rate),
-        "physics_weight": float(physics_weight if model_kind == "pinn" else 0.0),
+        "physics_weight": float(
+            physics_weight if model_kind in ("pinn", "pinn_misspecified") else 0.0
+        ),
         "train_pixels": int(y_train.shape[0] * y_train.shape[1]),
         "validation_pixels": int(y_val.shape[0] * y_val.shape[1]),
         "n_validation": int(valid.sum()),
@@ -168,6 +180,31 @@ def compare_trainable_growth_models(training_bundle, validation_bundle, **kwargs
         "models": {"nn": nn_result, "pinn": pinn_result},
         "comparison_note": "The physics-regularized model adds a discrete RUE/APAR growth-minus-senescence residual; this is a simplified PIML model, not a full mechanistic PINN.",
         "claim_boundary": "synthetic-only; independent generator holdout, not real crop validation",
+    }
+
+
+
+def compare_physics_negative_control(training_bundle, validation_bundle, **kwargs) -> dict:
+    """Compare data-only, correctly signed PIML and deliberately wrong-sign physics.
+
+    All three models share architecture, optimizer budget and initialization seed.
+    The wrong-sign arm is a falsification control, not a deployable model.
+    """
+    models = {
+        kind: train_growth_model(training_bundle, validation_bundle,
+                                 model_kind=kind, **kwargs)
+        for kind in ("nn", "pinn", "pinn_misspecified")
+    }
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "matched_data_only_correct_physics_misspecified_physics",
+        "models": models,
+        "negative_control": {
+            "model": "pinn_misspecified",
+            "perturbation": "reverses the sign of APAR-driven biomass growth",
+            "purpose": "test whether the evaluation detects a physically contradictory constraint",
+        },
+        "claim_boundary": "synthetic-only falsification diagnostic; not real crop validation",
     }
 
 

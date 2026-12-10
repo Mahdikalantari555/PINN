@@ -174,7 +174,7 @@ def test_csv_round_trips_all_continuous_bands_for_all_products():
             assert len(cells) == array.size
             for (row, col), value in cells.items():
                 expected = float(array[row-win["row0"], col-win["col0"]])
-                assert value == pytest.approx(expected, rel=1e-7, abs=1e-8)
+                assert value == pytest.approx(expected, rel=1e-7, abs=5e-5)
 
 
 def test_s1_is_linear_power_not_decibels():

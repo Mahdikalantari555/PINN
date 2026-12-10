@@ -68,6 +68,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     Rs,tmin,tmax,tmean,precip,et0=weather.unbind(-1)
     if events is None: events=torch.zeros((*state.shape[:-1],len(EVENT_NAMES)),device=state.device,dtype=state.dtype)
     events=events.clamp(0,1)
+    _,removal,irrigation,flood_event,_=events.unbind(-1)
     if residual is None: residual=torch.zeros_like(state)
     # Smooth cardinal-temperature response and Beer-Lambert absorption.
     fT=torch.exp(-((tmean-traits["topt"])/traits["twidth"])**2)
@@ -82,7 +83,8 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     ks=((theta_r-traits["theta_wp"])/(0.5*(traits["theta_fc"]-traits["theta_wp"]).clamp_min(1e-3))).clamp(0,1)
     et_demand=kc*ks*et0.clamp_min(0)
     zmm=(traits["z_root_m"]*1000).clamp_min(100)
-    infiltr=precip.clamp_min(0)*(1-flood*0.25)
+    irrigation_mm=25.0*irrigation
+    infiltr=precip.clamp_min(0)*(1-flood*0.25)+irrigation_mm
     # Actual ET cannot extract more water than is available above the model's
     # lower soil-water bound after today's infiltration.
     available_mm=((theta_r-0.02).clamp_min(0)*zmm+infiltr).clamp_min(0)
@@ -109,7 +111,6 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     # Canopy removal transfers a declared fraction of standing biomass to residue;
     # the remainder is treated as exported biomass. These coefficients are
     # experimental bookkeeping assumptions, not locally measured harvest factors.
-    _,removal,irrigation,flood_event,_=events.unbind(-1)
     biomass_before_event=nxt[...,0]
     removal_fraction=float(canopy_removal_fraction)*removal.clamp(0,1)
     removed_biomass=biomass_before_event*removal_fraction
@@ -119,13 +120,16 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     Bp=(biomass_before_event-removed_biomass).clamp(0,6000)
     Rp=(residue_before_event+residue_input).clamp(0,3000)
     event_mass_balance_error=Bp+Rp+exported_biomass-(biomass_before_event+residue_before_event)
-    thp=(nxt[...,3]+irrigation*(25/zmm)).clamp(0,0.60)
+    thp=nxt[...,3]
     fp=(nxt[...,5]+flood_event*(1-nxt[...,5])).clamp(0,1)
     # Planting and unknown-event probabilities do not impose arbitrary state jumps.
     nxt=torch.stack((Bp,nxt[...,1],nxt[...,2],thp,nxt[...,4],fp,Rp),dim=-1)
     # Bounded model discrepancy, explicitly available for penalty/share diagnostics.
     scale=torch.tensor([25.,1.,0.002,0.005,0.005,0.02,2.],device=state.device,dtype=state.dtype)
-    g=0.1*scale*torch.tanh(residual)
+    # Discrepancy corrections may adjust biochemical/memory states only.
+    # Conserved biomass, root-zone water and residue stocks require explicit fluxes.
+    residual_mask=torch.tensor([0.,1.,1.,0.,0.,1.,0.],device=state.device,dtype=state.dtype)
+    g=0.1*scale*torch.tanh(residual)*residual_mask
     nxt=torch.stack((nxt[...,0]+g[...,0],nxt[...,1]+g[...,1],nxt[...,2]+g[...,2],
                      nxt[...,3]+g[...,3],nxt[...,4]+g[...,4],nxt[...,5]+g[...,5],nxt[...,6]+g[...,6]),dim=-1)
     # Smooth bounds keep valid ranges and finite gradients; clipping is a safety envelope.
@@ -134,7 +138,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     nxt=torch.maximum(torch.minimum(nxt,hi),lo)
     return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
-                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,
+                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"irrigation_mm":irrigation_mm,
                 "biomass_balance_error":biomass_balance_error,
                 "event_mass_balance_error":event_mass_balance_error,
                 "residue_input":residue_input,"biomass_exported":exported_biomass,

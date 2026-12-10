@@ -108,3 +108,12 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Added unit tests and targeted static physics-integrity CI audit. NumPy workflow [48622990955](https://github.com/Mahdikalantari555/PINN/actions/runs/48622990955) passed all tests, compilation, static audit and CLI smoke checks.
 - [x] Eight-fold result: MSAVI2 improved primary-generator RMSE (0.2228 ± 0.0503) versus fixed NDVI (0.3034 ± 0.0196), but independent-twin RMSE worsened (0.3316 ± 0.0411) versus fixed NDVI (0.2724 ± 0.0178); worse in all 8 twin folds. It does not solve operator transfer.
 - [x] Decision and claim boundary documented in Research/physics_registry/fapar_observation.md and openspec/changes/synthetic-piml-lab/implementation-status.md. No global fAPAR mapping selected; no real-data validation.
+
+## Soil-specific temporal FVC unmixing diagnostic — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/soil_unmixing.py`: retrospective per-pixel temporal soil/green endmember extraction and clipped two-endmember least-squares FVC projection.
+- Added `scratch/synthetic_piml_lab/tests/test_soil_unmixing.py`: primary-generator recovery, independent-twin transfer-failure regression, cloud-mask oracle upper-bound check, degenerate-endmember and input-validation tests.
+- Added evidence dossier `Research/physics_registry/soil_specific_fvc_unmixing.md`; updated `ARCHITECTURE.md`, Synthetic Lab README/status, and CI static-audit scope.
+- Initial independent-twin test measured RMSE **0.2220709**, exceeding the preregistered diagnostic threshold 0.12. This failure was preserved as a negative-transfer regression test rather than weakening the threshold. The primary-generator test remains below 0.12.
+- CI: [Synthetic PIML Lab CPU run 48625105775](https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775) — **PASS**; full NumPy test suite, compile, simulator and CLI smoke steps completed. The static audit is configured to fail on HIGH findings; this does not replace independent physics-auditor review.
+- Claim boundary: synthetic FVC diagnostic only. It is not fAPAR/LAI/biomass, not a real HLS observation operator, not prospective/causal, and not approved for KSC data.

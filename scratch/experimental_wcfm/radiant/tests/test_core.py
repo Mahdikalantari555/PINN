@@ -286,3 +286,23 @@ def test_independent_twin_rue_and_capacity_recovery_from_fapar():
     noisy=recover_twin_growth_parameters(twin,1,fapar_noise_std=0.001,seed=12)
     assert noisy["n_transitions"]>500
     assert np.isfinite(noisy["condition_number"])
+
+
+
+def test_candidate_process_six_year_numerical_stability_and_water_closure():
+    from radiant.physics import decode_traits,initial_state,rollout
+    twin=generate_twin(2,6*365,1201)
+    raw_traits=torch.zeros(2,17)
+    traits=decode_traits(raw_traits)
+    initial=initial_state(torch.zeros(2,4),traits)
+    weather=torch.as_tensor(twin.batch.weather[:,:,:6],dtype=torch.float32)
+    states,diag=rollout(initial,weather,traits)
+    assert states.shape==(2,6*365,7)
+    assert torch.isfinite(states).all()
+    assert torch.isfinite(diag["water_balance_error_mm"]).all()
+    assert torch.max(torch.abs(diag["water_balance_error_mm"])).item()<1e-4
+    lower=torch.tensor([0.,5.,.002,.02,.02,0.,0.])
+    upper=torch.tensor([6000.,80.,.05,.60,.60,1.,3000.])
+    assert torch.all(states>=lower) and torch.all(states<=upper)
+    # This is a numerical-stability/water-closure check only. Biomass/residue
+    # clipping diagnostics are intentionally not interpreted as mass closure.

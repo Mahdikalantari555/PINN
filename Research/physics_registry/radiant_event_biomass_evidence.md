@@ -15,7 +15,7 @@
 
 - The B state remains an aggregate above-ground canopy/biomass proxy. It must not be interpreted as stalk yield, sucrose yield, or total crop dry matter.
 - canopy_removal_fraction and residue_return_fraction are now explicit bounded configuration parameters. Their defaults are placeholders for software experiments only; they are not calibrated sugarcane parameters.
-- The R_brown state is a simplified residue pool. It does not distinguish attached senescent tissue, surface trash, roots, or residue decomposition compartments.
+- The R_brown state is a simplified dead/brown pool. Senescence now transfers live biomass into it and first-order decay removes mass explicitly. It does not distinguish attached senescent tissue, surface trash, roots, or residue decomposition compartments.
 - planting and unknown event probabilities currently do not impose an arbitrary instantaneous biomass jump. Planting/ratoon establishment needs an explicit crop-cycle/stand-establishment state transition and supporting event semantics before it is activated.
 - Do not use this model to estimate commercial cane yield or sucrose yield. HLS reflectance alone does not identify those pools.
 

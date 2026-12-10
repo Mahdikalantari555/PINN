@@ -201,3 +201,11 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] CI [48612727871](https://github.com/Mahdikalantari555/PINN/actions/runs/48612727871): 68 passed / 2 skipped; all CLI smoke checks passed.
 - [x] Calibration selected initial biomass 20 g m⁻² and RUE multiplier 2.4.
 - [ ] No meaningful validation gain: mean RMSE increased from ≈140.64 to ≈141.76 g m⁻² (about 0.8%). Keep the negative result. Do not increase grid complexity to force a positive result; next work should investigate model misspecification, latent initial-state uncertainty and parameter confounding.
+
+
+### Multi-seed trainable model robustness (2026-12-10)
+
+- [x] Added paired train/validation seed evaluation for matched NN and PIML, reporting mean/std for in-domain and independent-generator RMSE/MAE/bias/R².
+- [x] Added CLI command `train-growth-sweep` and a small CPU CI smoke.
+- [x] NumPy suite at [48613062578](https://github.com/Mahdikalantari555/PINN/actions/runs/48613062578) passed 68 tests / 2 skipped.
+- [ ] Dedicated PyTorch multi-seed test/CLI workflow is still running; do not mark the trainable sweep verified until it finishes.

@@ -227,3 +227,13 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Verify stored dtype, scale/offset, fill values and QA fill values against scene metadata; determine whether Zarr values are already scaled before any conversion.
 - [ ] Confirm L30 thermal alias mapping (B10 vs B11) and keep TOA brightness temperature separate from LST.
 - [ ] Validate common NBAR stack and S30 bandpass/BRDF metadata across L30/S30 scenes before sensor-fusion experiments.
+
+
+## HLS scene adapter — implementation status
+
+- [x] Implement explicit L30/S30 common-NBAR scene adapter with no implicit scale guessing.
+- [x] Separate radiometric validity, optional Fmask QA validity, and clear-observation mask.
+- [x] Keep L30 thermal brightness temperature separate from optical reflectance and do not label it LST.
+- [x] Add synthetic contract tests for band mapping, scaling, fill handling, QA, thermal separation and fail-closed behavior.
+- [ ] Stage-0 read-only inspection of real KSC Zarr array aliases, scene identifiers, dtype, scale/offset and fill metadata.
+- [ ] Validate adapter output against sampled real-scene metadata and independent QA counts before any real-data model run.

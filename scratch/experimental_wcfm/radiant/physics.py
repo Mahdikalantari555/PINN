@@ -77,14 +77,19 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     senescence=traits["k_sen"]*B*torch.sigmoid((tmean-18.0)/4.0)
     kc=(0.35+0.85*(1-torch.exp(-0.55*lai))).clamp(0.2,1.3)
     ks=((theta_r-traits["theta_wp"])/(0.5*(traits["theta_fc"]-traits["theta_wp"]).clamp_min(1e-3))).clamp(0,1)
-    et_act=kc*ks*et0.clamp_min(0)
+    et_demand=kc*ks*et0.clamp_min(0)
     zmm=(traits["z_root_m"]*1000).clamp_min(100)
     infiltr=precip.clamp_min(0)*(1-flood*0.25)
+    # Actual ET cannot extract more water than is available above the model's
+    # lower soil-water bound after today's infiltration.
+    available_mm=((theta_r-0.02).clamp_min(0)*zmm+infiltr).clamp_min(0)
+    et_act=torch.minimum(et_demand,available_mm)
     drainage=((theta_r-traits["theta_fc"]).clamp_min(0)*zmm*0.08)
     delta_theta=(infiltr-et_act-drainage)/zmm
     theta_raw=theta_r+delta_theta
     runoff=(theta_raw-0.60).clamp_min(0)*zmm
     theta_next=theta_raw.clamp(min=0.02,max=0.60)
+    water_balance_error=(theta_next-theta_r)*zmm-(infiltr-et_act-drainage-runoff)
     # Surface pool receives rain and exchanges with root zone; diagnostic state only.
     theta_s_next=(theta_s+precip.clamp_min(0)/250.0-0.025*(theta_s-theta_r)-0.02).clamp(0.02,0.60)
     B_next=(B+growth-senescence).clamp(0,6000)
@@ -121,7 +126,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     nxt=torch.maximum(torch.minimum(nxt,hi),lo)
     return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
-                "water_delta_mm":delta_theta*zmm,"residual":g}
+                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"residual":g}
 
 
 def rollout(initial,weather,traits,events=None,residuals=None,**kwargs):

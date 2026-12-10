@@ -146,3 +146,13 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - NumPy CI [48626743713](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743713) — **PASS**, 94 passed / 2 skipped; compile and all CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
 - PyTorch CPU CI [48626743653](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743653) — **PASS**; trainable tests, CPU training, cross-crop transfer and both physics falsification smokes passed.
 - Boundary: metadata contract and synthetic unit tests only. No actual KSC Zarr aliases, scene metadata, scaling or reflectance arrays were read.
+
+## HLS scene adapter — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/hls_observation.py`, exported `adapt_hls_scene`, and added `Research/physics_registry/hls_observation_adapter.md`.
+- Explicit `raw_int16` vs `scaled` input declaration; no scale guessing or double scaling.
+- Semantic common-NBAR stack, fill/non-finite masking, optional Fmask intersection, and separate L30 TOA brightness-temperature channels.
+- Does not clip reflectance to [0,1]; reports out-of-range values. Missing QA is explicitly represented as unavailable.
+- NumPy CI [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753) — **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
+- PyTorch CPU CI [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730) — **PASS**, including CPU training, cross-crop transfer and physics falsification smokes.
+- This verifies software behavior on synthetic arrays only. It does not validate actual KSC Zarr band aliases, per-scene metadata, scale/offset, fill values or QA arrays.

@@ -62,3 +62,16 @@ This file records cross-cutting architecture decisions and verified design bound
 - It does not model NPV/residue, shadows, wet soil, atmospheric effects, BRDF, adjacency, sensor SRF, or HLS sensor differences. Three broad bands cannot justify a full canopy radiative-transfer claim.
 - FVC must not be substituted for fAPAR, LAI, or biomass. A separate, independently validated radiative-transfer relation is required before FVC can drive APAR.
 - **Defect register:** operational optical QA and sensor-specific observation operators remain OPEN; temporal endmember stability and independent reference validation remain OPEN. CI can only establish software behavior and synthetic diagnostic behavior.
+
+## Synthetic observation QA contract
+
+- `ObservationDataset` now separates acquisition availability (`observation_mask`) from an imperfect model-facing `cloud_qa_mask`; `clear_observation_mask` is the explicit conjunction.
+- The synthetic QA generator has independent false-negative and false-positive rates and an independent RNG stream. Changing QA error rates must not change process truth or the underlying noisy reflectance.
+- This is a synthetic cloud-QA interface only. It is not HLS Fmask, and it does not model shadow, snow, water or aerosol flags.
+
+## HLS v2.0 Fmask QA decoder
+
+- Added `scratch/synthetic_piml_lab/hls_qa.py` and `Research/physics_registry/hls_fmask_qa.md`.
+- Decodes HLS v2.0 bits 1–5 and AOT bits 6–7; bit 0 remains reserved. The parser validates float32-stored integral QA values before uint8 conversion and treats 255 as the current Zarr nodata sentinel.
+- Default policy masks cloud, cloud shadow, adjacent cloud/shadow, snow/ice and high aerosol; water is exposed but not masked by default. Policy is explicit and configurable.
+- The parser is unit-tested on constructed QA bytes only. It has not yet been run against actual KSC Zarr values or per-scene metadata.

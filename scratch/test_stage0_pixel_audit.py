@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 rasterio = pytest.importorskip("rasterio")
-from rasterio.transform import from_origin  # noqa: E402
+from affine import Affine  # noqa: E402
 
 from synthetic_piml_lab import stage0_pixel_audit as audit  # noqa: E402
 
@@ -14,7 +14,7 @@ def _write(path, array, nodata=None, pixel=30.0, crs="EPSG:32639"):
     path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(path, "w", driver="GTiff", height=array.shape[0], width=array.shape[1],
                        count=1, dtype=str(array.dtype), crs=crs,
-                       transform=from_origin(237618.54, 3436015.73, pixel, pixel),
+                       transform=Affine.translation(237618.54, 3436015.73) @ Affine.scale(pixel, -pixel),
                        nodata=nodata) as ds:
         ds.write(array, 1)
 

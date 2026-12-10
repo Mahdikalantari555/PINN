@@ -201,6 +201,10 @@ def test_fixture_is_bit_identical_to_the_archive_window():
 
     for scene in _prov()["scenes"]:
         win = scene["window"]
+        for source_name, expected_hash in scene["source_file_sha256"].items():
+            source_path = ARCHIVE_DEFAULT / scene["source_scene"] / source_name
+            assert source_path.is_file(), f"missing source raster: {source_path}"
+            assert hashlib.sha256(source_path.read_bytes()).hexdigest() == expected_hash
         for band, meta in scene["files"].items():
             if "pixel_m" not in meta:  # values.csv / MTL.json are not rasters
                 continue

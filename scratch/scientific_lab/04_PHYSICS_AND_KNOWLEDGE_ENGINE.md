@@ -160,3 +160,18 @@ These are audit targets, not claims about the current HEAD. Verify each against 
 8. External transfer evaluation.
 
 Passing a lower level does not imply passing a higher one.
+
+
+## 5. Mandatory research-first workflow
+
+Every process kernel, observation operator, physical prior, and physics-informed loss must have a source-backed evidence dossier before implementation. The required workflow is defined in [`skills/physics-research-first/SKILL.md`](../../skills/physics-research-first/SKILL.md).
+
+The dossier must document:
+- Equation, symbol definitions, sign conventions, and dimensional analysis.
+- Authoritative sources actually inspected and independent validation.
+- Observed, forcing, latent, derived, proxy, and unavailable variables.
+- Parameter units, bounds, priors, calibration status, and identifiability.
+- Validity domain, initial/boundary conditions, discretization, stability, and uncertainty.
+- Falsification tests: limits, invariants, monotonicity, conservation, reference parity, and sensitivity.
+
+**Hard rule:** an unknown is not a value. If data, metadata, units, geometry, SRFs, or identifiable constraints are missing, the physical branch stays disabled or is explicitly labelled as an unvalidated hypothesis. A gradient test does not validate the physics.

@@ -152,3 +152,60 @@ def test_fvc_accepts_nan_fill_outside_valid_mask_and_negative_surface_reflectanc
         bad_valid = valid.copy()
         bad_valid[0, 0, 7] = True
         estimate_soil_specific_fvc(reflectance, bad_valid, min_observations=6)
+
+
+def test_fvc_endmember_support_can_fail_closed_without_bare_soil_or_dense_vegetation():
+    # A low/high quantile always exists, but this trajectory never reaches
+    # sufficiently distinct soil and dense-green states under these declared
+    # application thresholds. The estimator must not silently call it FVC.
+    red = np.full(18, 0.12, dtype=np.float32)
+    nir = np.linspace(0.135, 0.17, 18, dtype=np.float32)
+    reflectance = np.zeros((1, 1, 18, 3), dtype=np.float32)
+    reflectance[..., 0] = 0.08
+    reflectance[0, 0, :, 1] = red
+    reflectance[0, 0, :, 2] = nir
+    valid = np.ones((1, 1, 18), dtype=bool)
+
+    result = estimate_soil_specific_fvc(
+        reflectance, valid, min_observations=6,
+        soil_ndvi_max=0.15, vegetation_ndvi_min=0.50,
+    )
+    assert not result["soil_support_ok"][0, 0]
+    assert not result["vegetation_support_ok"][0, 0]
+    assert not result["identifiable"][0, 0]
+    assert np.isnan(result["fvc"]).all()
+
+
+def test_fvc_endmember_support_thresholds_are_optional_and_reported():
+    reflectance = np.zeros((1, 1, 12, 3), dtype=np.float32)
+    reflectance[..., 0] = 0.08
+    reflectance[..., 1] = 0.10
+    reflectance[..., 2] = np.linspace(0.12, 0.60, 12)
+    valid = np.ones((1, 1, 12), dtype=bool)
+
+    result = estimate_soil_specific_fvc(
+        reflectance, valid, min_observations=6,
+        soil_ndvi_max=0.20, vegetation_ndvi_min=0.60,
+    )
+    assert result["endmember_support_ok"][0, 0]
+    assert result["identifiable"][0, 0]
+    assert result["ndvi_valid_observations"][0, 0] == 12
+    assert result["ndvi_endmember_contrast"][0, 0] > 0.4
+
+
+def test_fvc_ndvi_uses_signed_denominator_and_excludes_near_zero_from_endmember_fit():
+    reflectance = np.zeros((1, 1, 8, 3), dtype=np.float32)
+    reflectance[..., 1] = -0.20
+    reflectance[..., 2] = -0.10
+    valid = np.ones((1, 1, 8), dtype=bool)
+    result = estimate_soil_specific_fvc(reflectance, valid, min_observations=6)
+    assert result["ndvi_valid_observations"][0, 0] == 8
+    assert result["soil_endmember_ndvi"][0, 0] == pytest.approx(-1.0 / 3.0)
+
+    reflectance[..., 2] = 0.20  # red + NIR is safely nonzero
+    reflectance[0, 0, :4, 2] = 0.20
+    reflectance[0, 0, 4:, 2] = 0.200000001  # effectively zero denominator
+    reflectance[0, 0, 4:, 1] = -0.20
+    result = estimate_soil_specific_fvc(reflectance, valid, min_observations=6)
+    assert result["ndvi_valid_observations"][0, 0] == 4
+    assert not result["identifiable"][0, 0]

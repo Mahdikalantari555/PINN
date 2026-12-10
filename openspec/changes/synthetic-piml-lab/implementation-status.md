@@ -19,11 +19,13 @@
 
 ## Latest verified test run
 
-- Standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566547098 — **PASS**, 20/20 tests; compile, deterministic simulator smoke and NDVI baseline smoke passed.
+- Standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48567235252 — **PASS**, 23/23 tests; compile, deterministic simulator smoke and NDVI baseline smoke passed.
 - Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
 - The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
 - A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
 - Physical primitives now reject non-finite LAI, radiation, RUE and water-balance inputs, and negative RUE; regression tests cover these guards.
+- Field split allocation now guarantees non-empty train/validation/test groups for highly skewed but valid fractions; this was found during code review and covered for 3, 4, 5 and 10 fields.
+- The NDVI evaluator now produces all predictions before accessing latent truth; a guard test enforces this evaluation order.
 
 ## Scientific limitations and known design gaps
 

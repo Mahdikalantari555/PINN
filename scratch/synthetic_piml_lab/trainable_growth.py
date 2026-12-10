@@ -166,3 +166,20 @@ def compare_trainable_growth_models(training_bundle, validation_bundle, **kwargs
         "comparison_note": "The physics-regularized model adds a discrete RUE/APAR growth-minus-senescence residual; this is a simplified PIML model, not a full mechanistic PINN.",
         "claim_boundary": "synthetic-only; independent generator holdout, not real crop validation",
     }
+
+
+def compare_growth_generalization(training_bundle, same_generator_validation_bundle,
+                                  independent_twin_validation_bundle, **kwargs) -> dict:
+    """Separate in-domain seed generalization from independent-generator transfer."""
+    in_domain = compare_trainable_growth_models(
+        training_bundle, same_generator_validation_bundle, **kwargs)
+    cross_generator = compare_trainable_growth_models(
+        training_bundle, independent_twin_validation_bundle, **kwargs)
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "matched_nn_piml_in_domain_vs_independent_generator",
+        "in_domain": in_domain,
+        "cross_generator": cross_generator,
+        "interpretation": "If in-domain succeeds but independent-twin validation fails, the dominant issue is generator/domain shift rather than only optimization.",
+        "claim_boundary": "synthetic-only; no real crop validation",
+    }

@@ -1,0 +1,45 @@
+name: Synthetic PIML Lab CPU checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scratch/synthetic_piml_lab/**"
+      - ".github/workflows/synthetic-piml-lab.yml"
+  pull_request:
+    paths:
+      - "scratch/synthetic_piml_lab/**"
+      - ".github/workflows/synthetic-piml-lab.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-piml-lab-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  synthetic-lab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Cache pip downloads
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-synthetic-lab-py311-v1
+      - name: Install minimal CPU dependencies
+        run: python -m pip install --disable-pip-version-check numpy pytest
+      - name: Run synthetic lab tests
+        run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
+      - name: Compile synthetic lab
+        run: python -m compileall -q scratch/synthetic_piml_lab
+      - name: Deterministic simulator smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-smoke.json
+      - name: NDVI reconstruction baseline smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-baseline.json

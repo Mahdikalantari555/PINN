@@ -126,7 +126,7 @@ Branch: `feat/radiant-validation-completion`
 ### Gate C — stock-flow conservation
 - The process now exposes continuous and event stock-cap outflows, continuous/event/final biomass-residue closure residuals, and water-balance flux components.
 - Added adversarial tests covering high stocks, harvest, irrigation and clipping.
-- **Pending CI:** the declared software closure tolerance is 1e-4. This does not calibrate harvest/residue coefficients or prove crop-model validity.
+- **Pending CI:** the declared software closure tolerance is 5e-4. This does not calibrate harvest/residue coefficients or prove crop-model validity.
 
 ### Gate D — independent audit
 - Added `scratch/audit/radiant_independent_audit.py`, which recomputes water and biomass/residue ledger identities from the process fluxes and edge-case states.

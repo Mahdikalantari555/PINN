@@ -35,6 +35,7 @@ def test_water_stress_suppresses_growth_under_paired_seed():
     h = healthy.truth.biomass_g_m2[:, :, -2]
     s = stressed.truth.biomass_g_m2[:, :, -2]
     assert np.mean(s) < np.mean(h)
+    assert np.mean(stressed.observations.weather[:, 35:80, 2]) < np.mean(healthy.observations.weather[:, 35:80, 2])
     assert stressed.truth.stress_mask.sum() == 2 * 8 * 45
 
 def test_ground_truth_accessor_returns_independent_subset():
@@ -62,6 +63,8 @@ def test_heat_stress_suppresses_growth_and_latent_states_stay_bounded():
     healthy = generate_dataset(SimulationConfig(**common, stress_type="none"))
     stressed = generate_dataset(SimulationConfig(**common, stress_type="heat"))
     assert np.mean(stressed.truth.biomass_g_m2[:, :, -2]) < np.mean(healthy.truth.biomass_g_m2[:, :, -2])
+    assert np.mean(stressed.observations.weather[:, 40:70, 1]) > np.mean(healthy.observations.weather[:, 40:70, 1])
+    assert np.mean(stressed.observations.weather[:, 40:70, 3]) > np.mean(healthy.observations.weather[:, 40:70, 3])
     assert np.all((stressed.truth.soil_water_fraction >= .04) &
                   (stressed.truth.soil_water_fraction <= .46))
     assert np.isfinite(stressed.truth.ndvi).all()

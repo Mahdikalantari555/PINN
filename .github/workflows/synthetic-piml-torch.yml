@@ -37,6 +37,6 @@ jobs:
       - name: Compile synthetic lab
         run: python -m compileall -q scratch/synthetic_piml_lab
       - name: CPU training smoke
-        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli train-growth --fields 3 --pixels 8 --days 120 --epochs 100 --seed 71 --validation-seed 72
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli train-growth --fields 8 --pixels 8 --days 120 --epochs 100 --seed 71 --validation-seed 72
       - name: Cross-crop transfer smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli transfer-growth --fields 1 --pixels 2 --days 60 --epochs 5 --source-crop maize --target-crop wheat --seed 81 --validation-seed 82

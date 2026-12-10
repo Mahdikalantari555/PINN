@@ -12,7 +12,7 @@ import numpy as np
 
 from .metrics import regression_metrics
 from .rue_baseline import estimate_rue_biomass
-from .simulator import SimulationConfig, generate_dataset
+from .simulator import CROP_PARAMETERS, SimulationConfig, generate_dataset
 
 
 DEFAULT_GRID = {
@@ -65,7 +65,10 @@ def calibrate_rue_baseline(
         squared_error = 0.0
         count = 0
         for bundle in train_bundles:
-            prediction, _ = estimate_rue_biomass(bundle.training_view(), **params)
+            prediction, _ = estimate_rue_biomass(
+                bundle.training_view(),
+                crop_rue_values=[CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
+                **params)
             truth = bundle.evaluation_truth().biomass_g_m2
             valid = np.isfinite(prediction) & np.isfinite(truth)
             squared_error += float(np.square(prediction[valid] - truth[valid]).sum())
@@ -85,8 +88,13 @@ def calibrate_rue_baseline(
     for seed in test_seeds:
         bundle = generate_dataset(replace(config, seed=seed))
         observations = bundle.training_view()
-        prediction, _ = estimate_rue_biomass(observations, **best["parameters"])
-        default_prediction, _ = estimate_rue_biomass(observations)
+        prediction, _ = estimate_rue_biomass(
+            observations,
+            crop_rue_values=[CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
+            **best["parameters"])
+        default_prediction, _ = estimate_rue_biomass(
+            observations,
+            crop_rue_values=[CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types])
         truth = bundle.evaluation_truth().biomass_g_m2
         validation.append({"seed": seed,
                            "metrics": regression_metrics(truth.ravel(), prediction.ravel())})

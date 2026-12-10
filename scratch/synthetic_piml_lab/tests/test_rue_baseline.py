@@ -30,6 +30,7 @@ def test_rue_evaluator_predicts_before_accessing_hidden_biomass(monkeypatch):
     import synthetic_piml_lab.rue_baseline as module
     bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=3, days=60, seed=8))
     class GuardedBundle:
+        config = bundle.config
         def training_view(self):
             return bundle.training_view()
         def evaluation_truth(self):
@@ -85,3 +86,20 @@ def test_rue_seed_sweep_rejects_empty_or_duplicate_seeds():
         evaluate_rue_baseline_seeds(config, [])
     with pytest.raises(ValueError, match="unique integers"):
         evaluate_rue_baseline_seeds(config, [1, 1])
+
+
+def test_rue_evaluator_uses_crop_specific_rue_priors():
+    bundle = generate_dataset(SimulationConfig(
+        n_fields=3, pixels_per_field=2, days=75, seed=88,
+        crop_types=("maize", "wheat", "sugarcane"),
+        cloud_probability=0.0, missing_probability=0.0))
+    from dataclasses import replace
+    observations = replace(bundle.training_view(), crop_domain=np.array([0, 1, 2]))
+    crop_aware, _ = estimate_rue_biomass(
+        observations, crop_rue_values=(2.8, 2.2, 2.4))
+    uniform, _ = estimate_rue_biomass(
+        observations, crop_rue_values=(2.5, 2.5, 2.5))
+    assert crop_aware.shape == uniform.shape == (3, 2, 75)
+    assert not np.allclose(crop_aware, uniform)
+    with pytest.raises(ValueError, match="crop_domain"):
+        estimate_rue_biomass(observations, crop_rue_values=(2.8, 2.2))

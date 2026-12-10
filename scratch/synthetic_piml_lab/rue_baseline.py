@@ -11,7 +11,7 @@ import numpy as np
 from .metrics import regression_metrics
 from .physics import root_zone_bucket_step, rue_growth_increment
 from .reconstruction import linear_interpolation_ndvi
-from .simulator import generate_dataset
+from .simulator import CROP_PARAMETERS, generate_dataset
 
 
 def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
@@ -23,10 +23,13 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          root_depth_mm: float = 1000.0,
                          temperature_optimum_c: float = 29.0,
                          temperature_width_c: float = 11.0,
+                         crop_rue_values=None,
                          return_diagnostics: bool = False):
     """Estimate biomass from optical observations and meteorological forcing.
 
-    Inputs are the model-facing ObservationDataset. Output arrays have shape
+    Inputs are the model-facing ObservationDataset. When crop_rue_values is
+    supplied, rue_g_mj is a global multiplier centered at 2.5 g/MJ applied to
+    crop-specific synthetic RUE priors. Output arrays have shape
     [field, pixel, day]. Missing NDVI is linearly interpolated in time, so this
     is an offline reconstruction baseline, not a causal forecast.
     """
@@ -74,8 +77,19 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     temperature_factor = np.exp(
         -((mean_temperature[:, None, :] - temperature_optimum_c) / temperature_width_c) ** 2
     )
+    if crop_rue_values is None:
+        effective_rue = rue_g_mj
+    else:
+        crop_values = np.asarray(crop_rue_values, dtype=np.float64)
+        if crop_values.ndim != 1 or not np.isfinite(crop_values).all() or np.any(crop_values <= 0):
+            raise ValueError("crop_rue_values must be a finite positive 1-D sequence")
+        domains = np.asarray(observations.crop_domain, dtype=np.int64)
+        if np.any(domains < 0) or np.any(domains >= len(crop_values)):
+            raise ValueError("crop_domain indices do not match crop_rue_values")
+        # rue_g_mj remains a global calibration multiplier around 2.5 g/MJ.
+        effective_rue = crop_values[domains, None, None] * (rue_g_mj / 2.5)
     growth = rue_growth_increment(
-        rue_g_mj, global_radiation[:, None, :], fapar_proxy,
+        effective_rue, global_radiation[:, None, :], fapar_proxy,
         temperature_factor=temperature_factor, water_factor=water_factor,
         nutrient_factor=1.0, par_fraction=par_fraction,
     )
@@ -124,7 +138,13 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
 def evaluate_rue_baseline(bundle, **parameters) -> dict:
     """Predict first; access evaluator-only biomass truth only for scoring."""
     observations = bundle.training_view()
-    prediction, growth, diagnostics = estimate_rue_biomass(observations, return_diagnostics=True, **parameters)
+    effective_parameters = dict(parameters)
+    effective_parameters.setdefault(
+        "crop_rue_values",
+        [CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
+    )
+    prediction, growth, diagnostics = estimate_rue_biomass(
+        observations, return_diagnostics=True, **effective_parameters)
     truth = bundle.evaluation_truth()
     valid = np.isfinite(prediction) & np.isfinite(truth.biomass_g_m2)
     return {
@@ -137,6 +157,7 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
         "process_diagnostics": diagnostics,
         "parameters": {
             "rue_g_mj": float(parameters.get("rue_g_mj", 2.5)),
+            "rue_interpretation": "crop-specific synthetic RUE prior multiplied by rue_g_mj / 2.5",
             "initial_biomass_g_m2": float(parameters.get("initial_biomass_g_m2", 30.0)),
             "ndvi_min": float(parameters.get("ndvi_min", 0.10)),
             "ndvi_max": float(parameters.get("ndvi_max", 0.80)),
@@ -147,7 +168,7 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
             "temperature_optimum_c": float(parameters.get("temperature_optimum_c", 29.0)),
             "temperature_width_c": float(parameters.get("temperature_width_c", 11.0)),
         },
-        "known_omissions": ["nutrient stress response", "crop-specific RUE", "empirical VI-to-fAPAR calibration"],
+        "known_omissions": ["nutrient stress response", "within-crop RUE variability", "empirical VI-to-fAPAR calibration"],
         "claim_boundary": "synthetic-only; analytical baseline, not validated crop growth model",
     }
 

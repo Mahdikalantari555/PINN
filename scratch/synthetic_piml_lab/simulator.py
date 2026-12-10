@@ -30,6 +30,8 @@ class SimulationConfig:
     cloud_probability: float = 0.12
     missing_probability: float = 0.08
     optical_noise_std: float = 0.012
+    cloud_qa_false_negative_rate: float = 0.10
+    cloud_qa_false_positive_rate: float = 0.02
     spatial_heterogeneity: float = 0.12
 
     def validate(self) -> "SimulationConfig":
@@ -45,8 +47,8 @@ class SimulationConfig:
             raise ValueError("an active stress window must start before simulation end")
         if not 0 <= self.stress_severity <= 1:
             raise ValueError("stress_severity must be in [0, 1]")
-        for name in ("cloud_probability", "missing_probability"):
-            if not 0 <= getattr(self, name) <= 1:
+        for name in ("cloud_probability", "missing_probability", "cloud_qa_false_negative_rate", "cloud_qa_false_positive_rate"): 
+            if not np.isfinite(getattr(self, name)) or not 0 <= getattr(self, name) <= 1:
                 raise ValueError(f"{name} must be in [0, 1]")
         for name in ("optical_noise_std", "spatial_heterogeneity"):
             value = getattr(self, name)
@@ -62,6 +64,14 @@ class ObservationDataset:
     observation_mask: np.ndarray  # acquisition present; may be cloud-contaminated
     day_index: np.ndarray
     crop_domain: np.ndarray
+    cloud_qa_mask: np.ndarray | None = None  # model-facing estimated cloud flag; not cloud truth
+
+    @property
+    def clear_observation_mask(self) -> np.ndarray | None:
+        """Acquisition-present observations not flagged cloudy by the supplied QA."""
+        if self.cloud_qa_mask is None:
+            return None
+        return self.observation_mask & ~self.cloud_qa_mask
 
 @dataclass(frozen=True)
 class GroundTruth:
@@ -109,6 +119,7 @@ class SyntheticBundle:
             reflectance=obs.reflectance[ix].copy(), weather=obs.weather[ix].copy(),
             observation_mask=obs.observation_mask[ix].copy(), day_index=obs.day_index.copy(),
             crop_domain=obs.crop_domain[ix].copy(),
+            cloud_qa_mask=obs.cloud_qa_mask[ix].copy() if obs.cloud_qa_mask is not None else None,
         )
 
     def evaluation_truth(self, field_indices: np.ndarray | None = None) -> GroundTruth:
@@ -136,8 +147,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     changing sensor corruption cannot change the latent physical trajectory.
     """
     cfg = (config or SimulationConfig()).validate()
-    process_rng, sensor_rng, cloud_rng, missing_rng = [
-        np.random.default_rng(s) for s in np.random.SeedSequence(cfg.seed).spawn(4)
+    process_rng, sensor_rng, cloud_rng, missing_rng, qa_rng = [
+        np.random.default_rng(s) for s in np.random.SeedSequence(cfg.seed).spawn(5)
     ]
     f, p, d = cfg.n_fields, cfg.pixels_per_field, cfg.days
     day = np.arange(d, dtype=np.int32)
@@ -264,12 +275,15 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     observed = true_reflectance + sensor_rng.normal(0.0, cfg.optical_noise_std, true_reflectance.shape)
     cloud = cloud_rng.random((f, p, d)) < cfg.cloud_probability
     observed[cloud] = np.clip(observed[cloud] * .35 + .55, 0.0, 1.0)
+    qa_missed = qa_rng.random((f, p, d)) < cfg.cloud_qa_false_negative_rate
+    qa_false_alarm = qa_rng.random((f, p, d)) < cfg.cloud_qa_false_positive_rate
+    cloud_qa_mask = (cloud & ~qa_missed) | (~cloud & qa_false_alarm)
     missing = missing_rng.random((f, p, d)) < cfg.missing_probability
     valid = ~missing  # clouds remain visible as contaminated observations
     observed = np.clip(observed, 0.0, 1.0).astype(np.float32)
 
     return SyntheticBundle(
-        observations=ObservationDataset(observed, weather, valid, day, crop_domain),
+        observations=ObservationDataset(observed, weather, valid, day, crop_domain, cloud_qa_mask),
         truth=GroundTruth(biomass, lai, soil_water, et, ndvi.astype(np.float32),
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
                           stress_effective_mask, stress_impact_factor, stress_type,

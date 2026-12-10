@@ -19,7 +19,7 @@
 - SAVI is a defensible candidate feature to test because the primary literature supports reducing first-order soil-background effects. It is not justified to relabel SAVI as fAPAR or assume it solves atmosphere, BRDF, leaf-optical and sensor-response effects.
 - A linear NDVI→GVF formula from Gutman & Ignatov is not an fAPAR retrieval. Do not use GVF as if it were absorbed PAR without a separate canopy radiative-transfer relationship.
 
-## 3. Candidate experiment — not yet implemented
+## 3. Candidate experiment — implemented as a synthetic diagnostic
 
 Compare the following model-facing predictors using identical train/validation seeds:
 
@@ -36,3 +36,19 @@ Use disjoint primary-generator train/validation seeds and an independent-twin ho
 - Synthetic latent fAPAR may be used for positive-control calibration experiments only. It is not available in operational HLS inputs.
 - A real retrieval requires surface-reflectance quality control, sensor-specific spectral response/processing, soil-background treatment, and independent reference measurements or a validated radiative-transfer/LAI product.
 - Any selected proxy must demonstrate transfer across sensor/operator and soil strata, not just random-seed holdout within one generator.
+
+
+### 3.1 Eight-fold comparison: NDVI versus SAVI
+
+Workflow [48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321942) passed all NumPy tests and CLI smokes. The paired sweep used 8 disjoint train/primary-validation/twin-validation seed triplets, 1,080 pixel-days per holdout per fold, 16 quantile bins, and a fixed SAVI soil-adjustment L=0.5.
+
+| Holdout | Predictor/calibrator | Mean RMSE ± SD | Mean paired ΔRMSE vs fixed NDVI | Worse folds |
+|---|---|---:|---:|---:|
+| Primary | Fixed linear NDVI | 0.3034 ± 0.0196 | reference | — |
+| Primary | Isotonic NDVI | 0.2348 ± 0.0479 | −0.0686 | 1/8 |
+| Primary | Isotonic SAVI (L=0.5) | 0.2256 ± 0.0453 | −0.0778 | 1/8 |
+| Independent twin | Fixed linear NDVI | 0.2724 ± 0.0178 | reference | — |
+| Independent twin | Isotonic NDVI | 0.3220 ± 0.0480 | +0.0496 | 8/8 |
+| Independent twin | Isotonic SAVI (L=0.5) | 0.3364 ± 0.046? | +0.0640 | 8/8 |
+
+SAVI gives a small additional in-domain improvement over isotonic NDVI (mean RMSE 0.2256 vs 0.2348), but it does not solve domain transfer: it is worse than the fixed NDVI baseline on all 8 twin folds. This supports the literature-based concern that a vegetation-index calibration depends on the observation operator/background. Do not select either isotonic map as a global sensor-independent fAPAR retrieval. SAVI remains a promising soil-adjusted predictor for a sensor-/soil-specific model, pending real reference data.

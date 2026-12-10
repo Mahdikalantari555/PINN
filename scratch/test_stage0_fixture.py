@@ -11,6 +11,7 @@ local MPC archive. These tests guard three separate promises:
 from __future__ import annotations
 
 import csv
+import hashlib
 import json
 from pathlib import Path
 
@@ -52,7 +53,7 @@ def test_fixture_declares_that_it_is_not_data():
     assert "not a dataset" in (FIXTURE / "README.md").read_text(encoding="utf-8").lower()
 
 
-def test_reject_fixture_path_fails_closed():
+def test_reject_fixture_path_fails_closed(tmp_path):
     from synthetic_piml_lab.make_stage0_fixture import reject_fixture_path
 
     with pytest.raises(ValueError, match="not data"):
@@ -60,6 +61,18 @@ def test_reject_fixture_path_fails_closed():
     # the real data paths must keep working
     reject_fixture_path("/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr")
     reject_fixture_path(ARCHIVE_DEFAULT)
+    alias = tmp_path / "fixture-alias"
+    alias.symlink_to(FIXTURE, target_is_directory=True)
+    with pytest.raises(ValueError, match="not data"):
+        reject_fixture_path(alias / "L30_20250627_native30m" / "red.tif")
+
+
+def test_builder_rejects_arbitrary_and_implicit_overwrite(tmp_path):
+    from synthetic_piml_lab.make_stage0_fixture import build
+    with pytest.raises(ValueError, match="exactly"):
+        build(tmp_path, tmp_path / "unrelated")
+    with pytest.raises(FileExistsError, match="--replace"):
+        build(tmp_path, FIXTURE)
 
 
 BANDS_BY_PRODUCT = {"L30": ("red", "nir08", "swir22", "lwir11"),
@@ -111,18 +124,57 @@ def test_thermal_unit_chain_recovers_integer_dn():
     assert 280.0 < float(kelvin.mean()) < 360.0
 
 
-def test_csv_matches_the_raster_numbers():
-    name = "L30_20250627_native30m"
-    rows: dict[str, dict[tuple[int, int], float]] = {}
-    with (FIXTURE / name / "values.csv").open(encoding="utf-8") as fh:
-        for rec in csv.DictReader(fh):
-            rows.setdefault(rec["band"], {})[(int(rec["row"]), int(rec["col"]))] = float(rec["value"])
-    assert "fmask" not in rows, "fmask is categorical and must not be in the float CSV"
-    for band, cells in rows.items():
-        arr = _band(name, band)
-        win = _scene(name)["window"]
-        for (r, c), value in cells.items():
-            assert value == pytest.approx(float(arr[r - win["row0"], c - win["col0"]]), abs=5e-5)
+def test_all_fixture_file_hashes_match_provenance():
+    for scene in _prov()["scenes"]:
+        for filename, metadata in scene["files"].items():
+            path = FIXTURE / scene["dir"] / filename
+            assert path.is_file(), f"missing fixture file: {path}"
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"]
+
+
+def test_every_raster_matches_recorded_contract():
+    for scene in _prov()["scenes"]:
+        for band, metadata in scene["files"].items():
+            filename = band + ".tif"
+            if not (FIXTURE / scene["dir"] / filename).is_file():
+                continue
+            with rasterio.open(FIXTURE / scene["dir"] / filename) as ds:
+                assert ds.count == 1
+                assert ds.dtypes[0] == metadata["dtype"]
+                if isinstance(metadata["nodata"], float) and np.isnan(metadata["nodata"]):
+                    assert np.isnan(ds.nodata)
+                else:
+                    assert ds.nodata == metadata["nodata"]
+                assert ds.crs.to_epsg() == 32639
+                assert ds.transform.a == pytest.approx(metadata["pixel_m"], abs=1e-8)
+                assert (ds.height, ds.width) == (
+                    scene["window"]["rows"], scene["window"]["cols"]
+                )
+                assert ds.transform.e < 0
+
+
+def test_csv_round_trips_all_continuous_bands_for_all_products():
+    for scene in _prov()["scenes"]:
+        folder = FIXTURE / scene["dir"]
+        csv_path = folder / "values.csv"
+        assert hashlib.sha256(csv_path.read_bytes()).hexdigest() == scene["files"]["values.csv"]["sha256"]
+        bands = {
+            name[:-4] for name in scene["files"]
+            if name.endswith(".tif") and name != "fmask.tif"
+        }
+        parsed = {band: {} for band in bands}
+        with csv_path.open(encoding="utf-8", newline="") as fh:
+            for rec in csv.DictReader(fh):
+                assert rec["band"] in parsed
+                parsed[rec["band"]][(int(rec["row"]), int(rec["col"]))] = float(rec["value"])
+        assert set(parsed) == bands
+        win = scene["window"]
+        for band, cells in parsed.items():
+            array = _band(scene["dir"], band)
+            assert len(cells) == array.size
+            for (row, col), value in cells.items():
+                expected = float(array[row-win["row0"], col-win["col0"]])
+                assert value == pytest.approx(expected, rel=1e-7, abs=1e-8)
 
 
 def test_s1_is_linear_power_not_decibels():

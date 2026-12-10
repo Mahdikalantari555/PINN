@@ -23,7 +23,6 @@ def evaluate_ndvi_gap_strata(bundle, gap_lengths=(1, 3, 5, 10, 20),
     if len(set(lengths)) != len(lengths):
         raise ValueError("gap_lengths must be unique")
     rng = np.random.default_rng(seed)
-    truth = bundle.evaluation_truth()
     results = []
 
     for gap in lengths:
@@ -56,7 +55,7 @@ def evaluate_ndvi_gap_strata(bundle, gap_lengths=(1, 3, 5, 10, 20),
                 "persistence": persistence_ndvi(
                     masked_observations.reflectance, masked_observations.observation_mask),
             }
-            target = truth.ndvi
+            # Evaluator-only target is accessed after both predictions exist.\n            target = bundle.evaluation_truth().ndvi
             method_results = {}
             target_count = int(hidden.sum())
             for name, prediction in predictions.items():

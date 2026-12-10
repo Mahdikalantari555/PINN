@@ -17,6 +17,7 @@ from .simulator import SimulationConfig, generate_dataset
 
 DEFAULT_GRID = {
     "rue_g_mj": (1.2, 1.8, 2.4, 3.0, 3.6),
+    "initial_biomass_g_m2": (20.0, 30.0, 32.5, 40.0),
     "ndvi_min": (0.05, 0.10, 0.15),
     "ndvi_max": (0.65, 0.75, 0.85),
     "temperature_width_c": (8.0, 11.0, 14.0),
@@ -50,7 +51,7 @@ def calibrate_rue_baseline(
     keys = tuple(grid)
     if not keys or any(not grid[k] for k in keys):
         raise ValueError("parameter_grid must contain non-empty candidate sequences")
-    allowed = {"rue_g_mj", "ndvi_min", "ndvi_max",
+    allowed = {"rue_g_mj", "initial_biomass_g_m2", "ndvi_min", "ndvi_max",
                "temperature_width_c", "initial_soil_water_fraction"}
     if set(keys) - allowed:
         raise ValueError(f"unsupported calibration parameters: {sorted(set(keys)-allowed)}")

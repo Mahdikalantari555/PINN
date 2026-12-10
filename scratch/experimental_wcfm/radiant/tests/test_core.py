@@ -73,12 +73,13 @@ def test_process_step_finite_bounded_under_extreme_forcing():
     raw=torch.zeros(2,17)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(2,4),traits)
-    weather=torch.tensor([[0.,-20.,50.,40.,200.,0.],[25.,-5.,60.,35.,0.,20.]])
+    weather=torch.tensor([[0.,-20.,50.,40.,200.,0.],[25.,-5.,60.,35.,0.,10000.]])
     nxt,diag=process_step(state,weather,traits)
     assert torch.isfinite(nxt).all()
     assert (nxt>=torch.tensor([0,5,.002,.02,.02,0,0])).all()
     assert (nxt<=torch.tensor([6000,80,.05,.6,.6,1,3000])).all()
     assert torch.isfinite(diag["water_delta_mm"]).all()
+    assert torch.max(torch.abs(diag["water_balance_error_mm"])).item() < 1e-4
 
 
 def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss():

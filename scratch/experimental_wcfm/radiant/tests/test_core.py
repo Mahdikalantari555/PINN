@@ -306,3 +306,80 @@ def test_candidate_process_six_year_numerical_stability_and_water_closure():
     assert torch.all(states>=lower) and torch.all(states<=upper)
     # This is a numerical-stability/water-closure check only. Biomass/residue
     # clipping diagnostics are intentionally not interpreted as mass closure.
+
+
+def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():
+    raw=torch.zeros(3,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(3,4),traits)
+    state[:,0]=torch.tensor([5900.,500.,200.])
+    state[:,6]=torch.tensor([2900.,100.,2800.])
+    weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
+                          [18.,8.,28.,20.,2.,3.],
+                          [10.,5.,20.,13.,0.,0.]])
+    events=torch.zeros(3,5)
+    events[0,1]=1.; events[1,1]=.7; events[2,2]=1.
+    nxt,diag=process_step(state,weather,traits,events)
+    for key in ("continuous_mass_balance_error","event_mass_balance_error_closed",
+                "final_mass_balance_error","water_balance_error_mm"):
+        assert torch.isfinite(diag[key]).all()
+        assert torch.max(torch.abs(diag[key])).item()<1e-4
+    assert torch.all(diag["continuous_clip_loss"]>=0)
+    assert torch.all(diag["event_clip_loss"]>=0)
+    assert torch.all(nxt[:,0]<=6000) and torch.all(nxt[:,6]<=3000)
+
+
+def test_identifiability_jacobian_detects_degenerate_parameters():
+    from radiant.identifiability import finite_difference_jacobian,identifiability_report
+    forward=lambda p: np.array([p[0]+2*p[1],3*p[0]-p[1],p[0]*p[1]])
+    jac=finite_difference_jacobian(forward,np.array([2.,3.]))
+    report=identifiability_report(jac,("rue","capacity"),parameter_scales=(1.,100.))
+    assert report["status"]=="IDENTIFIABLE" and report["rank"]==2
+    degenerate=lambda p: np.array([p[0]+p[1],2*(p[0]+p[1]),3*(p[0]+p[1])])
+    bad=identifiability_report(finite_difference_jacobian(degenerate,[1.,2.]),("a","b"))
+    assert bad["status"]=="NOT_IDENTIFIABLE" and bad["rank"]==1
+
+
+def test_prosail_srf_integration_handles_noninteger_wavelength_grid(monkeypatch):
+    from types import SimpleNamespace
+    import sys
+    from radiant.observations import SpectralResponse,prosail_reference
+    wavelengths=np.array([400.5,401.5,402.5])
+    srf=SpectralResponse(wavelengths,("B1",),np.array([[0.,1.,0.]]),"synthetic-test-SRF")
+    fake=SimpleNamespace(run_prosail=lambda *args,**kwargs: .2+.0001*(np.arange(2101)))
+    monkeypatch.setitem(sys.modules,"prosail",fake)
+    features=np.array([[1.5,40,10,.2,.02,.015,2,45,.1,30,0,0,0,40,.5]])
+    value=prosail_reference(features,srf)
+    assert value.shape==(1,1)
+    assert np.isclose(value[0,0],.20015,atol=1e-6)
+
+
+def test_optical_emulator_rejects_cross_split_feature_leakage():
+    from radiant.observations import train_optical_emulator
+    rng=np.random.default_rng(99)
+    xtr=rng.random((4,15),dtype=np.float32)
+    xv=rng.random((3,15),dtype=np.float32)
+    xt=rng.random((5,15),dtype=np.float32)
+    xt[0]=xtr[0]
+    ytr=rng.random((4,4),dtype=np.float32)
+    yv=rng.random((3,4),dtype=np.float32)
+    yt=rng.random((5,4),dtype=np.float32)
+    with pytest.raises(ValueError,match="feature rows must be disjoint"):
+        train_optical_emulator(xtr,ytr,xv,yv,xt,yt,epochs=1)
+
+
+def test_independent_scalar_auditor_recomputes_all_mass_ledgers():
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[4]/"scratch"/"audit"))
+    from radiant_independent_audit import audit_process_step
+    traits=decode_traits(torch.zeros(3,17))
+    initial=initial_state(torch.zeros(3,4),traits)
+    initial[:,0]=torch.tensor([5900.,500.,200.])
+    initial[:,6]=torch.tensor([2900.,100.,2800.])
+    weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
+                          [18.,8.,28.,20.,2.,3.],
+                          [10.,5.,20.,13.,0.,0.]])
+    events=torch.zeros(3,5); events[0,1]=1.; events[1,1]=.7; events[2,2]=1.
+    report=audit_process_step(initial,weather,traits,events)
+    assert report["status"]=="PASS_INTERNAL_ADVERSARIAL_AUDIT"
+    assert max(report["checks_max_abs"].values())<1e-4

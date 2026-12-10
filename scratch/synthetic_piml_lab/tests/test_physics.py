@@ -40,3 +40,17 @@ def test_physics_primitives_reject_non_finite_or_nonphysical_parameters():
         rue_growth_increment(2.0, np.inf, .5, 1.0, 1.0)
     with pytest.raises(ValueError, match="finite"):
         root_zone_bucket_step(.2, np.nan, 3.0, .4)
+
+
+def test_rue_matches_closed_form_reference_and_zero_radiation_limit():
+    expected = 2.3 * .48 * 20.0 * .5
+    actual = rue_growth_increment(2.3, 20.0, .5, 1.0, 1.0, par_fraction=.48)
+    assert np.isclose(actual, expected)
+    assert rue_growth_increment(2.3, 0.0, .5, 1.0, 1.0) == 0.0
+
+
+def test_fapar_matches_beer_lambert_reference():
+    lai = np.array([0.0, 1.0, 2.5])
+    actual = fapar_from_lai(lai, extinction_coefficient=.6)
+    expected = 1.0 - np.exp(-.6 * lai)
+    assert np.allclose(actual, expected)

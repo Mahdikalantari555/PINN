@@ -75,6 +75,11 @@
 - [x] Transfer senesced biomass into the dead/brown pool and expose first-order decay plus continuous/event mass-balance diagnostics.
 - [ ] Execute mass-balance regression tests and assess pool-cap behavior before updating R1.3.
 
+## 2026-12-10 CI follow-up
+
+- [x] Add a CPU-only GitHub Actions workflow for RADIANT tests, compile check and twin smoke.
+- [ ] Confirm the first workflow run executes and passes; until then the new tests remain unverified.
+
 ## Current implementation status
 
 The initial package, independent synthetic twin, trainer/evaluator skeleton, CLI and unit tests now exist under `scratch/experimental_wcfm/radiant/`; source-code presence is not gate completion. Current verification: 11 software tests pass in the repo `.venv`, targeted physics-integrity static audit has 0 findings, and the bounded twin CLI smoke passes. One epoch was exercised only with a test-only decoder and is not model evidence. Exact implementation/gate status is in `implementation-status.md`.

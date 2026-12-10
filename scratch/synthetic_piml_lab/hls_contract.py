@@ -36,7 +36,7 @@ _PRODUCTS = {
     },
 }
 
-_COMMON = ("blue", "green", "red", "nir_narrow", "swir1", "swir2")
+_COMMON = ("coastal_aerosol", "blue", "green", "red", "nir_narrow", "swir1", "swir2")
 
 # Product-guide exceptions: L30 is the OLI reference; S30 is adjusted to OLI
 # except red-edge, water-vapor and cirrus bands. Thermal/TOA layers are not NBAR.

@@ -48,12 +48,15 @@ def root_zone_bucket_step(theta, precipitation_mm, et_demand_mm, theta_capacity,
     by extractable water; overflow above field capacity becomes runoff.
     No drainage below field capacity is represented in this minimal model.
     """
-    if root_depth_mm <= 0 or not 0 <= theta_min < 1:
+    if (not np.isfinite(root_depth_mm) or root_depth_mm <= 0
+            or not np.isfinite(theta_min) or not 0 <= theta_min < 1):
         raise ValueError("invalid root-zone depth or lower water-content bound")
     theta = np.asarray(theta, dtype=np.float64)
     rain = np.maximum(np.asarray(precipitation_mm), 0.0)
     demand = np.maximum(np.asarray(et_demand_mm), 0.0)
-    capacity = np.asarray(theta_capacity)
+    capacity = np.asarray(theta_capacity, dtype=np.float64)
+    if any(not np.isfinite(x).all() for x in (theta, rain, demand, capacity)):
+        raise ValueError("water-balance inputs must contain only finite values")
     if np.any(capacity <= theta_min) or np.any(capacity > 1):
         raise ValueError("theta_capacity must be above theta_min and at most 1")
     if np.any(theta < theta_min) or np.any(theta > capacity):

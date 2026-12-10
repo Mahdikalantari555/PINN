@@ -33,6 +33,11 @@ scratch/results/gapfill/
 *.pth
 scratch/results/residual_model/
 scratch/results/residual_eval/
+scratch/results/real_pinn/metrics.json
+scratch/results/real_pinn/predictions_sample.csv
+scratch/results/real_pinn/full_train*.log
+scratch/results/real_pinn/full_train*.stdout
+scratch/results/real_pinn/archive_prev/
 
 # local dev virtualenv (this workspace only)
 .venv-improvements/

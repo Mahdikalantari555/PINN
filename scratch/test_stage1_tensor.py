@@ -138,6 +138,20 @@ def test_build_requires_hashed_observation_provenance(tmp_path):
         st.build(str(csv), str(wd), str(tmp_path / "out"), {184}, expected_fields=1)
 
 
+def test_build_rejects_observation_csv_hash_mismatch(tmp_path):
+    import pandas as pd
+    wd = _fixture_weather(tmp_path)
+    csv = tmp_path / "field_timeseries.csv"
+    pd.DataFrame([{"field": 184, "date": "2020-01-01", "sensor": "L30", "SAVI": 0.4,
+                   "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.0, "BT_K": 288.0,
+                   "RENDVI": np.nan}]).to_csv(csv, index=False)
+    (tmp_path / "run_manifest.json").write_text(json.dumps({
+        "csv_sha256": "0" * 64, "n_rows": 1, "fields": [184]
+    }))
+    with pytest.raises(SystemExit, match="hash does not match"):
+        st.build(str(csv), str(wd), str(tmp_path / "out"), {184}, expected_fields=1)
+
+
 def test_build_writes_tensor_and_structural_labels(tmp_path):
     import pandas as pd
     wd = _fixture_weather(tmp_path)

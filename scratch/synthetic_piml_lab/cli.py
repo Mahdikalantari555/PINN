@@ -73,6 +73,7 @@ def main() -> None:
         "rue-recovery",
         help="compare oracle latent-factor RUE recovery with the observation-proxy pathway",
     )
+    rue_recovery.add_argument("--generator", choices=("primary", "twin"), default="primary")
     for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep,
                     physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery):
         _add_simulation_args(command)
@@ -86,8 +87,10 @@ def main() -> None:
     )
 
     if args.command == "rue-recovery":
-        bundle = generate_dataset(config)
+        bundle = (generate_dataset(config) if args.generator == "primary"
+                  else generate_independent_twin(config))
         result = evaluate_rue_parameter_recovery(bundle)
+        result["generator"] = args.generator
         print(json.dumps(result, sort_keys=True))
         return
 

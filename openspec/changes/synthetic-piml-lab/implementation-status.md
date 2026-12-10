@@ -90,3 +90,12 @@
 - Added `Research/physics_registry/synthetic_rue_growth.md`, based on inspected primary RUE literature, FAO BAMnut documentation, FAO AquaCrop v7.2 manual and a peer-reviewed regional AquaCrop evaluation.
 - The dossier records the dimensional form, input roles, validity boundaries, and a code-to-evidence audit. It identifies key structural mismatches: latent LAI-derived fAPAR in simulator truth vs NDVI-threshold proxy in the model; hidden pixel-level RUE heterogeneity; initial biomass mismatch/confounding; unvalidated bucket-to-water-factor mapping; generic temperature response; omitted nutrient effects; and simulator-specific harvest timing.
 - Decision: keep the current RUE module as a synthetic baseline only. Do not tune it further or increase NN capacity until the observation/process mismatch and identifiability issues are addressed. No real KSC training or claims are authorized by this dossier.
+
+
+## Oracle-versus-proxy RUE recovery diagnostic (2026-12-10)
+
+- Added evaluator-only latent fields (`fAPAR`, absorbed PAR, pixel RUE, growth increment, senescence and limitation factors) to both primary and independent-twin GroundTruth schemas. Model-facing ObservationDataset remains unchanged; no oracle field is exposed through `training_view()`.
+- Added `rue_parameter_recovery.py`, CLI command `rue-recovery`, positive-control tests for both generators, and a NumPy CI smoke.
+- NumPy workflow [run 48619277113](https://github.com/Mahdikalantari555/PINN/actions/runs/48619277113) — **PASS**; all synthetic-lab tests, compile and CLI smokes passed.
+- Seed-742 smoke (3 fields × 8 pixels, 120 days, 24 pixel trajectories): oracle recovery RMSE = 2.26e-8 g DM MJ⁻¹ APAR; estimated mean RUE 2.46084235 vs true 2.46084234. This is a simulator identity/positive-control check only. The NDVI + assumed-bucket proxy estimated mean RUE 2.00920633 vs true 2.46084234 (bias −0.451636, RMSE 0.597017, R² −4.03). The current observation proxy is therefore demonstrably miscalibrated against the primary synthetic generator under this configuration.
+- This negative result supports fixing/calibrating the observation-to-APAR mapping and water factor before further RUE tuning or increasing model capacity. It is not a real-crop RUE estimate and must not be generalized beyond this smoke configuration. Full details are in `Research/physics_registry/synthetic_rue_growth.md`.

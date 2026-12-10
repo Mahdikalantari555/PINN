@@ -110,3 +110,15 @@ def test_stress_exposure_and_effective_impact_are_distinct():
     assert np.allclose(truth.stress_impact_factor[:, :, 10:22], .5)
     assert np.allclose(truth.stress_impact_factor[:, :, :10], 1.0)
     assert np.array_equal(truth.stress_effective_mask, truth.stress_mask & (truth.stress_impact_factor < .9))
+
+
+def test_nutrient_stress_has_an_observable_canopy_and_ndvi_pathway():
+    common = dict(n_fields=2, pixels_per_field=5, days=100, seed=71,
+        stress_start_day=20, stress_duration_days=45, stress_severity=.8,
+        cloud_probability=0.0, missing_probability=0.0)
+    healthy = generate_dataset(SimulationConfig(**common, stress_type="none"))
+    nutrient = generate_dataset(SimulationConfig(**common, stress_type="nutrient"))
+    window = (slice(None), slice(None), slice(25, 60))
+    assert np.mean(nutrient.truth.biomass_g_m2[window]) < np.mean(healthy.truth.biomass_g_m2[window])
+    assert np.mean(nutrient.truth.lai[window]) < np.mean(healthy.truth.lai[window])
+    assert np.mean(nutrient.truth.ndvi[window]) < np.mean(healthy.truth.ndvi[window])

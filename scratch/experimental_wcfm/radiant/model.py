@@ -116,7 +116,9 @@ class RADIANTModel(nn.Module):
         residuals=self.residual_head(torch.cat((ctx,weather,
             torch.zeros((*weather.shape[:2],7),device=weather.device,dtype=weather.dtype)),dim=-1))
         states,diag=rollout(s0,weather[...,:6],traits,event_prob,residuals,
-                           par_fraction=self.config.par_fraction,fapar_k=self.config.fapar_k)
+                           par_fraction=self.config.par_fraction,fapar_k=self.config.fapar_k,
+                           canopy_removal_fraction=self.config.canopy_removal_fraction,
+                           residue_return_fraction=self.config.residue_return_fraction)
         contamination_logits=self.contamination_head(token_h)
         contamination_prob=torch.sigmoid(contamination_logits)
         optical=None

@@ -1,16 +1,16 @@
 # Synthetic PIML Lab — Implementation Status
 
-**Status:** foundation and one baseline adapter implemented; no PINN application is complete.
+**Status:** foundation, two analytical baselines and initial multi-seed evaluator implemented; no trainable PINN application is complete.
 **Target package:** `scratch/synthetic_piml_lab/`
 **Updated:** 2026-12-10
 
 ## Implemented and software-verified
 
-- NumPy-only CPU package with deterministic independent RNG streams.
+- NumPy-only CPU package (simulator version 0.2.0) with deterministic independent RNG streams.
 - Field/pixel/time simulator for synthetic radiation, temperature, precipitation, ET0, biomass, LAI, root-zone water and thermal-time phenology.
 - Initial RUE/APAR and Beer-Lambert fAPAR equations.
 - Minimal root-zone bucket with ET limitation, runoff and water-closure diagnostic.
-- Water-deficit and heat-wave scenarios alter forcing; nutrient scenario alters growth efficiency; harvest is a simple synthetic event.
+- Water-deficit and heat-wave scenarios alter forcing; nutrient limitation affects growth efficiency and now has an initial canopy/reflectance pathway; harvest is a simple synthetic event.
 - Idealized optical canopy/soil mixture, NDVI/SAVI/EVI, optical noise, cloud contamination and missing acquisitions.
 - Separate model-facing `ObservationDataset` and evaluator-facing `GroundTruth`; this is an API separation, not a security boundary.
 - Field-group and chronological split helpers; config/observation hashes and JSON run manifests.
@@ -36,7 +36,7 @@
 - ET0 is a synthetic forcing; Penman–Monteith and surface energy balance are not implemented.
 - Phenology is a simplified thermal-time sigmoid.
 - `stress_mask` is configured event exposure; `stress_effective_mask` is a simulator-derived process-limitation proxy (factor below 0.9). Neither is independent physiological ground truth or an expert anomaly label.
-- Nutrient stress currently has a weak/indirect optical pathway; biomass and canopy/reflectance dynamics need better coupling.
+- Stress-to-canopy coupling is now represented by simple water/nutrient/heat multipliers, but the coefficients are illustrative and require independent sensitivity/negative-control testing.
 - Harvest timing is fixed relative to simulation duration.
 - Optical operator is idealized; no SRFs, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR model.
 - Clouds are contaminated acquired observations; acquisition mask only represents missingness. A QA/contamination contract is still needed.

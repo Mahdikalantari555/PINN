@@ -59,9 +59,11 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
 
     Weather order is `[Rs_MJ_m2_d, Tmin_C, Tmax_C, Tmean_C, P_mm_d, ET0_mm_d]`.
     Event channels follow EVENT_NAMES and are expected probabilities in [0,1].
-    Returns next state and interpretable flux diagnostics. Root water conservation
-    is exact away from the physical bounds; overflow/runoff is reported.
+    Harvest fractions are provisional explicit assumptions in [0,1].
+    Returns next state and interpretable flux diagnostics.
     """
+    if not 0 <= canopy_removal_fraction <= 1 or not 0 <= residue_return_fraction <= 1:
+        raise ValueError("canopy removal and residue-return fractions must be in [0,1]")
     B,Cab,Cw,theta_r,theta_s,flood,R=state.unbind(-1)
     Rs,tmin,tmax,tmean,precip,et0=weather.unbind(-1)
     if events is None: events=torch.zeros((*state.shape[:-1],len(EVENT_NAMES)),device=state.device,dtype=state.dtype)

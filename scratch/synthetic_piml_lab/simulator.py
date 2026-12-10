@@ -121,6 +121,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     ]
     f, p, d = cfg.n_fields, cfg.pixels_per_field, cfg.days
     day = np.arange(d, dtype=np.int32)
+    stress_end = min(d, cfg.stress_start_day + cfg.stress_duration_days)
+    stress_window = (day >= cfg.stress_start_day) & (day < stress_end)
     crops = np.asarray(cfg.crop_types)[process_rng.integers(0, len(cfg.crop_types), size=f)]
     crop_domain = np.asarray([cfg.crop_types.index(c) for c in crops], dtype=np.int16)
 
@@ -131,6 +133,12 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     tmean = 23.0 + 7.0 * seasonal + process_rng.normal(0, 1.2, (f, d))
     precipitation = process_rng.gamma(0.7, 2.0, (f, d))
     et0 = np.clip(3.2 + 1.4 * np.maximum(seasonal, 0) + process_rng.normal(0, .25, (f, d)), .2, 8.0)
+    # Controlled stress scenarios perturb the causal environmental forcing,
+    # rather than injecting arbitrary state decrements into the process model.
+    if cfg.stress_type == "water":
+        precipitation[:, stress_window] *= (1.0 - 0.9 * cfg.stress_severity)
+    elif cfg.stress_type == "heat":
+        tmean[:, stress_window] += 10.0 * cfg.stress_severity
     weather = np.stack((rs, tmean, precipitation, et0), axis=-1).astype(np.float32)
 
     shape = (f, p, d)
@@ -147,8 +155,6 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         maturity[fi], tbase[fi] = pars["maturity_tt"], pars["tbase"]
         max_lai[fi] = np.maximum(.5, pars["max_lai"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p))
         rue[fi] = np.maximum(.1, pars["rue"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p))
-    stress_end = min(d, cfg.stress_start_day + cfg.stress_duration_days)
-    stress_window = (day >= cfg.stress_start_day) & (day < stress_end)
     stress_codes = {"none": 0, "water": 1, "heat": 2, "nutrient": 3}
     stress_code = stress_codes[cfg.stress_type]
     tt = np.zeros((f, d), np.float32)
@@ -165,20 +171,12 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         rain = precipitation[:, ti, None]
         et_demand = et0[:, ti, None] * np.clip(.35 + .85 * (1.0 - np.exp(-.55 * live_lai)), .2, 1.3)
         stress_now = np.broadcast_to(stress_window[ti], (f, p))
-        if cfg.stress_type == "water":
-            sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0
-                          - cfg.stress_severity * stress_now * .0015, .04, soil_capacity)
-        else:
-            sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0, .04, soil_capacity)
+        sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0, .04, soil_capacity)
         water_factor = np.clip((sw - .08) / .22, 0.0, 1.0)
         heat_factor = np.exp(-((tmean[:, ti, None] - 29.0) / 11.0) ** 2)
         nutrient_factor = np.ones((f, p), np.float32)
-        if cfg.stress_type == "heat":
-            heat_factor = heat_factor * (1.0 - cfg.stress_severity * stress_now)
-        elif cfg.stress_type == "nutrient":
+        if cfg.stress_type == "nutrient":
             nutrient_factor *= (1.0 - cfg.stress_severity * stress_now)
-        if cfg.stress_type == "water":
-            water_factor *= (1.0 - cfg.stress_severity * stress_now)
         fapar = 1.0 - np.exp(-.55 * live_lai)
         apar = .48 * rs[:, ti, None] * fapar
         growth = rue * apar * heat_factor * water_factor * nutrient_factor

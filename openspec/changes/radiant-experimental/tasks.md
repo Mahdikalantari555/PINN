@@ -58,6 +58,13 @@
 
 - [x] Corrected the event jump bookkeeping: canopy removal transfers standing biomass to residue/export; planting and unknown-event probabilities do not impose arbitrary biomass losses.
 - [x] Removed the duplicated residual-head penalty from the nominal dynamics loss; no independent process-closure loss is claimed.
+- [x] Removed future-weather-leaking `future` masking from trainer sampling and renamed held-out reconstruction loss/weight to `masked_observation`; it is not labelled as forecast skill.
+- [ ] Execute the newly added event-mass, loss-separation and causal-safe mask tests in the prescribed local environment; independently review event semantics and coefficients before changing R1/R2 gate status.
+
+## 2026-12-10 follow-up implementation
+
+- [x] Corrected the event jump bookkeeping: canopy removal transfers standing biomass to residue/export; planting and unknown-event probabilities do not impose arbitrary biomass losses.
+- [x] Removed the duplicated residual-head penalty from the nominal dynamics loss; no independent process-closure loss is claimed.
 - [ ] Execute the newly added event-mass and loss-separation tests in the prescribed local environment; independently review event semantics and coefficients before changing R1/R2 gate status.
 
 ## 2026-12-10 water-balance follow-up

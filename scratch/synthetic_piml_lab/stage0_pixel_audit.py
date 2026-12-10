@@ -89,6 +89,7 @@ def audit_product(root: Path, product: str) -> dict:
             path = d / f"{b}.tif"
             with rasterio.open(path) as ds:
                 a = ds.read(1)
+                valid_mask = ds.read_masks(1) > 0
                 signature = (ds.crs.to_string() if ds.crs else None, tuple(round(v, 6) for v in ds.transform[:6]), ds.width, ds.height)
                 band_grid_signatures[signature] += 1
                 if scene_grid is None:
@@ -102,20 +103,22 @@ def audit_product(root: Path, product: str) -> dict:
                 shapes[ds.shape] += 1
                 dtypes[str(a.dtype)] += 1
                 nodatas[str(ds.nodata)] += 1
+            finite_mask = np.isfinite(a) if a.dtype.kind in "fc" else np.ones(a.shape, dtype=bool)
+            valid_mask &= finite_mask
             nan_px += int(np.isnan(a).sum()) if a.dtype.kind == "f" else 0
             inf_px += int(np.isinf(a).sum()) if a.dtype.kind == "f" else 0
-            zero_px += int((a == 0).sum())
+            zero_px += int(((a == 0) & valid_mask).sum())
             if b == "fmask":
                 has_fmask = True
-                v = a[a != 255].astype("uint8")
+                valid_mask &= a != 255
+                v = a[valid_mask].astype("uint8")
                 fmask_valid += v.size
                 fmask_values.update(int(x) for x in np.unique(v))
                 for bit in FMASK_FLAGS:
                     fmask_acc[bit] += int(((v >> bit) & 1).sum())
                 aot_acc.update(((v >> 6) & 3).tolist())
                 continue
-            ac = a.astype("float64")
-            ac = ac[np.isfinite(ac)]
+            ac = a[valid_mask].astype("float64")
             if ac.size == 0:
                 continue
             r = ranges.setdefault(b, {"min": float("inf"), "max": -float("inf"),
@@ -162,6 +165,7 @@ def audit_product(root: Path, product: str) -> dict:
         "nan_px_total": nan_px,
         "inf_px_total": inf_px,
         "zero_px_total": zero_px,
+        "valid_pixel_policy": "Rasterio dataset mask/nodata plus finite-value mask; Fmask fill 255 excluded.",
         "band_ranges": {
             b: {**{k: r[k] for k in ("min", "max", "neg_px", "gt1_px")},
                 "mean": r["sum"] / r["n"], "n_px": r["n"]}

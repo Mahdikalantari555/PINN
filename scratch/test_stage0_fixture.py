@@ -134,7 +134,8 @@ def test_thermal_unit_chain_recovers_integer_dn():
 
 def test_all_fixture_file_hashes_match_provenance():
     for scene in _prov()["scenes"]:
-        for filename, metadata in scene["files"].items():
+        for key, metadata in scene["files"].items():
+            filename = key if key.endswith((".csv", ".json")) else key + ".tif"
             path = FIXTURE / scene["dir"] / filename
             assert path.is_file(), f"missing fixture file: {path}"
             assert hashlib.sha256(path.read_bytes()).hexdigest() == metadata["sha256"]

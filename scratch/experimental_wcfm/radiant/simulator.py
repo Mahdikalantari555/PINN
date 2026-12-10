@@ -72,6 +72,7 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
     batch=TokenBatch(refl,sid,dayix,qa,rmask,token,weather,np.ones_like(weather,dtype=bool),
        {"Rs":"MJ m-2 d-1","Tmin":"degC","Tmax":"degC","Tmean":"degC","P":"mm d-1","ET0":"mm d-1","u2":"m s-1"},
        sun_zenith_deg=sun,view_zenith_deg=view,relative_azimuth_deg=relaz,
+       group_id=np.asarray([f"synthetic-pixel-{i:05d}" for i in range(b)]),
        metadata={"reflectance_unit":"1","qa_schema":["cloud","shadow","snow","sensor_proxy"],
                  "column_names":["blue","green","red","nir","swir1","swir2","rededge1","rededge2"],"domain":"independent_synthetic_twin"})
     truth["cloud_contamination"]=cloud_truth

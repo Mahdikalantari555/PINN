@@ -34,6 +34,7 @@ class TokenBatch:
     relative_azimuth_deg: Any | None = None
     metadata: Mapping[str,Any] | None = None
     weather_issue_day: Any | None = None  # [B,D], issue day for each valid-time forcing value
+    group_id: Any | None = None           # [B], stable farm/block group for leakage-safe evaluation
 
 
 def validate_token_batch(batch: TokenBatch, *, require_s1=False, require_incidence=False):
@@ -69,6 +70,10 @@ def validate_token_batch(batch: TokenBatch, *, require_s1=False, require_inciden
         if scenes.shape!=mask.shape or np.any(mask & (scenes=="")): raise ValueError("scene IDs must align with every valid token")
     if batch.pixel_id is not None and arr(batch.pixel_id).shape not in ((x.shape[0],),(x.shape[0],1)):
         raise ValueError("pixel IDs must provide one stable ID per sequence")
+    if batch.group_id is not None:
+        groups=arr(batch.group_id).astype(str).reshape(-1)
+        if groups.shape!=(x.shape[0],) or np.any(groups==""):
+            raise ValueError("group_id must provide one non-empty stable group ID per sequence")
     if np.any((sid[mask]<0)|(sid[mask]>2)): raise ValueError("unknown sensor id")
     if np.any(day[mask]<0) or np.any(day[mask]>=w.shape[1]): raise ValueError("acquisition day outside weather grid")
     if np.any(mask & (sid==2)) and batch.s1_vv_vh is None:

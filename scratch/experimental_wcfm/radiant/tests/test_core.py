@@ -217,3 +217,45 @@ def test_true_forecast_rejects_reanalysis_weather_and_future_issue():
     late=replace(forecast,weather_issue_day=np.full(batch.weather.shape[:2],45,dtype=np.int64))
     with pytest.raises(RuntimeError,match="not issued"):
         model.true_forecast(late,40,10)
+
+
+
+def test_forecast_evaluator_scores_only_heldout_groups_and_uses_root_water_state():
+    from types import SimpleNamespace
+    from radiant.evaluator import evaluate_forecast
+    batch=generate_twin(4,90,202).batch
+    groups=np.asarray(batch.group_id).astype(str)
+    train_groups=set(groups[:2]); heldout_groups=set(groups[2:])
+    biomass=np.zeros((4,90),dtype=float)
+    soil_water=np.zeros((4,90),dtype=float)
+    biomass[2:,47]=[12.,18.]
+    soil_water[2:,47]=[.21,.34]
+    expected=np.zeros((4,90,7),dtype=float)
+    expected[2:,47,0]=biomass[2:,47]
+    expected[2:,47,3]=soil_water[2:,47]
+    class _FixedModel:
+        def eval(self): return self
+        def __call__(self, visible_batch):
+            assert np.all(np.asarray(visible_batch.token_mask)[np.asarray(visible_batch.day_index)>40] == False)
+            return SimpleNamespace(states=expected)
+    result=evaluate_forecast(
+        _FixedModel(),batch,{"biomass":biomass,"soil_water":soil_water},
+        origin_index=40,training_groups=train_groups,heldout_groups=heldout_groups,
+        horizons=(7,),label_provenance={"independent":True,"source":"independent_synthetic_twin"})
+    metrics=result["horizons"]["day_47"]["metrics"]
+    assert metrics["biomass"]["n"]==2 and metrics["biomass"]["MAE"]==0.0
+    assert metrics["soil_water"]["n"]==2 and metrics["soil_water"]["MAE"]==0.0
+    assert result["horizons"]["day_47"]["n_sequences"]==2
+
+
+def test_forecast_evaluator_fails_closed_without_group_ids_or_for_unknown_groups():
+    from radiant.evaluator import evaluate_forecast
+    from dataclasses import replace
+    batch=generate_twin(3,90,203).batch
+    provenance={"independent":True,"source":"independent_synthetic_twin"}
+    with pytest.raises(ValueError,match="group_id"):
+        evaluate_forecast(RADIANTModel(8,4),replace(batch,group_id=None),{},origin_index=40,
+                          training_groups={"a"},heldout_groups={"b"},label_provenance=provenance)
+    with pytest.raises(ValueError,match="unregistered"):
+        evaluate_forecast(RADIANTModel(8,4),batch,{},origin_index=40,
+                          training_groups={"a"},heldout_groups={"b"},label_provenance=provenance)

@@ -68,3 +68,40 @@ def fit_bounded_parameters(forward, observations, initial, lower, upper, paramet
             "message": str(result.message), "parameters": {name: float(result.x[i]) for i, name in enumerate(parameter_names)},
             "rmse": float(np.sqrt(np.mean(np.square(result.fun)))), "nfev": int(result.nfev),
             "identifiability": ident, "claim": "bounded forward-model fit; acceptance requires independent observations and preregistered tolerances"}
+
+
+def fit_radiant_growth_parameters_to_twin(twin, pixel_index=0, *, max_nfev=300):
+    """Fit RADIANT process traits to an independent synthetic fAPAR trajectory.
+
+    The initial biomass and root-zone water are fixed to the twin's first-day
+    latent values to isolate process-parameter sensitivity. This is an oracle-
+    initialized synthetic experiment, not an HLS-only retrieval or field result.
+    """
+    import torch
+    from .physics import decode_traits, initial_state, rollout
+    i=int(pixel_index)
+    if i<0 or i>=np.asarray(twin.truth["fapar"]).shape[0]:
+        raise IndexError("pixel_index outside independent twin")
+    weather=torch.as_tensor(np.asarray(twin.batch.weather[i:i+1,:,:6]),dtype=torch.float32)
+    traits0=decode_traits(torch.zeros(1,17))
+    initial=initial_state(torch.zeros(1,4),traits0)
+    initial[0,0]=float(twin.truth["biomass"][i,0])
+    initial[0,3]=float(twin.truth["soil_water"][i,0])
+    initial[0,4]=float(twin.truth["soil_water"][i,0])
+    observed=np.asarray(twin.truth["fapar"][i],dtype=np.float64)
+    def forward(parameters):
+        traits={name:value.clone() for name,value in traits0.items()}
+        traits["epsilon"]=torch.tensor([parameters[0]],dtype=torch.float32)
+        traits["sla"]=torch.tensor([parameters[1]],dtype=torch.float32)
+        traits["k_ext"]=torch.tensor([parameters[2]],dtype=torch.float32)
+        with torch.no_grad():
+            _,diagnostics=rollout(initial,weather,traits)
+        return diagnostics["fAPAR"][0].cpu().numpy()
+    report=fit_bounded_parameters(
+        forward,observed,initial=[1.75,15.0,0.50],lower=[0.5,5.0,0.25],
+        upper=[3.0,25.0,0.85],parameter_names=("epsilon","sla","k_ext"),
+        parameter_scales=[2.5,20.0,0.60],max_nfev=max_nfev)
+    report["observation_source"]="independent_synthetic_twin_fAPAR"
+    report["oracle_initial_conditions"]=["first_day_biomass","first_day_root_zone_water"]
+    report["claim"]="RADIANT process-forward fit on independent synthetic observations with oracle initial state; not field or HLS-only recovery"
+    return report

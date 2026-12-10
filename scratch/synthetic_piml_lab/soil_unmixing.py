@@ -34,6 +34,8 @@ def estimate_soil_specific_fvc(
     vegetation_quantile: float = 0.90,
     min_observations: int = 6,
     separation_epsilon: float = 1e-8,
+    soil_ndvi_max: float | None = None,
+    vegetation_ndvi_min: float | None = None,
 ) -> dict:
     """Estimate per-pixel FVC using temporal soil/green endmembers.
 
@@ -52,18 +54,36 @@ def estimate_soil_specific_fvc(
         raise ValueError("min_observations must be >= 3")
     if separation_epsilon <= 0 or not np.isfinite(separation_epsilon):
         raise ValueError("separation_epsilon must be finite and positive")
+    if soil_ndvi_max is not None and (
+        not np.isfinite(soil_ndvi_max) or not -1.0 <= soil_ndvi_max <= 1.0
+    ):
+        raise ValueError("soil_ndvi_max must be None or within [-1, 1]")
+    if vegetation_ndvi_min is not None and (
+        not np.isfinite(vegetation_ndvi_min) or not -1.0 <= vegetation_ndvi_min <= 1.0
+    ):
+        raise ValueError("vegetation_ndvi_min must be None or within [-1, 1]")
+    if (soil_ndvi_max is not None and vegetation_ndvi_min is not None
+            and soil_ndvi_max >= vegetation_ndvi_min):
+        raise ValueError("soil_ndvi_max must be lower than vegetation_ndvi_min")
 
     red, nir = x[..., 1], x[..., 2]
-    ndvi = (nir - red) / np.maximum(nir + red, 1e-8)
+    denominator = nir + red
+    ndvi = np.divide(
+        nir - red, denominator,
+        out=np.full_like(denominator, np.nan, dtype=np.float64),
+        where=np.abs(denominator) > 1e-8,
+    )
     nf, npix, nt, nb = x.shape
     soil = np.full((nf, npix, nb), np.nan, dtype=np.float64)
     vegetation = np.full_like(soil, np.nan)
     n_valid = valid.sum(axis=-1).astype(np.int32)
-    usable = n_valid >= min_observations
+    ndvi_valid = valid & np.isfinite(ndvi)
+    n_ndvi_valid = ndvi_valid.sum(axis=-1).astype(np.int32)
+    usable = n_ndvi_valid >= min_observations
 
     for fi in range(nf):
         for pi in range(npix):
-            indices = np.flatnonzero(valid[fi, pi])
+            indices = np.flatnonzero(ndvi_valid[fi, pi])
             if indices.size < min_observations:
                 continue
             order = indices[np.argsort(ndvi[fi, pi, indices], kind="mergesort")]
@@ -74,7 +94,29 @@ def estimate_soil_specific_fvc(
 
     delta = vegetation - soil
     norm2 = np.sum(delta * delta, axis=-1)
-    identifiable = usable & np.isfinite(norm2) & (norm2 > separation_epsilon)
+    soil_ndvi = np.divide(
+        soil[..., 2] - soil[..., 1], soil[..., 2] + soil[..., 1],
+        out=np.full((nf, npix), np.nan),
+        where=np.abs(soil[..., 2] + soil[..., 1]) > 1e-8,
+    )
+    vegetation_ndvi = np.divide(
+        vegetation[..., 2] - vegetation[..., 1],
+        vegetation[..., 2] + vegetation[..., 1],
+        out=np.full((nf, npix), np.nan),
+        where=np.abs(vegetation[..., 2] + vegetation[..., 1]) > 1e-8,
+    )
+    soil_support_ok = (
+        np.ones((nf, npix), dtype=bool) if soil_ndvi_max is None
+        else np.isfinite(soil_ndvi) & (soil_ndvi <= soil_ndvi_max)
+    )
+    vegetation_support_ok = (
+        np.ones((nf, npix), dtype=bool) if vegetation_ndvi_min is None
+        else np.isfinite(vegetation_ndvi) & (vegetation_ndvi >= vegetation_ndvi_min)
+    )
+    support_ok = soil_support_ok & vegetation_support_ok
+    identifiable = (
+        usable & support_ok & np.isfinite(norm2) & (norm2 > separation_epsilon)
+    )
     centered = x - soil[:, :, None, :]
     numerator = np.sum(centered * delta[:, :, None, :], axis=-1)
     fvc = np.full((nf, npix, nt), np.nan, dtype=np.float64)
@@ -89,6 +131,13 @@ def estimate_soil_specific_fvc(
         "soil_endmember": soil.astype(np.float32),
         "vegetation_endmember": vegetation.astype(np.float32),
         "valid_observations": n_valid,
+        "ndvi_valid_observations": n_ndvi_valid,
+        "soil_endmember_ndvi": soil_ndvi.astype(np.float32),
+        "vegetation_endmember_ndvi": vegetation_ndvi.astype(np.float32),
+        "ndvi_endmember_contrast": (vegetation_ndvi - soil_ndvi).astype(np.float32),
+        "soil_support_ok": soil_support_ok,
+        "vegetation_support_ok": vegetation_support_ok,
+        "endmember_support_ok": support_ok,
         "identifiable": identifiable,
         "endmember_separation": np.sqrt(np.maximum(norm2, 0.0)).astype(np.float32),
         "claim_boundary": (

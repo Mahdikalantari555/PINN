@@ -21,7 +21,9 @@ class RadiantConfig:
     tmax_c: float = 45.0
     event_temperature: float = 0.5
     event_sparsity_weight: float = 1e-3
-    dynamics_weight: float = 0.0  # reserved; no independent closure loss is implemented yet\n    canopy_removal_fraction: float = 0.70  # provisional; requires local calibration\n    residue_return_fraction: float = 0.70  # provisional; requires local calibration
+    dynamics_weight: float = 0.0  # reserved; no independent closure loss is implemented yet
+    canopy_removal_fraction: float = 0.70  # provisional; requires local calibration
+    residue_return_fraction: float = 0.70  # provisional; requires local calibration
     kl_weight: float = 1e-3
     residual_weight: float = 0.1
     forecast_weight: float = 0.1

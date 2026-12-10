@@ -67,6 +67,14 @@ def test_reject_fixture_path_fails_closed(tmp_path):
         reject_fixture_path(alias / "L30_20250627_native30m" / "red.tif")
 
 
+def test_shared_zarr_loader_rejects_fixture_before_opening():
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "local_tools"))
+    from common import open_zarr
+    with pytest.raises(ValueError, match="not data"):
+        open_zarr(FIXTURE)
+
+
 def test_builder_rejects_arbitrary_and_implicit_overwrite(tmp_path):
     from synthetic_piml_lab.make_stage0_fixture import build
     with pytest.raises(ValueError, match="exactly"):

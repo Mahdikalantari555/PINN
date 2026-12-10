@@ -26,7 +26,9 @@ def test_matched_nn_and_physics_regularized_model_train_on_cpu_and_hold_out_twin
         assert np.isfinite(model["metrics"]["rmse"])
         assert np.isfinite(model["final_losses"]["total_loss"])
     assert result["models"]["pinn"]["physics_weight"] > 0
+    assert result["models"]["pinn"]["final_losses"]["physics_loss"] > 0
     assert result["models"]["nn"]["physics_weight"] == 0
+    assert result["models"]["nn"]["final_losses"]["physics_loss"] == 0
 
 
 def test_trainable_growth_rejects_unknown_model_kind():

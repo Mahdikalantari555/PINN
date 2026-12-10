@@ -3,6 +3,7 @@ import argparse
 import json
 import numpy as np
 from .experiments import evaluate_ndvi_reconstruction
+from .manifest import build_manifest, write_manifest
 from .simulator import SimulationConfig, generate_dataset
 
 
@@ -12,6 +13,7 @@ def _add_simulation_args(command):
     command.add_argument("--pixels", type=int, default=8)
     command.add_argument("--days", type=int, default=120)
     command.add_argument("--stress", choices=("none", "water", "heat", "nutrient"), default="none")
+    command.add_argument("--manifest", default=None, help="optional JSON run-manifest output path")
 
 
 def main() -> None:
@@ -26,6 +28,10 @@ def main() -> None:
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress,
     ))
+    manifest_path = None
+    if args.manifest:
+        write_manifest(args.manifest, build_manifest(bundle.config, bundle.training_view()))
+        manifest_path = args.manifest
     if args.command == "smoke":
         obs, truth = bundle.training_view(), bundle.evaluation_truth()
         assert obs.reflectance.shape == (args.fields, args.pixels, args.days, 3)
@@ -35,6 +41,7 @@ def main() -> None:
             "status": "OK",
             "claim_boundary": "synthetic software validation only",
             "seed": args.seed,
+            "manifest_path": manifest_path,
             "shape": list(obs.reflectance.shape),
             "acquisition_fraction": float(obs.observation_mask.mean()),
             "cloud_fraction": float(truth.cloud_mask.mean()),
@@ -44,6 +51,7 @@ def main() -> None:
         }
     else:
         result = evaluate_ndvi_reconstruction(bundle)
+        result["manifest_path"] = manifest_path
     print(json.dumps(result, sort_keys=True))
 
 

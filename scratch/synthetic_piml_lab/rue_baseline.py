@@ -27,7 +27,9 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          return_diagnostics: bool = False):
     """Estimate biomass from optical observations and meteorological forcing.
 
-    Inputs are the model-facing ObservationDataset. Output arrays have shape
+    Inputs are the model-facing ObservationDataset. When crop_rue_values is
+    supplied, rue_g_mj is a global multiplier centered at 2.5 g/MJ applied to
+    crop-specific synthetic RUE priors. Output arrays have shape
     [field, pixel, day]. Missing NDVI is linearly interpolated in time, so this
     is an offline reconstruction baseline, not a causal forecast.
     """
@@ -155,6 +157,7 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
         "process_diagnostics": diagnostics,
         "parameters": {
             "rue_g_mj": float(parameters.get("rue_g_mj", 2.5)),
+            "rue_interpretation": "crop-specific synthetic RUE prior multiplied by rue_g_mj / 2.5",
             "initial_biomass_g_m2": float(parameters.get("initial_biomass_g_m2", 30.0)),
             "ndvi_min": float(parameters.get("ndvi_min", 0.10)),
             "ndvi_max": float(parameters.get("ndvi_max", 0.80)),

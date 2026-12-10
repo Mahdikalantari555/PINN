@@ -44,7 +44,7 @@ The projection is the constrained two-endmember least-squares solution for a sin
 
 - Compare against evaluator-only synthetic mixture fraction in both the primary and independent-twin generators.
 - Test boundedness, finite outputs, invalid-input rejection, minimum-observation behavior and endmember non-identifiability.
-- Use evaluator-only cloud truth only as an oracle-clear upper-bound diagnostic. It must never enter model-facing features or be described as an operational QA implementation.
+- Use the imperfect model-facing synthetic cloud-QA mask for the operational diagnostic; evaluator-only cloud truth is used only as an oracle-clear upper-bound comparison and never enters model-facing features.
 - Report primary and twin errors separately. Do not select a global sensor-independent endmember library from these tests.
 - Before any real sensor use, add product-specific HLS QA parsing, surface-reflectance scaling checks, band/SRF contracts, per-sensor resolution/geometry handling, and independent FVC reference data.
 
@@ -56,7 +56,7 @@ The new module is a research probe, not an accepted observation operator. It est
 
 The first primary/twin comparison exposed an important failure: the independent twin FVC RMSE was 0.2220709, above the diagnostic acceptance threshold 0.12. This is consistent with the fact that high-NDVI temporal samples are not guaranteed to be pure green endmembers, especially when the canopy trajectory does not saturate. The failure is retained as a regression diagnostic; the threshold was not relaxed.
 
-The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test uses evaluator-only cloud truth as an oracle upper bound; the current ObservationDataset has no model-facing cloud QA. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
+The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test compares acquisition-only masking, imperfect model-facing synthetic QA, and evaluator-only cloud truth as an oracle upper bound. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
 
 **Decision:** do not promote the current estimator. The next scientific step is to determine whether endmember purity/variability and QA explain the twin failure, then compare per-pixel temporal endmembers with a soil-specific library/MESMA-style approach under explicit FVC targets. A future-causal variant must fit endmembers using only past/calibration observations.
 

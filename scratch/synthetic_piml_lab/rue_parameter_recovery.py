@@ -39,7 +39,7 @@ def evaluate_rue_parameter_recovery(bundle) -> dict:
     et0 = np.asarray(obs.weather[..., 3], dtype=np.float64)[:, None, :]
 
     oracle_apar = (
-        0.48 * rs * truth.fapar * truth.temperature_factor
+        truth.apar_mj_m2_day * truth.temperature_factor
         * truth.water_factor * truth.nutrient_factor
     )
     true_rue = np.asarray(truth.rue_g_mj[..., 0], dtype=np.float64)

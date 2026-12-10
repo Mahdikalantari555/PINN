@@ -154,3 +154,11 @@
 - NumPy CI [48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321942): **75 passed, 2 skipped**; compile and all CLI smoke commands passed, including the 8-fold NDVI/SAVI sweep.
 - PyTorch CPU CI [48621321871](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321871): **PASS**; static physics-integrity audit, trainable/transfer tests, CPU training, cross-crop and three-arm negative-control checks passed.
 - These runs verify software only. They do not validate the simulator against agronomic field measurements, and no model is cleared for real KSC execution.
+
+## MSAVI2 fAPAR-proxy transfer probe (2026-12-10)
+
+- Added Qi et al. (1994) inductive MSAVI2 as a red–NIR feature and synthetic-supervised isotonic fAPAR-proxy arm. The implementation checks reflectance fractions and the MSAVI2 radicand; evaluator reports latent-fAPAR quartiles without exposing them to model inputs.
+- Added tests for the published formula, invalid reflectance rejection, quartile reporting, and multi-seed paired effects. CI [run 48622990955](https://github.com/Mahdikalantari555/PINN/actions/runs/48622990955) — **PASS**; targeted static physics-integrity audit, all NumPy tests, compile, and all CLI smokes passed.
+- Eight disjoint folds (1,080 pixel-days per holdout/fold, 16 bins): primary RMSE fixed NDVI 0.3034 ± 0.0196; isotonic NDVI 0.2348 ± 0.0479; isotonic SAVI 0.2256 ± 0.0491; isotonic MSAVI2 0.2228 ± 0.0503. MSAVI2 is the best in-domain mean, but the difference from SAVI is small and not statistically tested.
+- Independent twin: fixed NDVI 0.2724 ± 0.0178; isotonic NDVI 0.3220 ± 0.0480; SAVI 0.3364 ± 0.0422; MSAVI2 0.3316 ± 0.0411. All calibrated mappings are worse than fixed NDVI in 8/8 folds; MSAVI2 does not resolve transfer.
+- **Decision:** no global NDVI/SAVI/MSAVI2→fAPAR mapping. Keep MSAVI2 as a candidate feature only. Clouds are still not QA-masked, and no soil-endmember strata are available; this is synthetic diagnostic evidence, not field validation or clearance for real-data training.

@@ -1,0 +1,53 @@
+# Soil-specific temporal endmember unmixing — evidence dossier
+
+**Status:** candidate observation-proxy experiment; code is a synthetic diagnostic only.  
+**Module:** `scratch/synthetic_piml_lab/soil_unmixing.py`  
+**Target:** fractional green vegetation cover (FVC), dimensionless [0, 1].  
+**Explicit non-targets:** fAPAR, LAI, biomass, stress, crop yield, or a causal forecast.
+
+## 1. Literature inspected
+
+1. **Lobert, F., Schwieder, M., Alsleben, J., Broeg, T., Kowalski, K., Okujeni, A., Hostert, P., & Erasmi, S. (2025).** *Unveiling year-round cropland cover by soil-specific spectral unmixing of Landsat and Sentinel-2 time series.* Remote Sensing of Environment, 318, 114594. DOI: https://doi.org/10.1016/j.rse.2024.114594. Publisher record and abstract inspected. The method derives a unique bare-soil spectrum for each pixel from a soil reflectance composite and trains support-vector regression models with synthetic spectral libraries. Soil-specific modelling improved NPV and soil estimates without impairing PV. This supports investigating pixel-specific soil endmembers, but it does not validate the simplified two-endmember implementation in this repository.
+2. **Meyer, T., & Okin, G. S. (2015).** *Evaluation of spectral unmixing techniques using MODIS in a structurally complex savanna environment for retrieval of green vegetation, nonphotosynthetic vegetation, and soil fractional cover.* Remote Sensing of Environment, 169, 122–130. DOI: https://doi.org/10.1016/j.rse.2015.02.013. Publisher record and abstract inspected. SMA and MESMA were evaluated against field transects. Green vegetation was retrieved more accurately than NPV or soil; MESMA generally reduced fraction error relative to simple SMA. The authors emphasize that method selection depends on the target fraction and available ancillary data.
+3. **Okin, G. S. (2007).** *Relative spectral mixture analysis — A multitemporal index of total vegetation cover.* Remote Sensing of Environment, 106(4), 467–479. DOI: https://doi.org/10.1016/j.rse.2006.09.018. Publisher abstract inspected. The paper motivates multitemporal mixture indices for vegetation dynamics in coarse multispectral time series; its relative index is not an absolute FVC measurement.
+
+## 2. Candidate formulation
+
+For each pixel, estimate a soil endmember from the low-NDVI tail and a green-vegetation endmember from the high-NDVI tail of its available time series. For each acquisition, project the observed spectrum onto the soil-to-vegetation endmember vector:
+
+\[
+\hat f_{GV} = \operatorname{clip}_{[0,1]}
+\left(
+\frac{(\rho-\rho_s)^T(\rho_v-\rho_s)}
+{\|\rho_v-\rho_s\|_2^2}
+\right).
+\]
+
+- \(\rho\): observed three-band reflectance vector [blue, red, NIR], dimensionless.
+- \(\rho_s\): per-pixel temporal soil endmember, dimensionless.
+- \(\rho_v\): per-pixel temporal green-vegetation endmember, dimensionless.
+- \(\hat f_{GV}\): estimated green fractional cover, dimensionless.
+
+The projection is the constrained two-endmember least-squares solution for a single abundance coefficient after clipping to [0, 1]. It is not a full MESMA implementation.
+
+## 3. Assumptions and validity limits
+
+- The surface spectrum is approximated as a linear mixture of bare soil and green vegetation.
+- Each pixel has at least some sufficiently bare and sufficiently green observations in the fitting time series.
+- Soil and green endmembers are sufficiently spectrally separated.
+- The caller supplies a valid, cloud/contamination-cleared observation mask. Acquisition presence alone is not QA.
+- Endmembers are estimated from the full time series; therefore this implementation is retrospective/transductive and cannot support causal forecasting or prospective early warning.
+- Three broad bands do not resolve nonphotosynthetic vegetation, residue, shadow, wet soil, atmosphere, BRDF, adjacency, or sensor spectral-response differences.
+- A vegetation-cover fraction is not fAPAR. A separate validated canopy radiative-transfer relation would be required to infer absorbed PAR; no such bridge is claimed here.
+
+## 4. Falsification and software checks
+
+- Compare against evaluator-only synthetic mixture fraction in both the primary and independent-twin generators.
+- Test boundedness, finite outputs, invalid-input rejection, minimum-observation behavior and endmember non-identifiability.
+- Use evaluator-only cloud truth only as an oracle-clear upper-bound diagnostic. It must never enter model-facing features or be described as an operational QA implementation.
+- Report primary and twin errors separately. Do not select a global sensor-independent endmember library from these tests.
+- Before any real sensor use, add product-specific HLS QA parsing, surface-reflectance scaling checks, band/SRF contracts, per-sensor resolution/geometry handling, and independent FVC reference data.
+
+## 5. Current implementation boundary
+
+The new module is a research probe, not an accepted observation operator. It estimates FVC from a per-pixel full-season endmember fit and has no real-data integration. Its current test suite is intended to establish implementation behavior and synthetic identifiability only. A successful CI run cannot establish FVC accuracy in KSC or transfer between HLS L30/S30 and Sentinel-1.

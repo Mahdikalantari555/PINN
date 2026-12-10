@@ -1,0 +1,26 @@
+"""One-epoch mechanical smoke using a test-only decoder; not R0 or scientific evidence."""
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+import torch
+from torch import nn
+from radiant.config import RadiantConfig
+from radiant.model import RADIANTModel
+from radiant.simulator import generate_twin
+from radiant.training import train_radiant
+
+class _TestDecoder(nn.Module):
+    def __init__(self):
+        super().__init__(); self.linear=nn.Linear(15,8); self.radiant_gate_passed=True
+    def forward(self,x): return torch.sigmoid(self.linear(x))
+
+
+def test_one_epoch_writes_reproducibility_artifacts(tmp_path):
+    batch=generate_twin(2,90,18).batch
+    model=RADIANTModel(8,4,optical_decoder=_TestDecoder())
+    result=train_radiant(model,[batch],[batch],tmp_path,config=RadiantConfig(),epochs=1,patience=1,
+                         seed=18,run_kind="synthetic")
+    assert result["manifest"]["claim_boundary"]=="synthetic-only"
+    assert (tmp_path/"run_manifest.json").exists()
+    assert (tmp_path/"training_log.json").exists()
+    assert (tmp_path/"checkpoints"/"best.pt").exists()

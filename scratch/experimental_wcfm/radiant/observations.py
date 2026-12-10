@@ -1,0 +1,134 @@
+"""Reference PROSAIL integration, differentiable emulator, WCM wrappers, robust likelihood."""
+from __future__ import annotations
+from dataclasses import dataclass
+import numpy as np
+import torch
+from torch import nn
+
+@dataclass(frozen=True)
+class SpectralResponse:
+    wavelengths_nm: np.ndarray
+    band_names: tuple[str,...]
+    response: np.ndarray
+    source: str
+    def __post_init__(self):
+        wl=np.asarray(self.wavelengths_nm,float); r=np.asarray(self.response,float)
+        if wl.ndim!=1 or wl.size<2 or np.any(np.diff(wl)<=0): raise ValueError("wavelengths must be increasing 1-D")
+        if r.ndim!=2 or r.shape!=(len(self.band_names),wl.size): raise ValueError("SRF shape must be [bands,wavelengths]")
+        if not np.isfinite(r).all() or np.any(r<0) or np.any(r.sum(axis=1)<=0): raise ValueError("invalid SRF response")
+        if not self.source: raise ValueError("SRF source/provenance required")
+        object.__setattr__(self,"wavelengths_nm",wl); object.__setattr__(self,"response",r/r.sum(axis=1,keepdims=True))
+    @classmethod
+    def from_npz(cls,path):
+        z=np.load(path,allow_pickle=False)
+        return cls(z["wavelengths_nm"],tuple(z["band_names"].astype(str)),z["response"],str(z["source"].item()))
+
+
+def prosail_reference(features,srf:SpectralResponse):
+    """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable."""
+    try: import prosail
+    except ImportError as exc: raise RuntimeError("install optional prosail package to use reference oracle") from exc
+    x=np.asarray(features,dtype=float)
+    if x.ndim!=2 or x.shape[1]!=15 or not np.isfinite(x).all(): raise ValueError("PROSAIL features must be finite [N,15]")
+    if srf.wavelengths_nm[0]<400 or srf.wavelengths_nm[-1]>2500: raise ValueError("SRF outside PROSAIL 400-2500 nm grid")
+    idx=np.rint(srf.wavelengths_nm-400).astype(int); spec=[]
+    for row in x:
+        n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0=row
+        y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
+            ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
+        spec.append(srf.response@y[idx])
+    return np.asarray(spec,dtype=np.float32)
+
+
+class OpticalEmulator(nn.Module):
+    """Compact differentiable approximation to PROSAIL+SRF reflectance."""
+    def __init__(self,n_bands,hidden=96,n_features=15):
+        super().__init__(); self.n_bands=int(n_bands); self.n_features=int(n_features)
+        self.net=nn.Sequential(nn.Linear(n_features,hidden),nn.SiLU(),nn.Linear(hidden,hidden),
+                               nn.SiLU(),nn.Linear(hidden,n_bands),nn.Sigmoid())
+        self.radiant_gate_passed=False; self.radiant_rmse_gate_passed=False
+    def forward(self,features):
+        if features.shape[-1]!=self.n_features: raise ValueError("optical emulator feature dimension mismatch")
+        return self.net(features)
+
+
+def sample_prosail_features(n,seed=0):
+    """Bounded emulator-design draws; not locally calibrated physiological priors."""
+    rng=np.random.default_rng(seed); ranges=np.array([[1.,2.],[5,80],[2,20],[0,1],[.002,.05],[.003,.03],
+        [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.2,1.]],float)
+    return rng.uniform(ranges[:,0],ranges[:,1],size=(int(n),len(ranges))).astype(np.float32)
+
+
+def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=100,batch_size=1024,seed=0,patience=12):
+    """Fit/early-stop on train/validation; evaluate the gate on a disjoint >=100k test set."""
+    torch.manual_seed(seed); np.random.seed(seed); torch.set_num_threads(1)
+    xtr=torch.as_tensor(x_train,dtype=torch.float32); ytr=torch.as_tensor(y_train,dtype=torch.float32)
+    xv=torch.as_tensor(x_val,dtype=torch.float32); yv=torch.as_tensor(y_val,dtype=torch.float32)
+    xt=torch.as_tensor(x_test,dtype=torch.float32); yt=torch.as_tensor(y_test,dtype=torch.float32)
+    if any(z.ndim!=2 for z in (xtr,ytr,xv,yv,xt,yt)) or xtr.shape[1]!=15 or xt.shape[1]!=15 or ytr.shape[1]!=yv.shape[1] or yt.shape[1]!=ytr.shape[1]:
+        raise ValueError("emulator data shape mismatch")
+    if len(xtr)==0 or len(xv)==0 or len(xt)==0: raise ValueError("train, validation, and test must be disjoint non-empty arrays")
+    model=OpticalEmulator(ytr.shape[1]); opt=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-5)
+    best=float("inf"); state=None; best_ep=0; stale=0; rng=np.random.default_rng(seed)
+    for epoch in range(int(epochs)):
+        model.train(); order=rng.permutation(len(xtr))
+        for start in range(0,len(xtr),batch_size):
+            ix=order[start:start+batch_size]; pred=model(xtr[ix])
+            loss=torch.nn.functional.huber_loss(pred,ytr[ix],delta=.02)
+            opt.zero_grad(); loss.backward(); opt.step()
+        model.eval()
+        with torch.no_grad(): mae=float(torch.mean(torch.abs(model(xv)-yv)))
+        if mae<best:
+            best=mae; best_ep=epoch+1; stale=0; state={k:v.clone() for k,v in model.state_dict().items()}
+        else: stale+=1
+        if stale>=patience: break
+    if state is not None: model.load_state_dict(state)
+    with torch.no_grad(): band_rmse=torch.sqrt(torch.mean((model(xt)-yt)**2,dim=0)); rmse=float(torch.sqrt(torch.mean((model(xt)-yt)**2)))
+    rmse_gate=bool(len(xt)>=100_000 and torch.all(band_rmse<=.01))
+    model.radiant_rmse_gate_passed=rmse_gate; model.radiant_gate_passed=False
+    report={"epochs":best_ep,"validation_mae":best,"validation_rmse":rmse,
+            "rmse_by_band":band_rmse.detach().tolist(),"parameter_count":sum(p.numel() for p in model.parameters()),
+            "passed_rmse_gate":rmse_gate,"oracle_test_samples":int(len(xt)),
+            "gradient_gate_passed":False,"radiant_gate_passed":False}
+    return model,report
+
+
+def authorize_emulator_gates(model,rmse_report,gradient_report):
+    """Unlock the optical loss only after both SPEC R-OPT criteria pass."""
+    rmse_ok=bool(rmse_report.get("passed_rmse_gate",False))
+    grad_ok=bool(gradient_report.get("passed",False) and gradient_report.get("gradient_correlation",-np.inf)>=.95)
+    model.radiant_rmse_gate_passed=rmse_ok; model.radiant_gradient_gate_passed=grad_ok
+    model.radiant_gate_passed=rmse_ok and grad_ok
+    return model.radiant_gate_passed
+
+
+def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step=1e-3,seed=0):
+    """Compare emulator autograd vs central finite-difference PROSAIL derivatives."""
+    rng=np.random.default_rng(seed); xa=np.asarray(x,dtype=np.float32)
+    if xa.ndim!=2 or xa.shape[1]!=15 or len(xa)<2: raise ValueError("gradient fixture must be [N>=2,15]")
+    base=xa[rng.choice(len(xa),size=min(n_samples,len(xa)),replace=False)]
+    xt=torch.tensor(base,dtype=torch.float32,requires_grad=True); pred=model(xt); grads=[]
+    for band in range(pred.shape[-1]):
+        g=torch.autograd.grad(pred[:,band].sum(),xt,retain_graph=True)[0]; grads.append(g.detach().numpy())
+    grad_model=np.stack(grads,axis=-1); grad_ref=np.empty_like(grad_model)
+    for j in range(xa.shape[1]):
+        xp=base.copy(); xm=base.copy(); xp[:,j]+=step; xm[:,j]-=step
+        grad_ref[:,j,:]=(np.asarray(oracle_fn(xp))-np.asarray(oracle_fn(xm)))/(2*step)
+    a=grad_model.ravel(); b=grad_ref.ravel(); valid=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
+    corr=float(np.corrcoef(a[valid],b[valid])[0,1]) if valid.sum()>2 and np.std(a[valid])>0 and np.std(b[valid])>0 else float("nan")
+    return {"gradient_correlation":corr,"finite_entries":int(valid.sum()),"passed":bool(np.isfinite(corr) and corr>=.95)}
+
+
+def robust_student_t_nll(residual,scale,df=4.0):
+    if df<=2 or not torch.isfinite(torch.as_tensor(df)): raise ValueError("Student-t df must exceed 2")
+    scale=scale.clamp_min(1e-5); z=residual/scale
+    df_t=torch.as_tensor(df,device=z.device,dtype=z.dtype)
+    c=torch.lgamma((df_t+1)/2)-torch.lgamma(df_t/2)-.5*torch.log(df_t*torch.pi)-torch.log(scale)
+    return -(c-((df_t+1)/2)*torch.log1p(z.square()/df_t))
+
+
+def mix_contamination(clean,cloud_spectrum,cloud_prob,shadow_prob,dust_amplitude=None):
+    c=cloud_prob.clamp(0,1).unsqueeze(-1); s=shadow_prob.clamp(0,1).unsqueeze(-1)
+    dust=0 if dust_amplitude is None else dust_amplitude.unsqueeze(-1)
+    clear=(1-s)*clean+s*(.2*clean)
+    return ((1-c)*clear+c*cloud_spectrum+dust).clamp(0,1)

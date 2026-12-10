@@ -1,0 +1,33 @@
+# Implementation and gate status (2026-12-10)
+
+**Change state:** experimental implementation scaffold; not scientifically accepted. The package is isolated at `scratch/experimental_wcfm/radiant/`. Passing software tests below do not pass R0–R6 or establish field performance.
+
+## Code present and exercised
+
+- Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.
+- Physics/model: bounded state/trait transforms, differentiable daily growth/water step and rollout, WCM in linear power, compact time-aware Transformer encoder, event and contamination heads, causal prefix / free rollout APIs. These are code-present, not scientifically validated; water-conservation and exact causality gates remain untested.
+- Observation: optional `prosail==2.0.5` oracle integration, SRF container, optical MLP, disjoint train/validation/test API, finite-difference gradient diagnostic, and a fail-closed two-gate unlock. No official sensor SRFs, 100k independent oracle test fit, emulator RMSE gate, or gradient-correlation gate was run. **Optical physics loss remains locked.**
+- Learning/evaluation: separately named objective terms; random, block, sensor, band and terminal-holdout masks; CPU trainer/checkpoint/log/manifest; locked-split validator, paired cluster bootstrap, real-input preflight, conformal calibration and status-labelled output writer. The trainer was smoke-run for one epoch only with a test-only decoder whose gate flag is mocked; it is not an emulator/model result.
+- Twin: independent synthetic canopy/bucket generator for software/shape smoke only. It is not calibrated to crop process truth, does not use real weather/acquisition cadence, and has no identifiability/event/contamination recovery report.
+- CLI: `twin-smoke` and `real-preflight`; no full-data train/evaluate command is enabled.
+
+## Verification executed
+
+- `python -m pytest -q scratch/experimental_wcfm/radiant/tests`: **11 passed**; environment was repo `.venv` (Python 3.11/Torch), not the owner's prescribed `geo` environment.
+- `python -m compileall -q scratch/experimental_wcfm/radiant`: ran successfully.
+- `PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42`: returned `OK`, synthetic-only. This is not a scientific performance benchmark.
+- `scratch/audit/physics_audit.py` targeted at the RADIANT physics/model/loss/trainer/evaluation files: 0 findings after forecast evaluation was made to require disjoint groups. This does not replace the independent physics-auditor review.
+- Manual one-epoch trainer smoke with a test-only 15→8 decoder passed after fixing the trait broadcasting shape; generated outputs were in a temporary directory and removed automatically.
+- Manual PROSAIL oracle smoke from the prior session returned 2101 finite spectral samples for four factors when `rsoil0=.5` was supplied. It did not exercise SRF convolution, emulator training, gradients or any R0 acceptance gate.
+
+## Gates and blockers
+
+- **R0: NOT PASSED.** No owner archive was mounted/authorized in this sandbox; no official SRFs; no HLS/S1 adapter integration tests; no independent 100k oracle RMSE/gradient tests. Emulator unlock remains false except in isolated test fixtures.
+- **R1: PARTIAL / NOT PASSED.** State/process/twin code and finite/bounds smoke exist. Conservation at `1e-5 mm/day`, monotone `f_W` derivative, 6-year stability, identifiability, and approved twin-seed evaluation are not demonstrated.
+- **R2: PARTIAL / NOT PASSED.** Latent event/contamination heads and simple QA likelihood exist. Signed event semantics, no-calendar audits, event precision/recall, cloud/shadow AUC, anomaly-to-cloud absorption and contamination ablations are not demonstrated.
+- **R3: PARTIAL / NOT PASSED.** Model, objective, masking, trainer and one-epoch plumbing smoke exist; no 64-pixel/365-day gated R0 training, no loss-down acceptance criterion, no `1e-6` causal invariance test, no independent ablation matrix, and no reviewed manifest/checkpoint.
+- **R4: NOT PASSED.** WCM code is present but cross-sensor testing and zero-canopy/angle gates are absent; thermal is intentionally disabled, not implemented.
+- **R5: BLOCKED.** No approved real inputs/provenance, locked spatial IDs, embargo, cloud-degradation threshold, preregistration, authorization, baselines or holdout arrays. No real metric was computed. In particular, measurable improvement on a real-data holdout has **not** been shown.
+- **R6: BLOCKED.** No calibration block, authorized locked test, alert alpha, LORD/SAFFRON or independent field labels. Conformal utility code alone is not anomaly calibration evidence.
+
+Open owner decisions remain: spatial block IDs (the 32 fields are one contiguous estate), embargo, cloudy-scene policy, numeric kill thresholds/cloud tolerance, SRF/provenance, Stage-1/2 source declarations and whether RADIANT remains experimental. No long training or locked-test access was performed. An independent physics-auditor verdict is unavailable here; the package must not be declared READY TO TRAIN or accepted.

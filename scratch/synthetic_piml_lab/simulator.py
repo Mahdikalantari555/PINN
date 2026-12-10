@@ -145,8 +145,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     for fi, crop in enumerate(crops):
         pars = CROP_PARAMETERS[str(crop)]
         maturity[fi], tbase[fi] = pars["maturity_tt"], pars["tbase"]
-        max_lai[fi] = pars["max_lai"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p)
-        rue[fi] = pars["rue"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p)
+        max_lai[fi] = np.maximum(.5, pars["max_lai"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p))
+        rue[fi] = np.maximum(.1, pars["rue"] * process_rng.normal(1.0, cfg.spatial_heterogeneity, p))
     stress_end = min(d, cfg.stress_start_day + cfg.stress_duration_days)
     stress_window = (day >= cfg.stress_start_day) & (day < stress_end)
     stress_codes = {"none": 0, "water": 1, "heat": 2, "nutrient": 3}
@@ -191,7 +191,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         biomass[:, :, ti] = b; lai[:, :, ti] = live_lai
         soil_water[:, :, ti] = sw
         et[:, :, ti] = np.minimum(et_demand, np.maximum((sw - .04) * 1000.0, 0.0))
-        stress_mask[:, :, ti] = stress_now & (cfg.stress_type != "none")
+        stress_mask[:, :, ti] = stress_now & (cfg.stress_type != "none") & (cfg.stress_severity > 0)
         stress_type[:, :, ti] = np.where(stress_mask[:, :, ti], stress_code, 0)
         phase_state[:, :, ti] = np.where(progress < .2, 0, np.where(progress < .8, 1,
                                              np.where(progress < .96, 2, 3)))

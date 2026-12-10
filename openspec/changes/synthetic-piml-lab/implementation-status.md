@@ -15,11 +15,12 @@
 - Separate model-facing `ObservationDataset` and evaluator-facing `GroundTruth`; this is an API separation, not a security boundary.
 - Field-group and chronological split helpers; config/observation hashes and JSON run manifests.
 - Regression/detection metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
+- First analytical Application 04 RUE baseline: empirical NDVI→fAPAR proxy, radiation, simplified temperature response, bucket-water limitation, VI-derived senescence and persistent-drop harvest heuristic. Predictors use observations only; truth is read after prediction.
 - CLI smoke and baseline commands.
 
 ## Latest verified test run
 
-- Standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48567235252 — **PASS**, 23/23 tests; compile, deterministic simulator smoke and NDVI baseline smoke passed.
+- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126 — **PASS**, 30/30 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
 - Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
 - The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
 - A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
@@ -46,7 +47,7 @@
 
 1. Verify the standalone NumPy-only Synthetic Lab workflow and remove any accidental dependency on the RADIANT/PyTorch environment.
 2. Add metamorphic tests, explicit stress-label semantics, and an independent simulator formulation.
-3. Build a physically auditable analytical RUE baseline and phenology-aware anomaly baseline.
+3. Improve the first RUE baseline using multi-seed calibration, parameter sensitivity and independent scenario validation; do not tune on the locked test seed.
 4. Strengthen NDVI reconstruction evaluation with acquisition-gap strata, edge-gap handling, and multi-seed confidence intervals.
 5. Add trainable conventional neural and physics-informed variants only after the above tests pass.
 6. Implement ET/energy balance and multimodal operators as separate, independently tested modules.

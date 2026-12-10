@@ -9,6 +9,7 @@ on:
       - "scratch/test_stage0_pixel_audit.py"
       - "scratch/test_stage1_tensor.py"
       - "scratch/local_tools/stage1_tensor.py"
+      - "scratch/local_tools/field_timeseries.py"
       - "scratch/synthetic_piml_lab/stage0_pixel_audit.py"
       - "scratch/local_tools/common.py"
       - "scratch/local_tools/run_local_pipeline.py"
@@ -58,6 +59,8 @@ jobs:
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage0_fixture.py scratch/test_stage0_pixel_audit.py
       - name: Run Stage-1 tensor contract tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage1_tensor.py
+      - name: Compile changed local pipeline modules
+        run: python -m py_compile scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py scratch/synthetic_piml_lab/stage0_pixel_audit.py
       - name: Compile synthetic lab
         run: python -m compileall -q scratch/synthetic_piml_lab
       - name: Deterministic simulator smoke

@@ -23,8 +23,14 @@ def test_identical_band_codes_have_product_specific_roles():
     assert classify_hls_band("S30", "B05")["role"] == "red_edge_1"
     assert classify_hls_band("L30", "B11")["role"] == "thermal_ir_2"
     assert classify_hls_band("S30", "B11")["role"] == "swir1"
-    assert classify_hls_band("L30", "B10")["is_thermal"]
-    assert not classify_hls_band("S30", "B10")["is_thermal"]
+    thermal = classify_hls_band("L30", "B10")
+    assert thermal["is_thermal"]
+    assert thermal["source_scale_factor"] == 0.01
+    assert thermal["source_units"] == "degree_Celsius"
+    optical = classify_hls_band("S30", "B02")
+    assert not optical["is_thermal"]
+    assert optical["source_scale_factor"] == 0.0001
+    assert optical["source_fill_value"] == -9999
     assert classify_hls_band("L30", "B09")["measurement"] == "toa_reflectance"
     assert classify_hls_band("S30", "B10")["measurement"] == "toa_reflectance"
     assert classify_hls_band("S30", "B11")["is_nbar"]

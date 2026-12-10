@@ -73,6 +73,8 @@ def test_config_rejects_unimplemented_dynamics_weight():
     from radiant.config import RadiantConfig
     with pytest.raises(ValueError,match="independent process-closure"):
         RadiantConfig(dynamics_weight=0.1).validate()
+    with pytest.raises(ValueError,match="fractions must be in"):
+        RadiantConfig(residue_return_fraction=1.1).validate()
 
 
 def test_process_step_finite_bounded_under_extreme_forcing():
@@ -108,6 +110,12 @@ def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss()
     assert torch.allclose(changed[1,6]-baseline[1,6],residue,atol=1e-5)
     assert torch.allclose(changed[1,0]+(changed[1,6]-baseline[1,6])+exported,
                           before,atol=1e-5)
+    single_traits={name:value[1:2] for name,value in traits.items()}
+    custom_events=torch.tensor([[0.,1.,0.,0.,0.]])
+    custom,_=process_step(state[1:2],weather[1:2],single_traits,custom_events,
+                          canopy_removal_fraction=0.50,residue_return_fraction=0.25)
+    assert torch.allclose(custom[0,0],before*0.50,atol=1e-5)
+    assert torch.allclose(custom[0,6]-baseline[1,6],before*0.125,atol=1e-5)
 
 
 def test_solar_geometry_and_conformal_calibration():

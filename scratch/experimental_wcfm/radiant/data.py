@@ -33,6 +33,7 @@ class TokenBatch:
     view_zenith_deg: Any | None = None
     relative_azimuth_deg: Any | None = None
     metadata: Mapping[str,Any] | None = None
+    weather_issue_day: Any | None = None  # [B,D], issue day for each valid-time forcing value
 
 
 def validate_token_batch(batch: TokenBatch, *, require_s1=False, require_incidence=False):
@@ -48,6 +49,8 @@ def validate_token_batch(batch: TokenBatch, *, require_s1=False, require_inciden
     if w.ndim!=3 or w.shape[0]!=x.shape[0] or w.shape[2]!=7:
         raise ValueError("daily weather must be [B,D,7]: Rs,Tmin,Tmax,P,ET0,u2 and temperatures")
     if wm.shape!=w.shape: raise ValueError("weather mask shape mismatch")
+    if batch.weather_issue_day is not None and arr(batch.weather_issue_day).shape!=w.shape[:2]:
+        raise ValueError("weather_issue_day must have shape [B,D]")
     if np.any(bmask & ~np.isfinite(x)): raise ValueError("valid reflectance band is non-finite")
     s1valid=np.zeros_like(mask) if batch.s1_mask is None else arr(batch.s1_mask).astype(bool)
     if s1valid.shape!=mask.shape: raise ValueError("S1 mask shape mismatch")

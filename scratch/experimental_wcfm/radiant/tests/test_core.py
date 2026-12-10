@@ -103,3 +103,19 @@ def test_split_disjoint_and_cluster_bootstrap():
         np.array([2.,3.,4.,5.]),np.array(["a","b","c","d"]),n_boot=100,seed=1)
     assert scores["delta_MAE_baseline_minus_model"]>0
     assert regression_metrics([1,2],[1,3])["n"]==2
+
+def test_true_forecast_rejects_reanalysis_weather_and_future_issue():
+    import pytest
+    from dataclasses import replace
+    batch=generate_twin(2,90,303).batch
+    model=RADIANTModel(8,4).eval()
+    with pytest.raises(RuntimeError,match="weather_source_kind"):
+        model.true_forecast(batch,40,10)
+    issue=np.full(batch.weather.shape[:2],35,dtype=np.int64)
+    forecast=replace(batch,metadata={**batch.metadata,"weather_source_kind":"forecast"},
+                     weather_issue_day=issue)
+    states,_=model.true_forecast(forecast,40,10)
+    assert states.shape[1] == 10
+    late=replace(forecast,weather_issue_day=np.full(batch.weather.shape[:2],45,dtype=np.int64))
+    with pytest.raises(RuntimeError,match="not issued"):
+        model.true_forecast(late,40,10)

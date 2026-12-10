@@ -148,6 +148,17 @@ class RADIANTModel(nn.Module):
 
     def true_forecast(self,batch:TokenBatch,cutoff_day:int,horizon_days:int):
         if horizon_days<1: raise ValueError("forecast horizon must be positive")
+        metadata=batch.metadata or {}
+        issue=batch.weather_issue_day
+        if metadata.get("weather_source_kind")!="forecast" or issue is None:
+            raise RuntimeError("true forecast requires weather_source_kind='forecast' and per-day weather_issue_day")
+        issue=torch.as_tensor(issue)
+        end=min(int(cutoff_day)+int(horizon_days),batch.weather.shape[1])
+        if issue.ndim!=2 or issue.shape!=batch.weather.shape[:2]:
+            raise ValueError("weather issue-day metadata must align with [batch, daily weather]")
+        future_issue=issue[:,int(cutoff_day)+1:end]
+        if future_issue.numel()==0 or torch.any(future_issue>int(cutoff_day)):
+            raise RuntimeError("future forcing was not issued/available by forecast origin")
         out=self.causal_nowcast(batch,cutoff_day)
         end=min(int(cutoff_day)+int(horizon_days),out.states.shape[1])
         return out.states[:,int(cutoff_day):end],out

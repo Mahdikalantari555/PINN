@@ -208,12 +208,27 @@ def compare_physics_negative_control(training_bundle, validation_bundle, **kwarg
     }
 
 
+def _compare_three_arms(training_bundle, validation_bundle, **kwargs) -> dict:
+    """Matched data-only, correct-physics and wrong-physics comparison."""
+    models = {
+        kind: train_growth_model(training_bundle, validation_bundle,
+                                 model_kind=kind, **kwargs)
+        for kind in ("nn", "pinn", "pinn_misspecified")
+    }
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "matched_nn_correct_physics_misspecified_physics",
+        "models": models,
+        "claim_boundary": "synthetic-only falsification diagnostic; not real crop validation",
+    }
+
+
 def compare_growth_generalization(training_bundle, same_generator_validation_bundle,
                                   independent_twin_validation_bundle, **kwargs) -> dict:
     """Separate in-domain seed generalization from independent-generator transfer."""
-    in_domain = compare_trainable_growth_models(
+    in_domain = _compare_three_arms(
         training_bundle, same_generator_validation_bundle, **kwargs)
-    cross_generator = compare_trainable_growth_models(
+    cross_generator = _compare_three_arms(
         training_bundle, independent_twin_validation_bundle, **kwargs)
     return {
         "application": "04_rue_informed_growth",
@@ -247,7 +262,7 @@ def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
     folds = []
     metric_values = {
         condition: {model: {metric: [] for metric in ("rmse", "mae", "bias", "r2")}
-                    for model in ("nn", "pinn")}
+                    for model in ("nn", "pinn", "pinn_misspecified")}
         for condition in ("in_domain", "cross_generator")
     }
     for train_seed, validation_seed in zip(train, validation):
@@ -264,7 +279,7 @@ def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
             "cross_generator": fold["cross_generator"],
         })
         for condition in ("in_domain", "cross_generator"):
-            for model in ("nn", "pinn"):
+            for model in ("nn", "pinn", "pinn_misspecified"):
                 metrics = fold[condition]["models"][model]["metrics"]
                 for metric in metric_values[condition][model]:
                     value = metrics.get(metric)
@@ -283,6 +298,27 @@ def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
                 }
                 for name, values in metrics.items()
             }
+    paired_effects = {}
+    for condition in ("in_domain", "cross_generator"):
+        paired_effects[condition] = {}
+        for label, left, right in (
+            ("piml_minus_nn_rmse", "pinn", "nn"),
+            ("wrong_physics_minus_correct_rmse", "pinn_misspecified", "pinn"),
+        ):
+            deltas = []
+            for fold in folds:
+                left_value = fold[condition]["models"][left]["metrics"].get("rmse")
+                right_value = fold[condition]["models"][right]["metrics"].get("rmse")
+                if left_value is not None and right_value is not None:
+                    deltas.append(float(left_value - right_value))
+            paired_effects[condition][label] = {
+                "mean_delta_rmse": float(np.mean(deltas)) if deltas else None,
+                "std_delta_rmse": float(np.std(deltas, ddof=1)) if len(deltas) > 1 else 0.0 if deltas else None,
+                "n_pairs": len(deltas),
+                "left_lower_rmse_fraction": float(np.mean(np.asarray(deltas) < 0)) if deltas else None,
+                "interpretation": "negative favors the left model; descriptive paired effect, not a significance test",
+            }
+
     return {
         "application": "04_rue_informed_growth",
         "protocol": "paired_multiseed_nn_piml_in_domain_and_independent_generator",
@@ -291,5 +327,6 @@ def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
         "epochs": int(epochs),
         "folds": folds,
         "aggregate": aggregate,
-        "claim_boundary": "synthetic-only; small-sample robustness diagnostic, not real crop validation",
+        "paired_effects": paired_effects,
+        "claim_boundary": "synthetic-only; paired descriptive robustness and falsification diagnostic, not real crop validation",
     }

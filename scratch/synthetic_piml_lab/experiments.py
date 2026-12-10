@@ -12,14 +12,15 @@ def evaluate_ndvi_reconstruction(bundle) -> dict:
     Ground truth is accessed afterward and only to score predictions.
     """
     observations = bundle.training_view()
-    truth = bundle.evaluation_truth()
     linear = linear_interpolation_ndvi(observations.reflectance, observations.observation_mask)
     persistence = persistence_ndvi(observations.reflectance, observations.observation_mask)
+    # Access latent truth only after every predictor has produced its output.
+    truth = bundle.evaluation_truth()
     target = truth.ndvi
     evaluation_mask = truth.missing_mask
     methods = {}
     for name, prediction in (("linear_interpolation", linear), ("persistence", persistence)):
-        valid = evaluation_mask & np.isfinite(target) & __import__("numpy").isfinite(prediction)
+        valid = evaluation_mask & np.isfinite(target) & np.isfinite(prediction)
         n = int(valid.sum())
         methods[name] = {
             "n_evaluated": n,

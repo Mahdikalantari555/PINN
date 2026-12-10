@@ -160,9 +160,10 @@ def generate_independent_twin(config: SimulationConfig | None = None,
         effective[:, :, t] = is_exposed & (impact_factor < .9)
         severity[:, :, t] = cfg.stress_severity if is_exposed else 0
         stress_type[:, :, t] = stress_codes[cfg.stress_type] if is_exposed else 0
-        phase[:, :, t] = np.where(progress[:, :, 0] < .15, 0,
-                                  np.where(progress[:, :, 0] < .72, 1,
-                                           np.where(progress[:, :, 0] < .96, 2, 3)))
+        progress_pixels = np.broadcast_to(progress, (nf, npix))
+        phase[:, :, t] = np.where(progress_pixels < .15, 0,
+                                  np.where(progress_pixels < .72, 1,
+                                           np.where(progress_pixels < .96, 2, 3)))
 
     # Independent spectral operator: saturating cover and band-specific soil/leaf mix.
     cover = np.clip(np.stack([np.clip(-np.expm1(-.62 * lai[:, :, t]), 0, 1)

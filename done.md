@@ -162,3 +162,10 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Corrected a real integration bug: FVC previously rejected masked NaN fill values and all negative reflectance, despite the HLS adapter preserving those states.
 - Now only valid samples must be finite; masked fill values are allowed, and negative reflectance is retained without clipping.
 - Added regression coverage. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived.
+
+## HLS-to-FVC integration regression — 2026-12-10
+
+- Added an end-to-end synthetic test from adapted L30 scene arrays through semantic blue/red/narrow-NIR selection into soil-specific FVC estimation.
+- Fmask cloud and QA-nodata observations are excluded; masked NaN fills do not leak into valid FVC estimates.
+- NumPy CI [48628496923](https://github.com/Mahdikalantari555/PINN/actions/runs/48628496923): **PASS**, 105 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
+- This is an interface regression only. The adapter still requires Stage-0 inspection of actual KSC archive metadata before real-data use.

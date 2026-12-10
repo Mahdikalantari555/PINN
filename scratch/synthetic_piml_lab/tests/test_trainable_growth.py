@@ -37,3 +37,20 @@ def test_trainable_growth_rejects_unknown_model_kind():
     bundle = generate_dataset(cfg)
     with pytest.raises(ValueError, match="model_kind"):
         train_growth_model(bundle, bundle, model_kind="transformer", epochs=1)
+
+
+def test_generalization_report_separates_same_generator_from_independent_twin():
+    from synthetic_piml_lab.trainable_growth import compare_growth_generalization
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=2, days=60, seed=181,
+                           crop_types=("maize",), cloud_probability=0,
+                           missing_probability=.05)
+    training = generate_dataset(cfg)
+    same = generate_dataset(SimulationConfig(
+        n_fields=1, pixels_per_field=2, days=60, seed=182,
+        crop_types=("maize",), cloud_probability=0, missing_probability=.05))
+    twin = generate_independent_twin(SimulationConfig(
+        n_fields=1, pixels_per_field=2, days=60, seed=183,
+        crop_types=("maize",), cloud_probability=0, missing_probability=.05))
+    result = compare_growth_generalization(training, same, twin, epochs=3, seed=2)
+    assert result["in_domain"]["models"]["nn"]["n_validation"] == 120
+    assert result["cross_generator"]["models"]["pinn"]["n_validation"] == 120

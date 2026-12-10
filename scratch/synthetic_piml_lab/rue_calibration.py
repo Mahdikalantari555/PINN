@@ -81,13 +81,19 @@ def calibrate_rue_baseline(
     # Validation data are generated only after selection; no holdout metric
     # participates in candidate ranking or tie-breaking.
     validation = []
+    default_validation = []
     for seed in test_seeds:
         bundle = generate_dataset(replace(config, seed=seed))
-        prediction, _ = estimate_rue_biomass(bundle.training_view(), **best["parameters"])
+        observations = bundle.training_view()
+        prediction, _ = estimate_rue_biomass(observations, **best["parameters"])
+        default_prediction, _ = estimate_rue_biomass(observations)
         truth = bundle.evaluation_truth().biomass_g_m2
         validation.append({"seed": seed,
                            "metrics": regression_metrics(truth.ravel(), prediction.ravel())})
+        default_validation.append({"seed": seed,
+                                   "metrics": regression_metrics(truth.ravel(), default_prediction.ravel())})
     validation_rmse = np.asarray([x["metrics"]["rmse"] for x in validation], dtype=float)
+    default_rmse = np.asarray([x["metrics"]["rmse"] for x in default_validation], dtype=float)
     return {
         "application": "04_rue_informed_growth",
         "protocol": "synthetic_supervised_train_seed_calibration_frozen_seed_holdout",
@@ -96,6 +102,9 @@ def calibrate_rue_baseline(
         "selected_parameters": best["parameters"],
         "calibration_rmse": best["calibration_rmse"],
         "validation": validation,
+        "default_validation": default_validation,
+        "default_validation_rmse_mean": float(default_rmse.mean()),
+        "calibrated_minus_default_rmse": float(validation_rmse.mean() - default_rmse.mean()),
         "validation_rmse_mean": float(validation_rmse.mean()),
         "validation_rmse_std": float(validation_rmse.std(ddof=1)) if len(validation_rmse) > 1 else 0.0,
         "candidate_count": len(records),

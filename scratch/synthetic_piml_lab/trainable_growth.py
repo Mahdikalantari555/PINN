@@ -88,16 +88,17 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
         def __init__(self):
             super().__init__()
             self.net = nn.Sequential(
-                nn.Linear(12, 64), nn.Tanh(),
-                nn.Linear(64, 32), nn.Tanh(),
-                nn.Linear(32, 1), nn.Softplus(),
+                nn.Linear(12, 32), nn.Tanh(),
+                nn.Dropout(.10),
+                nn.Linear(32, 16), nn.Tanh(),
+                nn.Linear(16, 1), nn.Softplus(),
             )
 
         def forward(self, x):
             return self.net(x).squeeze(-1)
 
     model = GrowthMLP()
-    optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
+    optimizer = torch.optim.AdamW(model.parameters(), lr=learning_rate, weight_decay=1e-3)
     tx = torch.from_numpy(x_train)
     ty = torch.from_numpy(y_train / 500.0)
     t_growth = torch.from_numpy(growth_train[..., 1:])
@@ -137,7 +138,7 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     train_metrics = regression_metrics(y_train[train_valid], train_prediction[train_valid])
     return {
         "model": model_kind,
-        "architecture": "temporal_context_mlp_12x64x32x1",
+        "architecture": "regularized_temporal_mlp_12x32x16x1",
         "physics_constraint": "discrete_biomass_balance_rue_apar_minus_senescence",
         "epochs": int(epochs),
         "learning_rate": float(learning_rate),
@@ -165,4 +166,21 @@ def compare_trainable_growth_models(training_bundle, validation_bundle, **kwargs
         "models": {"nn": nn_result, "pinn": pinn_result},
         "comparison_note": "The physics-regularized model adds a discrete RUE/APAR growth-minus-senescence residual; this is a simplified PIML model, not a full mechanistic PINN.",
         "claim_boundary": "synthetic-only; independent generator holdout, not real crop validation",
+    }
+
+
+def compare_growth_generalization(training_bundle, same_generator_validation_bundle,
+                                  independent_twin_validation_bundle, **kwargs) -> dict:
+    """Separate in-domain seed generalization from independent-generator transfer."""
+    in_domain = compare_trainable_growth_models(
+        training_bundle, same_generator_validation_bundle, **kwargs)
+    cross_generator = compare_trainable_growth_models(
+        training_bundle, independent_twin_validation_bundle, **kwargs)
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "matched_nn_piml_in_domain_vs_independent_generator",
+        "in_domain": in_domain,
+        "cross_generator": cross_generator,
+        "interpretation": "If in-domain succeeds but independent-twin validation fails, the dominant issue is generator/domain shift rather than only optimization.",
+        "claim_boundary": "synthetic-only; no real crop validation",
     }

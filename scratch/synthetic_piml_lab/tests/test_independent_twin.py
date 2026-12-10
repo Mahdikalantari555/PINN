@@ -61,3 +61,17 @@ def test_independent_twin_is_not_a_copy_of_primary_generator():
     twin = generate_independent_twin(cfg)
     assert not np.allclose(primary.truth.biomass_g_m2, twin.truth.biomass_g_m2)
     assert not np.allclose(primary.observations.weather, twin.observations.weather)
+
+
+def test_independent_twin_drought_exposure_reduces_root_zone_water():
+    common = dict(n_fields=2, pixels_per_field=4, days=120, seed=125,
+                  stress_start_day=25, stress_duration_days=55,
+                  stress_severity=.9, cloud_probability=0,
+                  missing_probability=0)
+    healthy = generate_independent_twin(SimulationConfig(**common, stress_type="none"))
+    drought = generate_independent_twin(SimulationConfig(**common, stress_type="water"))
+    window = slice(common["stress_start_day"],
+                   common["stress_start_day"] + common["stress_duration_days"])
+    assert drought.truth.soil_water_fraction[..., window].mean() < healthy.truth.soil_water_fraction[..., window].mean()
+    assert drought.truth.stress_mask[..., window].all()
+    assert not healthy.truth.stress_mask.any()

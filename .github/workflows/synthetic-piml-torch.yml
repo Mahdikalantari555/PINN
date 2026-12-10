@@ -1,0 +1,40 @@
+name: Synthetic PIML Lab Trainable CPU models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scratch/synthetic_piml_lab/**"
+      - ".github/workflows/synthetic-piml-torch.yml"
+  pull_request:
+    paths:
+      - "scratch/synthetic_piml_lab/**"
+      - ".github/workflows/synthetic-piml-torch.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: synthetic-piml-torch-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  trainable-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.11"
+      - name: Install CPU PyTorch and test dependencies
+        run: |
+          python -m pip install --disable-pip-version-check numpy pytest
+          python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Test trainable NN and physics-regularized model
+        run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests/test_trainable_growth.py
+      - name: Compile synthetic lab
+        run: python -m compileall -q scratch/synthetic_piml_lab
+      - name: CPU training smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli train-growth --fields 2 --pixels 3 --days 65 --epochs 8 --seed 71 --validation-seed 72

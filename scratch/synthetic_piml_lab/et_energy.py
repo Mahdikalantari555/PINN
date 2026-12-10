@@ -78,7 +78,7 @@ def daily_actual_et_energy_balance(et0_mm_day, crop_coefficient,
     energy_limited_et = available_energy / latent_heat_mj_kg
     actual = np.minimum(potential, energy_limited_et)
     latent_heat = actual * latent_heat_mj_kg
-    sensible_heat = available_energy - latent_heat
+    sensible_heat = np.maximum(available_energy - latent_heat, 0.0)
     closure_error = available_energy - latent_heat - sensible_heat
     return {
         "et_potential_mm_day": potential,

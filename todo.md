@@ -97,9 +97,10 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Metrics and first Application 10 interpolation/persistence baselines.
 - [x] CLI smoke and NDVI baseline commands.
 - [x] Fixed CI bug where a healthy short simulation was rejected because the default stress window started after simulation end.
+- [x] Added finite-value and non-negative RUE validation to the physical equation primitives, with regression tests.
 - [x] Added regression coverage for short healthy simulations and invalid active stress windows.
 
-**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The workflow is now being split so the Synthetic Lab can run with only NumPy + pytest; its standalone workflow result is still pending.
+**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The CI workflows are now split: Synthetic Lab uses only NumPy + pytest, while RADIANT has a separate PyTorch CPU workflow. Standalone Synthetic Lab run [48566547098](https://github.com/Mahdikalantari555/PINN/actions/runs/48566547098) passed 20/20 tests plus compile and both CLI smoke checks; RADIANT workflow [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) also passed.
 
 ### Immediate priorities
 

@@ -69,6 +69,12 @@ def test_data_validation_rejects_angles_and_forbidden_target():
         validate_source_columns(["ndvi","ETaDaily"])
 
 
+def test_config_rejects_unimplemented_dynamics_weight():
+    from radiant.config import RadiantConfig
+    with pytest.raises(ValueError,match="independent process-closure"):
+        RadiantConfig(dynamics_weight=0.1).validate()
+
+
 def test_process_step_finite_bounded_under_extreme_forcing():
     raw=torch.zeros(2,17)
     traits=decode_traits(raw)

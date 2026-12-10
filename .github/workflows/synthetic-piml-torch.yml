@@ -33,7 +33,7 @@ jobs:
           python -m pip install --disable-pip-version-check numpy pytest
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
       - name: Test trainable NN and physics-regularized model
-        run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests/test_trainable_growth.py
+        run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests/test_trainable_growth.py scratch/synthetic_piml_lab/tests/test_transfer_experiments.py
       - name: Compile synthetic lab
         run: python -m compileall -q scratch/synthetic_piml_lab
       - name: CPU training smoke

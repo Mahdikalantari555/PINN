@@ -405,3 +405,13 @@ def test_fapar_only_cannot_separate_sla_from_extinction_coefficient():
     report=identifiability_report(jac,("sla","k_ext"),parameter_scales=[20.,.6])
     assert report["status"]=="NOT_IDENTIFIABLE"
     assert report["rank"]==1 or report["condition_number"]>1e6
+
+
+def test_official_srf_csv_loader_requires_source_provenance(tmp_path):
+    from radiant.observations import SpectralResponse
+    path=tmp_path/"sentinel_srf.csv"
+    path.write_text("wavelength_nm,B02,B03\\n400,0.1,0.0\\n500,0.8,0.2\\n600,0.1,0.8\\n",encoding="utf-8")
+    srf=SpectralResponse.from_csv(path,source="official-provider-document-id")
+    assert srf.band_names==("B02","B03")
+    assert srf.response.shape==(2,3)
+    assert np.allclose(srf.response.sum(axis=1),1.0)

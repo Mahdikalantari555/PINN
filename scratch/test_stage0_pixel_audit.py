@@ -10,10 +10,10 @@ from rasterio.transform import from_origin  # noqa: E402
 from synthetic_piml_lab import stage0_pixel_audit as audit  # noqa: E402
 
 
-def _write(path, array, nodata=None, pixel=30.0):
+def _write(path, array, nodata=None, pixel=30.0, crs="EPSG:32639"):
     path.parent.mkdir(parents=True, exist_ok=True)
     with rasterio.open(path, "w", driver="GTiff", height=array.shape[0], width=array.shape[1],
-                       count=1, dtype=str(array.dtype), crs="EPSG:32639",
+                       count=1, dtype=str(array.dtype), crs=crs,
                        transform=from_origin(237618.54, 3436015.73, pixel, pixel),
                        nodata=nodata) as ds:
         ds.write(array, 1)
@@ -66,3 +66,52 @@ def test_audit_detects_mixed_pixel_size_and_band_ranges(tmp_path):
 def test_audit_rejects_missing_root(tmp_path):
     with pytest.raises(ValueError):
         audit.audit(tmp_path / "nope")
+
+
+
+def test_grid_contract_checks_every_band_not_only_first(tmp_path):
+    root = tmp_path / "archive"
+    scene = root / "L30" / "2020-01-05__tile__HLS.L30"
+    _write(scene / "red.tif", np.full((4, 4), 0.1, "float32"), nodata=np.nan, pixel=30.0)
+    _write(scene / "nir08.tif", np.full((4, 4), 0.3, "float32"), nodata=np.nan, pixel=29.0)
+    report = audit.audit(root)
+    contract = report["products"]["L30"]["grid_contract"]
+    assert contract["n_scene_band_grid_mismatches"] == 1
+    assert contract["n_scene_band_crs_mismatches"] == 0
+
+
+def test_manifest_resolution_is_relative_to_archive_root(tmp_path):
+    import csv
+
+    root = tmp_path / "archive"
+    scene = root / "L30" / "2020-01-05__tile__HLS.L30"
+    scene.mkdir(parents=True)
+    with (root / "manifest.csv").open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["product", "date", "scene_dir", "skipped", "cloud_limit"])
+        writer.writeheader()
+        writer.writerow({
+            "product": "L30", "date": "2020-01-05",
+            "scene_dir": "L30/2020-01-05__tile__HLS.L30",
+            "skipped": "False", "cloud_limit": "0.1",
+        })
+    result = audit.audit_manifest(root)
+    assert result["n_unresolved_scene_dir"] == 0
+
+
+def test_s1_radiometry_is_reported_from_metadata_without_inference(tmp_path):
+    root = tmp_path / "archive"
+    scene = root / "S1" / "2020-01-03__tile__S1"
+    scene.mkdir(parents=True)
+    (scene / "MTL.json").write_text(
+        '{"radiometry":{"measure":"gamma0","scale":"linear power",'
+        '"provider_nodata":-32768.0,"output_nodata":0.0},'
+        '"orbit_state":"descending","relative_orbit":108}',
+        encoding="utf-8",
+    )
+    _write(scene / "vv.tif", np.full((4, 4), 0.2, "float32"), nodata=0.0, pixel=10.0)
+    _write(scene / "vh.tif", np.full((4, 4), 0.03, "float32"), nodata=0.0, pixel=10.0)
+    result = audit.audit(root)["products"]["S1"]["radiometry_metadata"]
+    assert result["n_scenes_with_complete_measure_and_scale"] == 1
+    assert result["n_scenes_missing_measure_or_scale"] == 0
+    assert result["declared_contracts"][0]["measure"] == "gamma0"
+    assert "not converted" in result["interpretation"]

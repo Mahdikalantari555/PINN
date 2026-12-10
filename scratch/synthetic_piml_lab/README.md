@@ -1,0 +1,24 @@
+# Synthetic PIML Remote-Sensing Laboratory
+
+**Status:** early simulator foundation; not a validated crop model or sensor simulator.
+
+This package is an independent, CPU-first sandbox. It does not read satellite archives, meteorological APIs, field measurements, or manually annotated data. Its current simulator uses NumPy only and runs offline.
+
+## Current implementation
+
+- Hierarchical field/pixel/time arrays for synthetic weather and latent crop states.
+- RUE/APAR-inspired biomass integration, simple root-zone water accounting, thermal response and phenology phases.
+- Idealized optical reflectance mixing and derived NDVI/SAVI/EVI.
+- Independent random streams for process truth, sensor noise, clouds and missing observations.
+- Separate model-facing ObservationDataset and evaluator-facing GroundTruth types.
+- CLI smoke: python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42.
+
+## Scientific limitations
+
+- Crop coefficients are illustrative synthetic parameters, not calibrated crop constants.
+- Water/ET and senescence equations are simplified and not a validated water/energy balance model.
+- Optical reflectance is idealized; no official Sentinel/Landsat spectral response, atmospheric correction, BRDF, PSF, thermal or SAR model is implemented.
+- Current stress injection is controlled and simplified; it is useful for software and controlled-hypothesis tests, not real stress classification claims.
+- The generator and future learning models must be independently formulated to avoid inverse crime.
+
+See the OpenSpec proposal and task ledger for the full research plan.

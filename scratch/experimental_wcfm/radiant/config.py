@@ -52,6 +52,8 @@ class RadiantConfig:
             raise ValueError("CPU threads and batch size must be positive")
         if self.dynamics_weight != 0:
             raise ValueError("dynamics_weight must be zero until an independent process-closure loss is implemented")
+        if self.masked_observation_weight < 0 or self.residual_weight < 0 or self.kl_weight < 0:
+            raise ValueError("objective weights must be non-negative")
         if not 0 <= self.canopy_removal_fraction <= 1 or not 0 <= self.residue_return_fraction <= 1:
             raise ValueError("canopy removal and residue-return fractions must be in [0,1]")
         if not 0 <= self.max_cloud_fraction <= 1:

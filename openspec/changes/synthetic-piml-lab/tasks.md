@@ -135,13 +135,14 @@
 ## Verified implementation snapshot (2026-12-10)
 
 - The initial package is under `scratch/synthetic_piml_lab/`; it is isolated from RADIANT and uses NumPy only.
-- Standalone Synthetic Lab CI: [48569322126](https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126) — 30/30 tests, compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed; only NumPy + pytest installed.
+- Standalone Synthetic Lab CI: [48569824670](https://github.com/Mahdikalantari555/PINN/actions/runs/48569824670) — 32/32 tests, compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed; only NumPy + pytest installed.
 - Separate RADIANT CPU CI: [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) — passed.
 - A CI-discovered configuration bug was fixed: healthy simulations shorter than the default stress start day are now allowed; active stress windows outside the simulation are rejected. Regression tests cover both.
 - Physics primitives now fail fast on non-finite inputs and negative RUE; tests cover invalid LAI, radiation, RUE and water-balance inputs.
 - Field split allocation handles skewed valid fractions without empty partitions; prediction-before-truth ordering is enforced by guard tests.
 - Ground truth now distinguishes configured stress exposure from a simulator-derived effective process-limitation proxy. Neither is an independently annotated real stress label.
 - Application 04 has a first analytical RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics. On the default smoke seed it is weak (R² = -0.442; RMSE ≈ 230 g m⁻²); preserve this negative result and improve only with proper multi-seed calibration/holdouts.
+- Added a multi-seed RUE evaluator with per-seed metrics and mean/std; it reports robustness but does not tune parameters.
 - CI is being split: the Synthetic Lab gets its own NumPy+pytest-only workflow; RADIANT retains the separate PyTorch CPU workflow.
 - Current model-facing input has optical reflectance, field-level weather, acquisition mask, day index and crop-domain ID. Truth is a separate evaluation object, not a hard security boundary.
 - Current Application 10 baseline uses interpolation and persistence only. The reported metrics are synthetic diagnostic metrics, not scientific evidence of remote-sensing accuracy.

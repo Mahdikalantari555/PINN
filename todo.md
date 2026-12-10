@@ -182,3 +182,14 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] Latest RADIANT CPU CI: [48610451330](https://github.com/Mahdikalantari555/PINN/actions/runs/48610451330), passed.
 
 **Identifiability warning:** a small pairwise profile showed broad near-optimal parameter ranges (RUE multiplier 2.0–3.0 and initial soil-water fraction 0.29–0.34 within 1% of the best grid RMSE in one small configuration). Do not interpret the selected parameter values as uniquely estimated crop physiology. Expand seed and environment coverage before parameter interpretation.
+
+
+### RUE model audit after harvest-event correction (2026-12-10)
+
+- [x] Corrected early false harvest detections by restricting the heuristic to a late-season window consistent with the synthetic generator's fixed harvest schedule. This is explicitly simulator-specific.
+- [x] Added crop-specific synthetic RUE priors and made initial biomass an explicit calibration/sensitivity parameter.
+- [x] Added 3-seed sugarcane calibration smoke and expanded pairwise identifiability to include initial biomass.
+- [x] Latest NumPy CI: [48612443250](https://github.com/Mahdikalantari555/PINN/actions/runs/48612443250), 68 passed / 2 skipped; all CLI smoke checks passed.
+- [x] The late-season gate improved the single-seed crop smoke: maize RMSE ≈203.8, wheat ≈87.3, sugarcane ≈148.6 g m⁻².
+- [ ] RUE calibration is still unreliable: the 3-seed sugarcane calibration worsened held-out mean RMSE from ≈142.9 to ≈150.4 g m⁻². More calibration seeds and identifiability analysis are required.
+- [ ] The NN/PIML comparison still shows poor independent-generator transfer; the simplified physics loss did not improve in-domain performance (NN R² ≈0.43 vs PIML ≈0.42 in the 100-epoch smoke).

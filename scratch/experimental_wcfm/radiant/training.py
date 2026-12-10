@@ -66,17 +66,17 @@ def _git():
 
 
 def _batch_loss(model,batch,config,seed,train=True):
-    mode=np.random.default_rng(seed).choice(["random","block","sensor","bands","future"])
+    mode=np.random.default_rng(seed).choice(["random","block","sensor","bands"])
     context,hidden=masked_training_view(batch,seed,mode=mode,fraction=.15)
     output=model(context)
     weights={"observation":1.,"sar":1.,"dynamics":config.dynamics_weight,"prior":config.kl_weight,
              "events":config.event_sparsity_weight,"residual":config.residual_weight,
-             "contamination":.05,"forecast":0.}
+             "contamination":.05,"masked_observation":0.}
     losses=radiant_objective(output,context,weights=weights)
     if hidden.any():
         future=radiant_objective(output,batch,weights=weights,target_mask=hidden)
-        total=losses["total"]+config.forecast_weight*future["forecast"]
-        losses["forecast"]=future["forecast"]; losses["total"]=total
+        total=losses["total"]+config.masked_observation_weight*future["masked_observation"]
+        losses["masked_observation"]=future["masked_observation"]; losses["total"]=total
     return losses
 
 

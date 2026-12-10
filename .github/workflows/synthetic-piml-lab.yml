@@ -57,9 +57,9 @@ jobs:
       - name: RUE parameter sensitivity smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-sensitivity --fields 2 --pixels 4 --days 75 --seeds 101 102
       - name: Train-seed RUE calibration smoke
-        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 --validation-seeds 201 202
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 103 --validation-seeds 201 202 203
       - name: Sugarcane-only RUE calibration smoke
-        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 120 --crop-types sugarcane --calibration-seeds 151 152 --validation-seeds 251 252
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 120 --crop-types sugarcane --calibration-seeds 151 152 153 --validation-seeds 251 252 253
       - name: Pairwise RUE identifiability smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
       - name: Independent twin cross-generator smoke

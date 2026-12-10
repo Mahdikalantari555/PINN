@@ -9,12 +9,12 @@ from synthetic_piml_lab.hls_contract import (
 
 def test_common_optical_semantics_resolve_to_product_specific_codes():
     assert resolve_common_optical_bands("L30") == {
-        "blue": "B02", "green": "B03", "red": "B04",
-        "nir_narrow": "B05", "swir1": "B06", "swir2": "B07",
+        "coastal_aerosol": "B01", "blue": "B02", "green": "B03",
+        "red": "B04", "nir_narrow": "B05", "swir1": "B06", "swir2": "B07",
     }
     assert resolve_common_optical_bands("S30") == {
-        "blue": "B02", "green": "B03", "red": "B04",
-        "nir_narrow": "B8A", "swir1": "B11", "swir2": "B12",
+        "coastal_aerosol": "B01", "blue": "B02", "green": "B03",
+        "red": "B04", "nir_narrow": "B8A", "swir1": "B11", "swir2": "B12",
     }
 
 

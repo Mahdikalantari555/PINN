@@ -106,3 +106,11 @@
 - Trainable CPU workflow [run 48619277147](https://github.com/Mahdikalantari555/PINN/actions/runs/48619277147) — **PASS** on commit `94f2c91d3841befdba8555810c8cd0d566840487`. Static physics-integrity audit: 0 findings (0 HIGH, 0 MEDIUM, 0 waived); targeted trainable/transfer tests passed; compile, CPU training, cross-crop transfer, paired three-arm sweep and negative-control smoke all passed.
 - The new evaluator-only GroundTruth fields are schema-compatible across the primary simulator and independent twin. `training_view()` remains truth-free; oracle fields are not consumed by trainable model features.
 - Passing CI confirms software/schema behavior only. The independent physics-auditor verdict, full evidence dossier review, and powered scientific validation remain open.
+
+
+## Independent-twin RUE proxy stress test (2026-12-10)
+
+- Extended `rue-recovery` with `--generator primary|twin` and added an independent-twin CLI smoke to NumPy CI.
+- Workflow [run 48619656181](https://github.com/Mahdikalantari555/PINN/actions/runs/48619656181) — **PASS**; all NumPy tests, compile and CLI smokes passed, including primary and twin recovery.
+- On the 12-pixel sugarcane twin smoke (seed 743, 90 days), oracle recovery RMSE = 9.90e-8; the same NDVI/bucket proxy estimated mean RUE 2.24005 vs true 2.15000 (bias +0.09005, RMSE 0.44879; R² undefined because true RUE is constant). The primary smoke had negative bias (−0.45164) and RMSE 0.59702. Bias direction changes across the two idealized observation/process operators, so a single global NDVI-to-fAPAR correction would not be defensible.
+- This reinforces the need for sensor/operator-aware calibration or an independently justified observation model. It does not imply the twin is agronomically realistic or that either proxy has field validity.

@@ -61,12 +61,24 @@ def make_field_split(n_fields: int, fractions=(.6, .2, .2), seed: int = 42) -> F
         raise ValueError("at least three fields are required for three-way holdout")
     frac = _fractions(fractions)
     order = np.random.default_rng(seed).permutation(n_fields)
-    n_train = max(1, int(round(n_fields * frac[0])))
-    n_val = max(1, int(round(n_fields * frac[1])))
-    if n_train + n_val >= n_fields:
-        n_train = max(1, int(np.floor(n_fields * frac[0])))
-        n_val = max(1, n_fields - n_train - 1)
-    split = FieldSplit(order[:n_train], order[n_train:n_train+n_val], order[n_train+n_val:])
+    exact = frac * n_fields
+    counts = np.floor(exact).astype(int)
+    remainder = n_fields - int(counts.sum())
+    largest_remainder_order = np.argsort(-(exact - counts), kind="stable")
+    counts[largest_remainder_order[:remainder]] += 1
+    # Three-way validation requires at least one field per partition. Transfer
+    # from the most over-allocated donor rather than creating an empty split.
+    for empty in np.flatnonzero(counts == 0):
+        donors = np.flatnonzero(counts > 1)
+        if donors.size == 0:
+            raise ValueError("not enough fields to populate all three splits")
+        donor_surplus = counts[donors] - exact[donors]
+        donor = donors[int(np.argmax(donor_surplus))]
+        counts[donor] -= 1
+        counts[empty] += 1
+    n_train, n_val, n_test = map(int, counts)
+    split = FieldSplit(order[:n_train], order[n_train:n_train+n_val],
+                       order[n_train+n_val:n_train+n_val+n_test])
     return split.validate(n_fields)
 
 

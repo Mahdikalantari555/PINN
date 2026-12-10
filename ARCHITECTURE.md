@@ -1,4 +1,9 @@
-[object Object]
+# PINN Architecture and Design Decisions
+
+This file records cross-cutting architecture decisions and verified design boundaries. RADIANT and the Synthetic PIML Lab are separate experimental tracks; passing one track's tests does not validate the other.
+
+## Existing RADIANT decisions
+
 - D22: The residual head previously received a zero state placeholder, so its correction was not conditioned on the evolving physical state. The rollout now accepts a per-step residual callback and the model conditions it on current state, daily forcing and encoder context. This remains a learned discrepancy, not a physical law; balance diagnostics are pre-residual and a no-residual ablation is still required.
 - D21: Senescence previously removed biomass from live B but returned only 20% to R_brown, leaving 80% unaccounted. The process now transfers the full senesced amount to the simplified dead/brown pool and models first-order decay explicitly; continuous and event mass-balance diagnostics/tests were added. Attached senescent tissue and surface trash remain aggregated, pool caps can still break closure, and R1.3 remains unverified.
 - D20: The 70/30 canopy-removal and residue-return assumptions were hidden constants. They are now explicit bounded config parameters, passed to the process kernel and tested for configurability; defaults remain provisional. RADIANT's aggregate biomass state is not equivalent to APSIM-Sugarcane's separate leaf, cabbage, structural-stem, root, sucrose and residue pools. A crop-specific multi-pool harvest model remains future work.
@@ -10,3 +15,41 @@
 - D20: RADIANT event probabilities are still exploratory latent variables, not validated event detections. Planting/unknown currently have no state jump; canopy removal/irrigation/flood can influence process states, but the event sparsity term alone is not event supervision. R2 remains not passed.
 - D18: RADIANT objective previously penalized the same residual correction as both `dynamics` and `residual`. Disabled the undefined independent dynamics loss (default weight 0) and retained one normalized residual regularizer. A true process-closure loss is not implemented and must not be claimed.
 - D16: true_forecast previously reused full daily weather without checking forecast vintage. Added fail-closed weather-source and issue-day requirements; reanalysis/unknown-vintage forcing is rejected for forecast horizons. This is a causal data-contract guard, not a forecast-skill result.
+
+
+## Synthetic PIML Remote-Sensing Laboratory
+
+**Package:** `scratch/synthetic_piml_lab/`  
+**Purpose:** CPU-first, offline, controlled experiments for physical-process-informed crop-growth and remote-sensing models. This is a research harness, not a production crop model and not yet a full PINN.
+
+### Data flow and trust boundary
+
+1. `SimulationConfig` deterministically generates environment/field/pixel/time trajectories with independent RNG streams.
+2. The simulator creates latent process truth (biomass, LAI, root-zone water, APAR/fAPAR, crop RUE, daily growth/senescence, limitation factors) and a separate model-facing observation dataset (optical reflectance/indices, weather, acquisition/cloud/missingness masks).
+3. Model code receives `ObservationDataset` through `training_view()`; evaluator-only latent fields are available only through `evaluation_truth()`.
+4. The primary generator and independent twin intentionally use different process/observation parameterizations. Their holdout comparison is a falsification/domain-shift probe, not proof of real-world realism.
+5. The latent oracle arrays added for RUE recovery and fAPAR calibration must never be added to model features or training APIs.
+
+### Current process and model scope
+
+- Daily RUE/APAR biomass increment with Beer-Lambert interception in primary simulator truth; a separate independent-twin process equation is used for domain-shift checks.
+- Simplified root-zone water bucket, ET0/energy primitives and thermal-time phenology.
+- Idealized three-band optical reflectance with soil/canopy mixing, cloud contamination and missing acquisitions.
+- Analytical RUE baseline, simple NDVI reconstruction/anomaly baselines, trainable temporal MLP with a simplified RUE/APAR growth regularizer, and a deliberately wrong-sign physics arm.
+- fAPAR diagnostics compare fixed linear NDVI, synthetic-supervised isotonic NDVI and SAVI (L=0.5) mappings. These calibrators use latent fAPAR labels only for synthetic calibration/evaluation; no such labels are available in operational HLS imagery.
+
+### Verified software status and claim boundary
+
+- NumPy CI: 75 passed, 2 skipped on the latest verified run; CLI smoke includes RUE oracle/proxy recovery and an 8-fold NDVI/SAVI calibration transfer experiment.
+- PyTorch CPU CI: passed trainable tests, compile, CPU smoke, cross-crop transfer, paired three-arm physics falsification and the static physics-integrity audit (0 findings).
+- These are software/synthetic diagnostics only. There is no validated real KSC biomass, fAPAR, ET or crop-stress result.
+- Current RUE/fAPAR/water proxies are structurally underidentified and operator-dependent. The isotonic NDVI/SAVI mappings improve primary-generator fit but fail transfer to the independent twin. Do not select a global fAPAR mapping or increase model capacity to mask this failure.
+- No RADIANT result should be inferred from Synthetic PIML CI, and no Synthetic PIML result should be inferred from RADIANT CI.
+
+### Next architecture gates
+
+1. Improve the observation model using sensor/soil-aware red–NIR reflectance treatment; distinguish fAPAR from GVF/FVC and SAVI.
+2. Add independent parameter-recovery and identifiability experiments for initial biomass, RUE and water limitation.
+3. Add field/sensor/crop/environment holdouts and uncertainty/calibration reports.
+4. Implement ET estimation as a separate application with independent energy/water closure and references.
+5. Do not promote the package to real-data training until the physical-integrity review, truth-isolation checks, observation model and real-data QA contracts are independently reviewed.

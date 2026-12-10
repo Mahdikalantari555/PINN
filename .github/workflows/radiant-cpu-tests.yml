@@ -1,23 +1,30 @@
-name: RADIANT CPU checks
+name: RADIANT and Synthetic Lab CPU checks
 
 on:
   push:
     branches: [main]
     paths:
       - "scratch/experimental_wcfm/radiant/**"
+      - "scratch/synthetic_piml_lab/**"
       - "scratch/audit/**"
       - ".github/workflows/radiant-cpu-tests.yml"
   pull_request:
     paths:
       - "scratch/experimental_wcfm/radiant/**"
+      - "scratch/synthetic_piml_lab/**"
       - "scratch/audit/**"
       - ".github/workflows/radiant-cpu-tests.yml"
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+concurrency:
+  group: cpu-checks-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  radiant-cpu:
+  cpu-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -25,14 +32,28 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
+          cache: pip
       - name: Install CPU test dependencies
         run: |
-          python -m pip install --upgrade pip
           python -m pip install numpy pytest
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run RADIANT tests
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
       - name: Compile RADIANT package
         run: python -m compileall -q scratch/experimental_wcfm/radiant
-      - name: Synthetic twin smoke
+      - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
+      - name: Run Synthetic PIML Lab tests when present
+        run: |
+          if [ -d scratch/synthetic_piml_lab/tests ]; then
+            python -m pytest -q scratch/synthetic_piml_lab/tests
+          else
+            echo "Synthetic PIML Lab not implemented yet; skipping its test suite."
+          fi
+      - name: Compile Synthetic PIML Lab when present
+        run: |
+          if [ -d scratch/synthetic_piml_lab ]; then
+            python -m compileall -q scratch/synthetic_piml_lab
+          else
+            echo "Synthetic PIML Lab package not implemented yet; skipping compile check."
+          fi

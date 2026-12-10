@@ -397,3 +397,13 @@ PYTHONPATH=scratch /home/mahdi/micromamba/envs/geo/bin/python -X utf8 \
 - فایل CSV سری زمانی باید run_manifest مجاور با SHA-256 و row count منطبق داشته باشد؛ برای داده‌های استخراج‌شده با نسخهٔ قدیمی field_timeseries.py باید استخراج دوباره انجام شود.
 
 تست‌های Stage-0 و Stage-1 اکنون در GitHub Actions اجرا می‌شوند. CI سبز فقط قرارداد کد و تست‌های synthetic را تأیید می‌کند؛ جایگزین اجرای مجدد روی آرشیو محلی یا تأیید علمی نیست.
+
+## 16. CI verification (2026-12-11)
+
+- Main commit: `bc5419ea28633dba4b58d86e67b926d57eb3fee6`.
+- GitHub Actions run `48647553062`: **success**.
+- Synthetic PIML package: 112 passed, 2 skipped.
+- Stage-0 fixture + pixel audit tests: 25 passed, 1 skipped.
+- Stage-1 tensor tests: 11 passed.
+- Changed local modules passed `py_compile`; all configured simulator/model smoke steps completed successfully.
+- This verifies repository code and synthetic contracts only. It does **not** rerun the 996-scene local archive scan, revalidate the real Zarr against every source scene, or authorize G2/G3.

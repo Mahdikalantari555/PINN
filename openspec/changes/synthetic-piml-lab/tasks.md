@@ -48,9 +48,9 @@
 - [ ] 3.5 Implement independent data/physics/temporal/spatial/sensor/regularization loss toggles.
 - [ ] 3.6 Implement baseline registry: analytical, classical ML, conventional NN, semi/self-supervised, PIML and hybrid. (Only initial NDVI interpolation/persistence baselines exist.)
 - [ ] 3.7 Match tuning, data access, compute and stopping budgets across baseline families.
-- [ ] 3.8 Implement common metrics, multi-seed aggregation, uncertainty and calibration reports.
+- [x] 3.8 Implement common regression metrics and paired multi-seed aggregation with descriptive paired RMSE effects for NN / correctly signed PIML / misspecified-physics arms, in-domain and independent-generator holdouts. Statistical inference, uncertainty calibration and confidence intervals remain open.
 - [ ] 3.9 Save checkpoints, configs, split manifests, runtime and peak-memory metadata.
-- [ ] 3.10 Add misspecified-physics negative controls and broad identifiability/parameter-recovery tests. Initial metamorphic tests exist for RUE radiation response, bucket closure, drought response and monotonic thermal-time phase.
+- [x] 3.10 Add a matched wrong-sign APAR-growth negative control to the trainable synthetic PIML comparison and a paired multi-seed evaluator. Broad negative-control families, parameter recovery and formal identifiability tests remain open. Initial metamorphic tests exist for RUE radiation response, bucket closure, drought response and monotonic thermal-time phase.
 
 ## Phase 4 — Initial application vertical slice
 
@@ -103,7 +103,7 @@
 - [ ] 9.1 All ten applications run independently without external data/API/network access.
 - [ ] 9.2 Each application has a physical scenario and conventional baseline.
 - [ ] 9.3 Truth isolation, reproducibility, split integrity and loss ablations pass.
-- [ ] 9.4 Software validation suite passes on CPU CI.
+- [ ] 9.4 Software validation suite passes on CPU CI (latest strengthened three-arm workflow pending; earlier 68-test NumPy and prior PyTorch workflows passed).
 - [ ] 9.5 Synthetic scientific validation includes parameter recovery, domain shift and negative controls.
 - [ ] 9.6 Audit claims and UI labels; no synthetic result is described as real-world accuracy.
 - [ ] 9.7 Document unresolved assumptions, simulator limitations and real-world validation requirements.

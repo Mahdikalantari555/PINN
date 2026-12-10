@@ -127,3 +127,12 @@ Before any physical equation change:
 5. add full runtime physics contracts and update `ARCHITECTURE.md` before training or scientific reporting.
 
 **Claim ceiling:** synthetic software validation only; no real-world crop validity, stress diagnosis, yield or ET claim.
+
+
+## 8. Oracle-versus-proxy recovery result (2026-12-10)
+
+Command: `PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742 --crop-types maize wheat sugarcane`; NumPy CPU workflow [48619277113](https://github.com/Mahdikalantari555/PINN/actions/runs/48619277113), Python 3.11; 24 pixel trajectories.
+
+- Oracle arm (uses latent APAR and all true limitation factors): true mean RUE 2.46084234; estimated mean 2.46084235 g DM MJ⁻¹ APAR; RMSE 2.26e-8, R² approximately 1. This is a positive-control identity check, not model skill.
+- Observation-proxy arm (NDVI threshold fAPAR + assumed bucket): estimated mean RUE 2.00920633 vs true mean 2.46084234; bias −0.451636, RMSE 0.597017, R² −4.03 g DM MJ⁻¹ APAR units for RMSE/bias. This confirms that the current optical/water proxy cannot recover the simulator's latent RUE on this smoke configuration.
+- Interpretation: the dominant issue is not optimizer failure in this controlled experiment; the observation-to-APAR mapping and water-factor assumptions are structurally mismatched. Do not treat this one synthetic run as a field estimate or generalize its numerical bias beyond this configuration.

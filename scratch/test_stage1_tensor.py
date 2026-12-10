@@ -65,6 +65,36 @@ def test_verify_fetch_manifests_pass_and_fail(tmp_path):
         st.verify_fetch_manifests(bad, {184}, expected_fields=1)
 
 
+def test_time_axis_rejects_gaps_and_manifest_range_mismatch():
+    rec = {"date_min": "2020-01-01", "date_max": "2020-01-03"}
+    with pytest.raises(SystemExit, match="non-contiguous"):
+        st._validate_time_axis(["2020-01-01", "2020-01-03"], rec,
+                               "daily", "archive_era5", 184)
+    with pytest.raises(SystemExit, match="coverage disagrees"):
+        st._validate_time_axis(["2020-01-01", "2020-01-02"], rec,
+                               "daily", "archive_era5", 184)
+
+
+def test_forecast_boundary_must_match_across_fields():
+    def record(first):
+        times = [first, "2025-10-01T01:00"]
+        values = [20.0, 21.0]
+        payload = {"hourly": {"time": times,
+                              "temperature_2m_previous_day1": values}}
+        return {"previous_runs_ecmwf_ifs": {"payload": payload}}
+    with pytest.raises(SystemExit, match="inconsistent forecast boundary"):
+        st.forecast_boundary({1: record("2025-10-01T00:00"),
+                              2: record("2025-10-01T01:00")})
+
+
+def test_duplicate_same_sensor_observation_is_rejected():
+    row = {"date": "2020-01-05", "sensor": "L30", "SAVI": 0.4,
+           "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.0,
+           "BT_K": 288.0, "RENDVI": np.nan}
+    with pytest.raises(SystemExit, match="duplicate observation"):
+        st.collapse_observations([row, dict(row)])
+
+
 def test_collapse_same_day_dual_sensors():
     rows = [
         {"date": "2020-01-05", "sensor": "L30", "SAVI": 0.4, "EVI2": 0.5, "NDMI": 0.2,

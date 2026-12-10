@@ -23,6 +23,9 @@ def test_rue_calibration_uses_disjoint_train_and_frozen_validation_seeds():
     assert result["selected_parameters"]["rue_g_mj"] in grid["rue_g_mj"]
     assert len(result["validation"]) == 2
     assert result["validation_rmse_mean"] >= 0
+    assert result["default_validation_rmse_mean"] >= 0
+    assert len(result["default_validation"]) == 2
+    assert np.isfinite(result["calibrated_minus_default_rmse"])
     assert "not crop- or field-validated" in result["claim_boundary"]
 
 

@@ -201,6 +201,36 @@ def audit_product(root: Path, product: str) -> dict:
                 continue
             passes[(doc.get("orbit_state"), doc.get("relative_orbit"))] += 1
         out["orbit_pass"] = {f"{k[0]}_rel{k[1]}": v for k, v in sorted(passes.items(), key=str)}
+        radiometry = collections.Counter()
+        radiometry_complete = 0
+        radiometry_missing = 0
+        for d in dirs:
+            try:
+                doc = json.loads((d / "MTL.json").read_text(encoding="utf-8"))
+            except (OSError, json.JSONDecodeError):
+                radiometry_missing += 1
+                continue
+            contract = doc.get("radiometry")
+            if not isinstance(contract, dict):
+                radiometry_missing += 1
+                continue
+            measure, scale = contract.get("measure"), contract.get("scale")
+            nodata, output_nodata = contract.get("provider_nodata"), contract.get("output_nodata")
+            if measure is None or scale is None:
+                radiometry_missing += 1
+            else:
+                radiometry_complete += 1
+            radiometry[(str(measure), str(scale), str(nodata), str(output_nodata))] += 1
+        out["radiometry_metadata"] = {
+            "n_scenes_with_complete_measure_and_scale": radiometry_complete,
+            "n_scenes_missing_measure_or_scale": radiometry_missing,
+            "declared_contracts": [
+                {"measure": k[0], "scale": k[1], "provider_nodata": k[2],
+                 "output_nodata": k[3], "n_scenes": v}
+                for k, v in radiometry.most_common()
+            ],
+            "interpretation": "metadata declarations only; pixel values are not converted or used to infer units",
+        }
         days = sorted({d.name[:10] for d in dirs})
         gaps = np.diff(np.array(days, dtype="datetime64[D]").astype(int))
         out["revisit_days"] = {"median": int(np.median(gaps)), "min": int(gaps.min()),

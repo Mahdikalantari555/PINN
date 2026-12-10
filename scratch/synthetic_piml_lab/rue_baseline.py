@@ -77,12 +77,27 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
         temperature_factor=temperature_factor, water_factor=water_factor,
         nutrient_factor=1.0, par_fraction=par_fraction,
     )
-    fapar_change = np.diff(fapar_proxy, axis=-1, prepend=fapar_proxy[..., :1])
-    senescence_rate = np.where(fapar_change < -0.002, 0.0075, 0.0015)
-    harvest_event = np.zeros_like(fapar_proxy, dtype=bool)
+    # Median smoothing suppresses isolated cloud/noise excursions before
+    # interpreting a vegetation-index decline as senescence or harvest.
+    padded_fapar = np.pad(fapar_proxy, ((0, 0), (0, 0), (2, 2)), mode="edge")
+    fapar_smooth = np.median(
+        np.lib.stride_tricks.sliding_window_view(padded_fapar, 5, axis=-1), axis=-1
+    )
+    fapar_change = np.diff(fapar_smooth, axis=-1, prepend=fapar_smooth[..., :1])
+    lagged_fapar = np.concatenate(
+        (np.repeat(fapar_smooth[..., :1], 5, axis=-1), fapar_smooth[..., :-5]), axis=-1
+    )
+    sustained_decline = fapar_smooth < (lagged_fapar - 0.015)
+    senescence_rate = np.where(sustained_decline, 0.0075, 0.0015)
+    harvest_candidates = np.zeros_like(fapar_proxy, dtype=bool)
     if fapar_proxy.shape[-1] > 2:
-        persistent_drop = fapar_proxy[..., 2:] < (fapar_proxy[..., :-2] - 0.20)
-        harvest_event[..., 1:-1] = (fapar_change[..., 1:-1] < -0.25) & persistent_drop
+        persistent_drop = fapar_smooth[..., 2:] < (fapar_smooth[..., :-2] - 0.35)
+        harvest_candidates[..., 1:-1] = (fapar_change[..., 1:-1] < -0.02) & persistent_drop
+    # At most one harvest per pixel: keep only the first persistent drop.
+    first_event = np.argmax(harvest_candidates, axis=-1)
+    has_event = np.any(harvest_candidates, axis=-1)
+    harvest_event = np.zeros_like(harvest_candidates)
+    np.put_along_axis(harvest_event, first_event[..., None], has_event[..., None], axis=-1)
     biomass = np.zeros_like(growth, dtype=np.float64)
     current_biomass = np.full(fapar_proxy.shape[:2], initial_biomass_g_m2, dtype=np.float64)
     for day in range(fapar_proxy.shape[-1]):

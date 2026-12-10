@@ -10,7 +10,8 @@ from .rue_calibration import calibrate_rue_baseline
 from .rue_sensitivity import analyze_rue_parameter_sensitivity
 from .rue_identifiability import analyze_rue_parameter_identifiability
 from .rue_parameter_recovery import evaluate_rue_parameter_recovery
-from .fapar_calibration import evaluate_fapar_proxy_calibration
+from .fapar_calibration import (evaluate_fapar_proxy_calibration,
+                                evaluate_fapar_calibration_seed_sweep)
 from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
@@ -82,8 +83,16 @@ def main() -> None:
     fapar_cal.add_argument("--validation-seed", type=int, default=822)
     fapar_cal.add_argument("--twin-seed", type=int, default=823)
     fapar_cal.add_argument("--bins", type=int, default=32)
+    fapar_sweep = sub.add_parser(
+        "fapar-calibrate-sweep",
+        help="compare fixed and isotonic fAPAR mappings across paired train/validation seeds",
+    )
+    fapar_sweep.add_argument("--train-seeds", type=int, nargs="+", default=[821, 822, 823])
+    fapar_sweep.add_argument("--validation-seeds", type=int, nargs="+", default=[921, 922, 923])
+    fapar_sweep.add_argument("--twin-seeds", type=int, nargs="+", default=[1021, 1022, 1023])
+    fapar_sweep.add_argument("--bins", type=int, default=16)
     for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep,
-                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery, fapar_cal):
+                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery, fapar_cal, fapar_sweep):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -93,6 +102,14 @@ def main() -> None:
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress, crop_types=tuple(args.crop_types),
     )
+
+    if args.command == "fapar-calibrate-sweep":
+        result = evaluate_fapar_calibration_seed_sweep(
+            config, args.train_seeds, args.validation_seeds, args.twin_seeds,
+            bins=args.bins,
+        )
+        print(json.dumps(result, sort_keys=True))
+        return
 
     if args.command == "fapar-calibrate":
         training = generate_dataset(config)

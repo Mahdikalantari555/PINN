@@ -12,6 +12,7 @@
 - [ ] 0.6 Perform preliminary parameter-count, observation-sensitivity, and identifiability analysis; specify which parameters are fixed/tied/estimated.
 - [ ] 0.7 Preregister tasks, target rows, splits, masks, baselines, seeds, compute budget, acceptance and kill thresholds.
 - [ ] 0.8 Record owner decisions for any RADIANT-specific data access/training authorization; existing G1 scope is not blanket permission.
+- [ ] 0.9 Implement a diff-based CI/PR guard over an explicit physics-sensitive path registry; fail when physical code changes lack a matching evidence dossier, architecture update, or reviewed waiver.
 
 ## Phase 1 — Current-code audit and physics repair plan
 

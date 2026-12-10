@@ -39,6 +39,12 @@
 - The residual head previously received a zero placeholder instead of the evolving physical state. The daily rollout now supports a residual callback, and RADIANT computes each discrepancy correction from the current state, that day's forcing, and encoder context. A regression test checks that the callback sees evolving states and that conflicting residual inputs fail closed.
 - This improves the residual interface but does not make the correction a physical process term. It remains a bounded learned discrepancy and must be regularized/ablated; mass-balance diagnostics are computed before this correction.
 
+## 2026-12-10 physical-integrity follow-up (not runtime-verified)
+
+- Irrigation event intensity is now represented as an explicit 25 mm input flux in the root-zone water balance; the former direct post-step soil-moisture increment was removed. The flux is exposed in diagnostics and a balance regression test was added.
+- The learned discrepancy correction is now masked away from standing biomass, root-zone water and residue stocks. It can only adjust biochemical/memory states (Cab, Cw, flood-memory); this avoids unaccounted source/sink changes in the conserved stocks.
+- These are structural corrections, not proof that the water/biomass model is calibrated. The irrigation amount and canopy-removal fractions remain provisional. New tests are not executed in this session; R1 remains NOT PASSED.
+
 ## Code present and exercised
 
 - Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.

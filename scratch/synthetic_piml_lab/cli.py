@@ -7,6 +7,7 @@ from .manifest import build_manifest, write_manifest
 from .rue_baseline import evaluate_rue_baseline
 from .rue_calibration import calibrate_rue_baseline
 from .simulator import SimulationConfig, generate_dataset
+from .twin_evaluation import evaluate_rue_cross_generator
 
 
 def _add_simulation_args(command):
@@ -25,10 +26,12 @@ def main() -> None:
     baseline = sub.add_parser("ndvi-baseline", help="evaluate interpolation baselines on missing NDVI dates")
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
-    for command in (smoke, baseline, rue, rue_cal):
+    rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
+    for command in (smoke, baseline, rue, rue_cal, rue_twin):
         _add_simulation_args(command)
-    rue_cal.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102, 103])
-    rue_cal.add_argument("--validation-seeds", type=int, nargs="+", default=[201, 202, 203])
+    for command in (rue_cal, rue_twin):
+        command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
+        command.add_argument("--validation-seeds", type=int, nargs="+", default=[201, 202])
     args = parser.parse_args()
     config = SimulationConfig(
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
@@ -37,6 +40,11 @@ def main() -> None:
 
     if args.command == "rue-calibrate":
         result = calibrate_rue_baseline(config, args.calibration_seeds, args.validation_seeds)
+        print(json.dumps(result, sort_keys=True))
+        return
+    if args.command == "rue-cross-generator":
+        result = evaluate_rue_cross_generator(config, args.calibration_seeds, args.validation_seeds,
+            parameter_grid={"rue_g_mj": (1.8, 2.4), "ndvi_min": (.1,), "ndvi_max": (.8,)})
         print(json.dumps(result, sort_keys=True))
         return
 

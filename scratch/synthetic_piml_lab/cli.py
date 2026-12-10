@@ -25,17 +25,22 @@ def main() -> None:
     baseline = sub.add_parser("ndvi-baseline", help="evaluate interpolation baselines on missing NDVI dates")
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
-    _add_simulation_args(rue_cal)
+    for command in (smoke, baseline, rue, rue_cal):
+        _add_simulation_args(command)
     rue_cal.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102, 103])
     rue_cal.add_argument("--validation-seeds", type=int, nargs="+", default=[201, 202, 203])
-    _add_simulation_args(smoke)
-    _add_simulation_args(baseline)
-    _add_simulation_args(rue)
     args = parser.parse_args()
     config = SimulationConfig(
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress,
-    ))
+    )
+
+    if args.command == "rue-calibrate":
+        result = calibrate_rue_baseline(config, args.calibration_seeds, args.validation_seeds)
+        print(json.dumps(result, sort_keys=True))
+        return
+
+    bundle = generate_dataset(config)
     manifest_path = None
     if args.manifest:
         write_manifest(args.manifest, build_manifest(bundle.config, bundle.training_view()))

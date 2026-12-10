@@ -116,7 +116,10 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
     else: losses["contamination"]=output.states.sum()*0
     residual=output.diagnostics["residual"]
     scale=torch.tensor([2.5,0.1,2e-4,5e-4,5e-4,2e-3,.2],device=device)
-    losses["dynamics"]=torch.mean((residual/scale)**2)
+    # The state transition is already imposed by the differentiable rollout.
+    # A separate process-closure loss is not yet defined; do not mislabel the
+    # residual-head penalty as a second, independent dynamics objective.
+    losses["dynamics"]=output.states.sum()*0
     prior_spec={"epsilon":(1.75,.7),"topt":(30.,4.),"twidth":(11.,4.),"sla":(15.,5.),
         "k_sen":(.004,.003),"theta_fc":(.30,.07),"theta_wp":(.12,.05),"z_root_m":(1.0,.4),
         "k_ext":(.50,.15),"soil_vv":(.16,.08),"soil_vh":(.08,.05),"sla_chl":(45.,15.),
@@ -124,7 +127,7 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
     trait_terms=[torch.mean(((value-mu)/sd)**2) for name,value in output.traits.items()
                  for mu,sd in [prior_spec[name]]]
     losses["prior"]=torch.stack(trait_terms).mean() if trait_terms else output.states.sum()*0
-    losses["events"]=output.event_prob.mean(); losses["residual"]=residual.square().mean()
+    losses["events"]=output.event_prob.mean(); losses["residual"]=torch.mean((residual/scale)**2)
     losses.setdefault("forecast",output.states.sum()*0)
     losses["total"]=sum(w[k]*losses[k] for k in losses)
     return losses

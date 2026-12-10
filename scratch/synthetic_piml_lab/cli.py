@@ -10,6 +10,7 @@ from .rue_calibration import calibrate_rue_baseline
 from .rue_sensitivity import analyze_rue_parameter_sensitivity
 from .rue_identifiability import analyze_rue_parameter_identifiability
 from .rue_parameter_recovery import evaluate_rue_parameter_recovery
+from .fapar_calibration import evaluate_fapar_proxy_calibration
 from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
@@ -74,8 +75,15 @@ def main() -> None:
         help="compare oracle latent-factor RUE recovery with the observation-proxy pathway",
     )
     rue_recovery.add_argument("--generator", choices=("primary", "twin"), default="primary")
+    fapar_cal = sub.add_parser(
+        "fapar-calibrate",
+        help="fit a synthetic-supervised monotone NDVI-to-fAPAR proxy and test domain transfer",
+    )
+    fapar_cal.add_argument("--validation-seed", type=int, default=822)
+    fapar_cal.add_argument("--twin-seed", type=int, default=823)
+    fapar_cal.add_argument("--bins", type=int, default=32)
     for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep,
-                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery):
+                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery, fapar_cal):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -85,6 +93,18 @@ def main() -> None:
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress, crop_types=tuple(args.crop_types),
     )
+
+    if args.command == "fapar-calibrate":
+        training = generate_dataset(config)
+        primary_validation = generate_dataset(replace(config, seed=args.validation_seed))
+        twin_validation = generate_independent_twin(replace(config, seed=args.twin_seed))
+        result = evaluate_fapar_proxy_calibration(
+            training,
+            {"primary_holdout": primary_validation, "twin_holdout": twin_validation},
+            bins=args.bins,
+        )
+        print(json.dumps(result, sort_keys=True))
+        return
 
     if args.command == "rue-recovery":
         bundle = (generate_dataset(config) if args.generator == "primary"

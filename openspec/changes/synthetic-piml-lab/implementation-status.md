@@ -147,3 +147,10 @@
 - Primary holdout (8 folds): fixed NDVI RMSE 0.3034 ± 0.0196; isotonic NDVI 0.2348 ± 0.0479; isotonic SAVI 0.2256 ± 0.0491. SAVI gives a small in-domain gain.
 - Independent twin (8 folds): fixed NDVI 0.2724 ± 0.0178; isotonic NDVI 0.3220 ± 0.0480; isotonic SAVI 0.3364 ± 0.0422. Both calibrated mappings are worse in all 8 twin folds; SAVI does not resolve operator transfer.
 - Decision: no global NDVI/SAVI→fAPAR mapping. SAVI is retained as a candidate feature for sensor-/soil-specific evaluation only. The fAPAR labels used for calibration are synthetic latent truth and unavailable operationally. Details and sources: `Research/physics_registry/fapar_observation.md`.
+
+
+## Verification after SAVI calibration extension (2026-12-10)
+
+- NumPy CI [48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321942): **75 passed, 2 skipped**; compile and all CLI smoke commands passed, including the 8-fold NDVI/SAVI sweep.
+- PyTorch CPU CI [48621321871](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321871): **PASS**; static physics-integrity audit, trainable/transfer tests, CPU training, cross-crop and three-arm negative-control checks passed.
+- These runs verify software only. They do not validate the simulator against agronomic field measurements, and no model is cleared for real KSC execution.

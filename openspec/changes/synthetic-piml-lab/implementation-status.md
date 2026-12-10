@@ -21,9 +21,10 @@
 
 ## Latest verified test run
 
-- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48569824670 — **PASS**, 32/32 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
+- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48570490921 — **PASS**, 35/35 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
 - Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
 - The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
+- Both workflows now use Node 24-compatible actions/checkout@v7, setup-python@v7 and cache@v6. Weekly GitHub Actions dependency updates are configured in `.github/dependabot.yml`.
 - A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
 - Physical primitives now reject non-finite LAI, radiation, RUE and water-balance inputs, and negative RUE; regression tests cover these guards.
 - Field split allocation now guarantees non-empty train/validation/test groups for highly skewed but valid fractions; this was found during code review and covered for 3, 4, 5 and 10 fields.

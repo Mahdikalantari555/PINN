@@ -115,3 +115,21 @@ def test_s1_radiometry_is_reported_from_metadata_without_inference(tmp_path):
     assert result["n_scenes_missing_measure_or_scale"] == 0
     assert result["declared_contracts"][0]["measure"] == "gamma0"
     assert "not converted" in result["interpretation"]
+
+
+
+def test_manifest_resolves_legacy_absolute_prefix_against_input_root(tmp_path):
+    import csv
+
+    root = tmp_path / "relocated_archive"
+    scene = root / "L30" / "2021-08-12__tile__HLS.L30"
+    scene.mkdir(parents=True)
+    legacy = "/home/old-user/RS/Thesis/Data/Processed/satellite/L30/2021-08-12__tile__HLS.L30"
+    with (root / "manifest.csv").open("w", newline="", encoding="utf-8") as fh:
+        writer = csv.DictWriter(fh, fieldnames=["product", "date", "scene_dir", "skipped", "cloud_limit"])
+        writer.writeheader()
+        writer.writerow({
+            "product": "L30", "date": "2021-08-12",
+            "scene_dir": legacy, "skipped": "False", "cloud_limit": "0.1",
+        })
+    assert audit.audit_manifest(root)["n_unresolved_scene_dir"] == 0

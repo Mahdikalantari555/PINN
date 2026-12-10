@@ -66,3 +66,9 @@ The primary-generator test remains below 0.12. This contrast is evidence of gene
 The synthetic observation schema now separates acquisition availability from an imperfect model-facing cloud flag with configurable omission and commission rates. The FVC tests compare acquisition-only masking, model-facing imperfect QA, and evaluator-only oracle clear sky. The oracle mask is never passed as a model feature.
 
 A separate `hls_qa.py` decoder implements the official HLS v2.0 Fmask bit contract; see `Research/physics_registry/hls_fmask_qa.md`. This does not make the synthetic cloud QA equivalent to HLS Fmask. Actual Zarr QA arrays remain uninspected.
+
+### HLS adapter compatibility correction (2026-12-10)
+
+A code-path review found that the FVC estimator rejected any NaN anywhere in the reflectance cube, even when the corresponding acquisition was correctly marked invalid, and rejected all negative reflectance. Both behaviors conflict with the HLS adapter contract: fill values are represented as NaN and atmospherically corrected surface reflectance can contain small negative values. The estimator now requires finite values only where `valid_mask=True` and does not impose a [0,1] reflectance bound or clip the spectra. This preserves the caller's QA semantics and avoids silently biasing endmembers.
+
+Regression test covers a masked NaN fill and a valid negative reflectance sample. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; compile and CLI smokes passed. Static audit remains 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.

@@ -56,7 +56,7 @@ def test_fapar_calibration_sweep_reports_paired_effects_and_rejects_seed_overlap
     result = evaluate_fapar_calibration_seed_sweep(
         cfg, [831, 832, 833], [841, 842, 843], [851, 852, 853], bins=8)
     for condition in ("primary_holdout", "twin_holdout"):
-        effect = result["paired_effects"][condition]["isotonic_minus_fixed_rmse"]
+        effect = result["paired_effects"][condition]["isotonic_ndvi_minus_fixed_rmse"]
         assert effect["n_pairs"] == 3
         assert "not a significance test" in effect["interpretation"]
         assert result["aggregate"][condition]["fixed_linear"]["rmse"]["n_folds"] == 3

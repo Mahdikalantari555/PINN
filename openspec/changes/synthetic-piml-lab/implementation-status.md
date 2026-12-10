@@ -189,3 +189,8 @@
 - Added `hls_qa.py`, a strict HLS v2.0 Fmask decoder for the documented 8-bit contract; unit tests use constructed QA values only. It validates float32 integral values before uint8 conversion and excludes the current Zarr nodata sentinel 255.
 - Synthetic Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) — **PASS**, 90 passed / 2 skipped; compile and all existing CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (fAPAR evaluator), 0 waived.
 - HLS decoder default policy: cloud, adjacency, shadow, snow and high aerosol are masked; water remains a separate flag and is retained by default. Actual Stage-0 Zarr QA arrays and metadata have not been inspected by this code path; no real-data claim or KSC readiness is implied.
+### Final verification after HLS QA integration (2026-12-10)
+
+- Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
+- Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
+- These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.

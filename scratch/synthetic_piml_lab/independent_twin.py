@@ -45,8 +45,8 @@ def generate_independent_twin(config: SimulationConfig | None = None,
             and 0 < parameters.harvest_fraction < 1):
         raise ValueError("invalid independent twin parameters")
 
-    streams = np.random.SeedSequence(cfg.seed + 7919).spawn(5)
-    weather_rng, process_rng, sensor_rng, cloud_rng, gap_rng = [
+    streams = np.random.SeedSequence(cfg.seed + 7919).spawn(6)
+    weather_rng, process_rng, sensor_rng, cloud_rng, gap_rng, qa_rng = [
         np.random.default_rng(s) for s in streams
     ]
     nf, npix, nd = cfg.n_fields, cfg.pixels_per_field, cfg.days
@@ -192,6 +192,9 @@ def generate_independent_twin(config: SimulationConfig | None = None,
     observed = reflectance_true + noise
     cloud = cloud_rng.random(shape) < cfg.cloud_probability
     observed[cloud] = .65 * observed[cloud] + .32
+    qa_missed = qa_rng.random(shape) < cfg.cloud_qa_false_negative_rate
+    qa_false_alarm = qa_rng.random(shape) < cfg.cloud_qa_false_positive_rate
+    cloud_qa_mask = (cloud & ~qa_missed) | (~cloud & qa_false_alarm)
     missing = gap_rng.random(shape) < cfg.missing_probability
     observed = np.clip(observed, 0, 1).astype(np.float32)
     ndvi, savi, evi = _indices(reflectance_true.astype(np.float32))
@@ -204,5 +207,5 @@ def generate_independent_twin(config: SimulationConfig | None = None,
         growth_truth, senescence_truth, temperature_factor_truth,
         water_factor_truth, nutrient_factor_truth,
     )
-    obs = ObservationDataset(observed, weather, ~missing, day, crop_domain)
+    obs = ObservationDataset(observed, weather, ~missing, day, crop_domain, cloud_qa_mask)
     return SyntheticBundle(obs, truth, cfg)

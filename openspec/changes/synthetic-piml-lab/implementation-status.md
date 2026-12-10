@@ -138,3 +138,12 @@
 - Primary holdout: fixed linear RMSE 0.3034 ± 0.0196; isotonic 0.2348 ± 0.0479; mean paired ΔRMSE −0.0686; isotonic worse in 1/8 folds.
 - Independent twin: fixed linear RMSE 0.2724 ± 0.0178; isotonic 0.3220 ± 0.0480; mean paired ΔRMSE +0.0496; isotonic worse in 8/8 folds.
 - Decision: the calibrator improves in-domain fit but consistently fails cross-generator transfer at this larger protocol. Do not select a global mapping. This is a strong synthetic observation-operator dependence signal, not real sensor evidence. See the RUE dossier for full metrics and the superseded 3-fold result.
+
+
+## SAVI-based fAPAR proxy comparison (2026-12-10)
+
+- Added SAVI (Huete 1988, L=0.5) as a second model-facing index in the synthetic-supervised fAPAR calibration experiment. It is not labelled as fAPAR; a separate monotone map is fitted against latent fAPAR in the synthetic training split.
+- NumPy CI [run 48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48621321942) — **PASS**, including tests, compile and 8-fold NDVI/SAVI calibration sweep.
+- Primary holdout (8 folds): fixed NDVI RMSE 0.3034 ± 0.0196; isotonic NDVI 0.2348 ± 0.0479; isotonic SAVI 0.2256 ± 0.0491. SAVI gives a small in-domain gain.
+- Independent twin (8 folds): fixed NDVI 0.2724 ± 0.0178; isotonic NDVI 0.3220 ± 0.0480; isotonic SAVI 0.3364 ± 0.0422. Both calibrated mappings are worse in all 8 twin folds; SAVI does not resolve operator transfer.
+- Decision: no global NDVI/SAVI→fAPAR mapping. SAVI is retained as a candidate feature for sensor-/soil-specific evaluation only. The fAPAR labels used for calibration are synthetic latent truth and unavailable operationally. Details and sources: `Research/physics_registry/fapar_observation.md`.

@@ -118,3 +118,15 @@
 - [ ] Comparable tuning and compute budgets; failed runs retained in reports.
 - [ ] Sensor-fidelity tier labels; no claim of official sensor fidelity without validated operators.
 - [ ] Synthetic-to-real transfer remains a hypothesis until independently tested on real data.
+
+
+## Initial implementation progress (2026-12-10; software-verified)
+
+- [x] Deterministic independent RNG streams for process, sensor noise, clouds and missingness.
+- [x] First hierarchical field/pixel/time simulator with biomass, LAI, root-zone water, ET, phenology, optical reflectance and NDVI/SAVI/EVI latent truth.
+- [x] Controlled normal, water-deficit, heat, nutrient and harvest scenarios; water/heat scenarios perturb environmental forcing rather than applying arbitrary direct state decrements.
+- [x] Initial idealized optical observation corruption with sensor noise, clouds and missing acquisitions.
+- [x] Separate model-facing observation type and evaluator-only truth type/accessor.
+- [x] Initial CPU CLI smoke and unit tests for determinism, truth separation, stress response, RUE monotonicity and root-zone bucket closure.
+- [ ] Expand environment/field/pixel/sensor schemas; add QA/cloud and missingness evaluation labels, sensor-specific operators, irregular cadence, and dataset manifests.
+- [ ] Validate the simplified simulator independently and address identifiability/inverse-crime safeguards before using it as a benchmark.

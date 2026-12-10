@@ -65,9 +65,20 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
     xtr=torch.as_tensor(x_train,dtype=torch.float32); ytr=torch.as_tensor(y_train,dtype=torch.float32)
     xv=torch.as_tensor(x_val,dtype=torch.float32); yv=torch.as_tensor(y_val,dtype=torch.float32)
     xt=torch.as_tensor(x_test,dtype=torch.float32); yt=torch.as_tensor(y_test,dtype=torch.float32)
-    if any(z.ndim!=2 for z in (xtr,ytr,xv,yv,xt,yt)) or xtr.shape[1]!=15 or xt.shape[1]!=15 or ytr.shape[1]!=yv.shape[1] or yt.shape[1]!=ytr.shape[1]:
+    if any(z.ndim!=2 for z in (xtr,ytr,xv,yv,xt,yt)) or xtr.shape[1]!=15 or xv.shape[1]!=15 or xt.shape[1]!=15 or ytr.shape[1]!=yv.shape[1] or yt.shape[1]!=ytr.shape[1]:
         raise ValueError("emulator data shape mismatch")
     if len(xtr)==0 or len(xv)==0 or len(xt)==0: raise ValueError("train, validation, and test must be disjoint non-empty arrays")
+    if any(not torch.isfinite(z).all() for z in (xtr,ytr,xv,yv,xt,yt)):
+        raise ValueError("emulator splits must contain only finite values")
+    if any(torch.any((z<0)|(z>1)) for z in (ytr,yv,yt)):
+        raise ValueError("oracle reflectance targets must be in [0,1]")
+    # Fail closed on exact feature-row overlap: validation/test leakage can
+    # otherwise make the 100k oracle gate look much better than it is.
+    def row_keys(z):
+        return {np.ascontiguousarray(row).tobytes() for row in z.detach().cpu().numpy()}
+    tr_keys=row_keys(xtr); val_keys=row_keys(xv); test_keys=row_keys(xt)
+    if tr_keys & val_keys or tr_keys & test_keys or val_keys & test_keys:
+        raise ValueError("train, validation, and test feature rows must be disjoint")
     model=OpticalEmulator(ytr.shape[1]); opt=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-5)
     best=float("inf"); state=None; best_ep=0; stale=0; rng=np.random.default_rng(seed)
     for epoch in range(int(epochs)):
@@ -116,7 +127,13 @@ def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step
         grad_ref[:,j,:]=(np.asarray(oracle_fn(xp))-np.asarray(oracle_fn(xm)))/(2*step)
     a=grad_model.ravel(); b=grad_ref.ravel(); valid=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
     corr=float(np.corrcoef(a[valid],b[valid])[0,1]) if valid.sum()>2 and np.std(a[valid])>0 and np.std(b[valid])>0 else float("nan")
-    return {"gradient_correlation":corr,"finite_entries":int(valid.sum()),"passed":bool(np.isfinite(corr) and corr>=.95)}
+    mae=float(np.mean(np.abs(a[valid]-b[valid]))) if valid.any() else float("inf")
+    ref_rms=float(np.sqrt(np.mean(b[valid]**2))) if valid.any() else 0.0
+    relative_mae=mae/max(ref_rms,1e-12)
+    sign_agreement=float(np.mean(np.sign(a[valid])==np.sign(b[valid]))) if valid.any() else 0.0
+    passed=bool(np.isfinite(corr) and corr>=.95 and sign_agreement>=.95 and relative_mae<=.20)
+    return {"gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
+            "sign_agreement":sign_agreement,"finite_entries":int(valid.sum()),"passed":passed}
 
 
 def robust_student_t_nll(residual,scale,df=4.0):

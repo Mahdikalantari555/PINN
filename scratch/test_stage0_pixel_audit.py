@@ -37,6 +37,11 @@ def test_decode_fmask_excludes_nodata_and_reads_flags():
     assert dec["flags_pct"]["water"] == 50.0
 
 
+def test_resampled_flag_preserves_boolean_and_numeric_semantics():
+    assert audit._boolean_scene_flag(np.array([True, False])).tolist() == [True, False]
+    assert audit._boolean_scene_flag(np.array([1.0, 0.0, np.nan])).tolist() == [True, False, False]
+
+
 def test_thermal_celsius_inverts_the_archive_scale():
     stored = np.array([0.3519, 0.7006])
     c = audit.thermal_celsius(stored)

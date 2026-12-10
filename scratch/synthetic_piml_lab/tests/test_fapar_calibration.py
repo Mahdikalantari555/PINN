@@ -5,9 +5,24 @@ from synthetic_piml_lab.fapar_calibration import (
     evaluate_fapar_proxy_calibration,
     fit_monotone_fapar_mapping,
     predict_monotone_fapar,
+    _msavi2_from_reflectance,
 )
 from synthetic_piml_lab.independent_twin import generate_independent_twin
 from synthetic_piml_lab.simulator import SimulationConfig, generate_dataset
+
+
+def test_msavi2_matches_qi_1994_formula_and_rejects_invalid_reflectance():
+    reflectance = np.zeros((1, 1, 2, 3), dtype=np.float64)
+    reflectance[..., 1] = np.array([[[0.10, 0.20]]])
+    reflectance[..., 2] = np.array([[[0.40, 0.60]]])
+    red, nir = reflectance[..., 1], reflectance[..., 2]
+    expected = .5 * (2 * nir + 1 - np.sqrt((2 * nir + 1) ** 2 - 8 * (nir - red)))
+    np.testing.assert_allclose(_msavi2_from_reflectance(reflectance), expected)
+    assert np.all(np.isfinite(_msavi2_from_reflectance(reflectance)))
+    bad = reflectance.copy()
+    bad[0, 0, 0, 1] = 1.2
+    with pytest.raises(ValueError, match="reflectance fractions"):
+        _msavi2_from_reflectance(bad)
 
 
 def test_monotone_fapar_calibrator_is_bounded_and_monotonic():
@@ -40,6 +55,8 @@ def test_fapar_calibration_reports_primary_and_independent_twin_holdouts():
         assert np.isfinite(report["fixed_linear"]["rmse"])
         assert np.isfinite(report["isotonic_calibrated"]["rmse"])
         assert np.isfinite(report["isotonic_savi"]["rmse"])
+        assert np.isfinite(report["isotonic_msavi2"]["rmse"])
+        assert set(report["by_fapar_quartile"]).issubset({"q1", "q2", "q3", "q4"})
     assert "latent fAPAR is used only" in result["claim_boundary"]
 
 
@@ -61,7 +78,9 @@ def test_fapar_calibration_sweep_reports_paired_effects_and_rejects_seed_overlap
         assert "not a significance test" in effect["interpretation"]
         assert result["aggregate"][condition]["fixed_linear"]["rmse"]["n_folds"] == 3
         assert result["aggregate"][condition]["isotonic_savi"]["rmse"]["n_folds"] == 3
+        assert result["aggregate"][condition]["isotonic_msavi2"]["rmse"]["n_folds"] == 3
         assert result["paired_effects"][condition]["isotonic_savi_minus_fixed_rmse"]["n_pairs"] == 3
+        assert result["paired_effects"][condition]["isotonic_msavi2_minus_fixed_rmse"]["n_pairs"] == 3
     with pytest.raises(ValueError, match="unique and disjoint"):
         evaluate_fapar_calibration_seed_sweep(
             cfg, [831, 832], [841, 842], [851, 831], bins=8)

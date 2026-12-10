@@ -124,3 +124,7 @@ L_phys = Huber((ΔB_hat − Bdot_phys)/0.004, 0)
 ```
 
 This physical residual is an experimental prior, not a calibrated crop law. Event detection uses positive forecast-minus-observed optical residuals; validation-control thresholding and synthetic dense truth make evaluation optimistic versus field deployment. Relative BT-like values are not LST. Full code, tests, configuration, artifacts and results: `scratch/synthetic_experiment/` and `scratch/results/synthetic_experiments/demo/`. Results show this first hybrid configuration is worse than persistence/SSM and did not demonstrate stress detection; see the report for subgroup false alarms and ablations. No real data were read.
+
+## RADIANT repair progress — 2026-12-10
+- D15: independent bounds allowed theta_wp >= theta_fc, invalidating available-water calculations. Fixed by conditional parameterization in scratch/experimental_wcfm/radiant/physics.py. Evidence dossier: Research/physics_registry/radiant_soil_water_params.md. Added tests for bounds, strict ordering and finite gradients. This does not calibrate soil hydraulic properties.
+- Remaining RADIANT defects: event semantics, forecast forcing vintage, process closure and modality fusion remain open pending their own evidence dossiers.

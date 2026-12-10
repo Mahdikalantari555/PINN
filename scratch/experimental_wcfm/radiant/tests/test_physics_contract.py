@@ -26,3 +26,15 @@ def test_split_rejects_overlap_and_unapproved_test():
     import pytest
     with pytest.raises(ValueError,match="leakage"):
         RadiantSplit((1,),(2,),(3,),(1,),("a",),("b",),("c",),("d",),owner_authorized=True).validate()
+
+def test_soil_water_parameters_are_ordered_and_differentiable():
+    import torch
+    from radiant.physics import decode_traits
+    raw=torch.randn(4096,17,requires_grad=True)
+    traits=decode_traits(raw)
+    assert torch.all(traits["theta_wp"] >= 0.04)
+    assert torch.all(traits["theta_wp"] <= 0.22)
+    assert torch.all(traits["theta_fc"] > traits["theta_wp"])
+    assert torch.all(traits["theta_fc"] < 0.42)
+    (traits["theta_fc"].mean()+traits["theta_wp"].mean()).backward()
+    assert raw.grad is not None and torch.isfinite(raw.grad).all()

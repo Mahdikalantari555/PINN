@@ -20,14 +20,16 @@ def decode_traits(raw):
 
     These ranges are priors for code experiments, not local calibrated values.
     """
+    theta_wp=_bounded(raw[...,6],0.04,0.22)
+    theta_fc=theta_wp+(0.42-theta_wp)*torch.sigmoid(raw[...,5])
     return {
         "epsilon":_bounded(raw[...,0],0.5,3.0),       # g DM / MJ APAR
         "topt":_bounded(raw[...,1],22.0,38.0),
         "twidth":_bounded(raw[...,2],5.0,18.0),
         "sla":_bounded(raw[...,3],5.0,25.0),          # m2 leaf / kg DM
         "k_sen":_bounded(raw[...,4],0.0001,0.012),
-        "theta_fc":_bounded(raw[...,5],0.18,0.42),
-        "theta_wp":_bounded(raw[...,6],0.04,0.22),
+        "theta_fc":theta_fc,
+        "theta_wp":theta_wp,
         "z_root_m":_bounded(raw[...,7],0.3,2.0),
         "k_ext":_bounded(raw[...,8],0.25,0.85),
         "soil_vv":_bounded(raw[...,9],0.01,0.35),

@@ -52,3 +52,23 @@ Workflow [48621321942](https://github.com/Mahdikalantari555/PINN/actions/runs/48
 | Independent twin | Isotonic SAVI (L=0.5) | 0.3364 ± 0.0422 | +0.0640 | 8/8 |
 
 SAVI gives a small additional in-domain improvement over isotonic NDVI (mean RMSE 0.2256 vs 0.2348), but it does not solve domain transfer: it is worse than the fixed NDVI baseline on all 8 twin folds. This supports the literature-based concern that a vegetation-index calibration depends on the observation operator/background. Do not select either isotonic map as a global sensor-independent fAPAR retrieval. SAVI remains a promising soil-adjusted predictor for a sensor-/soil-specific model, pending real reference data.
+
+
+## 5. MSAVI2 candidate — literature basis and testable hypothesis
+
+**Primary source inspected:** Qi, J., Chehbouni, A., Huete, A. R., Kerr, Y. H., & Sorooshian, S. (1994), *A modified soil adjusted vegetation index*, Remote Sensing of Environment, 48(2), 119–126, DOI [10.1016/0034-4257(94)90134-1](https://doi.org/10.1016/0034-4257(94)90134-1). The author/publisher-hosted paper was inspected, especially the derivation of the inductive MSAVI2 (Eq. 19, pp. 123–124) and its cotton ground/aircraft evaluation and limitations (pp. 124–126). The paper derives a self-adjusting soil factor rather than a fixed SAVI L. It reports lower soil-background sensitivity and a larger vegetation-index dynamic range than SAVI for the cotton datasets, while explicitly noting that view-angle, atmospheric and illumination effects still require testing and that its validation was ground/aircraft based, not satellite based.
+
+For red and NIR reflectance, the implemented MSAVI2 candidate is:
+
+\[
+\mathrm{MSAVI2}=\frac{2\rho_{NIR}+1-
+\sqrt{(2\rho_{NIR}+1)^2-8(\rho_{NIR}-\rho_{red})}}{2}.
+\]
+
+Both reflectances are dimensionless surface-like reflectance fractions in [0,1] in this idealized simulator. The radicand must be non-negative; implementation will reject non-finite inputs and clamp only tiny negative floating-point roundoff to zero, not silently repair physically invalid spectra. MSAVI2 is a vegetation index, not fAPAR, LAI, FVC, or a reflectance forward model.
+
+**Hypothesis:** MSAVI2 may reduce sensitivity to the primary simulator's varying soil background relative to NDVI/SAVI. It may still fail independent-twin transfer because the twin changes canopy mixing, soil ranges, noise and cloud contamination. The experiment is a proxy-ranking falsification test, not an fAPAR retrieval validation.
+
+**Pre-registered comparison:** fixed linear NDVI baseline; train-seed isotonic NDVI; train-seed isotonic SAVI (L=0.5); train-seed isotonic MSAVI2. Keep identical folds, calibration labels, binning and acquisition interpolation. Report primary and independent-twin holdouts, paired per-fold RMSE effects, and stratification by latent fAPAR quartile (evaluator-only). No soil-stratified claims are possible until soil endmembers are explicitly retained in evaluator truth. Clouds remain present in acquired observations and are not masked by this experiment; this is a known contamination limitation shared across methods.
+
+**Decision rule:** MSAVI2 is not promoted as a global fAPAR mapping unless it beats the fixed NDVI baseline on both primary and independent-twin holdouts with stable paired effects and no material low-/high-fAPAR failure. Even then it remains synthetic-only until validated against independent canopy absorption/LAI measurements and sensor-specific HLS reflectance.

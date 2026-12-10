@@ -53,3 +53,12 @@ This file records cross-cutting architecture decisions and verified design bound
 3. Add field/sensor/crop/environment holdouts and uncertainty/calibration reports.
 4. Implement ET estimation as a separate application with independent energy/water closure and references.
 5. Do not promote the package to real-data training until the physical-integrity review, truth-isolation checks, observation model and real-data QA contracts are independently reviewed.
+
+## Synthetic optical observation diagnostic: soil-specific FVC unmixing
+
+- Added `scratch/synthetic_piml_lab/soil_unmixing.py` and the evidence dossier `Research/physics_registry/soil_specific_fvc_unmixing.md`.
+- The diagnostic estimates **fractional green vegetation cover (FVC)**, not fAPAR, from a two-endmember linear mixture using per-pixel temporal soil and green endmembers and a clipped least-squares abundance projection.
+- This is a deliberately limited, retrospective/transductive candidate. It estimates endmembers from the full pixel time series; it is not suitable for causal forecasting. It assumes a caller-supplied clear-observation mask, while the current ObservationDataset still lacks operational cloud QA.
+- It does not model NPV/residue, shadows, wet soil, atmospheric effects, BRDF, adjacency, sensor SRF, or HLS sensor differences. Three broad bands cannot justify a full canopy radiative-transfer claim.
+- FVC must not be substituted for fAPAR, LAI, or biomass. A separate, independently validated radiative-transfer relation is required before FVC can drive APAR.
+- **Defect register:** operational optical QA and sensor-specific observation operators remain OPEN; temporal endmember stability and independent reference validation remain OPEN. CI can only establish software behavior and synthetic diagnostic behavior.

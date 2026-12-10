@@ -7,6 +7,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Literal
 import numpy as np
+from .physics import fapar_from_lai, root_zone_bucket_step, rue_growth_increment
 
 StressType = Literal["none", "water", "heat", "nutrient"]
 CROP_PARAMETERS = {
@@ -72,6 +73,9 @@ class GroundTruth:
     stress_type: np.ndarray
     phenology_phase: np.ndarray
     harvest_mask: np.ndarray
+    stress_severity: np.ndarray
+    runoff_mm_day: np.ndarray
+    water_balance_error_mm: np.ndarray
 
 @dataclass(frozen=True)
 class SyntheticBundle:
@@ -144,10 +148,13 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     shape = (f, p, d)
     biomass = np.zeros(shape, np.float32); lai = np.zeros(shape, np.float32)
     soil_water = np.zeros(shape, np.float32); et = np.zeros(shape, np.float32)
+    runoff = np.zeros(shape, np.float32); water_balance_error = np.zeros(shape, np.float32)
+    stress_severity = np.zeros(shape, np.float32)
     stress_mask = np.zeros(shape, bool); stress_type = np.zeros(shape, np.int8)
     phase_state = np.zeros(shape, np.int8); harvest_mask = np.zeros(shape, bool)
     soil_capacity = np.clip(process_rng.normal(.34, .035, (f, p)), .22, .46)
     sw = np.clip(process_rng.normal(.29, .035, (f, p)), .16, .42)
+    sw = np.minimum(sw, soil_capacity)
     max_lai = np.empty((f, p), np.float32); rue = np.empty((f, p), np.float32)
     maturity = np.empty(f, np.float32); tbase = np.empty(f, np.float32)
     for fi, crop in enumerate(crops):
@@ -171,15 +178,16 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         rain = precipitation[:, ti, None]
         et_demand = et0[:, ti, None] * np.clip(.35 + .85 * (1.0 - np.exp(-.55 * live_lai)), .2, 1.3)
         stress_now = np.broadcast_to(stress_window[ti], (f, p))
-        sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0, .04, soil_capacity)
+        sw, et_actual, runoff_day, water_error = root_zone_bucket_step(
+            sw, rain, et_demand, soil_capacity, root_depth_mm=1000.0, theta_min=.04)
         water_factor = np.clip((sw - .08) / .22, 0.0, 1.0)
         heat_factor = np.exp(-((tmean[:, ti, None] - 29.0) / 11.0) ** 2)
         nutrient_factor = np.ones((f, p), np.float32)
         if cfg.stress_type == "nutrient":
             nutrient_factor *= (1.0 - cfg.stress_severity * stress_now)
-        fapar = 1.0 - np.exp(-.55 * live_lai)
-        apar = .48 * rs[:, ti, None] * fapar
-        growth = rue * apar * heat_factor * water_factor * nutrient_factor
+        fapar = fapar_from_lai(live_lai, extinction_coefficient=.55)
+        growth = rue_growth_increment(rue, rs[:, ti, None], fapar, heat_factor,
+                                       water_factor, nutrient_factor, par_fraction=.48)
         senescence = np.maximum(b - 30.0, 0.0) * (.0015 + .006 * _sigmoid(18.0 * (progress - .90)))
         b = np.maximum(0.0, b + growth - senescence)
         live_lai = np.maximum(0.0, target_lai * (1.0 - .25 * (1.0 - water_factor)))
@@ -188,8 +196,11 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
             b *= .18; live_lai *= .08; harvest_mask[:, :, ti] = True
         biomass[:, :, ti] = b; lai[:, :, ti] = live_lai
         soil_water[:, :, ti] = sw
-        et[:, :, ti] = np.minimum(et_demand, np.maximum((sw - .04) * 1000.0, 0.0))
+        et[:, :, ti] = et_actual
+        runoff[:, :, ti] = runoff_day
+        water_balance_error[:, :, ti] = water_error
         stress_mask[:, :, ti] = stress_now & (cfg.stress_type != "none") & (cfg.stress_severity > 0)
+        stress_severity[:, :, ti] = np.where(stress_mask[:, :, ti], cfg.stress_severity, 0.0)
         stress_type[:, :, ti] = np.where(stress_mask[:, :, ti], stress_code, 0)
         phase_state[:, :, ti] = np.where(progress < .2, 0, np.where(progress < .8, 1,
                                              np.where(progress < .96, 2, 3)))
@@ -213,6 +224,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         observations=ObservationDataset(observed, weather, valid, day, crop_domain),
         truth=GroundTruth(biomass, lai, soil_water, et, ndvi.astype(np.float32),
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
-                          stress_type, phase_state, harvest_mask),
+                          stress_type, phase_state, harvest_mask, stress_severity,
+                          runoff, water_balance_error),
         config=cfg,
     )

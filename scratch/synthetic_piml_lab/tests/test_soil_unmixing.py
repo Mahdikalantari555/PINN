@@ -131,3 +131,24 @@ def test_changing_qa_error_rates_does_not_change_process_or_sensor_truth():
         good_qa.training_view().cloud_qa_mask,
         inverted_qa.training_view().cloud_qa_mask,
     )
+
+
+def test_fvc_accepts_nan_fill_outside_valid_mask_and_negative_surface_reflectance():
+    reflectance = np.zeros((1, 1, 8, 3), dtype=np.float32)
+    reflectance[..., 0] = 0.08
+    reflectance[..., 1] = 0.10
+    reflectance[..., 2] = np.linspace(0.12, 0.55, 8)
+    valid = np.ones((1, 1, 8), dtype=bool)
+    # A valid, small negative corrected reflectance must not be clipped/rejected.
+    reflectance[0, 0, 0, 0] = -0.015
+    # A NaN representing fill is allowed only where the caller masks it.
+    reflectance[0, 0, 7, :] = np.nan
+    valid[0, 0, 7] = False
+    result = estimate_soil_specific_fvc(
+        reflectance, valid, min_observations=6)
+    assert np.isfinite(result["fvc"][0, 0, :7]).all()
+    assert np.isnan(result["fvc"][0, 0, 7])
+    with pytest.raises(ValueError, match="valid reflectance samples must be finite"):
+        bad_valid = valid.copy()
+        bad_valid[0, 0, 7] = True
+        estimate_soil_specific_fvc(reflectance, bad_valid, min_observations=6)

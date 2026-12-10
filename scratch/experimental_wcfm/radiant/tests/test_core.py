@@ -41,6 +41,8 @@ def test_masked_view_and_objective_backward():
     model=RADIANTModel(8,4)
     losses=radiant_objective(model(context),context)
     assert all(torch.isfinite(v) for v in losses.values())
+    assert losses["dynamics"].item() == 0.0  # no independent closure loss is implemented
+    assert losses["residual"].item() >= 0.0
     losses["total"].backward()
     assert any(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
 

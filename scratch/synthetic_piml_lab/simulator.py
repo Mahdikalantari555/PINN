@@ -144,7 +144,10 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     if cfg.stress_type == "water":
         precipitation[:, stress_window] *= (1.0 - 0.9 * cfg.stress_severity)
     elif cfg.stress_type == "heat":
-        tmean[:, stress_window] += 10.0 * cfg.stress_severity
+        heat_delta = 10.0 * cfg.stress_severity
+        tmean[:, stress_window] += heat_delta
+        # Simplified evaporative-demand response; humidity/VPD are not modeled.
+        et0[:, stress_window] = np.clip(et0[:, stress_window] + 0.12 * heat_delta, .2, 10.0)
     weather = np.stack((rs, tmean, precipitation, et0), axis=-1).astype(np.float32)
 
     shape = (f, p, d)

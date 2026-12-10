@@ -49,3 +49,9 @@ def test_invalid_config_fails_early():
         SimulationConfig(days=10).validate()
     with pytest.raises(ValueError, match="stress_severity"):
         SimulationConfig(stress_severity=1.5).validate()
+
+def test_zero_severity_is_not_labeled_as_active_stress():
+    bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=2,
+        days=60, stress_type="heat", stress_start_day=10,
+        stress_duration_days=20, stress_severity=0.0))
+    assert not bundle.truth.stress_mask.any()

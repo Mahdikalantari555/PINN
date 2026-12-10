@@ -8,6 +8,19 @@ Tasks are deliberately gated. Do not implement all future modules in one change.
 - [ ] A.2 Preserve the existing PISSM Stage 0–3 data contract and L2 claim ceiling; record any future owner-approved change explicitly.
 - [ ] A.3 Keep synthetic fixtures, real archive observations, proxy targets, and independent references separately labeled in all tests and reports.
 
+## G0 — Specification and analytical work (no real-data execution)
+
+- [ ] G0.1 Complete architecture, schema, and interface specifications.
+- [ ] G0.2 Define Stage 0–3 compatibility and L2 claim-boundary behavior for PISSM integrations.
+- [ ] G0.3 Define hypotheses, split protocols, target provenance, and preregistered metrics before diagnostic runs.
+- [ ] G0.4 Separate identifiable parameter combinations from parameters that cannot be uniquely inferred.
+- [ ] G0.5 Define daily latent propagation versus sparse acquisition-time observation likelihoods.
+- [ ] G0.6 Keep causal nowcast and true future forecasting as separate task contracts.
+
+## G1+ — Authorized diagnostics and implementation
+
+Real-data diagnostics, weather fetching, detector execution, or other owner-gated operations require the applicable current authorization. G0 completion alone is not permission.
+
 ## 0. Repository and scientific audit
 
 - [ ] 0.1 Re-read current HEAD and repository instructions; identify active branches and uncommitted/local-only work.

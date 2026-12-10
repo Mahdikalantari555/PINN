@@ -1,6 +1,6 @@
 # Microsoft Planetary Computer source contract — HLS and Sentinel-1
 
-**Status:** public MPC collection metadata cross-checked; local 996-scene archive remains uninspected.  
+**Status:** public MPC collection metadata cross-checked; the local 996-scene archive has since been audited at pixel level in `../42_Stage0_Pixel_Level_Audit_HLS_S1_FA.md` (2026-12-10, `[data-contract]`). That audit answers §3 "Not verified" items 2–5 and records deviations `D1`–`D10`; it grants no model execution and does not admit Sentinel-1 into Stage-0.
 **Scope:** identify the upstream products and their documented semantics before wiring local arrays into the observation pipeline.
 
 ## 1. HLS source collections
@@ -57,9 +57,10 @@ The MPC RTC collection metadata also indicates that a Planetary Computer account
 
 **Not verified**
 - Whether the user's local subset was downloaded from these exact collection IDs or whether it has been reprocessed.
-- Local Zarr array names, dtype, scale/offset, fill handling, units, CRS/transform, grid alignment, scene-to-array provenance and Fmask encoding.
-- Whether the user's S1 data is RTC gamma0, GRD, linear power or dB.
-- Whether the local archive retained original STAC item JSON and per-asset raster metadata.
+- Local Zarr array names, dtype, scale/offset, fill handling, units, CRS/transform, grid alignment, scene-to-array provenance and Fmask encoding. → **answered in `../42_Stage0_Pixel_Level_Audit_HLS_S1_FA.md` §3–§7**
+- Whether the user's S1 data is RTC gamma0, GRD, linear power or dB. → **answered: RTC gamma-0, linear power, 10 m, nodata 0.0 (`42_` §9)**
+- Whether the local archive retained original STAC item JSON and per-asset raster metadata. → **answered: no STAC item JSON; per-scene `MTL.json` only, and it does not record the thermal scale (`42_` §6, `D2`)**
+- Radar shadow/layover flags and Sentinel-1 incident-angle metadata: absent from the local archive (`42_` §9).
 
 ## 4. Required Stage-0 archive audit
 

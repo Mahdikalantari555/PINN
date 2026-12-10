@@ -33,7 +33,7 @@
 - [x] 2.3 Implement a minimal root-zone bucket with ET limitation, runoff and closure diagnostics; drainage and other fluxes remain open.
 - [x] 2.4 Add a daily FAO-56 ET0 function (requires explicit radiation, humidity, wind and pressure) plus a simplified energy-limited ETa/LE/H closure module. This is not a full surface-energy-balance or satellite ET model.
 - [x] 2.5 Implement a simplified thermal-time phenology module; crop-specific validation remains open.
-- [ ] 2.6 Implement empirical VI–LAI/fPAR observation relationships with domain limits (not universal-law claims).
+- [x] 2.6 Implement initial NDVI/SAVI-to-latent-fAPAR calibration diagnostics with train/validation seed separation and independent-twin domain holdouts. These are synthetic-supervised probes only; real VI–LAI/fAPAR calibration and sensor/soil domain limits remain open.
 - [ ] 2.7 Implement temporal and spatial constraint operators.
 - [ ] 2.8 Add sensor observation model contracts and unit conversions.
 - [x] 2.9 Add initial unit/bounds, limiting-case, sign/monotonicity and water/energy-closure tests for implemented equations; gradient and broad independent reference-solution coverage remain open.
@@ -60,7 +60,7 @@
 - [ ] 4.4 Add analytical and conventional neural baselines for each application.
 - [ ] 4.5 Add application-specific physical losses and independent loss ablations.
 - [ ] 4.6 Evaluate across noise, missingness, stress severity, parameter shifts and held-out domains.
-- [ ] 4.7 Report failure cases and where physical constraints degrade performance.
+- [x] 4.7 Report first failure cases: current RUE/PIML physics term does not improve independent-generator transfer; wrong-sign physics is indistinguishable in the short smoke; isotonic NDVI/SAVI mappings fail independent-twin transfer. Broader stress/noise and application-specific failure analysis remains open.
 - [ ] 4.8 Verify CPU runtime/memory on the default laptop-scale configuration.
 
 ## Phase 5 — Water and energy application
@@ -103,7 +103,7 @@
 - [ ] 9.1 All ten applications run independently without external data/API/network access.
 - [ ] 9.2 Each application has a physical scenario and conventional baseline.
 - [ ] 9.3 Truth isolation, reproducibility, split integrity and loss ablations pass.
-- [x] 9.4 Software validation suite passes on CPU CI (NumPy run 48619277113 and PyTorch run 48619277147 both PASS; static physics-integrity audit for trainable growth model reports 0 findings).
+- [x] 9.4 Software validation suite passes on CPU CI (NumPy run 48621321942: 75 passed / 2 skipped; PyTorch run 48621321871 PASS; static physics-integrity audit reports 0 findings).
 - [ ] 9.5 Synthetic scientific validation includes parameter recovery, domain shift and negative controls.
 - [ ] 9.6 Audit claims and UI labels; no synthetic result is described as real-world accuracy.
 - [ ] 9.7 Document unresolved assumptions, simulator limitations and real-world validation requirements.

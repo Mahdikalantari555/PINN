@@ -193,3 +193,11 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] The late-season gate improved the single-seed crop smoke: maize RMSE ≈203.8, wheat ≈87.3, sugarcane ≈148.6 g m⁻².
 - [ ] RUE calibration is still unreliable: the 3-seed sugarcane calibration worsened held-out mean RMSE from ≈142.9 to ≈150.4 g m⁻². More calibration seeds and identifiability analysis are required.
 - [ ] The NN/PIML comparison still shows poor independent-generator transfer; the simplified physics loss did not improve in-domain performance (NN R² ≈0.43 vs PIML ≈0.42 in the 100-epoch smoke).
+
+
+### Eight-seed sugarcane calibration audit (2026-12-10)
+
+- [x] Expanded the sugarcane-only calibration smoke to 8 calibration seeds and 5 frozen validation seeds.
+- [x] CI [48612727871](https://github.com/Mahdikalantari555/PINN/actions/runs/48612727871): 68 passed / 2 skipped; all CLI smoke checks passed.
+- [x] Calibration selected initial biomass 20 g m⁻² and RUE multiplier 2.4.
+- [ ] No meaningful validation gain: mean RMSE increased from ≈140.64 to ≈141.76 g m⁻² (about 0.8%). Keep the negative result. Do not increase grid complexity to force a positive result; next work should investigate model misspecification, latent initial-state uncertainty and parameter confounding.

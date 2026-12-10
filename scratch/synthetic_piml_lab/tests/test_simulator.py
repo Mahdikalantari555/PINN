@@ -98,3 +98,15 @@ def test_config_rejects_non_finite_noise_and_heterogeneity():
         SimulationConfig(optical_noise_std=float("nan")).validate()
     with pytest.raises(ValueError, match="spatial_heterogeneity"):
         SimulationConfig(spatial_heterogeneity=float("inf")).validate()
+
+
+def test_stress_exposure_and_effective_impact_are_distinct():
+    bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=3,
+        days=60, stress_type="nutrient", stress_start_day=10,
+        stress_duration_days=12, stress_severity=.5))
+    truth = bundle.truth
+    assert truth.stress_mask[:, :, 10:22].all()
+    assert truth.stress_effective_mask[:, :, 10:22].all()
+    assert np.allclose(truth.stress_impact_factor[:, :, 10:22], .5)
+    assert np.allclose(truth.stress_impact_factor[:, :, :10], 1.0)
+    assert np.array_equal(truth.stress_effective_mask, truth.stress_mask & (truth.stress_impact_factor < .9))

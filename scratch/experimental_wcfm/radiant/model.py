@@ -74,7 +74,7 @@ class RADIANTModel(nn.Module):
         self.initial_head=nn.Linear(d,4)
         self.contamination_head=nn.Sequential(nn.Linear(d,d//2),nn.GELU(),nn.Linear(d//2,3))
         self.event_head=nn.Sequential(nn.Linear(d+7,d),nn.GELU(),nn.Linear(d,len(("planting","canopy_removal","irrigation","flood","unknown"))))
-        self.residual_head=nn.Sequential(nn.Linear(d+7+7,d),nn.Tanh(),nn.Linear(d,7))
+        self.residual_head=nn.Sequential(nn.Linear(d+6+7,d),nn.Tanh(),nn.Linear(d,7))
         self._n_bands=n_bands
 
     def parameter_count(self): return sum(p.numel() for p in self.parameters())

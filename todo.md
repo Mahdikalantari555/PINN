@@ -1,6 +1,6 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-08  
+**Updated:** 2026-12-10
 
 **Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization PENDING). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
@@ -58,6 +58,19 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] APSIM deep-dive research completed 2026-12-08 — see `Research/24_APSIM_Deep_Dive.md` (framework architecture, sugarcane port internals, validation boundary = calibration population, licence = custom non-commercial GUGL, role limited to pre-registered synthetic probe after Stage-3 acquisition; no code, no gates touched).
 
 ---
+
+## RADIANT Experimental Change (`openspec/changes/radiant-experimental/`; all remain open)
+
+- [ ] Resolve global physics-integrity stop: existing HIGH R3 at `scratch/train_residual.py:136`; do not alter unrelated code without scope.
+- [ ] Obtain independent physics-auditor review before any model training/acceptance; targeted RADIANT audit is clean but not independent.
+- [ ] Owner approve scope, spatial groups, embargo, cloud-scene policy, cloud degradation / kill thresholds, SRF artifacts and Stage-1/2 provenance before R0–R5.
+- [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass.
+- [ ] Complete R1 water conservation/monotonicity/long-horizon stability/identifiability and R2 signed-event/contamination recovery metrics on disjoint approved twin seeds.
+- [ ] Complete R3 causal invariance, 64-pixel bounded CPU smoke, objective logs/ablation matrix; ask owner to authorize any longer run.
+- [ ] Complete/decide R4 WCM and thermal ablations; thermal remains disabled unless corrected LST+weather contract is approved.
+- [ ] Mount approved, hash-verified real inputs and preregister train/validation/calibration/locked-test spatial-temporal split; compare calendar interpolation and persistence in same harness; demonstrate measurable paired improvement on genuine holdout or reject model. No synthetic result substitutes.
+- [ ] R6 conformal calibration/FDR only after R0–R5 and owner authorization; field claims still require Stage-3 independent labels.
+- [ ] Commit the RADIANT package only after integrity review and scope/gate status are resolved; preserve `81462d8` as the separate prior-work commit.
 
 ## Hard Guards
 

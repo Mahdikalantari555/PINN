@@ -1,0 +1,141 @@
+"""Differentiable daily process equations and optional SAR observation operator."""
+from __future__ import annotations
+import math
+import torch
+
+STATE_NAMES=("B","Cab","Cw","theta_root","theta_surface","f_water","R_brown")
+EVENT_NAMES=("planting","canopy_removal","irrigation","flood","unknown")
+
+
+def growth_rhs(epsilon,apar_mj_m2_d,temp_factor,water_factor):
+    """Plain growth RHS [g dry matter m-2 d-1], independent of any observed target."""
+    return epsilon*apar_mj_m2_d*temp_factor*water_factor
+
+
+def _bounded(x,lo,hi): return lo+(hi-lo)*torch.sigmoid(x)
+
+
+def decode_traits(raw):
+    """Map unconstrained outputs to conservative literature-initialized ranges.
+
+    These ranges are priors for code experiments, not local calibrated values.
+    """
+    return {
+        "epsilon":_bounded(raw[...,0],0.5,3.0),       # g DM / MJ APAR
+        "topt":_bounded(raw[...,1],22.0,38.0),
+        "twidth":_bounded(raw[...,2],5.0,18.0),
+        "sla":_bounded(raw[...,3],5.0,25.0),          # m2 leaf / kg DM
+        "k_sen":_bounded(raw[...,4],0.0001,0.012),
+        "theta_fc":_bounded(raw[...,5],0.18,0.42),
+        "theta_wp":_bounded(raw[...,6],0.04,0.22),
+        "z_root_m":_bounded(raw[...,7],0.3,2.0),
+        "k_ext":_bounded(raw[...,8],0.25,0.85),
+        "soil_vv":_bounded(raw[...,9],0.01,0.35),
+        "soil_vh":_bounded(raw[...,10],0.005,0.2),
+        "sla_chl":_bounded(raw[...,11],20.0,70.0),
+        "car":_bounded(raw[...,12],2.0,20.0),
+        "cbrown":_bounded(raw[...,13],0.0,1.0),
+        "cm":_bounded(raw[...,14],0.003,0.03),
+        "leaf_n":_bounded(raw[...,15],1.0,2.0),
+        "lidfa":_bounded(raw[...,16],20.0,70.0),
+    }
+
+
+def initial_state(raw,traits):
+    """Initial state B,Cab,Cw,theta_r,theta_s,fwater,R in physical units."""
+    b=_bounded(raw[...,0],5.0,250.0)
+    cab=_bounded(raw[...,1],5.0,80.0)
+    cw=_bounded(raw[...,2],0.002,0.05)
+    theta=_bounded(raw[...,3],0.02,0.55)
+    theta=torch.maximum(theta,traits["theta_wp"]+1e-4)
+    return torch.stack((b,cab,cw,theta,theta,torch.zeros_like(b),torch.zeros_like(b)),dim=-1)
+
+
+def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0.48,fapar_k=0.38):
+    """One-day differentiable step.
+
+    Weather order is `[Rs_MJ_m2_d, Tmin_C, Tmax_C, Tmean_C, P_mm_d, ET0_mm_d]`.
+    Event channels follow EVENT_NAMES and are expected probabilities in [0,1].
+    Returns next state and interpretable flux diagnostics. Root water conservation
+    is exact away from the physical bounds; overflow/runoff is reported.
+    """
+    B,Cab,Cw,theta_r,theta_s,flood,R=state.unbind(-1)
+    Rs,tmin,tmax,tmean,precip,et0=weather.unbind(-1)
+    if events is None: events=torch.zeros((*state.shape[:-1],len(EVENT_NAMES)),device=state.device,dtype=state.dtype)
+    events=events.clamp(0,1)
+    if residual is None: residual=torch.zeros_like(state)
+    # Smooth cardinal-temperature response and Beer-Lambert absorption.
+    fT=torch.exp(-((tmean-traits["topt"])/traits["twidth"])**2)
+    lai=(traits["sla"]*B*1e-4).clamp(0,8)
+    fapar=1-torch.exp(-traits["k_ext"]*lai)
+    apar=(par_fraction*Rs.clamp_min(0))*fapar
+    rel=((theta_r-traits["theta_wp"])/(traits["theta_fc"]-traits["theta_wp"]).clamp_min(1e-3)).clamp(0,1)
+    fW=rel
+    growth=growth_rhs(traits["epsilon"],apar,fT,fW)
+    senescence=traits["k_sen"]*B*torch.sigmoid((tmean-18.0)/4.0)
+    kc=(0.35+0.85*(1-torch.exp(-0.55*lai))).clamp(0.2,1.3)
+    ks=((theta_r-traits["theta_wp"])/(0.5*(traits["theta_fc"]-traits["theta_wp"]).clamp_min(1e-3))).clamp(0,1)
+    et_act=kc*ks*et0.clamp_min(0)
+    zmm=(traits["z_root_m"]*1000).clamp_min(100)
+    infiltr=precip.clamp_min(0)*(1-flood*0.25)
+    drainage=((theta_r-traits["theta_fc"]).clamp_min(0)*zmm*0.08)
+    delta_theta=(infiltr-et_act-drainage)/zmm
+    theta_raw=theta_r+delta_theta
+    runoff=(theta_raw-0.60).clamp_min(0)*zmm
+    theta_next=theta_raw.clamp(min=0.02,max=0.60)
+    # Surface pool receives rain and exchanges with root zone; diagnostic state only.
+    theta_s_next=(theta_s+precip.clamp_min(0)/250.0-0.025*(theta_s-theta_r)-0.02).clamp(0.02,0.60)
+    B_next=(B+growth-senescence).clamp(0,6000)
+    Cab_next=(Cab+0.015*(45-Cab)*fW-0.008*(Cab-5)*(1-fT)).clamp(5,80)
+    Cw_next=(Cw+0.0004*(0.025-Cw)*fW-0.0002*(Cw-0.002)*(1-fW)).clamp(0.002,0.05)
+    flood_next=(flood*math.exp(-1/7)).clamp(0,1)
+    R_next=(R*math.exp(-1/180)+senescence*0.2).clamp(0,3000)
+    nxt=torch.stack((B_next,Cab_next,Cw_next,theta_next,theta_s_next,flood_next,R_next),dim=-1)
+    # Event jumps (expected relaxed effects); applied after continuous dynamics.
+    planting,removal,irrigation,flood_event,unknown=events.unbind(-1)
+    Bp=nxt[...,0]*(1-planting*0.9)
+    Rp=(nxt[...,6]+removal*nxt[...,0]*0.7).clamp(0,3000)
+    thp=(nxt[...,3]+irrigation*(25/zmm)).clamp(0,0.60)
+    fp=(nxt[...,5]+flood_event*(1-nxt[...,5])).clamp(0,1)
+    # Unknown event remains a penalized weak state perturbation rather than a semantic label.
+    Bp=(Bp*(1-0.1*unknown)).clamp(0,6000)
+    nxt=torch.stack((Bp,nxt[...,1],nxt[...,2],thp,nxt[...,4],fp,Rp),dim=-1)
+    # Bounded model discrepancy, explicitly available for penalty/share diagnostics.
+    scale=torch.tensor([25.,1.,0.002,0.005,0.005,0.02,2.],device=state.device,dtype=state.dtype)
+    g=0.1*scale*torch.tanh(residual)
+    nxt=torch.stack((nxt[...,0]+g[...,0],nxt[...,1]+g[...,1],nxt[...,2]+g[...,2],
+                     nxt[...,3]+g[...,3],nxt[...,4]+g[...,4],nxt[...,5]+g[...,5],nxt[...,6]+g[...,6]),dim=-1)
+    # Smooth bounds keep valid ranges and finite gradients; clipping is a safety envelope.
+    lo=torch.tensor([0.,5.,0.002,0.02,0.02,0.,0.],device=state.device,dtype=state.dtype)
+    hi=torch.tensor([6000.,80.,0.05,0.60,0.60,1.,3000.],device=state.device,dtype=state.dtype)
+    nxt=torch.maximum(torch.minimum(nxt,hi),lo)
+    return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
+                "senescence":senescence,"ET":et_act,"runoff":runoff,
+                "water_delta_mm":delta_theta*zmm,"residual":g}
+
+
+def rollout(initial,weather,traits,events=None,residuals=None,**kwargs):
+    """Daily vectorized-in-batch Euler rollout; sequential only over time."""
+    states=[initial]; diagnostics=[]
+    for t in range(weather.shape[1]):
+        ev=None if events is None else events[:,t]
+        res=None if residuals is None else residuals[:,t]
+        nxt,d=process_step(states[-1],weather[:,t],traits,ev,res,**kwargs)
+        states.append(nxt); diagnostics.append(d)
+    return torch.stack(states[1:],dim=1),{k:torch.stack([d[k] for d in diagnostics],dim=1) for k in diagnostics[0]}
+
+
+def wcm_backscatter(lai,leaf_water,theta_surface,incidence_deg,a_vv=1.2,b_vv=0.18,
+                    a_vh=0.7,b_vh=0.14,soil_vv=0.12,soil_vh=0.06):
+    """Differentiable Water Cloud Model in linear power; returns VV,VH power."""
+    theta=torch.deg2rad(incidence_deg).clamp(min=1e-3,max=math.pi/2-1e-3)
+    cos=theta.cos().clamp_min(1e-3)
+    v1=lai.clamp_min(0)
+    v2=(leaf_water.clamp_min(0)*lai.clamp_min(0))
+    out=[]
+    for a,b,soil in ((a_vv,b_vv,soil_vv),(a_vh,b_vh,soil_vh)):
+        gamma2=torch.exp(-2*b*v2/cos)
+        vegetation=a*v1*cos*(1-gamma2)
+        soil_term=gamma2*(soil+0.5*theta_surface.clamp(0,0.6))
+        out.append((vegetation+soil_term).clamp_min(1e-8))
+    return torch.stack(out,dim=-1)

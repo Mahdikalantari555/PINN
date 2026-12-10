@@ -2,7 +2,7 @@
 
 > **خلاصهٔ فارسی:** این سند منبع حقیقت معماری است. هر مدل، معادله، واحد، ورودی، هدف، تقسیم داده، ادعا و نقص شناخته‌شده اینجا ثبت می‌شود. هر تغییر در کد مدل بدون به‌روزرسانی این سند ناقص است (AGENTS.md، «Physics Integrity Gate»). نمره‌ها و ادعاها فقط با artifact.
 
-**Last updated:** 2026-12-10 (synthetic experiment pipeline added; physics-integrity review: `Research/34_Physics_Integrity_Fix_Plan.md`)
+**Last updated:** 2026-12-10 (RADIANT experimental scaffold; physics-integrity review: `Research/34_Physics_Integrity_Fix_Plan.md`)
 **Claim ceiling:** component-specific. `train_real_pinn.py` is L1 only (`Research/36_`); selected gap-fill/emulation tasks have separate L2 evidence; no model has field-ground-truth validation. **G2 verdict stands:** PISSM-Full not admitted; fallback `DOY/AGDD + OU → A2`; G3 forbidden.
 **Update rule:** edit §2–§6 in the same commit as any model/loss/eval change; append a line to §7.
 
@@ -30,6 +30,7 @@
 | AUD | Physics-integrity auditor + runtime contract | `scratch/audit/`, `skills/physics-integrity-audit/`, `agents/physics-auditor.md` | gate | active | — | 9 tests |
 | SYN | Independent synthetic crop-growth experiment | `scratch/synthetic_experiment/`, `scratch/synthetic_experiment.py` | synthetic-only model comparison | implemented; no real-data claims | hybrid APAR/GDD residual + observed moisture-proxy head | end-to-end CPU run: `scratch/results/synthetic_experiments/demo/`; 21/7/16 farms, seed 42, about 12 s; report is synthetic-only |
 | PHY | Reusable physics-engine scaffold | `scratch/physics_engine/` | unit-aware NumPy/Torch process graph + calibration/strategy contracts | scaffold only; no real-data adapter or evaluation | selectable modules; none implicitly enabled | 8 software tests; full audit/API/plan: `Research/39_Physics_Engine_Audit_Architecture_And_Plan.md`; real-data vertical slice blocked on absent inputs |
+| RAD | RADIANT v0.1 experimental package | `scratch/experimental_wcfm/radiant/`, `openspec/changes/radiant-experimental/` | irregular-token encoder + daily bounded process rollout, event/contamination heads, optional gated optical decoder/SAR, CPU trainer/evaluator | partial implementation; 11 software tests pass; R0–R6 gates NOT PASSED; no real-data run | process RHS live; optical decoder locked until independent oracle RMSE+gradient gates; SAR/thermal disabled by default | independent synthetic twin and one-epoch test-decoder plumbing smoke only; no emulator fit, no real-data score, no stress/yield claim |
 
 ## 3. Target architecture (agreed direction, not yet implemented)
 
@@ -68,6 +69,9 @@ F1–F5 have been implemented in `scratch/train_real_pinn.py` and reviewed in `R
 
 Data contract unchanged (AGENTS.md): METRIC never an input; Stage-1 weather and Stage-2 S1 only with provenance; no field labels.
 
+### Experimental RADIANT v0.1 (not admitted as thesis core)
+`RADIANTModel` is isolated under `scratch/experimental_wcfm/radiant/` and does not alter RP/PISSM paths. Its clock is daily days; state `[B, Cab, Cw, theta_root, theta_surface, f_water, R_brown]` uses units `[g DM m-2, µg cm-2, g cm-2, m3 m-3, m3 m-3, 1, g DM m-2]`. The implemented growth term is `epsilon [g DM MJ-1] × APAR [MJ m-2 d-1] × fT × fW`, yielding `g DM m-2 d-1`; soil storage is a simplified bucket with ET0 forcing and is not yet verified against the SPEC 1e-5 mm/day conservation gate. Traits are bounded but their priors are provisional, not locally calibrated. Model encoder consumes observed reflectance/QA and acquisition-time/weather features; its daily process rollout is differentiable. The independent twin has a separate saturating-canopy/bucket generator and distinct generator equations; it is a software fixture, not an AquaCrop-validated crop simulator. Optical decoder is optional and fail-closed until a disjoint ≥100k PROSAIL test set meets per-band RMSE ≤0.01 and a finite-difference gradient correlation ≥0.95. Sensor SRFs must be supplied with source metadata; no official HLS SRF artifact is currently present. SAR WCM is implemented in linear power but not validated; thermal is disabled. Real data, locked spatial IDs, embargo, owner pre-registration, and independent review are absent. Consequently R0–R6 remain NOT PASSED/BLOCKED and no RADIANT metric is an acceptance result. See OpenSpec `radiant-experimental` tasks and its test files for exact coverage.
+
 ## 5. Evaluation protocol (binding for any reported number)
 
 - Splits: 2025 held-out year **and** spatial blocks of neighbouring fields (fields are adjacent; plain LOFO is not independent); masked gaps 15/30/60 d; both sensors held out together on dual dates.
@@ -92,12 +96,14 @@ Data contract unchanged (AGENTS.md): METRIC never an input; Stage-1 weather and 
 | D11 | Hardcoded `/home/mahdi/...` paths (10 files) | various | R6 | MEDIUM | open | F8 |
 | D12 | Weather fetched per field, no causal VPD/dew point | `local_tools/stage1_tensor.py`, weather fetch | review | MEDIUM | open | F9 (`Research/26_` A1–A5) |
 | D13 | ET emulator lacks MLP-without-prior ablation | `pinn_eta.py` | review | MEDIUM | open | F10 |
+| D14 | RADIANT daily bucket, priors, observation operators and identifiability are not scientifically gated; no official SRF, oracle emulator gate, locked real split, owner thresholds, or independent reviewer verdict | `scratch/experimental_wcfm/radiant/` | R0–R6 | HIGH (release/training block) | open; fail-closed training/optical gate in code; no waiver | complete owner-approved R0–R6 sequentially; do not use as accepted model before review |
 
 ## 7. Change log
 
 - 2026-12-09 — created; inventory, target architecture, defect register D1–D13 from the review; auditor (R1–R8, C1–C5) added. Audit on HEAD: 14 HIGH, 17 MEDIUM, 0 waived.
 - 2026-12-10 — RP F1–F5 defect statuses reconciled with `Research/36_`; added SYN independent synthetic simulator/SSM/GRU/hybrid experiment. End-to-end run outputs and limitations are recorded in `scratch/results/synthetic_experiments/demo/research_report.md` (synthetic-only).
 - 2026-12-10 — delivered the required reuse-first physics-engine audit/API/dependency graph/mapping/priority plan in `Research/39_Physics_Engine_Audit_Architecture_And_Plan.md`; added PHY API/kernel scaffold with eight software tests. The real-data workflow remains blocked; historic results are not reproduced in this checkout.
+- 2026-12-10 — added isolated experimental RADIANT v0.1 package and OpenSpec change (`openspec/changes/radiant-experimental/`). Eleven package software tests pass; bounded twin/one-epoch plumbing smokes are not scientific results. R0–R4 remain partial/not passed; R5/R6 blocked; no real holdout improvement. Open D14 (scientific gate/review blocker); uncommitted pending owner decisions and independent physics review. Details in `implementation-status.md`.
 
 ## 8. Synthetic experiment architecture (synthetic-only, 2026-12-10)
 

@@ -1,0 +1,105 @@
+import sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+
+import numpy as np
+import pytest
+import torch
+from torch import nn
+
+from radiant.anomaly import conformal_calibrate,conformal_alert
+from radiant.data import TokenBatch,validate_token_batch,validate_source_columns
+from radiant.evaluation import RadiantSplit,paired_cluster_bootstrap,regression_metrics
+from radiant.losses import masked_training_view,radiant_objective
+from radiant.model import RADIANTModel
+from radiant.observations import OpticalEmulator,authorize_emulator_gates,robust_student_t_nll
+from radiant.physics import decode_traits,initial_state,process_step
+from radiant.simulator import generate_twin
+from radiant.solar import solar_angles_noaa
+from radiant.training import train_radiant
+
+
+def test_independent_twin_contract_and_model_cpu_smoke():
+    twin=generate_twin(4,90,42)
+    assert "independent_synthetic_twin"==twin.batch.metadata["domain"]
+    validate_token_batch(twin.batch)
+    model=RADIANTModel(8,4)
+    out=model(twin.batch)
+    assert out.states.shape==(4,90,7)
+    assert model.parameter_count()<=250_000
+    assert torch.isfinite(out.states).all()
+
+
+def test_masked_view_and_objective_backward():
+    b=generate_twin(3,100,4).batch
+    for mode in ("random","block","sensor","bands","future"):
+        context,target=masked_training_view(b,7,mode=mode)
+        if mode=="bands": assert target.shape==b.reflectance_mask.shape
+        else:
+            assert np.all(context.token_mask.sum(axis=1)>=1)
+            assert not np.any(context.token_mask&target)
+    model=RADIANTModel(8,4)
+    losses=radiant_objective(model(context),context)
+    assert all(torch.isfinite(v) for v in losses.values())
+    losses["total"].backward()
+    assert any(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
+
+
+def test_causal_nowcast_ignores_post_cutoff_observations():
+    from dataclasses import replace
+    batch=generate_twin(2,90,202).batch
+    model=RADIANTModel(8,4).eval()
+    with torch.no_grad():
+        a=model.causal_nowcast(batch,40).states
+        changed=batch.reflectance.copy()
+        future=(batch.day_index>40)&batch.token_mask
+        changed[future]=np.clip(changed[future]+.2,0,1)
+        b=model.causal_nowcast(replace(batch,reflectance=changed),40).states
+    assert torch.max(torch.abs(a[:,:41]-b[:,:41])).item()<=1e-6
+
+
+def test_data_validation_rejects_angles_and_forbidden_target():
+    b=generate_twin(2,90,1).batch
+    b.incidence_deg=np.zeros(b.token_mask.shape)
+    with pytest.raises(ValueError,match="incidence"):
+        validate_token_batch(b)
+    with pytest.raises(ValueError,match="forbidden"):
+        validate_source_columns(["ndvi","ETaDaily"])
+
+
+def test_process_step_finite_bounded_under_extreme_forcing():
+    raw=torch.zeros(2,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(2,4),traits)
+    weather=torch.tensor([[0.,-20.,50.,40.,200.,0.],[25.,-5.,60.,35.,0.,20.]])
+    nxt,diag=process_step(state,weather,traits)
+    assert torch.isfinite(nxt).all()
+    assert (nxt>=torch.tensor([0,5,.002,.02,.02,0,0])).all()
+    assert (nxt<=torch.tensor([6000,80,.05,.6,.6,1,3000])).all()
+    assert torch.isfinite(diag["water_delta_mm"]).all()
+
+
+def test_solar_geometry_and_conformal_calibration():
+    zen,az=solar_angles_noaa(172,12.,0.,0.)
+    assert 0<=float(zen)<=30 and 0<=float(az)<360
+    cal=conformal_calibrate(np.arange(100),.05)
+    assert conformal_alert(np.array([cal["threshold"]+1]),cal)[0]
+
+
+def test_emulator_gate_fails_closed():
+    model=OpticalEmulator(4)
+    assert not authorize_emulator_gates(model,{"passed_rmse_gate":False},{"passed":True,"gradient_correlation":.99})
+    assert not model.radiant_gate_passed
+    assert not authorize_emulator_gates(model,{"passed_rmse_gate":True},{"passed":False,"gradient_correlation":.99})
+    assert not model.radiant_gate_passed
+
+
+def test_split_disjoint_and_cluster_bootstrap():
+    split=RadiantSplit((0,),(1,),(2,),(3,),("a",),("b",),("c",),("d",),owner_authorized=True)
+    assert split.validate().sha256()
+    with pytest.raises(ValueError,match="owner"):
+        RadiantSplit((0,),(1,),(2,),(3,),("a",),("b",),("c",),("d",)).validate()
+    scores=paired_cluster_bootstrap(np.array([1.,2.,3.,4.]),np.array([1.,2.,2.,4.]),
+        np.array([2.,3.,4.,5.]),np.array(["a","b","c","d"]),n_boot=100,seed=1)
+    assert scores["delta_MAE_baseline_minus_model"]>0
+    assert regression_metrics([1,2],[1,3])["n"]==2

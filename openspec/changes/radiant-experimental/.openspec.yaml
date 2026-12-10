@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Implement RADIANT v0.1 as an isolated, CPU-first research system with tested differentiable process modules, synthetic identifiability gates, and fail-closed real-data evaluation; no production promotion or real-data claims without mounted verified inputs and owner-run evaluation

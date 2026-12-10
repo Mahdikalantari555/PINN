@@ -1,0 +1,148 @@
+"""Memory-bounded CPU training, deterministic masking, checkpoint and manifest."""
+from __future__ import annotations
+from dataclasses import fields,replace
+import hashlib,json,os,platform,subprocess,time
+from pathlib import Path
+import numpy as np
+import torch
+from .config import RadiantConfig
+from .data import TokenBatch,validate_token_batch
+from .losses import masked_training_view,radiant_objective
+
+
+def take_batch(batch:TokenBatch,indices):
+    vals={}
+    n=np.asarray(batch.reflectance).shape[0]
+    for f in fields(batch):
+        v=getattr(batch,f.name)
+        if f.name in ("weather_units","metadata") or v is None: vals[f.name]=v; continue
+        try:
+            if len(v)==n: vals[f.name]=v[indices]
+            else: vals[f.name]=v
+        except (TypeError,IndexError): vals[f.name]=v
+    return TokenBatch(**vals)
+
+
+def minibatches(batch:TokenBatch,batch_size:int,*,shuffle=False,seed=0):
+    n=np.asarray(batch.reflectance).shape[0]; ix=np.arange(n)
+    if shuffle: np.random.default_rng(seed).shuffle(ix)
+    for start in range(0,n,batch_size): yield take_batch(batch,ix[start:start+batch_size])
+
+
+def _source_hashes():
+    root=Path(__file__).resolve().parent
+    result={}
+    for p in sorted(root.glob("*.py")):
+        result[p.name]=hashlib.sha256(p.read_bytes()).hexdigest()
+    return result
+
+
+def _sha(path):
+    h=hashlib.sha256()
+    with open(path,"rb") as f:
+        for block in iter(lambda:f.read(1<<20),b""): h.update(block)
+    return h.hexdigest()
+
+
+def _batch_source_sha256(source):
+    h=hashlib.sha256(); count=0
+    for batch in source:
+        count+=1
+        for f in fields(batch):
+            value=getattr(batch,f.name)
+            h.update(f.name.encode()+b"\\0")
+            if value is None: h.update(b"none"); continue
+            if f.name in ("metadata","weather_units"):
+                h.update(json.dumps(value,sort_keys=True,default=str).encode()); continue
+            a=np.asarray(value)
+            h.update(str(a.dtype).encode()+repr(a.shape).encode()+np.ascontiguousarray(a).tobytes())
+    if count==0: raise ValueError("empty chunk source")
+    return h.hexdigest()
+
+
+def _git():
+    try:return subprocess.check_output(["git","rev-parse","HEAD"],text=True,stderr=subprocess.DEVNULL).strip()
+    except Exception:return "unknown"
+
+
+def _batch_loss(model,batch,config,seed,train=True):
+    mode=np.random.default_rng(seed).choice(["random","block","sensor","bands","future"])
+    context,hidden=masked_training_view(batch,seed,mode=mode,fraction=.15)
+    output=model(context)
+    weights={"observation":1.,"sar":1.,"dynamics":config.dynamics_weight,"prior":config.kl_weight,
+             "events":config.event_sparsity_weight,"residual":config.residual_weight,
+             "contamination":.05,"forecast":0.}
+    losses=radiant_objective(output,context,weights=weights)
+    if hidden.any():
+        future=radiant_objective(output,batch,weights=weights,target_mask=hidden)
+        total=losses["total"]+config.forecast_weight*future["forecast"]
+        losses["forecast"]=future["forecast"]; losses["total"]=total
+    return losses
+
+
+def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantConfig|None=None,
+                  epochs=30,patience=5,lr=1e-3,seed=42,data_hashes=None,run_kind="synthetic",
+                  split_manifest=None,owner_authorized=False):
+    """Fit from iterables of TokenBatch chunks; long/full run is owner-controlled.
+
+    This function does not load or mutate canonical data. `run_kind` is included
+    in every artifact so twin and real evaluations cannot be conflated.
+    """
+    cfg=(config or RadiantConfig(seed=seed)).validate(); seed=int(seed)
+    if run_kind not in {"synthetic","real"}: raise ValueError("run_kind must be synthetic or real")
+    if run_kind=="real" and (not owner_authorized or not data_hashes or not split_manifest):
+        raise RuntimeError("real-data training requires owner authorization, input hashes and a locked split manifest")
+    torch.manual_seed(seed); np.random.seed(seed); torch.set_num_threads(cfg.num_threads)
+    if model.parameter_count()>cfg.max_parameters: raise ValueError("RADIANT parameter budget exceeded")
+    if model.optical_decoder is None or not getattr(model.optical_decoder,"radiant_gate_passed",False):
+        raise RuntimeError("R0 PROSAIL emulator must pass before training RADIANT")
+    if iter(train_batches) is train_batches or iter(val_batches) is val_batches:
+        raise ValueError("train/validation inputs must be re-iterable chunk sources, not one-shot generators")
+    batch_hashes=[]
+    for source in (train_batches,val_batches):
+        count=0
+        for b in source:
+            validate_token_batch(b,require_s1=cfg.sar_enabled,require_incidence=cfg.sar_enabled); count+=1
+        if count==0: raise ValueError("training and validation chunks are required")
+        batch_hashes.append(_batch_source_sha256(source))
+    out=Path(output_dir); out.mkdir(parents=True,exist_ok=True); (out/"checkpoints").mkdir(exist_ok=True)
+    opt=torch.optim.AdamW(model.parameters(),lr=lr,weight_decay=1e-5)
+    best=float("inf"); best_state=None; stale=0; logs=[]; start=time.perf_counter()
+    for epoch in range(int(epochs)):
+        t0=time.perf_counter(); model.train(); totals={}; count=0
+        for bi,batch in enumerate(train_batches):
+            losses=_batch_loss(model,batch,cfg,seed+epoch*100_003+bi)
+            if not torch.isfinite(losses["total"]): raise FloatingPointError("non-finite RADIANT objective")
+            opt.zero_grad(set_to_none=True); losses["total"].backward()
+            torch.nn.utils.clip_grad_norm_(model.parameters(),1.0)
+            if any(p.grad is not None and not torch.isfinite(p.grad).all() for p in model.parameters()):
+                raise FloatingPointError("non-finite RADIANT gradients")
+            opt.step(); count+=1
+            for k,v in losses.items(): totals[k]=totals.get(k,0.)+float(v.detach())
+        model.eval(); val_loss=0.; vn=0
+        with torch.no_grad():
+            for bi,batch in enumerate(val_batches):
+                v=_batch_loss(model,batch,cfg,seed+9_000_001+bi,train=False)
+                val_loss+=float(v["total"]); vn+=1
+        val_loss/=max(vn,1)
+        row={"epoch":epoch+1,"train":{k:v/max(count,1) for k,v in totals.items()},
+             "validation_total":val_loss,"train_seconds":time.perf_counter()-t0}
+        logs.append(row)
+        if val_loss<best:
+            best=val_loss; stale=0; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
+            torch.save({"state_dict":best_state,"config":json.loads(cfg.canonical_json()),"seed":seed,
+                        "epoch":epoch+1,"emulator_gate_passed":True},out/"checkpoints"/"best.pt")
+        else: stale+=1
+        if stale>=patience: break
+    if best_state is not None: model.load_state_dict(best_state)
+    (out/"training_log.json").write_text(json.dumps(logs,indent=2))
+    manifest={"model_version":cfg.model_version,"run_kind":run_kind,"git_sha":_git(),
+      "working_tree_dirty":bool(subprocess.check_output(["git","status","--porcelain"],text=True).strip()),
+      "source_sha256":_source_hashes(),"config":json.loads(cfg.canonical_json()),"config_sha256":cfg.sha256(),
+      "seed":seed,"data_sha256":{**(data_hashes or {}),"train_batches":batch_hashes[0],"validation_batches":batch_hashes[1]},"split_manifest":split_manifest,
+      "owner_authorized":bool(owner_authorized),"device":"cpu","torch":torch.__version__,
+      "numpy":np.__version__,"python":platform.python_version(),"parameter_count":model.parameter_count(),
+      "epochs_completed":len(logs),"best_validation_total":best,"wall_seconds":time.perf_counter()-start,
+      "claim_boundary":"synthetic-only" if run_kind=="synthetic" else "unvalidated real-data reconstruction; no stress claim"}
+    (out/"run_manifest.json").write_text(json.dumps(manifest,indent=2))
+    return {"manifest":manifest,"log":logs,"best_validation_total":best}

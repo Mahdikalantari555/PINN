@@ -53,7 +53,7 @@ def initial_state(raw,traits):
     return torch.stack((b,cab,cw,theta,theta,torch.zeros_like(b),torch.zeros_like(b)),dim=-1)
 
 
-def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0.48,fapar_k=0.38):
+def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0.48,fapar_k=0.38,\n                 canopy_removal_fraction=0.70,residue_return_fraction=0.70):
     """One-day differentiable step.
 
     Weather order is `[Rs_MJ_m2_d, Tmin_C, Tmax_C, Tmean_C, P_mm_d, ET0_mm_d]`.
@@ -105,9 +105,9 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     # experimental bookkeeping assumptions, not locally measured harvest factors.
     planting,removal,irrigation,flood_event,unknown=events.unbind(-1)
     biomass_before_event=nxt[...,0]
-    removal_fraction=0.70*removal
+    removal_fraction=float(canopy_removal_fraction)*removal.clamp(0,1)
     removed_biomass=biomass_before_event*removal_fraction
-    residue_input=removed_biomass*0.70
+    residue_input=removed_biomass*float(residue_return_fraction)
     exported_biomass=removed_biomass-residue_input
     Bp=(biomass_before_event-removed_biomass).clamp(0,6000)
     Rp=(nxt[...,6]+residue_input).clamp(0,3000)

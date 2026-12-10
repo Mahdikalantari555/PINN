@@ -138,3 +138,35 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 **Detailed implementation ledger:** `openspec/changes/synthetic-piml-lab/tasks.md`  
 **Current verified status and claim boundaries:** `openspec/changes/synthetic-piml-lab/implementation-status.md`
+
+
+## Synthetic PIML lab — latest implementation checkpoint (2026-12-10)
+
+Verified on `main`:
+- [x] Independent second simulator with different weather, water-balance, canopy-phenology and reflectance formulations; water closure and drought response tests.
+- [x] Metamorphic tests for zero/monotonic radiation response, primary/twin water closure, drought response and thermal-time phase progression.
+- [x] Crop-aware synthetic RUE priors in the analytical biomass baseline; train-seed-only calibration with frozen validation seeds; sensitivity and cross-generator evaluation.
+- [x] Phenology-aware anomaly heuristic and NDVI contiguous-gap benchmark across gap lengths and positions.
+- [x] CPU trainable MLP vs simplified RUE mass-balance PIML prototype; separate in-domain and independent-generator evaluation.
+- [x] Initial cross-crop/cross-generator transfer probe.
+- [x] Daily FAO-56-form ET0 and simplified energy-limited ETa/LE/H closure module; explicit input requirements and closure tests.
+- [x] README, OpenSpec task ledger and implementation-status document reconciled with current code.
+- [x] Synthetic Lab CPU workflow at [48610305547](https://github.com/Mahdikalantari555/PINN/actions/runs/48610305547): 62 passed, 2 skipped; compile and all NumPy CLI smoke checks passed.
+- [x] Trainable NN/PIML CPU workflow at [48609403416](https://github.com/Mahdikalantari555/PINN/actions/runs/48609403416): 5 passed; compile, 100-epoch CPU training smoke and cross-crop smoke passed.
+- [x] RADIANT CPU workflow at [48609584587](https://github.com/Mahdikalantari555/PINN/actions/runs/48609584587): passed.
+
+### Current RUE calibration result
+On two calibration seeds and two frozen validation seeds, crop-aware calibration reduced mean validation RMSE from **129.80** to **127.35 g m⁻²** (about 1.9%). This is a small synthetic-only improvement, not evidence of field calibration. One held-out seed still has slightly negative R²; the model remains weak.
+
+### Remaining highest-priority work
+1. Increase calibration seed count and test crop/environment holdouts; perform parameter identifiability and uncertainty analysis. Do not tune against final holdout seeds.
+2. Diagnose RUE residual error: initial biomass heterogeneity, within-crop RUE variation, fAPAR inversion, soil-water initial state, phenology/senescence and harvest event timing.
+3. Add no-stress invariance, heat response optimum/threshold, nutrient and irrigation response, mass-balance/management-event tests, and misspecified-physics negative controls.
+4. Improve anomaly detection with spatial neighborhoods, management-event masking, stress severity sweeps and controlled false-alarm metrics.
+5. Improve trainable NN/PIML generalization before adding architectures; compare physics-only/data-only/hybrid loss and run multi-seed confidence intervals.
+6. Extend NDVI reconstruction to irregular cadence, realistic QA/cloud masks, temporal extrapolation and trainable models.
+7. Upgrade ET from a formula/closure module to a full forcing and crop ET model with independent FAO-56 reference cases; later compare with real ET products only when compatible data are available.
+8. Add crop × environment × sensor transfer experiments and label-budget studies.
+9. Keep dashboard deferred until the headless experiment API is stable.
+
+**Scientific boundary:** these implementations are synthetic prototypes. No real MPC/KSC satellite observations, field labels, or measured ET/RUE references have been used in these CI experiments.

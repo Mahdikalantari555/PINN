@@ -45,7 +45,7 @@ jobs:
       - name: Run Synthetic PIML Lab tests when present
         run: |
           if [ -d scratch/synthetic_piml_lab/tests ]; then
-            python -m pytest -q scratch/synthetic_piml_lab/tests
+            PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
           else
             echo "Synthetic PIML Lab not implemented yet; skipping its test suite."
           fi

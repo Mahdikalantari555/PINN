@@ -2,15 +2,21 @@
 
 Tasks are deliberately gated. Do not implement all future modules in one change. Update this checklist with evidence, test commands, and commit references as work proceeds.
 
+## Authorization and scientific boundaries
+
+- [ ] A.1 Confirm applicable G0–G3 status and current owner authorization before any real-data diagnostic, weather fetch, detector change, or production-facing operation.
+- [ ] A.2 Preserve the existing PISSM Stage 0–3 data contract and L2 claim ceiling; record any future owner-approved change explicitly.
+- [ ] A.3 Keep synthetic fixtures, real archive observations, proxy targets, and independent references separately labeled in all tests and reports.
+
 ## 0. Repository and scientific audit
 
 - [ ] 0.1 Re-read current HEAD and repository instructions; identify active branches and uncommitted/local-only work.
 - [ ] 0.2 Inventory current data adapters, manifests, physics modules, models, objectives, runners, tests, and GUI components.
 - [ ] 0.3 Classify each existing component: reuse, wrap, refactor, replace, defer.
-- [ ] 0.4 Verify current KSC 32-farm dataset inventory, date coverage, sensor products, grids, CRS, QA, and weather coverage.
+- [ ] 0.4 Verify current KSC 32-farm dataset inventory, date coverage, sensor products, grids, CRS, QA, and weather coverage only through an authorized, read-only path; otherwise document the blocker and use fixtures.
 - [ ] 0.5 Audit target provenance and distinguish observed, derived, proxy, model-derived, and synthetic targets.
 - [ ] 0.6 Audit RADIANT physics, observation operators, sensor fusion, state indexing, and evaluator behavior against source.
-- [ ] 0.7 Reproduce selected baseline experiments where data access permits; record blockers where it does not.
+- [ ] 0.7 Reproduce selected baseline experiments where data access and authorization permit; record blockers where they do not.
 - [ ] 0.8 Produce an integration map and unresolved-risk register.
 
 ## 1. Core contracts and data platform

@@ -15,8 +15,10 @@ This package is an independent, CPU-first sandbox. It does not read satellite ar
 - Field-group and chronological holdout split helpers; reproducibility manifests and stable hashes.
 - Regression/AUPRC metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
 - Cloud-contaminated acquisitions remain visible to model inputs; missing acquisitions are separately masked. Cloud/missing masks are evaluation truth, not model inputs.
+- Important label semantics: `stress_mask` and `stress_type` describe the configured synthetic treatment/exposure window, not a model-inferred diagnosis or independently verified physiological stress. `stress_severity` is the configured treatment intensity, not a measured plant response.
 - CLI smoke: python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42.
 - Application 10 baseline: python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42.
+- Test suite: `PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests`.
 
 ## Scientific limitations
 

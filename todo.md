@@ -96,6 +96,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Field-group and chronological split helpers; config/observation hashes and JSON manifests.
 - [x] Metrics and first Application 10 interpolation/persistence baselines.
 - [x] First analytical Application 04 RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics.
+- [x] Added initial water/nutrient/heat-to-canopy pathways; simulator version bumped to 0.2.0 and nutrient-to-NDVI response regression-tested.
 - [x] Multi-seed RUE baseline evaluator with per-seed metrics and mean/std; no parameter tuning is performed.
 - [x] CLI smoke, NDVI baseline and RUE baseline commands.
 - [x] Fixed CI bug where a healthy short simulation was rejected because the default stress window started after simulation end.
@@ -120,7 +121,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 ### Scientific/engineering backlog
 
 - [x] Add separate stress exposure and simulator-derived effective process-limitation fields; independent anomaly targets and physiological validation remain open.
-- [ ] Couple nutrient, heat and water stress to observable canopy/reflectance pathways; avoid biomass-only effects.
+- [ ] Calibrate the initial nutrient/heat/water canopy multipliers with independent scenarios; do not treat these illustrative coefficients as validated physiology.
 - [ ] Calibrate the RUE baseline on training seeds only; preserve locked test seeds and report the current negative baseline result rather than tuning to the CI smoke seed.
 - [ ] Make planting, harvest, irrigation and management events configurable; avoid fixed harvest timing.
 - [ ] Add independent simulator equations and misspecified-physics negative controls.

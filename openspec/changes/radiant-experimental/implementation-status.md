@@ -136,3 +136,12 @@ Branch: `feat/radiant-validation-completion`
 
 ### Claim boundary
 The four implementation tracks now have code paths and regression coverage, but Gates A and B remain scientifically NOT PASSED until real oracle/independent-observation reports exist. Gate C is pending CI. Gate D's internal audit is pending CI and external reviewer sign-off. No real-data training or locked holdout evaluation was run.
+
+
+## Four-gate implementation CI closeout (2026-12-10)
+
+- GitHub Actions run `48614994277` passed on branch head `1f7ebdb50d0bfd2a527525e27c50366b4b1cf114`.
+- Passed steps: RADIANT pytest suite, package compilation, synthetic twin smoke, and independent scalar-equation audit.
+- Coverage includes NumPy 1.x/2.x SRF integration compatibility, non-integer SRF wavelength interpolation, provenance-aware CSV SRF loading, optical split leakage rejection, process-level parameter recovery/identifiability, fAPAR-only SLA/extinction degeneracy, one-step cap/harvest closure, and six-year daily biomass/residue/water closure.
+- The six-year test uses a 1e-3 absolute software tolerance for float32 state/flux arithmetic; the adversarial one-step audit uses 5e-4. These are numerical accounting tolerances, not agronomic error tolerances.
+- **Still scientifically open:** official sensor SRF provenance and 100k PROSAIL oracle/gradient report; independent HLS/field parameter recovery; external human auditor sign-off; owner-local real-data training and locked evaluation.

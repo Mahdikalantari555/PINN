@@ -128,6 +128,7 @@ def main() -> None:
     if args.command == "rue-calibrate":
         quick_grid = {
             "rue_g_mj": (1.8, 2.4, 3.0),
+            "initial_biomass_g_m2": (20.0, 30.0, 40.0),
             "ndvi_min": (0.10,),
             "ndvi_max": (0.80,),
             "temperature_width_c": (8.0, 11.0),

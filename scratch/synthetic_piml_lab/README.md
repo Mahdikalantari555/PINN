@@ -69,3 +69,5 @@ The trainable comparison is supervised on synthetic latent biomass. Its physics 
 
 See `openspec/changes/synthetic-piml-lab/proposal.md`, `tasks.md`, and `implementation-status.md` for the research plan and verified status.
 - Experimental soil-specific temporal endmember unmixing diagnostic for fractional green cover (FVC), explicitly separate from fAPAR; retrospective only and dependent on an externally supplied QA-cleared mask. Evidence dossier: `Research/physics_registry/soil_specific_fvc_unmixing.md`.
+- Synthetic cloud QA is now model-facing and distinct from acquisition availability, with explicit false-positive/false-negative rates and RNG isolation; it is not an HLS QA emulator.
+- HLS v2.0 Fmask bit decoder at `hls_qa.py` exposes cloud, adjacency, shadow, snow/ice, water and AOT levels. Water is preserved by default; the clear-mask policy is configurable. It is unit-tested on synthetic QA bytes, not yet exercised on the real Zarr. Evidence dossier: `Research/physics_registry/hls_fmask_qa.md`.

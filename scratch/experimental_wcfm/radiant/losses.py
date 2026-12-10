@@ -94,7 +94,7 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
         nll=robust_student_t_nll(obs_prediction-y,torch.full_like(y,.03))
         val=_masked_mean(nll,reliability.unsqueeze(-1)*mask)
         losses["observation"]=val if target_mask is None else output.states.sum()*0
-        losses["forecast"]=val if target_mask is not None else output.states.sum()*0
+        losses["masked_observation"]=val if target_mask is not None else output.states.sum()*0
     else:
         losses["observation"]=output.states.sum()*0
     if output.sar_prediction_linear is not None and batch.s1_vv_vh is not None:
@@ -128,6 +128,6 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
                  for mu,sd in [prior_spec[name]]]
     losses["prior"]=torch.stack(trait_terms).mean() if trait_terms else output.states.sum()*0
     losses["events"]=output.event_prob.mean(); losses["residual"]=torch.mean((residual/scale)**2)
-    losses.setdefault("forecast",output.states.sum()*0)
+    losses.setdefault("masked_observation",output.states.sum()*0)
     losses["total"]=sum(w[k]*losses[k] for k in losses)
     return losses

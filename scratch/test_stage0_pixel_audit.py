@@ -149,6 +149,19 @@ def test_nonfinite_pixel_values_do_not_contaminate_band_ranges(tmp_path):
     assert report["band_ranges"]["red"]["max"] == pytest.approx(0.1)
 
 
+def test_declared_finite_nodata_is_excluded_from_physical_ranges(tmp_path):
+    root = tmp_path / "archive"
+    scene = root / "L30" / "2020-01-05__tile__HLS.L30"
+    values = np.array([[0.0, 0.2], [-9999.0, 0.4]], dtype="float32")
+    _write(scene / "red.tif", values, nodata=-9999.0)
+    report = audit.audit(root)["products"]["L30"]
+    band = report["band_ranges"]["red"]
+    assert band["n_px"] == 3
+    assert band["min"] == pytest.approx(0.0)
+    assert band["max"] == pytest.approx(0.4)
+    assert report["zero_px_total"] == 1
+
+
 def test_empty_manifest_is_reported_without_crashing(tmp_path):
     root = tmp_path / "archive"
     root.mkdir()

@@ -54,7 +54,7 @@
 
 ## Phase 4 — Initial application vertical slice
 
-- [ ] 4.1 Implement Application 04: RUE-informed biomass/growth modelling.
+- [x] 4.1 Implement an initial analytical Application 04 RUE baseline; trainable NN/PINN variants, calibration and ablations remain open.
 - [ ] 4.2 Implement Application 05: phenology-aware anomaly detection.
 - [ ] 4.3 Complete Application 10: NDVI trajectory reconstruction. (Only interpolation/persistence baselines and a synthetic evaluator exist; no trainable model.)
 - [ ] 4.4 Add analytical and conventional neural baselines for each application.
@@ -135,11 +135,13 @@
 ## Verified implementation snapshot (2026-12-10)
 
 - The initial package is under `scratch/synthetic_piml_lab/`; it is isolated from RADIANT and uses NumPy only.
-- Standalone Synthetic Lab CI: [48567235252](https://github.com/Mahdikalantari555/PINN/actions/runs/48567235252) — 23/23 tests, compile, deterministic simulator smoke and NDVI baseline smoke passed; only NumPy + pytest installed.
+- Standalone Synthetic Lab CI: [48569322126](https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126) — 30/30 tests, compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed; only NumPy + pytest installed.
 - Separate RADIANT CPU CI: [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) — passed.
 - A CI-discovered configuration bug was fixed: healthy simulations shorter than the default stress start day are now allowed; active stress windows outside the simulation are rejected. Regression tests cover both.
 - Physics primitives now fail fast on non-finite inputs and negative RUE; tests cover invalid LAI, radiation, RUE and water-balance inputs.
-- Field split allocation handles skewed valid fractions without empty partitions; prediction-before-truth ordering is enforced by a guard test.
+- Field split allocation handles skewed valid fractions without empty partitions; prediction-before-truth ordering is enforced by guard tests.
+- Ground truth now distinguishes configured stress exposure from a simulator-derived effective process-limitation proxy. Neither is an independently annotated real stress label.
+- Application 04 has a first analytical RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics. On the default smoke seed it is weak (R² = -0.442; RMSE ≈ 230 g m⁻²); preserve this negative result and improve only with proper multi-seed calibration/holdouts.
 - CI is being split: the Synthetic Lab gets its own NumPy+pytest-only workflow; RADIANT retains the separate PyTorch CPU workflow.
 - Current model-facing input has optical reflectance, field-level weather, acquisition mask, day index and crop-domain ID. Truth is a separate evaluation object, not a hard security boundary.
 - Current Application 10 baseline uses interpolation and persistence only. The reported metrics are synthetic diagnostic metrics, not scientific evidence of remote-sensing accuracy.
@@ -149,6 +151,7 @@
 - [ ] Define stress labels as treatment/exposure versus realized physiological impact; current stress mask labels the configured event window, not independently verified plant stress.
 - [ ] Couple nutrient/heat/water effects to observable canopy/reflectance pathways; nutrient stress currently primarily changes biomass accumulation.
 - [ ] Add scenario-specific controls for planting date, harvest timing, irrigation and management events; avoid a fixed harvest day as the only management event.
+- [ ] Calibrate the RUE baseline with training seeds only; report held-out seeds and do not optimize parameters on the default CI smoke seed.
 - [ ] Add a second independently formulated synthetic generator (e.g. alternate growth and water equations) for inverse-crime-resistant evaluation.
 - [ ] Add metamorphic tests: radiation monotonicity within valid ranges, zero-radiation growth limit, drought forcing response, heat optimum/threshold response, no-stress invariance and mass/water closure.
 - [ ] Add misspecified-physics negative controls and parameter-recovery/identifiability experiments before claiming that PINN losses help.

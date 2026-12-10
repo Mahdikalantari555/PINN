@@ -115,11 +115,12 @@ def generate_independent_twin(config: SimulationConfig | None = None,
         readily_available = np.maximum((1 - parameters.depletion_fraction) * total_available, 1e-6)
         water_stress = np.clip(1 - depletion / readily_available, 0, 1)
         actual_et = np.minimum(demand, np.maximum(total_available - depletion, 0) + infiltration)
-        depletion_new = depletion + actual_et - infiltration
-        deep_drainage = np.maximum(-depletion_new, 0)
-        depletion_new = np.clip(depletion_new, 0, total_available)
-        # Explicit closure in depletion-space.
-        closure = (depletion_new - depletion) - (actual_et - infiltration + deep_drainage)
+        depletion_raw = depletion + actual_et - infiltration
+        deep_drainage = np.maximum(-depletion_raw, 0)
+        overflow = np.maximum(depletion_raw - total_available, 0)
+        depletion_new = np.clip(depletion_raw, 0, total_available)
+        # Explicit closure in depletion-space, including both drainage limits.
+        closure = ((depletion_new - depletion) - (actual_et - infiltration + deep_drainage - overflow))
         depletion = depletion_new
         water_fraction = np.clip(1 - depletion / np.maximum(total_available, 1e-6), 0, 1)
         temp_factor = np.clip(1 - ((temp[:, t, None] - 27.0) / 17.0) ** 2, 0, 1)
@@ -143,7 +144,7 @@ def generate_independent_twin(config: SimulationConfig | None = None,
         lai[:, :, t] = -np.log(np.maximum(1 - np.clip(cover_state, 0, .98), .02)) / .62
         soil_water[:, :, t] = water_fraction
         et[:, :, t] = actual_et
-        runoff[:, :, t] = runoff_t + deep_drainage
+        runoff[:, :, t] = runoff_t + deep_drainage + overflow
         water_error[:, :, t] = closure
         is_exposed = bool(exposed[t] and cfg.stress_type != "none" and cfg.stress_severity > 0)
         stress_mask[:, :, t] = is_exposed
@@ -164,8 +165,7 @@ def generate_independent_twin(config: SimulationConfig | None = None,
                                            np.where(progress[:, :, 0] < .96, 2, 3)))
 
     # Independent spectral operator: saturating cover and band-specific soil/leaf mix.
-    cover = np.clip(cover_state if nd == 1 else
-                    np.stack([np.clip(-np.expm1(-.62 * lai[:, :, t]), 0, 1)
+    cover = np.clip(np.stack([np.clip(-np.expm1(-.62 * lai[:, :, t]), 0, 1)
                               for t in range(nd)], axis=-1), 0, 1)
     soil = process_rng.uniform(.07, .16, (nf, npix, 1, 3))
     leaf = np.asarray([.045, .055, .44]).reshape(1, 1, 1, 3)

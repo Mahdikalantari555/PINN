@@ -1,6 +1,7 @@
 """Command-line entrypoints for the synthetic PIML lab."""
 import argparse
 import json
+from dataclasses import replace
 import numpy as np
 from .experiments import evaluate_ndvi_reconstruction
 from .manifest import build_manifest, write_manifest
@@ -10,6 +11,8 @@ from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
 from .phenology_anomaly import detect_phenology_anomalies
+from .independent_twin import generate_independent_twin
+from .trainable_growth import compare_trainable_growth_models
 
 
 def _add_simulation_args(command):
@@ -28,12 +31,15 @@ def main() -> None:
     baseline = sub.add_parser("ndvi-baseline", help="evaluate interpolation baselines on missing NDVI dates")
     ndvi_gaps = sub.add_parser("ndvi-gap-benchmark", help="evaluate NDVI reconstruction over contiguous gaps and edge positions")
     ndvi_gaps.add_argument("--gap-lengths", type=int, nargs="+", default=[1, 3, 5, 10, 20])
+    train_growth = sub.add_parser("train-growth", help="train matched NN and physics-regularized models")
+    train_growth.add_argument("--validation-seed", type=int, default=202)
+    train_growth.add_argument("--epochs", type=int, default=100)
     anomaly = sub.add_parser("phenology-anomaly", help="run the phenology-stage-aware peer anomaly baseline")
     anomaly.add_argument("--threshold", type=float, default=3.0)
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
-    for command in (smoke, baseline, ndvi_gaps, anomaly, rue, rue_cal, rue_twin):
+    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, rue, rue_cal, rue_twin):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -43,6 +49,15 @@ def main() -> None:
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress,
     )
+
+    if args.command == "train-growth":
+        training = generate_dataset(config)
+        validation = generate_independent_twin(replace(config, seed=args.validation_seed))
+        result = compare_trainable_growth_models(training, validation, epochs=args.epochs)
+        for model in result["models"].values():
+            model.pop("training_history", None)
+        print(json.dumps(result, sort_keys=True))
+        return
 
     if args.command == "phenology-anomaly":
         bundle = generate_dataset(config)

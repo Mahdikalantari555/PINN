@@ -28,7 +28,7 @@
 
 ## Phase 2 — Physics equation library
 
-- [ ] 2.1 Create equation registry with units, symbols, assumptions, bounds and source/provenance fields.
+- [x] 2.1 Create the first equation evidence dossier for the RUE growth module (`Research/physics_registry/synthetic_rue_growth.md`), including units, sources, assumptions, input roles, validity limits, identifiability and falsification tests. Registry coverage for other modules remains open.
 - [x] 2.2 Implement an initial RUE, PAR/APAR and Beer-Lambert light-interception module; crop calibration and independent validation remain open.
 - [x] 2.3 Implement a minimal root-zone bucket with ET limitation, runoff and closure diagnostics; drainage and other fluxes remain open.
 - [x] 2.4 Add a daily FAO-56 ET0 function (requires explicit radiation, humidity, wind and pressure) plus a simplified energy-limited ETa/LE/H closure module. This is not a full surface-energy-balance or satellite ET model.

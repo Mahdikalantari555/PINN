@@ -24,11 +24,20 @@ def rue_growth_increment(rue_g_mj, rs_mj_m2_day, fapar, temperature_factor,
     RUE is g DM / MJ APAR; Rs is MJ global radiation m-2 day-1.
     PAR fraction and dimensionless limitation factors are explicit.
     """
-    if not 0 <= par_fraction <= 1:
-        raise ValueError("par_fraction must be in [0, 1]")
-    apar = par_fraction * np.maximum(np.asarray(rs_mj_m2_day), 0.0) * np.clip(fapar, 0.0, 1.0)
-    return (np.asarray(rue_g_mj) * apar * np.clip(temperature_factor, 0.0, 1.0)
-            * np.clip(water_factor, 0.0, 1.0) * np.clip(nutrient_factor, 0.0, 1.0))
+    if not np.isfinite(par_fraction) or not 0 <= par_fraction <= 1:
+        raise ValueError("par_fraction must be finite and in [0, 1]")
+    rue = np.asarray(rue_g_mj, dtype=np.float64)
+    radiation = np.asarray(rs_mj_m2_day, dtype=np.float64)
+    fapar = np.asarray(fapar, dtype=np.float64)
+    temperature = np.asarray(temperature_factor, dtype=np.float64)
+    water = np.asarray(water_factor, dtype=np.float64)
+    nutrient = np.asarray(nutrient_factor, dtype=np.float64)
+    if any(not np.isfinite(x).all() for x in (rue, radiation, fapar, temperature, water, nutrient)):
+        raise ValueError("RUE inputs must contain only finite values")
+    if np.any(rue < 0):
+        raise ValueError("RUE must be non-negative")
+    apar = par_fraction * np.maximum(radiation, 0.0) * np.clip(fapar, 0.0, 1.0)
+    return rue * apar * np.clip(temperature, 0.0, 1.0) * np.clip(water, 0.0, 1.0) * np.clip(nutrient, 0.0, 1.0)
 
 
 def root_zone_bucket_step(theta, precipitation_mm, et_demand_mm, theta_capacity,

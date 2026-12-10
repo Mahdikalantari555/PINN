@@ -20,7 +20,8 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          soil_water_capacity: float = 0.34,
                          root_depth_mm: float = 1000.0,
                          temperature_optimum_c: float = 29.0,
-                         temperature_width_c: float = 11.0) -> tuple[np.ndarray, np.ndarray]:
+                         temperature_width_c: float = 11.0,
+                         return_diagnostics: bool = False):
     """Estimate biomass from optical observations and meteorological forcing.
 
     Inputs are the model-facing ObservationDataset. Output arrays have shape
@@ -89,13 +90,22 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
         current_biomass = np.maximum(0.0, current_biomass + growth[..., day] - senescence)
         current_biomass = np.where(harvest_event[..., day], current_biomass * 0.18, current_biomass)
         biomass[..., day] = current_biomass
-    return biomass.astype(np.float32), growth.astype(np.float32)
+    result = (biomass.astype(np.float32), growth.astype(np.float32))
+    if return_diagnostics:
+        diagnostics = {
+            "harvest_events_detected": int(harvest_event.sum()),
+            "senescence_pixel_days": int(np.sum(fapar_change < -0.002)),
+            "mean_water_factor": float(np.mean(water_factor)),
+            "mean_temperature_factor": float(np.mean(temperature_factor)),
+        }
+        return result + (diagnostics,)
+    return result
 
 
 def evaluate_rue_baseline(bundle, **parameters) -> dict:
     """Predict first; access evaluator-only biomass truth only for scoring."""
     observations = bundle.training_view()
-    prediction, growth = estimate_rue_biomass(observations, **parameters)
+    prediction, growth, diagnostics = estimate_rue_biomass(observations, return_diagnostics=True, **parameters)
     truth = bundle.evaluation_truth()
     valid = np.isfinite(prediction) & np.isfinite(truth.biomass_g_m2)
     return {
@@ -105,6 +115,7 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
         "n_evaluated": int(valid.sum()),
         "metrics": regression_metrics(truth.biomass_g_m2[valid], prediction[valid]),
         "mean_daily_growth_g_m2": float(np.mean(growth)),
+        "process_diagnostics": diagnostics,
         "parameters": {
             "rue_g_mj": float(parameters.get("rue_g_mj", 2.5)),
             "initial_biomass_g_m2": float(parameters.get("initial_biomass_g_m2", 30.0)),

@@ -23,6 +23,11 @@
 - Senesced biomass now transfers from live B into the simplified dead/brown pool; first-order decay is represented explicitly as an outflow. Continuous biomass-balance and event-jump balance diagnostics were added, with regression tests for senescence transfer and canopy-removal/export closure.
 - This still collapses attached senescent tissue and surface trash into one pool, unlike APSIM-Sugarcane's more detailed pools. Pool caps can also create balance error and must be monitored. Tests have not been executed; R1.3 remains NOT PASSED.
 
+## CI wiring (2026-12-10)
+
+- Added `.github/workflows/radiant-cpu-tests.yml` to run the RADIANT pytest suite, package compilation, and independent-twin smoke on relevant pushes/PRs using CPU PyTorch.
+- GitHub currently exposes no workflow run for the latest commit, so CI has **not** verified this patch set. Do not treat workflow-file presence as a passing test.
+
 ## Code present and exercised
 
 - Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.

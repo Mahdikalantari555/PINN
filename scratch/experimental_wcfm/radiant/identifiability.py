@@ -82,18 +82,18 @@ def fit_radiant_growth_parameters_to_twin(twin, pixel_index=0, *, max_nfev=300):
     i=int(pixel_index)
     if i<0 or i>=np.asarray(twin.truth["fapar"]).shape[0]:
         raise IndexError("pixel_index outside independent twin")
-    weather=torch.as_tensor(np.asarray(twin.batch.weather[i:i+1,:,:6]),dtype=torch.float32)
-    traits0=decode_traits(torch.zeros(1,17))
-    initial=initial_state(torch.zeros(1,4),traits0)
+    weather=torch.as_tensor(np.asarray(twin.batch.weather[i:i+1,:,:6]),dtype=torch.float64)
+    traits0=decode_traits(torch.zeros(1,17,dtype=torch.float64))
+    initial=initial_state(torch.zeros(1,4,dtype=torch.float64),traits0)
     initial[0,0]=float(twin.truth["biomass"][i,0])
     initial[0,3]=float(twin.truth["soil_water"][i,0])
     initial[0,4]=float(twin.truth["soil_water"][i,0])
     observed=np.asarray(twin.truth["fapar"][i],dtype=np.float64)
     def forward(parameters):
         traits={name:value.clone() for name,value in traits0.items()}
-        traits["epsilon"]=torch.tensor([parameters[0]],dtype=torch.float32)
-        traits["sla"]=torch.tensor([parameters[1]],dtype=torch.float32)
-        traits["k_ext"]=torch.tensor([parameters[2]],dtype=torch.float32)
+        traits["epsilon"]=torch.tensor([parameters[0]],dtype=torch.float64)
+        traits["sla"]=torch.tensor([parameters[1]],dtype=torch.float64)
+        traits["k_ext"]=torch.tensor([parameters[2]],dtype=torch.float64)
         with torch.no_grad():
             _,diagnostics=rollout(initial,weather,traits)
         return diagnostics["fAPAR"][0].cpu().numpy()

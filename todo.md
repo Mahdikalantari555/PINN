@@ -82,24 +82,52 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 ---
 
-## Synthetic PIML Remote Sensing Laboratory (design-only; OpenSpec proposal)
+## Synthetic PIML Remote Sensing Laboratory
 
-- [ ] Read and approve the research scope in `openspec/changes/synthetic-piml-lab/proposal.md`; keep this laboratory independent from RADIANT and existing thesis/production pipelines.
-- [ ] Execute the phased implementation ledger in `openspec/changes/synthetic-piml-lab/tasks.md`, starting with truth-isolated hierarchical simulator, dataset contracts, deterministic manifests and CPU smoke—not the GUI.
-- [ ] Build and validate the equation library (RUE, water balance, ET/energy balance, phenology, VI observation relationships, temporal/spatial constraints) with units, limiting cases, conservation, identifiability and reference tests.
-- [ ] Deliver the first vertical slice: RUE growth + phenology-aware anomaly scenarios + NDVI reconstruction, each with analytical/conventional baselines and loss ablations.
-- [ ] Add parameter identifiability, independent simulator/model formulations, misspecified-physics negative controls, metamorphic tests, uncertainty/calibration and comparable compute/tuning budgets.
-- [ ] Implement remaining applications 01–03 and 06–09 independently; require task-specific contracts and valid zero-label semantics.
-- [ ] Stabilize headless experiment/result APIs before implementing the interactive research dashboard.
-- [ ] Verify offline operation, all ten independent application runs, CPU CI, reproducibility, ground-truth isolation and synthetic-vs-real claim labels before declaring acceptance.
-- [ ] Treat sensor operators as idealized until validated; do not claim Sentinel-2/Landsat/Sentinel-1 fidelity or synthetic-to-real performance without independent evidence.
+**Status:** active implementation; isolated from RADIANT. The lab currently supports CPU-only synthetic software experiments, not validated remote-sensing science.
 
+### Verified foundation (2026-12-10)
 
+- [x] Independent NumPy package at `scratch/synthetic_piml_lab/`.
+- [x] Deterministic field/pixel/time simulator with independent process, sensor-noise, cloud and missingness RNG streams.
+- [x] Separated model-facing observations from evaluator-only latent truth.
+- [x] Initial RUE/APAR, fAPAR and root-zone bucket equations with closure diagnostics.
+- [x] Synthetic water-deficit, heat, nutrient and harvest scenarios; optical noise, cloud contamination and missing acquisitions.
+- [x] Field-group and chronological split helpers; config/observation hashes and JSON manifests.
+- [x] Metrics and first Application 10 interpolation/persistence baselines.
+- [x] CLI smoke and NDVI baseline commands.
+- [x] Fixed CI bug where a healthy short simulation was rejected because the default stress window started after simulation end.
+- [x] Added regression coverage for short healthy simulations and invalid active stress windows.
 
-### Synthetic PIML Lab — current verified progress (2026-12-10)
+**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The workflow is now being split so the Synthetic Lab can run with only NumPy + pytest; its standalone workflow result is still pending.
 
-- Foundation implemented under `scratch/synthetic_piml_lab/`: deterministic synthetic crop/EO simulator, separated observation/truth APIs, RUE/APAR and root-zone bucket primitives, cloud/missingness truth, field/time split helpers, reproducibility manifests, metrics, and NDVI interpolation/persistence baselines.
-- Application 10 has a first headless baseline evaluator; it is not a neural model and its current results are synthetic-only.
-- Latest verified CI before the current manifest-CLI increment: 19 RADIANT tests + 17 Synthetic Lab tests passed; both package compile checks and both smoke commands passed. See `openspec/changes/synthetic-piml-lab/implementation-status.md`.
-- Next priorities: finish manifest CLI verification; add independent simulator formulation and metamorphic/negative-control tests; build the RUE analytical baseline and phenology-aware anomaly baseline; then compare trainable neural/PIML models under matched budgets.
-- Not implemented: thermal/SAR/multi-sensor operators, full ET energy balance, irrigation/management modules, uncertainty calibration, all ten applications, dashboard, or real-world validation.
+### Immediate priorities
+
+1. Verify the standalone NumPy-only CI workflow. Do not install PyTorch for Synthetic Lab tests.
+2. Clarify stress ground truth: distinguish imposed treatment/exposure, physiological impact, severity and observable anomaly labels.
+3. Add metamorphic tests and an independently formulated simulator to reduce inverse-crime risk.
+4. Implement analytical RUE and phenology-aware anomaly baselines; strengthen NDVI reconstruction tests for long gaps, edge gaps and multiple seeds.
+5. Add conventional neural baselines and PINN/PIML losses only after simulator and baseline contracts are stable.
+6. Implement ET/energy balance and optical/thermal/SAR operators as separately tested modules with explicit fidelity tiers.
+7. Add label-budget experiments, ablations, uncertainty/calibration and domain holdouts before the GUI.
+8. Build the dashboard only after the headless experiment/result API is stable.
+
+### Scientific/engineering backlog
+
+- [ ] Replace the current event-window stress mask with separate exposure, response-severity and anomaly targets.
+- [ ] Couple nutrient, heat and water stress to observable canopy/reflectance pathways; avoid biomass-only effects.
+- [ ] Make planting, harvest, irrigation and management events configurable; avoid fixed harvest timing.
+- [ ] Add independent simulator equations and misspecified-physics negative controls.
+- [ ] Test limiting cases: zero radiation, monotonic radiation response, water conservation, heat optimum, no-stress invariance and parameter recovery.
+- [ ] Add identifiability analysis and freeze/reject unidentifiable parameters.
+- [ ] Add spatial coordinates/topology and explicit environment → field → pixel → sensor hierarchy.
+- [ ] Add irregular acquisition cadence, sensor-specific observation operators and QA semantics.
+- [ ] Implement daily ET/energy balance only with explicit units and independent reference cases; distinguish instantaneous LE from daily ET depth.
+- [ ] Add crop/environment/sensor holdouts and leakage guards for correlated pixels and multi-sensor dates.
+- [ ] Add multi-seed confidence intervals, uncertainty and calibration metrics.
+- [ ] Ensure all ten applications have independent task contracts, analytical/conventional baselines and matched compute/tuning budgets.
+- [ ] Add active-learning oracle access only through an explicit evaluator interface; keep oracle labels unavailable to training code.
+- [ ] Keep all reports explicitly synthetic-only until independent real-world validation is performed.
+
+**Detailed implementation ledger:** `openspec/changes/synthetic-piml-lab/tasks.md`  
+**Current verified status and claim boundaries:** `openspec/changes/synthetic-piml-lab/implementation-status.md`

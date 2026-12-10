@@ -14,7 +14,8 @@ from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
 from .phenology_anomaly import detect_phenology_anomalies
 from .independent_twin import generate_independent_twin
-from .trainable_growth import compare_growth_generalization, evaluate_growth_seed_sweep
+from .trainable_growth import (compare_growth_generalization, evaluate_growth_seed_sweep,
+                               compare_physics_negative_control)
 from .transfer_experiments import evaluate_crop_and_generator_transfer
 from .simulator import CROP_PARAMETERS
 
@@ -49,6 +50,13 @@ def main() -> None:
     train_sweep.add_argument("--train-seeds", type=int, nargs="+", default=[71, 72])
     train_sweep.add_argument("--validation-seeds", type=int, nargs="+", default=[171, 172])
     train_sweep.add_argument("--epochs", type=int, default=25)
+    physics_control = sub.add_parser(
+        "physics-negative-control",
+        help="compare data-only, correctly signed and deliberately misspecified physics",
+    )
+    physics_control.add_argument("--validation-seed", type=int, default=202)
+    physics_control.add_argument("--epochs", type=int, default=25)
+    physics_control.add_argument("--physics-weight", type=float, default=1.0)
     anomaly = sub.add_parser("phenology-anomaly", help="run the phenology-stage-aware peer anomaly baseline")
     anomaly.add_argument("--threshold", type=float, default=3.0)
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
@@ -60,7 +68,8 @@ def main() -> None:
     rue_ident.add_argument("--seeds", type=int, nargs="+", default=[101, 102])
     rue_ident.add_argument("--quick", action="store_true", help="use compact pairwise grids")
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
-    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
+    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep,
+                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -88,6 +97,15 @@ def main() -> None:
             for condition in ("in_domain", "cross_generator"):
                 for model in fold[condition]["models"].values():
                     model.pop("training_history", None)
+        print(json.dumps(result, sort_keys=True))
+        return
+
+    if args.command == "physics-negative-control":
+        training = generate_dataset(config)
+        validation = generate_independent_twin(replace(config, seed=args.validation_seed))
+        result = compare_physics_negative_control(
+            training, validation, epochs=args.epochs,
+            physics_weight=args.physics_weight, seed=args.seed)
         print(json.dumps(result, sort_keys=True))
         return
 

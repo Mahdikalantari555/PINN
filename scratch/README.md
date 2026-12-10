@@ -133,3 +133,15 @@ Implemented in `scratch/water_balance.py`, `scratch/pissm_full.py`, `scratch/cyc
 - **AC-16** unchanged (ε ≤ 1e−6); **thresholds untouched**.
 
 Honest outcomes on synthetic re-tests: bias still ≤ 1% in all configurations; coverage on the frozen single-point D3 cell is ~1.0 (over-covered, capped by the 0.98 upper bound) — the gate is **not satisfiable as posed** on a well-specified synthetic; reportable finding, fallback per frozen protocol if the owner agrees. Tests: `scratch/test_pissm_improvements.py` (12 tests, all synthetic).
+
+
+---
+
+## PINN Research Studio
+
+The canonical Research Platform architecture and staged OpenSpec plan now live here:
+
+- [Scientific Lab — complete architecture and research platform specification](scientific_lab/README.md)
+- [OpenSpec change — scientific-research-studio](../openspec/changes/scientific-research-studio/)
+
+The folder is a design/specification baseline, not a claim that the platform is already implemented.

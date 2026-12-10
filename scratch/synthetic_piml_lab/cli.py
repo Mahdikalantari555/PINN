@@ -8,6 +8,7 @@ from .manifest import build_manifest, write_manifest
 from .rue_baseline import evaluate_rue_baseline
 from .rue_calibration import calibrate_rue_baseline
 from .rue_sensitivity import analyze_rue_parameter_sensitivity
+from .rue_identifiability import analyze_rue_parameter_identifiability
 from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
@@ -49,8 +50,11 @@ def main() -> None:
     rue_cal.add_argument("--quick", action="store_true", help="use a compact smoke-test parameter grid")
     rue_sens = sub.add_parser("rue-sensitivity", help="run a local one-at-a-time RUE parameter sensitivity audit")
     rue_sens.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
+    rue_ident = sub.add_parser("rue-identifiability", help="profile pairwise RUE calibration objectives")
+    rue_ident.add_argument("--seeds", type=int, nargs="+", default=[101, 102])
+    rue_ident.add_argument("--quick", action="store_true", help="use compact pairwise grids")
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
-    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, transfer_growth, rue, rue_cal, rue_sens, rue_twin):
+    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -106,6 +110,17 @@ def main() -> None:
 
     if args.command == "rue-sensitivity":
         result = analyze_rue_parameter_sensitivity(config, args.seeds)
+        print(json.dumps(result, sort_keys=True))
+        return
+    if args.command == "rue-identifiability":
+        quick_grids = {
+            "rue_g_mj": (2.0, 2.5, 3.0),
+            "initial_soil_water_fraction": (.24, .29, .34),
+            "ndvi_min": (.08, .10, .12),
+            "temperature_width_c": (9.0, 11.0, 13.0),
+        } if args.quick else None
+        result = analyze_rue_parameter_identifiability(
+            config, args.seeds, parameter_grids=quick_grids)
         print(json.dumps(result, sort_keys=True))
         return
     if args.command == "rue-calibrate":

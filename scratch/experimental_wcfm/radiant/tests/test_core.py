@@ -304,8 +304,12 @@ def test_candidate_process_six_year_numerical_stability_and_water_closure():
     lower=torch.tensor([0.,5.,.002,.02,.02,0.,0.])
     upper=torch.tensor([6000.,80.,.05,.60,.60,1.,3000.])
     assert torch.all(states>=lower) and torch.all(states<=upper)
-    # This is a numerical-stability/water-closure check only. Biomass/residue
-    # clipping diagnostics are intentionally not interpreted as mass closure.
+    # Six-year daily closure includes senescence transfer, residue decay,
+    # explicit cap outflows and harvest/export, not only root-zone water.
+    for key in ("continuous_mass_balance_error","event_mass_balance_error_closed",
+                "final_mass_balance_error","water_balance_error_mm"):
+        assert torch.isfinite(diag[key]).all()
+        assert torch.max(torch.abs(diag[key])).item()<1e-3
 
 
 def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():

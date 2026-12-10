@@ -51,8 +51,9 @@ def test_rue_evaluator_predicts_before_accessing_hidden_biomass(monkeypatch):
 def test_rue_baseline_detects_persistent_harvest_like_vi_drop():
     bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=4,
         days=120, seed=51, cloud_probability=0.0, missing_probability=0.0))
-    prediction, _ = estimate_rue_biomass(bundle.training_view())
+    prediction, _, diagnostics = estimate_rue_biomass(bundle.training_view(), return_diagnostics=True)
     assert np.mean(prediction[:, :, -1]) < np.mean(prediction[:, :, -5])
+    assert 1 <= diagnostics["harvest_events_detected"] <= 4
 
 
 def test_rue_baseline_responds_to_water_deficit_forcing():

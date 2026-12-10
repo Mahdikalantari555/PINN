@@ -102,7 +102,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Enforced prediction-before-ground-truth access in the NDVI baseline evaluator, with a guard test.
 - [x] Added regression coverage for short healthy simulations and invalid active stress windows.
 
-**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The CI workflows are now split: Synthetic Lab uses only NumPy + pytest, while RADIANT has a separate PyTorch CPU workflow. Latest standalone Synthetic Lab run [48567235252](https://github.com/Mahdikalantari555/PINN/actions/runs/48567235252) passed 23/23 tests plus compile and both CLI smoke checks; RADIANT workflow [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) also passed.
+**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The CI workflows are now split: Synthetic Lab uses only NumPy + pytest, while RADIANT has a separate PyTorch CPU workflow. Latest standalone Synthetic Lab run [48569322126](https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126) passed 30/30 tests plus compile and three CLI smoke checks; RADIANT workflow [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) also passed.
 
 ### Immediate priorities
 
@@ -117,7 +117,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 ### Scientific/engineering backlog
 
-- [ ] Replace the current event-window stress mask with separate exposure, response-severity and anomaly targets.
+- [x] Add separate stress exposure and simulator-derived effective process-limitation fields; independent anomaly targets and physiological validation remain open.
 - [ ] Couple nutrient, heat and water stress to observable canopy/reflectance pathways; avoid biomass-only effects.
 - [ ] Make planting, harvest, irrigation and management events configurable; avoid fixed harvest timing.
 - [ ] Add independent simulator equations and misspecified-physics negative controls.

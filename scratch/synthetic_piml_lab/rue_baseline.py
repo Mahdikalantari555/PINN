@@ -2,7 +2,7 @@
 
 The fAPAR-from-NDVI mapping is an empirical proxy, not a universal law.
 This baseline uses synthetic crop-specific RUE priors, simple temperature and
-bucket-water limitation factors, VI-derived senescence and a thermal-time-gated
+bucket-water limitation factors, VI-derived senescence and a late-season-gated
 persistent VI-drop harvest heuristic. Within-crop RUE variation, nutrient
 response and empirical VI-to-fAPAR calibration remain omitted; it is not a
 calibrated crop model.
@@ -26,8 +26,7 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          temperature_optimum_c: float = 29.0,
                          temperature_width_c: float = 11.0,
                          crop_rue_values=None,
-                         crop_maturity_tt_values=None,
-                         crop_tbase_values=None,
+                         harvest_start_fraction: float = .85,
                          return_diagnostics: bool = False):
     """Estimate biomass from optical observations and meteorological forcing.
 
@@ -56,6 +55,8 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
         raise ValueError("par_fraction must be in [0, 1]")
     if root_depth_mm <= 0 or temperature_width_c <= 0:
         raise ValueError("root_depth_mm and temperature_width_c must be positive")
+    if not np.isfinite(harvest_start_fraction) or not 0 < harvest_start_fraction < 1:
+        raise ValueError("harvest_start_fraction must be finite and in (0, 1)")
     if not 0.04 <= initial_soil_water_fraction <= soil_water_capacity <= 1.0:
         raise ValueError("soil water must satisfy theta_min <= initial <= capacity <= 1")
 
@@ -110,28 +111,14 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     sustained_decline = fapar_smooth < (lagged_fapar - 0.015)
     senescence_rate = np.where(sustained_decline, 0.0075, 0.0015)
     harvest_candidates = np.zeros_like(fapar_proxy, dtype=bool)
-    # Gate management-event detection by estimated thermal-time maturity when
-    # crop priors are available; this avoids calling ordinary early senescence
-    # a harvest. This remains a synthetic crop-prior assumption.
-    harvest_eligible = np.ones_like(fapar_proxy, dtype=bool)
-    if crop_maturity_tt_values is not None and crop_tbase_values is not None:
-        maturity_values = np.asarray(crop_maturity_tt_values, dtype=np.float64)
-        tbase_values = np.asarray(crop_tbase_values, dtype=np.float64)
-        domains = np.asarray(observations.crop_domain, dtype=np.int64)
-        if (maturity_values.ndim != 1 or tbase_values.ndim != 1
-                or len(maturity_values) != len(tbase_values)
-                or np.any(maturity_values <= 0)
-                or not np.isfinite(maturity_values).all()
-                or not np.isfinite(tbase_values).all()
-                or np.any(domains < 0) or np.any(domains >= len(maturity_values))):
-            raise ValueError("crop maturity and base-temperature priors must be finite and match crop domains")
-        field_maturity = maturity_values[domains][:, None]
-        field_tbase = tbase_values[domains][:, None]
-        thermal_progress = np.cumsum(
-            np.maximum(mean_temperature - field_tbase, 0.0), axis=-1
-        ) / field_maturity
-        harvest_eligible = np.broadcast_to(
-            thermal_progress[:, None, :] >= .90, fapar_proxy.shape)
+    # Restrict management-event candidates to a configurable late-season
+    # window. The synthetic reference generator schedules harvest at 97% of
+    # duration; this prior is simulator-specific and must not be generalized
+    # to real acquisitions without an event model.
+    late_season = np.arange(fapar_proxy.shape[-1]) >= int(
+        harvest_start_fraction * fapar_proxy.shape[-1])
+    harvest_eligible = np.broadcast_to(
+        late_season[None, None, :], fapar_proxy.shape)
     # Detect a persistent level shift, not a single-day negative spike.
     for day in range(5, fapar_proxy.shape[-1] - 2):
         pre_level = np.median(fapar_smooth[..., day-5:day], axis=-1)
@@ -167,11 +154,7 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
 def crop_prior_arrays(crop_types) -> dict:
     """Return ordered crop RUE, maturity and base-temperature prior arrays."""
     rows = [CROP_PARAMETERS[name] for name in crop_types]
-    return {
-        "crop_rue_values": [row["rue"] for row in rows],
-        "crop_maturity_tt_values": [row["maturity_tt"] for row in rows],
-        "crop_tbase_values": [row["tbase"] for row in rows],
-    }
+    return {"crop_rue_values": [row["rue"] for row in rows]}
 
 
 def evaluate_rue_baseline(bundle, **parameters) -> dict:

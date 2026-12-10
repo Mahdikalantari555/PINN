@@ -17,7 +17,7 @@ def test_growth_rhs_integrity_contract():
         target_independence(growth_rhs,inputs,"observed_ndvi"),
         stress_sensitivity(growth_rhs,inputs,("temp_factor","water_factor")),
         unit_consistency("g m-2","d","g m-2 d-1"),
-        physics_not_gated(RadiantConfig().dynamics_weight),
+        physics_not_gated(RadiantConfig().dynamics_weight, process_integrated=True),
         split_disjoint({("farm-a",1,2023)},{("farm-b",2,2025)}),
     )
 

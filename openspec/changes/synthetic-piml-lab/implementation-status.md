@@ -56,3 +56,12 @@
 - No official Sentinel-2, Landsat, thermal or SAR observation operator has been implemented.
 - No model has demonstrated reliable real-world crop-stress detection, ET estimation or synthetic-to-real transfer.
 - The current system is a research harness/prototype, not a completed scientific PINN laboratory.
+
+
+## Physics falsification control (2026-12-10)
+
+- Added a matched negative-control arm, `pinn_misspecified`, to the CPU-trainable growth experiment. It reverses the sign of APAR-driven biomass growth while retaining the same MLP, optimizer, seed, and training budget as the data-only and correctly signed physics arms.
+- Exposed the three-arm comparison through `physics-negative-control` CLI and added a CPU workflow smoke step.
+- The negative-control arm is explicitly marked as deliberately misspecified and must not be interpreted as a candidate model.
+- Dedicated PyTorch CPU workflow: [run 48614374981](https://github.com/Mahdikalantari555/PINN/actions/runs/48614374981) — **in progress at documentation time**. No performance conclusion is claimed until this run passes and the metrics are inspected.
+- This is a falsification diagnostic only. It does not repair the weak RUE formulation or demonstrate real-world physical validity.

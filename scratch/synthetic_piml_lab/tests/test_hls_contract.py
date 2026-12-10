@@ -28,6 +28,12 @@ def test_identical_band_codes_have_product_specific_roles():
     assert classify_hls_band("L30", "B09")["measurement"] == "toa_reflectance"
     assert classify_hls_band("S30", "B10")["measurement"] == "toa_reflectance"
     assert classify_hls_band("S30", "B11")["is_nbar"]
+    assert classify_hls_band("S30", "B02")["brdf_adjusted"]
+    assert classify_hls_band("S30", "B02")["bandpass_adjustment_applied"]
+    assert not classify_hls_band("S30", "B05")["bandpass_adjustment_applied"]
+    assert classify_hls_band("S30", "B05")["brdf_adjusted"]
+    assert not classify_hls_band("L30", "B09")["brdf_adjusted"]
+    assert classify_hls_band("L30", "B02")["harmonization_reference"] == "OLI"
 
 
 def test_thermal_brightness_temperature_cannot_enter_reflectance_stack():

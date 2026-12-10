@@ -87,6 +87,24 @@ def test_forecast_boundary_must_match_across_fields():
                               2: record("2025-10-01T01:00")})
 
 
+def test_forecast_builder_rejects_all_null_daily_lead():
+    hourly = {"time": ["2025-10-01T00:00", "2025-10-01T01:00"]}
+    for base in st.FC_BASE:
+        for lead in range(1, 8):
+            hourly[f"{base}_previous_day{lead}"] = [None, None]
+    rec = {"previous_runs_ecmwf_ifs": {"payload": {"hourly": hourly}}}
+    with pytest.raises(SystemExit, match="no finite value"):
+        st.build_forecast(rec)
+
+
+def test_observation_valid_fraction_is_bounded():
+    row = {"date": "2020-01-05", "sensor": "L30", "SAVI": 0.4,
+           "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.2,
+           "BT_K": 288.0, "RENDVI": np.nan}
+    with pytest.raises(SystemExit, match="valid_frac must be a fraction"):
+        st.collapse_observations([row])
+
+
 def test_duplicate_same_sensor_observation_is_rejected():
     row = {"date": "2020-01-05", "sensor": "L30", "SAVI": 0.4,
            "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.0,

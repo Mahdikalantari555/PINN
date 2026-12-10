@@ -39,6 +39,7 @@ def test_fapar_calibration_reports_primary_and_independent_twin_holdouts():
         assert report["n"] == 180
         assert np.isfinite(report["fixed_linear"]["rmse"])
         assert np.isfinite(report["isotonic_calibrated"]["rmse"])
+        assert np.isfinite(report["isotonic_savi"]["rmse"])
     assert "latent fAPAR is used only" in result["claim_boundary"]
 
 
@@ -59,6 +60,8 @@ def test_fapar_calibration_sweep_reports_paired_effects_and_rejects_seed_overlap
         assert effect["n_pairs"] == 3
         assert "not a significance test" in effect["interpretation"]
         assert result["aggregate"][condition]["fixed_linear"]["rmse"]["n_folds"] == 3
+        assert result["aggregate"][condition]["isotonic_savi"]["rmse"]["n_folds"] == 3
+        assert result["paired_effects"][condition]["isotonic_savi_minus_fixed_rmse"]["n_pairs"] == 3
     with pytest.raises(ValueError, match="unique and disjoint"):
         evaluate_fapar_calibration_seed_sweep(
             cfg, [831, 832], [841, 842], [851, 831], bins=8)

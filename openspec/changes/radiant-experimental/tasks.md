@@ -65,6 +65,11 @@
 - [x] Limit actual ET to water available above the model's lower soil-water bound after infiltration; expose continuous root-zone water-balance error in mm.
 - [ ] Execute the extreme-forcing water-balance test and independently review the water-balance boundary assumptions before changing R1.3 status.
 
+## 2026-12-10 harvest-allocation follow-up
+
+- [x] Expose canopy-removal and residue-return fractions as bounded configuration parameters and pass them through the daily rollout.
+- [ ] Replace provisional aggregate-biomass bookkeeping with crop-appropriate live biomass pools / trash / residue dynamics before making sugarcane harvest claims.
+
 ## Current implementation status
 
 The initial package, independent synthetic twin, trainer/evaluator skeleton, CLI and unit tests now exist under `scratch/experimental_wcfm/radiant/`; source-code presence is not gate completion. Current verification: 11 software tests pass in the repo `.venv`, targeted physics-integrity static audit has 0 findings, and the bounded twin CLI smoke passes. One epoch was exercised only with a test-only decoder and is not model evidence. Exact implementation/gate status is in `implementation-status.md`.

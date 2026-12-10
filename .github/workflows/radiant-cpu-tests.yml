@@ -1,0 +1,38 @@
+name: RADIANT CPU checks
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "scratch/experimental_wcfm/radiant/**"
+      - "scratch/audit/**"
+      - ".github/workflows/radiant-cpu-tests.yml"
+  pull_request:
+    paths:
+      - "scratch/experimental_wcfm/radiant/**"
+      - "scratch/audit/**"
+      - ".github/workflows/radiant-cpu-tests.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  radiant-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run RADIANT tests
+        run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
+      - name: Compile RADIANT package
+        run: python -m compileall -q scratch/experimental_wcfm/radiant
+      - name: Synthetic twin smoke
+        run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42

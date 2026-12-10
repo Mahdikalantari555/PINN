@@ -63,7 +63,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 - [ ] Resolve global physics-integrity stop: existing HIGH R3 at `scratch/train_residual.py:136`; do not alter unrelated code without scope.
 - [ ] Obtain independent physics-auditor review before any model training/acceptance; targeted RADIANT audit is clean but not independent.
-- [ ] Owner approve scope, spatial groups, embargo, cloud-scene policy, cloud degradation / kill thresholds, SRF artifacts and Stage-1/2 provenance before R0–R5.
+- [ ] Owner approve scope, spatial groups, embargo, cloud-scene policy, cloud degradation / kill thresholds, SRF artifacts and Stage-1/2 provenance before R0–R5. *(2026-12-10 partial: `Research/41_` records fail-closed scope + group+year-disjoint split only; embargo/cloud policy, thresholds, SRF files, `u2` dossier and MTL incidence remain open — real training stays blocked.)*
 - [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass.
 - [ ] Complete R1 water conservation/monotonicity/long-horizon stability/identifiability and R2 signed-event/contamination recovery metrics on disjoint approved twin seeds.
 - [ ] Complete R3 causal invariance, 64-pixel bounded CPU smoke, objective logs/ablation matrix; ask owner to authorize any longer run.

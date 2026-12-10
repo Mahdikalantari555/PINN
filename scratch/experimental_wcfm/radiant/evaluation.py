@@ -85,7 +85,8 @@ def real_data_preflight(required_paths,expected_hashes=None):
 def write_blocked_report(out_dir,preflight):
     out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
     p=out/"real_evaluation_status.json"; p.write_text(json.dumps(preflight,indent=2))
-    (out/"real_evaluation_status.md").write_text("# RADIANT real-data evaluation\n\n**Status: BLOCKED**\n\n"
+    (out/"real_evaluation_status.md").write_text("# RADIANT real-data evaluation\n\n**Status: " +
+        str(preflight.get("status","BLOCKED")) + "**\n\n"
         "No real-data metric was computed or written. Missing inputs: " + ", ".join(preflight.get("missing_inputs",[])) +
         ". Hash mismatches: " + ", ".join(preflight.get("hash_mismatch",[])) + ".\n")
     return p

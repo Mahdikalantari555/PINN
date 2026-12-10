@@ -130,7 +130,7 @@ Branch: `feat/radiant-validation-completion`
 - **Pending CI:** the declared software closure tolerance is 5e-4. This does not calibrate harvest/residue coefficients or prove crop-model validity.
 
 ### Gate D — independent audit
-- Added `scratch/audit/radiant_independent_audit.py`, which recomputes water and biomass/residue ledger identities from the process fluxes and edge-case states.
+- Added `scratch/audit/radiant_independent_audit.py`, which independently reimplements the candidate's scalar growth, senescence, harvest, stock-clipping and water-balance equations, then compares reconstructed states against candidate outputs.
 - Added the scalar audit to the CPU GitHub Actions workflow and documented an external reviewer sign-off record in `Research/physics_registry/radiant_validation_gates.md`.
 - **Boundary:** this is an independent executable cross-check within the repository, not an external human review. External sign-off remains outstanding.
 

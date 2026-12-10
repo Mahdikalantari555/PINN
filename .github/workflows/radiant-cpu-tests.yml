@@ -37,7 +37,7 @@ jobs:
           key: ${{ runner.os }}-pip-py311-cpu-v1
       - name: Install CPU test dependencies
         run: |
-          python -m pip install --disable-pip-version-check numpy pytest
+          python -m pip install --disable-pip-version-check numpy pytest scipy
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run RADIANT tests
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests

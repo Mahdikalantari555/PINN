@@ -55,7 +55,8 @@ def evaluate_ndvi_gap_strata(bundle, gap_lengths=(1, 3, 5, 10, 20),
                 "persistence": persistence_ndvi(
                     masked_observations.reflectance, masked_observations.observation_mask),
             }
-            # Evaluator-only target is accessed after both predictions exist.\n            target = bundle.evaluation_truth().ndvi
+            # Evaluator-only target is accessed after both predictions exist.
+            target = bundle.evaluation_truth().ndvi
             method_results = {}
             target_count = int(hidden.sum())
             for name, prediction in predictions.items():

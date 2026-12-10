@@ -76,3 +76,11 @@
 - **Sandbox vs Local Workstation:** `/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr`, `../thesis_implementation/`, and `../thesis_research/memory/` reside on the owner's local machine (not mounted in this cloud sandbox).
 - **Data Traps:** `lwir11` is TOA BT (not LST); `cycles/` boundaries are unvalidated; 57 `L30/S30` dual dates must collapse without double-counting; all 32 fields are contiguous in one estate (`LOFO` geographic independence limit).
 - **QC-confirmed facts (`Research/16_`, 2026-12-07):** fmask stored as **uint8** (provenance.json said float32 — corrected); `L30` water bit absent, `S30` water `0.32%`, snow in both; `2-px` erosion `112–141` px/field (1-px `≈172–205`); shared-band dual-sensor `r = 0.97–0.99` with S30 slightly lower reflectance; `L30` max gap `57 d` (`Δt>45 d` frac `0.64%`), S30 max `35 d` (`0%`).
+
+
+## 2026-12-10 — Curated skills and first RADIANT repair slice
+- Added curated research/engineering skills under `skills/`: remote sensing, geospatial analysis, scientific computing/data management, ML for science, reproducibility, experiment design, benchmark selection, reproducibility audit, and fast-anything. Upstream license texts and routing guide included. No package dependencies installed.
+- Implemented structural soil-water parameter ordering in RADIANT: `theta_wp < theta_fc` is now guaranteed by conditional parameterization. Evidence dossier: `Research/physics_registry/radiant_soil_water_params.md`.
+- Added a fail-closed true-forecast contract: future weather now requires explicit forecast-source metadata and per-day issue-time metadata; unknown-vintage/reanalysis forcing is rejected.
+- Commits: `289d0b6` (skills), `298c47c` (soil-water ordering), `b3d9210` (forecast-vintage guard).
+- Validation status: tests were added but not executed in the owner's geo environment; no GitHub Actions workflow is configured. Do not mark the repair OpenSpec tasks complete or run training until local tests, static physics audit, and independent physics-auditor review pass.

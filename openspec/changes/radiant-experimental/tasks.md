@@ -60,6 +60,11 @@
 - [x] Removed the duplicated residual-head penalty from the nominal dynamics loss; no independent process-closure loss is claimed.
 - [ ] Execute the newly added event-mass and loss-separation tests in the prescribed local environment; independently review event semantics and coefficients before changing R1/R2 gate status.
 
+## 2026-12-10 water-balance follow-up
+
+- [x] Limit actual ET to water available above the model's lower soil-water bound after infiltration; expose continuous root-zone water-balance error in mm.
+- [ ] Execute the extreme-forcing water-balance test and independently review the water-balance boundary assumptions before changing R1.3 status.
+
 ## Current implementation status
 
 The initial package, independent synthetic twin, trainer/evaluator skeleton, CLI and unit tests now exist under `scratch/experimental_wcfm/radiant/`; source-code presence is not gate completion. Current verification: 11 software tests pass in the repo `.venv`, targeted physics-integrity static audit has 0 findings, and the bounded twin CLI smoke passes. One epoch was exercised only with a test-only decoder and is not model evidence. Exact implementation/gate status is in `implementation-status.md`.

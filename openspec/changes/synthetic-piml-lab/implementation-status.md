@@ -83,3 +83,10 @@
   - Independent-twin mean RMSE: NN 123.03 ± 31.65; correct PIML 123.47 ± 31.79; wrong-sign PIML 123.44 ± 31.79 g m⁻². Mean paired ΔRMSE (PIML−NN) = +0.444; wrong−correct = −0.027.
 - Interpretation: the correct physics term yields a negligible in-domain change and slightly worse independent-generator transfer. The deliberately wrong-sign control is essentially indistinguishable from the correct arm. This falsification test therefore does **not** establish that the current evaluation/model discriminates physically correct from incorrect process constraints. Negative R² and tiny validation samples further preclude predictive claims.
 - These numbers are CI smoke diagnostics only, not a powered experiment or real-crop validation. The synthetic PIML remains **not ready for scientific use**; next work must address the structural formulation and identifiability before increasing model capacity.
+
+
+## RUE evidence dossier (2026-12-10)
+
+- Added `Research/physics_registry/synthetic_rue_growth.md`, based on inspected primary RUE literature, FAO BAMnut documentation, FAO AquaCrop v7.2 manual and a peer-reviewed regional AquaCrop evaluation.
+- The dossier records the dimensional form, input roles, validity boundaries, and a code-to-evidence audit. It identifies key structural mismatches: latent LAI-derived fAPAR in simulator truth vs NDVI-threshold proxy in the model; hidden pixel-level RUE heterogeneity; initial biomass mismatch/confounding; unvalidated bucket-to-water-factor mapping; generic temperature response; omitted nutrient effects; and simulator-specific harvest timing.
+- Decision: keep the current RUE module as a synthetic baseline only. Do not tune it further or increase NN capacity until the observation/process mismatch and identifiability issues are addressed. No real KSC training or claims are authorized by this dossier.

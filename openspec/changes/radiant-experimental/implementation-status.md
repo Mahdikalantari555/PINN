@@ -74,3 +74,12 @@
 - **R6: BLOCKED.** No calibration block, authorized locked test, alert alpha, LORD/SAFFRON or independent field labels. Conformal utility code alone is not anomaly calibration evidence.
 
 Open owner decisions remain: spatial block IDs (the 32 fields are one contiguous estate), embargo, cloudy-scene policy, numeric kill thresholds/cloud tolerance, SRF/provenance, Stage-1/2 source declarations and whether RADIANT remains experimental. No long training or locked-test access was performed. An independent physics-auditor verdict is unavailable here; the package must not be declared READY TO TRAIN or accepted.
+
+
+## CI verification update (2026-12-10; GitHub Actions)
+
+- Latest CPU workflow run: [run #20](https://github.com/Mahdikalantari555/PINN/actions/runs/48562057556) on commit `c2c07fd9a865bb342cbb9e33a54cc77a19c11d84`.
+- Result: **PASS** — 19 RADIANT tests passed; Python compile check passed; `radiant twin-smoke --pixels 4 --days 90 --seed 42` passed.
+- The run exposed and led to fixes for: residual-head input width (77 vs 78), drainage/ET availability ordering and water-budget accounting, and a stale objective weight key (`forecast` vs `masked_observation`). The physics contract was clarified: RADIANT embeds the process equations in the forward state transition, so a separate positive auxiliary physics-loss weight is not required for this specific C4 check; a disabled/unintegrated physics path still fails the audit.
+- Synthetic PIML Lab steps were skipped because `scratch/synthetic_piml_lab/` does not exist yet. The workflow does not claim that lab is implemented.
+- This is software/CI verification only. It does **not** pass R0–R6, validate crop coefficients, establish physical validity, or support real-world accuracy/stress claims. R1.3 remains NOT PASSED pending longer-horizon, monotonicity and independent conservation review.

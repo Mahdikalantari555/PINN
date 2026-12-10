@@ -31,6 +31,10 @@ def main(argv=None):
     ap.add_argument("--max-fields", type=int, default=None)
     ap.add_argument("--out-dir", default="scratch/results/local_run")
     args = ap.parse_args(argv)
+    # The Stage-0 fixture is schema/metadata-only, never a time-series input.
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from synthetic_piml_lab.make_stage0_fixture import reject_fixture_path
+    reject_fixture_path(args.zarr)
     common = ["--zarr", args.zarr]
     roi = ["--roi", args.roi]
     fields = (["--fields", args.fields] if args.fields else []) + (["--max-fields", str(args.max_fields)] if args.max_fields else [])

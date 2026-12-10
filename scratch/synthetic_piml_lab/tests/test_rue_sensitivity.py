@@ -16,7 +16,7 @@ def test_rue_sensitivity_is_reproducible_and_reports_local_parameter_curves():
         config, [191, 192], relative_perturbations=(-.1, 0, .1))
     assert first == second
     assert set(first["sensitivity"]) == {
-        "rue_g_mj", "ndvi_min", "ndvi_max",
+        "rue_g_mj", "initial_biomass_g_m2", "ndvi_min", "ndvi_max",
         "temperature_width_c", "initial_soil_water_fraction"}
     assert first["baseline_pooled_rmse"] >= 0
     for result in first["sensitivity"].values():

@@ -1,43 +1,65 @@
 """Small CPU-trainable NN and physics-regularized biomass models.
 
-The NN and PINN share the same MLP architecture and supervised synthetic
-training targets. The PINN adds a one-sided RUE/APAR upper-bound residual.
-This is a controlled prototype, not a fully mechanistic PINN.
+The NN and PIML model share the same MLP and supervised synthetic targets.
+The physics-regularized variant adds a discrete biomass mass-balance residual:
+observed-radiation APAR growth minus a simple phenology/senescence term.
+This remains a simplified PIML prototype, not a fully mechanistic PINN.
 """
 from __future__ import annotations
 
 import numpy as np
 from .metrics import regression_metrics
+from .physics import root_zone_bucket_step
 from .reconstruction import linear_interpolation_ndvi
+from .simulator import CROP_PARAMETERS
 
 
 def _feature_arrays(bundle):
     obs = bundle.training_view()
     ndvi = linear_interpolation_ndvi(obs.reflectance, obs.observation_mask)
     ndvi = np.nan_to_num(ndvi, nan=0.0, posinf=0.0, neginf=0.0)
-    weather = np.broadcast_to(obs.weather[:, None, :, :],
-                              (obs.weather.shape[0], ndvi.shape[1], ndvi.shape[2], 4))
-    day = np.broadcast_to(
-        np.linspace(0, 1, ndvi.shape[-1], dtype=np.float32)[None, None, :],
-        ndvi.shape)
+    nf, npix, ndays = ndvi.shape
+    weather = np.broadcast_to(obs.weather[:, None, :, :], (nf, npix, ndays, 4))
+    day = np.broadcast_to(np.linspace(0, 1, ndays, dtype=np.float32)[None, None, :], ndvi.shape)
     mask = obs.observation_mask.astype(np.float32)
     features = np.stack((
-        ndvi,
-        weather[..., 0] / 30.0,
-        weather[..., 1] / 45.0,
-        weather[..., 2] / 30.0,
-        weather[..., 3] / 10.0,
-        day,
-        mask,
+        ndvi, weather[..., 0] / 30.0, weather[..., 1] / 45.0,
+        weather[..., 2] / 30.0, weather[..., 3] / 10.0, day, mask,
     ), axis=-1).astype(np.float32)
+
     radiation = weather[..., 0].astype(np.float32)
-    fapar_proxy = np.clip((ndvi - .1) / .7, 0, 1).astype(np.float32)
-    return features, radiation, fapar_proxy
+    temperature = weather[..., 1].astype(np.float32)
+    precipitation = weather[..., 2].astype(np.float32)
+    et0 = weather[..., 3].astype(np.float32)
+    fapar = np.clip((ndvi - .1) / .7, 0, 1).astype(np.float32)
+    temperature_factor = np.exp(-((temperature - 29.0) / 11.0) ** 2).astype(np.float32)
+    crop_rue = np.asarray([
+        CROP_PARAMETERS[bundle.config.crop_types[int(domain)]]["rue"]
+        for domain in obs.crop_domain
+    ], dtype=np.float32)[:, None, None]
+
+    # Reconstruct a transparent one-layer water limitation proxy from weather.
+    theta = np.full((nf, npix), .29, dtype=np.float64)
+    water_factor = np.zeros((nf, npix, ndays), dtype=np.float32)
+    for t in range(ndays):
+        demand = et0[:, :, t] * (.35 + .85 * fapar[:, :, t])
+        theta, _, _, _ = root_zone_bucket_step(
+            theta, precipitation[:, :, t], demand, .34,
+            root_depth_mm=1000.0, theta_min=.04)
+        water_factor[:, :, t] = np.clip((theta - .08) / .22, 0, 1)
+
+    expected_growth = (
+        crop_rue * .48 * radiation * fapar * temperature_factor * water_factor
+    ).astype(np.float32)
+    ndvi_delta = np.diff(ndvi, axis=-1, prepend=ndvi[..., :1])
+    senescence_rate = np.where(ndvi_delta < -.002, .0075, .0015).astype(np.float32)
+    physics_valid = np.abs(ndvi_delta) < .15  # mask abrupt harvest-like optical drops
+    return features, expected_growth, senescence_rate, physics_valid
 
 
 def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
                        epochs: int = 100, learning_rate: float = 2e-3,
-                       physics_weight: float = 0.2, seed: int = 42) -> dict:
+                       physics_weight: float = 1.0, seed: int = 42) -> dict:
     """Train on one generator and evaluate on a separate bundle/generator."""
     if model_kind not in ("nn", "pinn"):
         raise ValueError("model_kind must be 'nn' or 'pinn'")
@@ -52,8 +74,8 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     torch.set_num_threads(1)
     torch.manual_seed(int(seed))
     np.random.seed(int(seed))
-    x_train, rs_train, fapar_train = _feature_arrays(training_bundle)
-    x_val, _, _ = _feature_arrays(validation_bundle)
+    x_train, growth_train, senescence_train, valid_physics_train = _feature_arrays(training_bundle)
+    x_val, _, _, _ = _feature_arrays(validation_bundle)
     y_train = training_bundle.evaluation_truth().biomass_g_m2.astype(np.float32)
     y_val = validation_bundle.evaluation_truth().biomass_g_m2.astype(np.float32)
 
@@ -73,8 +95,9 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     optimizer = torch.optim.Adam(model.parameters(), lr=learning_rate)
     tx = torch.from_numpy(x_train)
     ty = torch.from_numpy(y_train / 500.0)
-    trs = torch.from_numpy(rs_train)
-    tfapar = torch.from_numpy(fapar_train)
+    t_growth = torch.from_numpy(growth_train[..., 1:])
+    t_senescence = torch.from_numpy(senescence_train[..., 1:])
+    t_valid_physics = torch.from_numpy(valid_physics_train[..., 1:])
     scale = 500.0
     history = []
     for _ in range(epochs):
@@ -84,10 +107,12 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
         data_loss = torch.mean(((pred - ty * scale) / scale) ** 2)
         physics_loss = torch.zeros((), dtype=torch.float32)
         if model_kind == "pinn":
-            delta = pred[..., 1:] - pred[..., :-1]
-            apar_upper = 3.8 * .48 * trs[..., 1:] * tfapar[..., 1:]
-            violation = torch.relu(delta - apar_upper) / scale
-            physics_loss = torch.mean(violation ** 2)
+            delta_pred = pred[..., 1:] - pred[..., :-1]
+            senescence = torch.relu(pred[..., :-1] - 30.0) * t_senescence
+            expected_delta = t_growth - senescence
+            residual = (delta_pred - expected_delta) / scale
+            if torch.any(t_valid_physics):
+                physics_loss = torch.mean(residual[t_valid_physics] ** 2)
         total_loss = data_loss + (physics_weight * physics_loss if model_kind == "pinn" else 0.0)
         total_loss.backward()
         optimizer.step()
@@ -99,21 +124,26 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
 
     model.eval()
     with torch.no_grad():
+        train_prediction = (model(tx) * scale).cpu().numpy()
         validation_prediction = (model(torch.from_numpy(x_val)) * scale).cpu().numpy()
+    train_valid = np.isfinite(y_train) & np.isfinite(train_prediction)
     valid = np.isfinite(y_val) & np.isfinite(validation_prediction)
     metrics = regression_metrics(y_val[valid], validation_prediction[valid])
+    train_metrics = regression_metrics(y_train[train_valid], train_prediction[train_valid])
     return {
         "model": model_kind,
         "architecture": "shared_temporal_pointwise_mlp_7x48x24x1",
+        "physics_constraint": "discrete_biomass_balance_rue_apar_minus_senescence",
         "epochs": int(epochs),
         "learning_rate": float(learning_rate),
         "physics_weight": float(physics_weight if model_kind == "pinn" else 0.0),
         "train_pixels": int(y_train.shape[0] * y_train.shape[1]),
         "validation_pixels": int(y_val.shape[0] * y_val.shape[1]),
         "n_validation": int(valid.sum()),
+        "train_metrics": train_metrics,
         "metrics": metrics,
         "final_losses": history[-1],
-        "training_history": history,
+        "physics_valid_fraction": float(valid_physics_train[..., 1:].mean()),
         "claim_boundary": "synthetic-only; supervised model trained on synthetic biomass, cross-generator holdout required",
     }
 
@@ -126,8 +156,8 @@ def compare_trainable_growth_models(training_bundle, validation_bundle, **kwargs
                                      model_kind="pinn", **kwargs)
     return {
         "application": "04_rue_informed_growth",
-        "protocol": "matched_supervised_nn_vs_rue_upper_bound_pinn",
+        "protocol": "matched_supervised_nn_vs_rue_mass_balance_piml",
         "models": {"nn": nn_result, "pinn": pinn_result},
-        "comparison_note": "The PINN adds only a one-sided radiation-supported growth bound; it is not a full mechanistic PINN.",
+        "comparison_note": "The physics-regularized model adds a discrete RUE/APAR growth-minus-senescence residual; this is a simplified PIML model, not a full mechanistic PINN.",
         "claim_boundary": "synthetic-only; independent generator holdout, not real crop validation",
     }

@@ -87,6 +87,15 @@ def classify_hls_band(product: str, band_code: str) -> dict:
             or code in _BANDPASS_ADJUSTED[str(product).upper()]
             else "native"
         ),
+        "source_data_type": "int16",
+        "source_scale_factor": (
+            0.01 if measurement == "apparent_brightness_temperature" else 0.0001
+        ),
+        "source_fill_value": -9999,
+        "source_units": (
+            "degree_Celsius" if measurement == "apparent_brightness_temperature"
+            else "reflectance"
+        ),
     }
 
 

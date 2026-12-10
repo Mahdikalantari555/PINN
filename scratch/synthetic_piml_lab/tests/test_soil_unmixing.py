@@ -52,16 +52,20 @@ def test_oracle_clear_mask_is_an_upper_bound_not_a_model_input():
     unfiltered = estimate_soil_specific_fvc(
         obs.reflectance, obs.observation_mask, min_observations=20)
     oracle_clear = obs.observation_mask & ~truth.cloud_mask
-    filtered = estimate_soil_specific_fvc(
+    qa_clear = obs.clear_observation_mask
+    qa_filtered = estimate_soil_specific_fvc(
+        obs.reflectance, qa_clear, min_observations=20)
+    oracle_filtered = estimate_soil_specific_fvc(
         obs.reflectance, oracle_clear, min_observations=20)
     target = _true_fvc(bundle)
     errors = []
-    for result in (unfiltered, filtered):
+    for result in (unfiltered, qa_filtered, oracle_filtered):
         mask = np.isfinite(result["fvc"])
         errors.append(float(np.sqrt(np.mean((result["fvc"][mask] - target[mask]) ** 2))))
-    # The clear mask uses evaluator-only cloud truth: this is an upper bound,
-    # not evidence that the operational observation interface has QA.
+    # Imperfect model-facing QA should improve over acquisition-only masking.
+    # Evaluator-only cloud truth is an oracle upper bound, never a model input.
     assert errors[1] < errors[0]
+    assert errors[2] < errors[1]
 
 
 def test_unidentifiable_endmembers_fail_closed():
@@ -80,3 +84,50 @@ def test_soil_specific_fvc_rejects_bad_shapes_and_quantiles():
             np.zeros((1, 1, 8, 3)), np.ones((1, 1, 8), dtype=bool),
             soil_quantile=0.9, vegetation_quantile=0.1,
         )
+
+
+
+def test_cloud_qa_commission_and_omission_rates_are_explicit():
+    cfg = SimulationConfig(
+        n_fields=8, pixels_per_field=10, days=100, seed=1903,
+        crop_types=("sugarcane",), cloud_probability=0.25,
+        missing_probability=0.0, optical_noise_std=0.0,
+        cloud_qa_false_negative_rate=0.10,
+        cloud_qa_false_positive_rate=0.02,
+    )
+    bundle = generate_dataset(cfg)
+    obs = bundle.training_view()
+    truth = bundle.evaluation_truth()
+    flagged = obs.cloud_qa_mask
+    cloud = truth.cloud_mask
+    omission = float(np.mean(~flagged[cloud]))
+    commission = float(np.mean(flagged[~cloud]))
+    assert 0.08 < omission < 0.12
+    assert 0.015 < commission < 0.025
+    assert np.array_equal(obs.clear_observation_mask, obs.observation_mask & ~flagged)
+
+
+def test_changing_qa_error_rates_does_not_change_process_or_sensor_truth():
+    common = dict(
+        n_fields=2, pixels_per_field=4, days=80, seed=1904,
+        crop_types=("maize",), cloud_probability=0.2,
+        missing_probability=0.05, optical_noise_std=0.002,
+    )
+    good_qa = generate_dataset(SimulationConfig(
+        **common, cloud_qa_false_negative_rate=0.0,
+        cloud_qa_false_positive_rate=0.0))
+    inverted_qa = generate_dataset(SimulationConfig(
+        **common, cloud_qa_false_negative_rate=1.0,
+        cloud_qa_false_positive_rate=1.0))
+    np.testing.assert_array_equal(
+        good_qa.evaluation_truth().biomass_g_m2,
+        inverted_qa.evaluation_truth().biomass_g_m2,
+    )
+    np.testing.assert_array_equal(
+        good_qa.training_view().reflectance,
+        inverted_qa.training_view().reflectance,
+    )
+    assert not np.array_equal(
+        good_qa.training_view().cloud_qa_mask,
+        inverted_qa.training_view().cloud_qa_mask,
+    )

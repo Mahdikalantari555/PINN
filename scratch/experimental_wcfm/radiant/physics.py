@@ -105,6 +105,13 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     # Senesced biomass moves into the dead/brown pool; decomposition is explicit.
     R_next=(R-residue_decay+senescence).clamp(0,3000)
     biomass_balance_error=B_next+R_next-(B+R+growth-residue_decay)
+    # Explicitly account for stock-cap losses. A clipped stock is not silently
+    # treated as conserved: the excess is reported as an outflow in the ledger.
+    biomass_clip_loss=(B+growth-senescence-B_next).clamp_min(0)
+    residue_clip_loss=(R-residue_decay+senescence-R_next).clamp_min(0)
+    continuous_clip_loss=biomass_clip_loss+residue_clip_loss
+    continuous_mass_balance_error=(B_next+R_next+residue_decay+continuous_clip_loss
+                                   -(B+R+growth))
     nxt=torch.stack((B_next,Cab_next,Cw_next,theta_next,theta_s_next,flood_next,R_next),dim=-1)
     # Event jumps (expected relaxed effects), applied after continuous dynamics.
     # Planting is an event indicator, not an instantaneous biomass destruction term.
@@ -118,8 +125,16 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     exported_biomass=removed_biomass-residue_input
     residue_before_event=nxt[...,6]
     Bp=(biomass_before_event-removed_biomass).clamp(0,6000)
-    Rp=(residue_before_event+residue_input).clamp(0,3000)
+    residue_raw_event=residue_before_event+residue_input
+    biomass_raw_event=biomass_before_event-removed_biomass
+    Rp=residue_raw_event.clamp(0,3000)
+    Bp=biomass_raw_event.clamp(0,6000)
+    event_clip_loss=(biomass_raw_event-Bp).clamp_min(0)+(residue_raw_event-Rp).clamp_min(0)
     event_mass_balance_error=Bp+Rp+exported_biomass-(biomass_before_event+residue_before_event)
+    event_mass_balance_error_closed=(Bp+Rp+exported_biomass+event_clip_loss
+                                     -(biomass_before_event+residue_before_event))
+    final_mass_balance_error=(Bp+Rp+residue_decay+continuous_clip_loss+
+                              event_clip_loss+exported_biomass-(B+R+growth))
     thp=nxt[...,3]
     fp=(nxt[...,5]+flood_event*(1-nxt[...,5])).clamp(0,1)
     # Planting and unknown-event probabilities do not impose arbitrary state jumps.
@@ -140,7 +155,14 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
                 "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"irrigation_mm":irrigation_mm,
                 "biomass_balance_error":biomass_balance_error,
+                "continuous_mass_balance_error":continuous_mass_balance_error,
                 "event_mass_balance_error":event_mass_balance_error,
+                "event_mass_balance_error_closed":event_mass_balance_error_closed,
+                "final_mass_balance_error":final_mass_balance_error,
+                "biomass_clip_loss":biomass_clip_loss,"residue_clip_loss":residue_clip_loss,
+                "continuous_clip_loss":continuous_clip_loss,"event_clip_loss":event_clip_loss,
+                "biomass_pre_event":biomass_before_event,"residue_pre_event":residue_before_event,
+                "biomass_post_event":Bp,"residue_post_event":Rp,
                 "residue_input":residue_input,"biomass_exported":exported_biomass,
                 "residue_decay":residue_decay,"residual":g}
 

@@ -31,12 +31,15 @@ def prosail_reference(features,srf:SpectralResponse):
     x=np.asarray(features,dtype=float)
     if x.ndim!=2 or x.shape[1]!=15 or not np.isfinite(x).all(): raise ValueError("PROSAIL features must be finite [N,15]")
     if srf.wavelengths_nm[0]<400 or srf.wavelengths_nm[-1]>2500: raise ValueError("SRF outside PROSAIL 400-2500 nm grid")
-    idx=np.rint(srf.wavelengths_nm-400).astype(int); spec=[]
+    spec=[]
     for row in x:
         n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0=row
         y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
             ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
-        spec.append(srf.response@y[idx])
+        sampled=np.interp(srf.wavelengths_nm,np.arange(400.,2501.),y)
+        numerator=np.trapz(srf.response*sampled[None,:],x=srf.wavelengths_nm,axis=1)
+        denominator=np.trapz(srf.response,x=srf.wavelengths_nm,axis=1)
+        spec.append(numerator/denominator)
     return np.asarray(spec,dtype=np.float32)
 
 

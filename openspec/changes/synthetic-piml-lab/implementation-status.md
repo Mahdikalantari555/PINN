@@ -172,3 +172,11 @@
 - Critical limitation: endmembers are fitted from the full per-pixel time series, so the method is retrospective/transductive. It cannot be called a causal or prospective estimator.
 - FVC is not fAPAR/LAI/biomass. No conversion to APAR is implemented.
 - CI result and any failure interpretation will be recorded after the new tests complete.
+
+### Soil-specific temporal FVC unmixing — CI verification (2026-12-10)
+
+- Synthetic PIML CPU workflow [48625105775](https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775) — **PASS** after preserving the independent-twin negative-transfer result as an expected diagnostic. All package tests, compile and existing NumPy CLI smokes passed.
+- Primary-generator FVC diagnostic is below the 0.12 test threshold. The independent twin remains in the 0.18–0.26 regression band; the first observed value was RMSE 0.2220709. This is a known failure of transfer, not an accepted model result.
+- The cloud-clear comparison uses evaluator-only cloud truth as an oracle upper bound; current model-facing observations still lack QA. No operational cloud QA has been implemented.
+- The module remains retrospective and per-pixel endmember estimates use the full time series. No causal/forecasting claim is permitted.
+- Independent physics-auditor review has not been completed; no training or real-data use is authorized.

@@ -45,3 +45,5 @@ jobs:
         run: python -m compileall -q scratch/experimental_wcfm/radiant
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
+      - name: Independent scalar-ledger audit
+        run: PYTHONPATH=scratch/experimental_wcfm python scratch/audit/radiant_independent_audit.py

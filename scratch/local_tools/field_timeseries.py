@@ -13,7 +13,7 @@ import numpy as np
 
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                         evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr,
+                         evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, sha256_file,
                          qa_invalid, rendvi, savi, utc_now, write_json)
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -133,11 +133,14 @@ def main(argv=None):
     df = pd.DataFrame(long_rows)
     csv_path = out_dir / "field_timeseries.csv"
     df.to_csv(csv_path, index=False)
-    pd.DataFrame(summary).to_csv(out_dir / "field_summary.csv", index=False)
+    summary_path = out_dir / "field_summary.csv"
+    pd.DataFrame(summary).to_csv(summary_path, index=False)
     write_json(out_dir / "run_manifest.json", {
         "created_utc": utc_now(), "git_sha": git_sha(), "zarr": args.zarr, "roi": args.roi,
         "erode_m": args.erode_m, "fields": sorted(df["field"].unique().tolist()) if len(df) else [],
-        "n_rows": int(len(df)), "claim_level": "[design-only] raw channels — NOT a stress claim",
+        "n_rows": int(len(df)), "csv": str(csv_path), "csv_sha256": sha256_file(csv_path),
+        "summary_csv": str(summary_path), "summary_sha256": sha256_file(summary_path),
+        "claim_level": "[design-only] raw channels — NOT a stress claim",
     })
     print(f"[csv] {csv_path}")
     return 0

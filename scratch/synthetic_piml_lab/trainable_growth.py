@@ -328,5 +328,5 @@ def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
         "folds": folds,
         "aggregate": aggregate,
         "paired_effects": paired_effects,
-        "claim_boundary": "synthetic-only; paired descriptive robustness and falsification diagnostic, not real crop validation",
+        "claim_boundary": "synthetic-only; small-sample paired descriptive robustness and falsification diagnostic, not real crop validation",
     }

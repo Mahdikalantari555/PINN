@@ -1,4 +1,7 @@
 # MEMORY.md — PINN Research Workspace Memory
+**Latest 2026-12-10 water/stock conservation patch:** On `main`, irrigation events are now a 25 mm input flux included in the root-zone water budget (instead of a post-step theta increment); residual discrepancy corrections are masked away from standing biomass, root-zone water and residue stocks. Added regression tests for irrigation water balance and stock invariance; not executed in this GitHub-only session. R1 remains NOT PASSED; irrigation amount and harvest/residue fractions remain provisional. Commits: `5b7e5b0`, `9fdc689`, `3c866bd`, `1d3582b`.
+
+
 **Latest 2026-12-10 causal-training audit:** On `main`, removed terminal `future` masking from trainer sampling because the model rollout still receives realized daily weather; renamed the held-out acquisition loss/weight to `masked_observation` / `masked_observation_weight`, so it is not misrepresented as forecast skill. Added tests for allowed training masks and objective naming; tests remain unexecuted in this GitHub-only session. Event detection remains experimental: event sparsity is not event supervision, and planting/unknown have no process jump. R2 remains NOT PASSED. Recent commits: `4bddcb3`, `181dc14`, `47291a3`, `5a02a94`, `a899d6f`, `bc78ec0`, `f7adda0`, `b17c088`, `eedbf25`, `e1ee236`, `1f2129f`.
 
 

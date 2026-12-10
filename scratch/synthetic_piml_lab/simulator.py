@@ -39,8 +39,10 @@ class SimulationConfig:
             raise ValueError(f"crop_types must be selected from {tuple(CROP_PARAMETERS)}")
         if self.stress_type not in ("none", "water", "heat", "nutrient"):
             raise ValueError("unsupported stress_type")
-        if self.stress_start_day < 0 or self.stress_duration_days < 0 or self.stress_start_day >= self.days:
-            raise ValueError("stress window must be non-negative and start before simulation end")
+        if self.stress_start_day < 0 or self.stress_duration_days < 0:
+            raise ValueError("stress window must be non-negative")
+        if self.stress_type != "none" and self.stress_duration_days > 0 and self.stress_start_day >= self.days:
+            raise ValueError("an active stress window must start before simulation end")
         if not 0 <= self.stress_severity <= 1:
             raise ValueError("stress_severity must be in [0, 1]")
         for name in ("cloud_probability", "missing_probability"):

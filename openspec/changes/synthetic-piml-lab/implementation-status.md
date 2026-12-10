@@ -212,3 +212,9 @@
 - NumPy workflow [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753): **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
 - PyTorch workflow [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730): **PASS**; CPU training, cross-crop transfer, paired three-arm and misspecified-physics falsification passed.
 - Real archive validation remains open: actual KSC Zarr aliases, scene metadata, stored dtype/scales/fill and Fmask values are not inspected.
+
+## HLS/FVC interface compatibility fix (2026-12-10)
+
+- `soil_unmixing.py` now accepts NaN fill values outside the supplied valid mask and negative valid surface reflectance; valid samples must remain finite. No clipping to [0,1] is performed before endmember fitting.
+- Regression test added for masked fill and negative reflectance.
+- NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; compile and CLI smokes passed; static audit 0 HIGH, 1 MEDIUM, 0 waived.

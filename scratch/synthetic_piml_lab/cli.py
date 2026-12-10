@@ -5,6 +5,7 @@ import numpy as np
 from .experiments import evaluate_ndvi_reconstruction
 from .manifest import build_manifest, write_manifest
 from .rue_baseline import evaluate_rue_baseline
+from .rue_calibration import calibrate_rue_baseline
 from .simulator import SimulationConfig, generate_dataset
 
 
@@ -23,11 +24,15 @@ def main() -> None:
     smoke = sub.add_parser("smoke", help="generate data and validate simulator contracts")
     baseline = sub.add_parser("ndvi-baseline", help="evaluate interpolation baselines on missing NDVI dates")
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
+    rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
+    _add_simulation_args(rue_cal)
+    rue_cal.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102, 103])
+    rue_cal.add_argument("--validation-seeds", type=int, nargs="+", default=[201, 202, 203])
     _add_simulation_args(smoke)
     _add_simulation_args(baseline)
     _add_simulation_args(rue)
     args = parser.parse_args()
-    bundle = generate_dataset(SimulationConfig(
+    config = SimulationConfig(
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress,
     ))

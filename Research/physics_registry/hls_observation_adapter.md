@@ -34,3 +34,7 @@ No archive discovery, Zarr reading, CRS handling, spatial resampling, reprojecti
 ## Required next validation
 
 Under the separately authorized Stage-0 read-only scope, inspect real L30/S30 Zarr array names, metadata, dtype, scale/offset and fill values. Map aliases only after checking product identifiers and scene metadata. Then run the adapter on a small sample of scenes, compare outputs against source metadata and independent QA counts, and only then promote archive integration.
+
+## Integration regression
+
+The adapter-to-FVC path is now covered end-to-end with [field, pixel, time] arrays: semantic blue/red/narrow-NIR channels are selected by role, Fmask cloud and QA-nodata observations are excluded through `clear_observation_mask`, and NaN fill values do not leak into valid FVC estimates. This is a synthetic contract test, not a real archive validation.

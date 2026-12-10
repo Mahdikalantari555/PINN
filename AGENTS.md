@@ -9,6 +9,18 @@ Scope: `/home/mahdi/RS/Thesis/PINN` is the working repo for a physics-guided/pro
 - **Challenge weak premises before building.** Flag leakage, circularity, proxy-vs-truth gaps, train/test contamination, and agronomic/statistical mistakes explicitly (file:line, impact, fix). "PINN/physics-guided" here means process-constrained/residual (GDD/FAO-56/light-use style), not PDE-solving PINN and not "physical consistency" against model-derived products.
 - **Reproducibility minimum.** For any produced result, record command, env, seed(s), data paths, git SHA, and output paths; prefer executable evidence over prose.
 
+## Physics Integrity Gate (Binding, added 2026-12-09)
+
+Added after the 2026-12-09 review found target leakage, locked stress factors, unit/time mismatch, a learnable physics gain and train-set scoring in `scratch/train_real_pinn.py` despite a passing gradient test (`Research/34_`). Applies in **both** execution profiles to any code that defines a model, a physics RHS, a loss or an evaluation.
+
+1. **Run the gate before** handing the owner a training command, before committing model/loss/eval code, and before writing any metric to `done.md`/`MEMORY.md`/`Research/`: `python -X utf8 scratch/audit/physics_audit.py` (static rules R1–R8) and the model's pytest using `scratch/audit/physics_contract.py` (C1 target independence, C2 stress sensitivity, C3 units, C4 physics not gated, C5 split disjoint). Procedure: `skills/physics-integrity-audit/SKILL.md`.
+2. **Open HIGH finding = stop condition** (same weight as the four stop conditions below). Waive only with `# audit-ok: R<n> <scientific reason>` on the line; convenience reasons ("smoke", "for now", "placeholder") are rejected.
+3. **Independent review:** before training or reporting, invoke the read-only `physics-auditor` agent (`agents/physics-auditor.md`; copy to `.opencode/agent/`). Its verdict `READY TO TRAIN` is required; the implementing agent may not self-certify.
+4. **A passing gradient test is not evidence of correct physics.** Never cite it as such.
+5. **`ARCHITECTURE.md` is the architecture source of truth.** Update its component table, equations/units, data flow and Defect Register in the same commit as any model change; append to its change log. Code that disagrees with ARCHITECTURE.md is a defect.
+6. **Every reported number** names its held-out split and the strongest baseline run in the same harness (for NDVI gap-fill: calendar interpolation, MAE 0.0191635, `done.md`).
+7. Any new defect class found in review becomes a new audit rule with positive/negative tests.
+
 ## Execution Profiles (Light by Default)
 
 Added 2026-12-07 to keep rigor proportional to risk. The Truthfulness Contract above stays binding in **both** profiles; this section only controls how much process ceremony a task needs.
@@ -62,6 +74,8 @@ Adapted from `DietrichGebert/ponytail` (`full` mode) and tailored to this CPU-on
 
 ## Repo Map & Boundaries
 
+- `ARCHITECTURE.md` — living architecture record (components, equations+units, data flow, defect register, change log); see Physics Integrity Gate.
+- `scratch/audit/`, `skills/physics-integrity-audit/`, `agents/physics-auditor.md` — physics-integrity gate (static audit, runtime contract, procedure, reviewer agent).
 - `MEMORY.md`, `todo.md`, `done.md` — living project memory (always keep updated), future/open tasks (`todo.md` only), and dated completed-task ledger (`done.md`).
 - `Research/` — design/review notes (`00`–`15`, `README.md`), including `12_Early_Warning_Proposal.md`, `13_External_Search_Literature_Log.md`, `14_PISSM_Mathematical_Formulation.md`, and `15_Evaluation_Protocol_And_Preregistration.md`. `Research/09_Research_Question_Prompt.md` is an older handover prompt kept consistent with the data constraint.
 - `cycles/` — reproducible HLS 32-field extraction (`extract_cycles.py`, `detect_savi.py`, parquet/json/md/png outputs). Subset-specific; not the deployed v2 detector.

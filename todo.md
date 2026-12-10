@@ -7,6 +7,19 @@
 
 ---
 
+## Physics Integrity Fixes (2026-12-09, blocking any retraining — `Research/34_`)
+
+- [ ] F0 Run on owner machine: `python -X utf8 -m pytest scratch/test_physics_audit.py` and `python -X utf8 scratch/audit/physics_audit.py`; install agent `cp agents/physics-auditor.md .opencode/agent/`.
+- [ ] F1 days as clock + dimensionless state / units (D3, D4)
+- [ ] F2 fAPAR from model state, PAR from real Rs, remove fixed_par (D1, D2)
+- [ ] F3 learnable monotone 1-input f_W from FAO-56 deficit; drop f_VPD until causal VPD (D5)
+- [ ] F4 remove learnable physics gain (D6)
+- [ ] F5 encoder sees masked observations; B from integrated core with harvest reset (D7)
+- [ ] Twin identifiability test with independent AquaCrop-style generator
+- [ ] F6 single harness, 2025 + spatial-block splits, all arms incl. calendar interpolation, ≥3 seeds (D8, D10)
+- [ ] F7 residual GRU: real physics term or rename as non-physics baseline (D9)
+- [ ] F8 paths via PINN_ROOT (D11) · F9 cell weather + causal VPD (D12) · F10 ET no-prior ablation (D13)
+
 ## Next Session Priority (`جلسهٔ بعدی — مهم‌ترین کارها به ترتیب`)
 
 1. **Supervisor Meeting & Consultation Capture:** Interim synthetic summary ready in `scratch/results/scratch_report.md` + minimal synthetic figures in `scratch/results/figures/synthetic/` (2026-12-07, `[design-only]`); review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance. Local read-only raw-channel figures (`scratch/pissm_visualize.py --zarr ...`) require the local `geo` env and the G1 decision before interpretation.

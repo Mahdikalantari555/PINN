@@ -55,3 +55,13 @@ def test_zero_severity_is_not_labeled_as_active_stress():
         days=60, stress_type="heat", stress_start_day=10,
         stress_duration_days=20, stress_severity=0.0))
     assert not bundle.truth.stress_mask.any()
+
+def test_heat_stress_suppresses_growth_and_latent_states_stay_bounded():
+    common = dict(n_fields=2, pixels_per_field=6, days=120, seed=31,
+        stress_start_day=40, stress_duration_days=30, stress_severity=.75)
+    healthy = generate_dataset(SimulationConfig(**common, stress_type="none"))
+    stressed = generate_dataset(SimulationConfig(**common, stress_type="heat"))
+    assert np.mean(stressed.truth.biomass_g_m2[:, :, -2]) < np.mean(healthy.truth.biomass_g_m2[:, :, -2])
+    assert np.all((stressed.truth.soil_water_fraction >= .04) &
+                  (stressed.truth.soil_water_fraction <= .46))
+    assert np.isfinite(stressed.truth.ndvi).all()

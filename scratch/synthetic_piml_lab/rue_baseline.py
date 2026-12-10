@@ -24,6 +24,8 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          temperature_optimum_c: float = 29.0,
                          temperature_width_c: float = 11.0,
                          crop_rue_values=None,
+                         crop_maturity_tt_values=None,
+                         crop_tbase_values=None,
                          return_diagnostics: bool = False):
     """Estimate biomass from optical observations and meteorological forcing.
 
@@ -106,11 +108,33 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     sustained_decline = fapar_smooth < (lagged_fapar - 0.015)
     senescence_rate = np.where(sustained_decline, 0.0075, 0.0015)
     harvest_candidates = np.zeros_like(fapar_proxy, dtype=bool)
+    # Gate management-event detection by estimated thermal-time maturity when
+    # crop priors are available; this avoids calling ordinary early senescence
+    # a harvest. This remains a synthetic crop-prior assumption.
+    harvest_eligible = np.ones_like(fapar_proxy, dtype=bool)
+    if crop_maturity_tt_values is not None and crop_tbase_values is not None:
+        maturity_values = np.asarray(crop_maturity_tt_values, dtype=np.float64)
+        tbase_values = np.asarray(crop_tbase_values, dtype=np.float64)
+        domains = np.asarray(observations.crop_domain, dtype=np.int64)
+        if (maturity_values.ndim != 1 or tbase_values.ndim != 1
+                or len(maturity_values) != len(tbase_values)
+                or np.any(maturity_values <= 0)
+                or not np.isfinite(maturity_values).all()
+                or not np.isfinite(tbase_values).all()
+                or np.any(domains < 0) or np.any(domains >= len(maturity_values))):
+            raise ValueError("crop maturity and base-temperature priors must be finite and match crop domains")
+        field_maturity = maturity_values[domains][:, None]
+        field_tbase = tbase_values[domains][:, None]
+        thermal_progress = np.cumsum(
+            np.maximum(mean_temperature - field_tbase, 0.0), axis=-1
+        ) / field_maturity
+        harvest_eligible = np.broadcast_to(
+            thermal_progress[:, None, :] >= .90, fapar_proxy.shape)
     # Detect a persistent level shift, not a single-day negative spike.
     for day in range(5, fapar_proxy.shape[-1] - 2):
         pre_level = np.median(fapar_smooth[..., day-5:day], axis=-1)
         post_level = np.median(fapar_smooth[..., day:day+3], axis=-1)
-        harvest_candidates[..., day] = (pre_level - post_level) > 0.15
+        harvest_candidates[..., day] = ((pre_level - post_level) > 0.15) & harvest_eligible[..., day]
     # At most one harvest per pixel: keep only the first persistent drop.
     first_event = np.argmax(harvest_candidates, axis=-1)
     has_event = np.any(harvest_candidates, axis=-1)
@@ -127,6 +151,9 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     if return_diagnostics:
         diagnostics = {
             "harvest_events_detected": int(harvest_event.sum()),
+            "harvest_event_day_min": int(first_event[has_event].min()) if np.any(has_event) else None,
+            "harvest_event_day_median": float(np.median(first_event[has_event])) if np.any(has_event) else None,
+            "harvest_event_day_max": int(first_event[has_event].max()) if np.any(has_event) else None,
             "senescence_pixel_days": int(np.sum(fapar_change < -0.002)),
             "mean_water_factor": float(np.mean(water_factor)),
             "mean_temperature_factor": float(np.mean(temperature_factor)),
@@ -135,14 +162,23 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     return result
 
 
+def crop_prior_arrays(crop_types) -> dict:
+    """Return ordered crop RUE, maturity and base-temperature prior arrays."""
+    rows = [CROP_PARAMETERS[name] for name in crop_types]
+    return {
+        "crop_rue_values": [row["rue"] for row in rows],
+        "crop_maturity_tt_values": [row["maturity_tt"] for row in rows],
+        "crop_tbase_values": [row["tbase"] for row in rows],
+    }
+
+
 def evaluate_rue_baseline(bundle, **parameters) -> dict:
     """Predict first; access evaluator-only biomass truth only for scoring."""
     observations = bundle.training_view()
     effective_parameters = dict(parameters)
-    effective_parameters.setdefault(
-        "crop_rue_values",
-        [CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
-    )
+    crop_priors = crop_prior_arrays(bundle.config.crop_types)
+    for name, value in crop_priors.items():
+        effective_parameters.setdefault(name, value)
     prediction, growth, diagnostics = estimate_rue_biomass(
         observations, return_diagnostics=True, **effective_parameters)
     truth = bundle.evaluation_truth()

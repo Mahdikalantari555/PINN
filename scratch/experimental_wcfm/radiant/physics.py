@@ -153,6 +153,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     nxt=torch.maximum(torch.minimum(nxt,hi),lo)
     return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
+                "infiltration_mm":infiltr,"drainage_mm":drainage,"root_zone_capacity_mm":zmm,
                 "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"irrigation_mm":irrigation_mm,
                 "biomass_balance_error":biomass_balance_error,
                 "continuous_mass_balance_error":continuous_mass_balance_error,

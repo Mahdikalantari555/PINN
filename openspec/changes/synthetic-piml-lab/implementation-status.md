@@ -122,3 +122,11 @@
 - NumPy CI [run 48619987850](https://github.com/Mahdikalantari555/PINN/actions/runs/48619987850) — **PASS**, including all tests, compile and new CLI smoke.
 - Seed-821/822/823 smoke (16 bins, 1,080 pixel-days per split): fixed linear mapping RMSE 0.2401 vs isotonic 0.3346 on primary; fixed linear 0.2618 vs isotonic 0.2950 on twin. The fitted isotonic map is worse on both holdouts and is not adopted. It remains a diagnostic only.
 - This negative result suggests the current observation operator does not admit a robust global monotone NDVI→fAPAR mapping under the tested soil/background variation. Further calibration should be evaluated with multi-seed confidence intervals and sensor/soil stratification; do not treat this fit as a production correction.
+
+
+## Multi-seed fAPAR calibration follow-up (2026-12-10)
+
+- Added `evaluate_fapar_calibration_seed_sweep` and CLI `fapar-calibrate-sweep`, comparing fixed linear and weighted-isotonic NDVI→fAPAR mappings across paired train/primary-validation/twin-validation seeds.
+- NumPy CI [run 48620388106](https://github.com/Mahdikalantari555/PINN/actions/runs/48620388106) — **PASS**, including tests, compile and 3-fold sweep.
+- Three-fold smoke (100 pixel-days per holdout per fold, 8 bins): primary RMSE fixed 0.3486 ± 0.0063 vs isotonic 0.2112 ± 0.0138; twin RMSE fixed 0.3062 ± 0.0206 vs isotonic 0.2626 ± 0.0245. Isotonic reduced RMSE in all 3 folds on both holdout families (mean paired ΔRMSE −0.1374 primary, −0.0436 twin).
+- This supersedes the earlier single-seed negative result: the isotonic method appears promising in the current synthetic setup. However, the folds are tiny, and the calibrator is supervised by latent fAPAR unavailable in real data. Increase seeds/sample size and test crop/sensor/soil strata before selecting it; no field-ready claim.

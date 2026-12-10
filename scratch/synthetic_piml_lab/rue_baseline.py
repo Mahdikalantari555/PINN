@@ -6,10 +6,12 @@ VI-derived senescence and a persistent VI-drop harvest heuristic. It omits
 nutrient response and crop-specific RUE; it is not a calibrated crop model.
 """
 from __future__ import annotations
+from dataclasses import replace
 import numpy as np
 from .metrics import regression_metrics
 from .physics import root_zone_bucket_step, rue_growth_increment
 from .reconstruction import linear_interpolation_ndvi
+from .simulator import generate_dataset
 
 
 def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
@@ -147,4 +149,37 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
         },
         "known_omissions": ["nutrient stress response", "crop-specific RUE", "empirical VI-to-fAPAR calibration"],
         "claim_boundary": "synthetic-only; analytical baseline, not validated crop growth model",
+    }
+
+
+def evaluate_rue_baseline_seeds(config, seeds, **parameters) -> dict:
+    """Evaluate fixed RUE parameters across independent simulator seeds.
+
+    This reports robustness only; it does not tune parameters. Use separate
+    training seeds for calibration and reserve unseen seeds for final testing.
+    """
+    seed_list = [int(seed) for seed in seeds]
+    if not seed_list or len(set(seed_list)) != len(seed_list):
+        raise ValueError("seeds must be a non-empty sequence of unique integers")
+    per_seed = []
+    for seed in seed_list:
+        bundle = generate_dataset(replace(config, seed=seed))
+        result = evaluate_rue_baseline(bundle, **parameters)
+        per_seed.append({"seed": seed, "metrics": result["metrics"],
+                         "process_diagnostics": result["process_diagnostics"]})
+    metric_names = ("rmse", "mae", "bias", "r2")
+    aggregate = {}
+    for name in metric_names:
+        values = np.asarray([row["metrics"][name] for row in per_seed
+                             if row["metrics"][name] is not None], dtype=float)
+        aggregate[name] = {
+            "mean": float(np.mean(values)) if values.size else None,
+            "std": float(np.std(values, ddof=1)) if values.size > 1 else 0.0 if values.size else None,
+            "n_seeds": int(values.size),
+        }
+    return {
+        "application": "04_rue_informed_growth",
+        "seed_results": per_seed,
+        "aggregate": aggregate,
+        "claim_boundary": "synthetic-only; multi-seed robustness diagnostic, not real-world validation",
     }

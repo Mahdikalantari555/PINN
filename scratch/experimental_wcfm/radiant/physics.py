@@ -85,11 +85,11 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     zmm=(traits["z_root_m"]*1000).clamp_min(100)
     irrigation_mm=25.0*irrigation
     infiltr=precip.clamp_min(0)*(1-flood*0.25)+irrigation_mm
+    drainage=((theta_r-traits["theta_fc"]).clamp_min(0)*zmm*0.08)
     # Actual ET cannot extract more water than is available above the model's
-    # lower soil-water bound after today's infiltration.
+    # lower soil-water bound after infiltration and drainage.
     available_mm=((theta_r-0.02).clamp_min(0)*zmm+infiltr-drainage).clamp_min(0)
     et_act=torch.minimum(et_demand,available_mm)
-    drainage=((theta_r-traits["theta_fc"]).clamp_min(0)*zmm*0.08)
     delta_theta=(infiltr-et_act-drainage)/zmm
     theta_raw=theta_r+delta_theta
     runoff=(theta_raw-0.60).clamp_min(0)*zmm

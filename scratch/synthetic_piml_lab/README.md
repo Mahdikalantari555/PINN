@@ -36,6 +36,8 @@ PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fiel
 # Oracle positive control vs NDVI/bucket observation-proxy recovery (synthetic only)
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
+# Synthetic-supervised fAPAR calibration; compare primary and independent-twin holdouts
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate --fields 2 --pixels 6 --days 90 --seed 821 --validation-seed 822 --twin-seed 823 --bins 16
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202
 

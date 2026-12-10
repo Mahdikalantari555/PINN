@@ -35,6 +35,8 @@ jobs:
           key: ${{ runner.os }}-synthetic-lab-py311-v1
       - name: Install minimal CPU dependencies
         run: python -m pip install --disable-pip-version-check numpy pytest
+      - name: Static physics-integrity audit for optical proxy evaluator
+        run: python scratch/audit/physics_audit.py scratch/synthetic_piml_lab/fapar_calibration.py --fail-on HIGH
       - name: Run synthetic lab tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
       - name: Compile synthetic lab
@@ -55,7 +57,7 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
       - name: Synthetic-supervised fAPAR calibration and domain-transfer smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate --fields 2 --pixels 6 --days 90 --seed 821 --validation-seed 822 --twin-seed 823 --bins 16 --crop-types maize wheat sugarcane
-      - name: Eight-fold fAPAR calibration robustness experiment
+      - name: Eight-fold NDVI/SAVI/MSAVI2 fAPAR-proxy transfer experiment
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate-sweep --fields 2 --pixels 6 --days 90 --seed 830 --train-seeds 831 832 833 834 835 836 837 838 --validation-seeds 841 842 843 844 845 846 847 848 --twin-seeds 851 852 853 854 855 856 857 858 --bins 16 --crop-types maize wheat sugarcane
       - name: Crop-specific RUE baseline smoke
         run: |

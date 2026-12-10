@@ -9,7 +9,7 @@ import sys
 import numpy as np
 
 
-SIMULATOR_VERSION = "0.1.0"
+SIMULATOR_VERSION = "0.2.0"
 
 
 def _jsonable(value):

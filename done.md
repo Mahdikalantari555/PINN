@@ -132,3 +132,8 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Added evidence dossier `Research/physics_registry/hls_fmask_qa.md` based on the NASA HLS data-products page and April 2026 HLS v2.0 User Guide §§4.2 and 6.4/Table 9.
 - Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) — **PASS**, 90 passed / 2 skipped; compile and all existing CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (pre-existing fAPAR evaluator warning), 0 waived.
 - Boundary: parser only; no real KSC Zarr QA arrays have been read or validated.
+### Final verification after HLS QA integration (2026-12-10)
+
+- Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
+- Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
+- These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.

@@ -72,3 +72,24 @@ Both reflectances are dimensionless surface-like reflectance fractions in [0,1] 
 **Pre-registered comparison:** fixed linear NDVI baseline; train-seed isotonic NDVI; train-seed isotonic SAVI (L=0.5); train-seed isotonic MSAVI2. Keep identical folds, calibration labels, binning and acquisition interpolation. Report primary and independent-twin holdouts, paired per-fold RMSE effects, and stratification by latent fAPAR quartile (evaluator-only). No soil-stratified claims are possible until soil endmembers are explicitly retained in evaluator truth. Clouds remain present in acquired observations and are not masked by this experiment; this is a known contamination limitation shared across methods.
 
 **Decision rule:** MSAVI2 is not promoted as a global fAPAR mapping unless it beats the fixed NDVI baseline on both primary and independent-twin holdouts with stable paired effects and no material low-/high-fAPAR failure. Even then it remains synthetic-only until validated against independent canopy absorption/LAI measurements and sensor-specific HLS reflectance.
+
+## 5.1 Eight-fold NDVI/SAVI/MSAVI2 result (2026-12-10)
+
+Workflow [48622990955](https://github.com/Mahdikalantari555/PINN/actions/runs/48622990955) passed the targeted static physics-integrity audit, all NumPy tests, compilation, and the complete CLI smoke sequence including the 8-fold comparison. The experiment used 8 disjoint train/primary-validation/twin-validation seed triplets, 1,080 pixel-days per holdout per fold, and 16 quantile bins.
+
+| Holdout | Method | Mean RMSE ± SD | Mean paired ΔRMSE vs fixed NDVI | Worse folds |
+|---|---|---:|---:|---:|
+| Primary | Fixed linear NDVI | 0.3034 ± 0.0196 | reference | — |
+| Primary | Isotonic NDVI | 0.2348 ± 0.0479 | −0.0686 | 1/8 |
+| Primary | Isotonic SAVI | 0.2256 ± 0.0491 | −0.0778 | 1/8 |
+| Primary | Isotonic MSAVI2 | **0.2228 ± 0.0503** | **−0.0806** | 1/8 |
+| Independent twin | Fixed linear NDVI | **0.2724 ± 0.0178** | reference | — |
+| Independent twin | Isotonic NDVI | 0.3220 ± 0.0480 | +0.0496 | 8/8 |
+| Independent twin | Isotonic SAVI | 0.3364 ± 0.0422 | +0.0640 | 8/8 |
+| Independent twin | Isotonic MSAVI2 | 0.3316 ± 0.0411 | +0.0592 | 8/8 |
+
+MSAVI2 gives the best mean in-domain RMSE, but its small advantage over SAVI is not statistically tested and is not evidence of a meaningful scientific difference. Crucially, all three train-seed calibrated indices remain worse than fixed NDVI on every independent-twin fold. MSAVI2 therefore does **not** solve observation-operator transfer and is not selected as a global fAPAR proxy.
+
+Latent-fAPAR quartile metrics are emitted by the evaluator to expose low-/high-canopy failure modes. They are diagnostic only: fAPAR quartiles are not available to an operational model. Soil-stratified evaluation is still absent because soil endmembers are not retained as a structured evaluator field. Acquired clouds remain in the index series and are not QA-masked; this experiment does not test cloud robustness.
+
+**Decision:** retain MSAVI2 as a candidate input feature for future sensor-/soil-specific experiments, not as fAPAR truth or a production correction. Next, test a reflectance-level soil-endmember/soil-line treatment and explicitly model cloud QA; do not spend more effort tuning monotone calibration curves against latent fAPAR alone.

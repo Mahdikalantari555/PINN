@@ -26,7 +26,7 @@
 | GF-P | Physics-residual gap-fill (AGDD interp + MLP) | `scratch/pinn_gapfill.py` | candidate | result not recorded in `done.md` | bounded rate penalty | — |
 | ET | ET emulator (ET0·Kc(SAVI) + bounded MLP residual) | `scratch/pinn_eta.py` | emulation of METRIC ETaDaily | L2 emulation | prior only | 2025 MAE 1.26, R² 0.833; **no MLP-without-prior ablation** |
 | RM | Residual GRU (NDVI, bio, fw heads) | `scratch/residual_model.py`, `train_residual.py`, `residual_eval.py` | gap reconstructor | L2 | **NO — loss = rec only** | MAE 0.07728 vs DOY climatology 0.09522 (not vs GF-E1) |
-| RP | "Real PINN" ODE-residual MLP | `scratch/train_real_pinn.py` | intended core | **NOT READY** (defects D1–D8) | gradient flows, physics wrong | gradient test only (`scratch/results/real_pinn/gradient_test.json`) |
+| RP | "Real PINN" ODE-residual MLP | `scratch/train_real_pinn.py` | intended core | F1–F5 integrity rewrite done (`6fbe301`); **L1 in-model only, predictive skill NOT demonstrated** (not PDE-PINN, no stress claim) | gradient flows (SGD probe), physics live | assessment: `Research/36_F1F5_Retrain_Assessment_FA.md` |
 | AUD | Physics-integrity auditor + runtime contract | `scratch/audit/`, `skills/physics-integrity-audit/`, `agents/physics-auditor.md` | gate | active | — | 9 tests |
 
 ## 3. Target architecture (agreed direction, not yet implemented)

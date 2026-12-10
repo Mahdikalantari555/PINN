@@ -1,60 +1,56 @@
 # Synthetic PIML Lab — Implementation Status
 
-**Status:** foundation, two analytical baselines and initial multi-seed evaluator implemented; no trainable PINN application is complete.
+**Status:** initial synthetic research harness and several application prototypes are implemented. The scientific acceptance criteria are not met; no model is validated on real remote-sensing data.
 **Target package:** `scratch/synthetic_piml_lab/`
 **Updated:** 2026-12-10
 
-## Implemented and software-verified
+## Implemented software
 
-- NumPy-only CPU package (simulator version 0.2.0) with deterministic independent RNG streams.
-- Field/pixel/time simulator for synthetic radiation, temperature, precipitation, ET0, biomass, LAI, root-zone water and thermal-time phenology.
-- Initial RUE/APAR and Beer-Lambert fAPAR equations.
-- Minimal root-zone bucket with ET limitation, runoff and water-closure diagnostic.
-- Water-deficit and heat-wave scenarios alter forcing; nutrient limitation affects growth efficiency and now has an initial canopy/reflectance pathway; harvest is a simple synthetic event.
-- Idealized optical canopy/soil mixture, NDVI/SAVI/EVI, optical noise, cloud contamination and missing acquisitions.
-- Separate model-facing `ObservationDataset` and evaluator-facing `GroundTruth`; this is an API separation, not a security boundary.
-- Field-group and chronological split helpers; config/observation hashes and JSON run manifests.
-- Regression/detection metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
-- First analytical Application 04 RUE baseline: empirical NDVI→fAPAR proxy, radiation, simplified temperature response, bucket-water limitation, VI-derived senescence and persistent-drop harvest heuristic. Predictors use observations only; truth is read after prediction.
-- Multi-seed RUE baseline evaluator reports per-seed metrics and mean/std without tuning; tested for deterministic repeatability and duplicate/empty-seed rejection.
-- CLI smoke and baseline commands.
+- Deterministic primary synthetic generator with independent RNG streams, field/pixel/time hierarchy, weather, biomass, LAI, root-zone water, thermal-time phenology and idealized optical reflectance.
+- Independent second generator (`independent_twin.py`) with distinct weather construction, depletion-based soil-water bucket, piecewise thermal-time canopy trajectory, and nonlinear reflectance mixing. It does not import the primary physical primitives. This reduces direct inverse crime but is not a validated agronomic reference model.
+- Ground-truth and observation APIs are separate. This is an interface boundary, not a security guarantee; training code still deliberately accesses synthetic biomass targets for supervised experiments.
+- Physical primitives include RUE/APAR growth, Beer-Lambert fAPAR and a one-layer water bucket. Primary and twin water closure, RUE radiation monotonicity/zero-radiation behavior, drought response and thermal-time phase progression have tests.
+- Analytical RUE biomass baseline uses optical NDVI→fAPAR proxy, radiation, simple temperature/water limitation, VI-derived senescence and a persistent-drop harvest heuristic.
+- RUE calibration selects parameters using disjoint calibration seeds, then evaluates frozen parameters on held-out seeds. It reports default-vs-calibrated errors. A sensitivity evaluator and primary-to-independent-twin cross-generator evaluator are available.
+- Phenology-aware anomaly baseline is phase-gated and peer-relative; it is a heuristic, not an expert-validated detector.
+- NDVI reconstruction baseline includes interpolation/persistence and a contiguous-gap benchmark stratified by gap length and interior/start/end position.
+- Trainable CPU models include a matched MLP baseline and a simplified physics-regularized biomass model with a discrete RUE/APAR-minus-senescence residual. A comparison command reports both in-domain and independent-generator performance. This is a supervised synthetic PIML prototype, not a full mechanistic PINN.
+- Cross-crop/cross-generator probe compares a source crop against same-crop and target-crop independent-twin validation.
+- Daily FAO-56-form ET0 calculation requires explicit net radiation, temperature, wind, saturation/actual vapour pressure and pressure. A separate simplified ETa/energy closure caps latent heat by available energy and reports sensible heat and closure error. It is not a full satellite ET model or a complete surface energy balance.
+- CLI commands cover smoke tests, NDVI gap benchmark, phenology anomaly, RUE baseline/calibration/sensitivity/cross-generator evaluation, trainable growth comparison and crop transfer.
+- JSON manifests, common regression metrics and CPU CI workflows exist. The NumPy-only suite is separate from PyTorch CPU training tests and RADIANT tests.
 
-## Latest verified test run
+## Latest verified runs
 
-- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48570490921 — **PASS**, 35/35 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
-- Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
-- The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
-- Both workflows now use Node 24-compatible actions/checkout@v7, setup-python@v7 and cache@v6. Weekly GitHub Actions dependency updates are configured in `.github/dependabot.yml`.
-- A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
-- Physical primitives now reject non-finite LAI, radiation, RUE and water-balance inputs, and negative RUE; regression tests cover these guards.
-- Field split allocation now guarantees non-empty train/validation/test groups for highly skewed but valid fractions; this was found during code review and covered for 3, 4, 5 and 10 fields.
-- The NDVI evaluator now produces all predictions before accessing latent truth; a guard test enforces this evaluation order.
+- Synthetic NumPy suite + CLI: [run 48609782855](https://github.com/Mahdikalantari555/PINN/actions/runs/48609782855) — status must be checked before claiming pass; it includes the new frozen-seed RUE calibration smoke.
+- Trainable NN/PIML CPU tests and smoke: [run 48609403416](https://github.com/Mahdikalantari555/PINN/actions/runs/48609403416) — PASS; 5 tests, compile, 100-epoch CPU training comparison and cross-crop smoke completed.
+- RADIANT CPU checks: [run 48609584587](https://github.com/Mahdikalantari555/PINN/actions/runs/48609584587) — PASS.
+- Earlier NumPy CI run [48609379155](https://github.com/Mahdikalantari555/PINN/actions/runs/48609379155) passed all tests and existing CLI smoke checks before the latest calibration-smoke addition.
+- CI verifies software behavior and reproducibility only. It does not establish physical validity or real-world accuracy.
 
-## Scientific limitations and known design gaps
+## Model diagnostics and failure interpretation
 
-- Crop coefficients are illustrative and not calibrated.
-- Water model is a one-layer bucket without drainage below field capacity, capillary rise, irrigation or runoff routing.
-- ET0 is a synthetic forcing; Penman–Monteith and surface energy balance are not implemented.
-- Phenology is a simplified thermal-time sigmoid.
-- `stress_mask` is configured event exposure; `stress_effective_mask` is a simulator-derived process-limitation proxy (factor below 0.9). Neither is independent physiological ground truth or an expert anomaly label.
-- Stress-to-canopy coupling is now represented by simple water/nutrient/heat multipliers, but the coefficients are illustrative and require independent sensitivity/negative-control testing.
-- Harvest timing is fixed relative to simulation duration.
-- Optical operator is idealized; no SRFs, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR model.
-- Clouds are contaminated acquired observations; acquisition mask only represents missingness. A QA/contamination contract is still needed.
-- No spatial coordinates/neighborhood topology, irregular acquisitions, crop/environment holdouts, model registry, trainable neural model, PINN loss, ablation engine, uncertainty calibration or dashboard exists.
-- Current NDVI and RUE metrics are synthetic baseline diagnostics only. The first RUE baseline is weak on the default seed (R² = -0.442, RMSE ≈ 230 g m⁻², bias ≈ -111 g m⁻²); preserve this negative result and calibrate only on separate training seeds. These are not real-world accuracy claims.
-- The generator and future learning models may share assumptions; an independent simulator and misspecified-physics controls are required to avoid inverse crime.
+- The initial analytical RUE baseline was weak on the default seed (historical (R^2=-0.442), RMSE about (230 g,m^{-2})); do not tune against the test seed.
+- A trainable NN and physics-regularized variant were compared under matched architecture and budget. Prior runs showed poor cross-generator performance; the small cross-crop smoke (5 epochs, tiny sample) is deliberately only a wiring test and is not meaningful performance evidence.
+- The PIML residual is active but highly simplified. It uses an NDVI-derived fAPAR proxy and a weather-driven water proxy, and the same simulator family informs target construction. It may encode incorrect process dynamics; its loss weight has not been scientifically selected.
+- The independent twin differs structurally, but both generators remain idealized and share broad crop/remote-sensing abstractions. Passing twin tests does not establish freedom from inverse crime in every experiment.
 
-## Next implementation order
+## Remaining critical research work
 
-1. Keep the standalone NumPy-only Synthetic Lab workflow green; it is independently verified and does not install PyTorch.
-2. Expand metamorphic tests and add an independently formulated simulator; stress exposure/effective-impact semantics are now explicit but still require independent physiological validation.
-3. Improve the first RUE baseline using multi-seed calibration, parameter sensitivity and independent scenario validation; do not tune on the locked test seed.
-4. Strengthen NDVI reconstruction evaluation with acquisition-gap strata, edge-gap handling, and multi-seed confidence intervals.
-5. Add trainable conventional neural and physics-informed variants only after the above tests pass.
-6. Implement ET/energy balance and multimodal operators as separate, independently tested modules.
-7. Stabilize headless experiment/result APIs before dashboard work.
+1. **RUE calibration:** inspect calibrated-vs-default validation metrics across multiple held-out seeds; assess parameter identifiability and uncertainty; calibrate against independently sourced agronomic references before real claims.
+2. **Independent simulator:** broaden parameter distributions and scenario diversity; add misspecified-physics controls and verify that models fail gracefully under wrong equations.
+3. **Physical tests:** add no-stress invariance, heat-optimum/threshold, nutrient response, irrigation/harvest mass balance, limiting cases, and independent reference solutions.
+4. **Phenology anomaly:** validate phase detection and alert semantics; add spatial neighborhoods, management-event masking, controlled stress severity and false-alarm analysis.
+5. **Trainable models:** fix poor generalization before adding capacity; compare data-only NN, physics-only, hybrid, and misspecified-physics losses; use multi-seed confidence intervals and matched tuning budgets.
+6. **NDVI gaps:** add irregular cadence, realistic cloud/QA patterns, temporal holdouts and trainable reconstruction; separate interpolation from extrapolation.
+7. **ET/energy:** add a complete forcing schema (humidity, wind, pressure, shortwave/longwave/net radiation), test FAO-56 reference cases, and distinguish ET0, ETc, ETa, LE and H.
+8. **Transfer:** expand to crop × environment × sensor holdouts and report negative transfer.
+9. **Dashboard:** defer until experiment/result schemas and CLI contracts stabilize.
 
-## Claim boundary
+## Explicit non-claims
 
-The current package supports **software validation and controlled synthetic demonstrations only**. It does not establish physical validity, sensor fidelity, crop-stress accuracy, or synthetic-to-real transfer.
+- No real KSC/MPC observations have been used in these synthetic CI experiments.
+- No validated crop-specific RUE, ET, stress or phenology parameters are available.
+- No official Sentinel-2, Landsat, thermal or SAR observation operator has been implemented.
+- No model has demonstrated reliable real-world crop-stress detection, ET estimation or synthetic-to-real transfer.
+- The current system is a research harness/prototype, not a completed scientific PINN laboratory.

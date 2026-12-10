@@ -134,7 +134,8 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     nxt=torch.maximum(torch.minimum(nxt,hi),lo)
     return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
-                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"biomass_balance_error":biomass_balance_error,\n                "event_mass_balance_error":event_mass_balance_error,"residue_decay":residue_decay,"residual":g}
+                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"biomass_balance_error":biomass_balance_error,
+                "event_mass_balance_error":event_mass_balance_error,"residue_decay":residue_decay,"residual":g}
 
 
 def rollout(initial,weather,traits,events=None,residuals=None,**kwargs):

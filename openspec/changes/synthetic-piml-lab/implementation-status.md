@@ -194,3 +194,11 @@
 - Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
 - Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
 - These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.
+
+## HLS L30/S30 band contract (2026-12-10)
+
+- Added `hls_contract.py` and `Research/physics_registry/hls_band_contract.md`, based on the official NASA/USGS HLS v2.0 User Guide Tables 2, 3, 6 and 7.
+- Encodes semantic band roles and product-specific code collisions; distinguishes NBAR surface reflectance, TOA reflectance and L30 TOA brightness temperature.
+- Records source scale/fill, BRDF-adjustment and bandpass-adjustment exceptions. Default reflectance validation requires NBAR and rejects thermal BT; TOA-only bands require explicit opt-in.
+- CI on commit `996eb8e7f6de1006797d75c7d2c9ba847ad33a45`: NumPy suite **94 passed / 2 skipped**, compile and all CLI smokes passed; static audit 0 HIGH, 1 MEDIUM, 0 waived. PyTorch trainable CPU workflow **PASS** on the same code state.
+- No actual Zarr array names, dtype, scale/offset, fill values or per-scene metadata have been checked. Do not infer mappings for `nir08`, `lwir11`, `swir16`, or `swir22` from their aliases alone.

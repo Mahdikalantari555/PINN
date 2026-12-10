@@ -30,6 +30,7 @@ def test_rue_truth_arrays_are_evaluator_only_and_have_expected_shapes():
     truth = bundle.evaluation_truth()
     assert not hasattr(obs, "fapar")
     assert truth.fapar.shape == (1, 2, 45)
+    assert truth.apar_mj_m2_day.shape == (1, 2, 45)
     assert truth.rue_g_mj.shape == (1, 2, 45)
     assert truth.growth_g_m2_day.shape == (1, 2, 45)
     assert np.all(truth.fapar >= 0) and np.all(truth.fapar <= 1)

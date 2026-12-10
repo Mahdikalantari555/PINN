@@ -98,3 +98,13 @@ Branch: `feat/radiant-validation-completion`
 - Added deterministic-seed and annual-periodicity regression tests.
 
 **Verification boundary:** these changes have been committed to the branch, but the test suite has not yet been executed in this editing session. Passing tests would establish software-contract behavior only. R0–R6, PROSAIL/SRF oracle gates, full parameter-recovery evidence, six-year stress-envelope stability, and all owner-local real-data training/evaluation gates remain open. No real-data claim is made.
+
+
+## Validation CI result (2026-12-10)
+
+- GitHub Actions run `48609922632` completed successfully on commit `9acca7dc122ba4682e1389b72920e988e88d314b`.
+- Passing steps: RADIANT pytest suite, package compilation, and independent synthetic-twin smoke. The pytest suite included the group-heldout forecast evaluator checks, root-zone water-state index check, annual forcing reproducibility, synthetic RUE/capacity recovery, and six-year numerical-stability/water-closure test.
+- The six-year test checks finite bounded states and daily root-zone water closure only. It does **not** establish six-year biomass/residue mass closure, agronomic validity, or calibrated process parameters.
+- The branch was synchronized with `main` through merge commit `8dbdf4d1809b4f3c766b3e4328573dde930c54a7`; the RADIANT code tested by run `48609922632` is unchanged by that merge, while the latest merge commit itself has not yet received a separate CI run.
+
+**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); six-year biomass/residue conservation; independent auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.

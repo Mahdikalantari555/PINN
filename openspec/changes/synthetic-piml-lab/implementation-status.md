@@ -73,3 +73,13 @@
 - Both in-domain and independent-generator validation now report mean/std metrics and paired RMSE deltas. The paired summaries are descriptive effect sizes and explicitly are not significance tests.
 - Strengthened the PyTorch workflow from a 2-fold/3-epoch smoke to a 3-fold/10-epoch smoke; this remains a CI wiring/robustness check, not a powered scientific experiment.
 - CI for commit `91dafe0c3c8cfc18f019cd1d8021fd1e5b5b0cca`: [run 48617513890](https://github.com/Mahdikalantari555/PINN/actions/runs/48617513890) — pending at documentation time.
+
+
+## Paired three-arm CI result (2026-12-10)
+
+- Strengthened CPU workflow [run 48618046363](https://github.com/Mahdikalantari555/PINN/actions/runs/48618046363) — **PASS** on commit `46046179fc76812c5d87bbe124ea055c3bae0ee8`. The targeted static physics-integrity audit reported 0 findings (0 HIGH, 0 MEDIUM, 0 waived); 8 trainable/transfer tests passed; compile, 100-epoch CPU smoke, cross-crop smoke, paired three-arm sweep and negative-control smoke all passed.
+- Paired three-fold/10-epoch sweep (3 seeds; only 2 pixels/field and 50 days per fold; deliberately tiny smoke data):
+  - In-domain mean RMSE: NN 148.54 ± 14.85; correct PIML 148.39 ± 14.76; wrong-sign PIML 148.48 ± 14.81 g m⁻². Mean paired ΔRMSE (PIML−NN) = −0.150; wrong−correct = +0.088.
+  - Independent-twin mean RMSE: NN 123.03 ± 31.65; correct PIML 123.47 ± 31.79; wrong-sign PIML 123.44 ± 31.79 g m⁻². Mean paired ΔRMSE (PIML−NN) = +0.444; wrong−correct = −0.027.
+- Interpretation: the correct physics term yields a negligible in-domain change and slightly worse independent-generator transfer. The deliberately wrong-sign control is essentially indistinguishable from the correct arm. This falsification test therefore does **not** establish that the current evaluation/model discriminates physically correct from incorrect process constraints. Negative R² and tiny validation samples further preclude predictive claims.
+- These numbers are CI smoke diagnostics only, not a powered experiment or real-crop validation. The synthetic PIML remains **not ready for scientific use**; next work must address the structural formulation and identifiability before increasing model capacity.

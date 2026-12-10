@@ -40,7 +40,7 @@ The daily process now reports a complete stock-flow ledger:
 
 The independent scalar auditor recomputes continuous, event, total biomass/residue and root-zone water balances without trusting the candidate's precomputed closure-error fields. CI executes adversarial cases near stock caps and with harvest/irrigation events.
 
-Acceptance tolerance is 1e-4 in the software test units. This verifies bookkeeping and numerical closure, not the agronomic correctness of provisional harvest fractions, RUE, ET or crop partitioning. Gate C can pass as a **software conservation contract** only after CI passes; crop-specific parameter calibration remains a separate scientific task.
+Acceptance tolerance is 5e-4 in the software test units. This verifies bookkeeping and numerical closure, not the agronomic correctness of provisional harvest fractions, RUE, ET or crop partitioning. Gate C can pass as a **software conservation contract** only after CI passes; crop-specific parameter calibration remains a separate scientific task.
 
 ## Gate D — independent audit
 

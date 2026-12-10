@@ -79,3 +79,18 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - Claim ceiling **L2** until `Stage 3` field records exist; no causal water-vs-salinity diagnosis.
 - Never implement or edit production code in `../thesis_implementation/` from this workspace.
 - `G1` diagnostic execution was granted 2026-12-07 (Option A, `Research/20_`); `G2` verdict and `G3` implementation still require separate owner decisions. Diagnostics remain read-only and fail-closed.
+
+---
+
+## Synthetic PIML Remote Sensing Laboratory (design-only; OpenSpec proposal)
+
+- [ ] Read and approve the research scope in `openspec/changes/synthetic-piml-lab/proposal.md`; keep this laboratory independent from RADIANT and existing thesis/production pipelines.
+- [ ] Execute the phased implementation ledger in `openspec/changes/synthetic-piml-lab/tasks.md`, starting with truth-isolated hierarchical simulator, dataset contracts, deterministic manifests and CPU smoke—not the GUI.
+- [ ] Build and validate the equation library (RUE, water balance, ET/energy balance, phenology, VI observation relationships, temporal/spatial constraints) with units, limiting cases, conservation, identifiability and reference tests.
+- [ ] Deliver the first vertical slice: RUE growth + phenology-aware anomaly scenarios + NDVI reconstruction, each with analytical/conventional baselines and loss ablations.
+- [ ] Add parameter identifiability, independent simulator/model formulations, misspecified-physics negative controls, metamorphic tests, uncertainty/calibration and comparable compute/tuning budgets.
+- [ ] Implement remaining applications 01–03 and 06–09 independently; require task-specific contracts and valid zero-label semantics.
+- [ ] Stabilize headless experiment/result APIs before implementing the interactive research dashboard.
+- [ ] Verify offline operation, all ten independent application runs, CPU CI, reproducibility, ground-truth isolation and synthetic-vs-real claim labels before declaring acceptance.
+- [ ] Treat sensor operators as idealized until validated; do not claim Sentinel-2/Landsat/Sentinel-1 fidelity or synthetic-to-real performance without independent evidence.
+

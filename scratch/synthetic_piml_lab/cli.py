@@ -117,6 +117,7 @@ def main() -> None:
     if args.command == "rue-identifiability":
         quick_grids = {
             "rue_g_mj": (2.0, 2.5, 3.0),
+            "initial_biomass_g_m2": (20.0, 30.0, 40.0),
             "initial_soil_water_fraction": (.24, .29, .34),
             "ndvi_min": (.08, .10, .12),
             "temperature_width_c": (9.0, 11.0, 13.0),

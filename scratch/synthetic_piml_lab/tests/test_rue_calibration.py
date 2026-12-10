@@ -13,6 +13,7 @@ def test_rue_calibration_uses_disjoint_train_and_frozen_validation_seeds():
                               cloud_probability=0.0, missing_probability=0.0)
     grid = {
         "rue_g_mj": (1.5, 2.5),
+        "initial_biomass_g_m2": (20.0, 30.0),
         "ndvi_min": (0.10,),
         "ndvi_max": (0.80,),
     }
@@ -20,8 +21,9 @@ def test_rue_calibration_uses_disjoint_train_and_frozen_validation_seeds():
                                     parameter_grid=grid)
     assert result["calibration_seeds"] == [101, 102]
     assert result["validation_seeds"] == [201, 202]
-    assert result["candidate_count"] == 2
+    assert result["candidate_count"] == 4
     assert result["selected_parameters"]["rue_g_mj"] in grid["rue_g_mj"]
+    assert result["selected_parameters"]["initial_biomass_g_m2"] in grid["initial_biomass_g_m2"]
     assert len(result["validation"]) == 2
     assert result["validation_rmse_mean"] >= 0
     assert result["default_validation_rmse_mean"] >= 0

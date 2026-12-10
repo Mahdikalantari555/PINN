@@ -43,3 +43,5 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-smoke.json
       - name: NDVI reconstruction baseline smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-baseline.json
+      - name: RUE biomass baseline smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-rue.json

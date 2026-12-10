@@ -99,7 +99,10 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     Cab_next=(Cab+0.015*(45-Cab)*fW-0.008*(Cab-5)*(1-fT)).clamp(5,80)
     Cw_next=(Cw+0.0004*(0.025-Cw)*fW-0.0002*(Cw-0.002)*(1-fW)).clamp(0.002,0.05)
     flood_next=(flood*math.exp(-1/7)).clamp(0,1)
-    R_next=(R*math.exp(-1/180)+senescence*0.2).clamp(0,3000)
+    residue_decay=R*(1-math.exp(-1/180))
+    # Senesced biomass moves into the dead/brown pool; decomposition is explicit.
+    R_next=(R-residue_decay+senescence).clamp(0,3000)
+    biomass_balance_error=B_next+R_next-(B+R+growth-residue_decay)
     nxt=torch.stack((B_next,Cab_next,Cw_next,theta_next,theta_s_next,flood_next,R_next),dim=-1)
     # Event jumps (expected relaxed effects), applied after continuous dynamics.
     # Planting is an event indicator, not an instantaneous biomass destruction term.
@@ -112,8 +115,10 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     removed_biomass=biomass_before_event*removal_fraction
     residue_input=removed_biomass*float(residue_return_fraction)
     exported_biomass=removed_biomass-residue_input
+    residue_before_event=nxt[...,6]
     Bp=(biomass_before_event-removed_biomass).clamp(0,6000)
-    Rp=(nxt[...,6]+residue_input).clamp(0,3000)
+    Rp=(residue_before_event+residue_input).clamp(0,3000)
+    event_mass_balance_error=Bp+Rp+exported_biomass-(biomass_before_event+residue_before_event)
     thp=(nxt[...,3]+irrigation*(25/zmm)).clamp(0,0.60)
     fp=(nxt[...,5]+flood_event*(1-nxt[...,5])).clamp(0,1)
     # Planting and unknown-event probabilities do not impose arbitrary state jumps.
@@ -129,7 +134,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     nxt=torch.maximum(torch.minimum(nxt,hi),lo)
     return nxt,{"fT":fT,"fAPAR":fapar,"fW":fW,"APAR":apar,"growth":growth,
                 "senescence":senescence,"ET":et_act,"runoff":runoff,
-                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"residual":g}
+                "water_delta_mm":delta_theta*zmm,"water_balance_error_mm":water_balance_error,"biomass_balance_error":biomass_balance_error,\n                "event_mass_balance_error":event_mass_balance_error,"residue_decay":residue_decay,"residual":g}
 
 
 def rollout(initial,weather,traits,events=None,residuals=None,**kwargs):

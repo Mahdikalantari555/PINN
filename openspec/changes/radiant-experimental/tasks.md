@@ -85,7 +85,8 @@
 ## 2026-12-10 CI follow-up
 
 - [x] Add a CPU-only GitHub Actions workflow for RADIANT tests, compile check and twin smoke.
-- [ ] Confirm the first workflow run executes and passes; until then the new tests remain unverified.
+- [x] Confirm the CPU workflow executes and passes on GitHub Actions (2026-12-10; 19 tests + compile + synthetic twin smoke; see `implementation-status.md`).
+- [ ] Run the same suite in the owner's prescribed local `geo` environment and independently review scientific contracts; CI success does not pass R0–R6.
 
 ## 2026-12-10 residual-head follow-up
 

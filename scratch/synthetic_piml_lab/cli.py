@@ -46,7 +46,8 @@ def main() -> None:
             "acquisition_fraction": float(obs.observation_mask.mean()),
             "cloud_fraction": float(truth.cloud_mask.mean()),
             "missing_fraction": float(truth.missing_mask.mean()),
-            "stress_days": int(truth.stress_mask.sum()),
+            "stress_exposure_pixels_days": int(truth.stress_mask.sum()),
+            "stress_effective_pixels_days": int(truth.stress_effective_mask.sum()),
             "biomass_range_g_m2": [float(truth.biomass_g_m2.min()), float(truth.biomass_g_m2.max())],
         }
     else:

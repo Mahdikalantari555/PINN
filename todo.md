@@ -208,4 +208,4 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] Added paired train/validation seed evaluation for matched NN and PIML, reporting mean/std for in-domain and independent-generator RMSE/MAE/bias/R².
 - [x] Added CLI command `train-growth-sweep` and a small CPU CI smoke.
 - [x] NumPy suite at [48613062578](https://github.com/Mahdikalantari555/PINN/actions/runs/48613062578) passed 68 tests / 2 skipped.
-- [ ] Dedicated PyTorch multi-seed test/CLI workflow is still running; do not mark the trainable sweep verified until it finishes.
+- [x] Dedicated PyTorch three-arm sweep + static audit workflow [48618046363](https://github.com/Mahdikalantari555/PINN/actions/runs/48618046363) passed: 0 static-audit findings; 8 trainable/transfer tests passed; compile, CPU training, cross-crop, 3-fold/10-epoch three-arm sweep and negative-control CLI smoke passed. Results and failure interpretation are in `openspec/changes/synthetic-piml-lab/implementation-status.md`.

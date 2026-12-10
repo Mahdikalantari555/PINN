@@ -95,21 +95,22 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [x] Synthetic water-deficit, heat, nutrient and harvest scenarios; optical noise, cloud contamination and missing acquisitions.
 - [x] Field-group and chronological split helpers; config/observation hashes and JSON manifests.
 - [x] Metrics and first Application 10 interpolation/persistence baselines.
-- [x] CLI smoke and NDVI baseline commands.
+- [x] First analytical Application 04 RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics.
+- [x] CLI smoke, NDVI baseline and RUE baseline commands.
 - [x] Fixed CI bug where a healthy short simulation was rejected because the default stress window started after simulation end.
 - [x] Added finite-value and non-negative RUE validation to the physical equation primitives, with regression tests.
 - [x] Fixed skewed field-split allocation that could create an empty validation/test partition; tested 3, 4, 5 and 10-field cases.
 - [x] Enforced prediction-before-ground-truth access in the NDVI baseline evaluator, with a guard test.
 - [x] Added regression coverage for short healthy simulations and invalid active stress windows.
 
-**Last combined CI verification:** [run 48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19 and Synthetic Lab 20/20 tests passed; compile and CLI smoke steps passed. The CI workflows are now split: Synthetic Lab uses only NumPy + pytest, while RADIANT has a separate PyTorch CPU workflow. Latest standalone Synthetic Lab run [48569322126](https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126) passed 30/30 tests plus compile and three CLI smoke checks; RADIANT workflow [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) also passed.
+**Latest CI:** [Synthetic Lab run 48569322126](https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126) passed 30/30 tests, compile and three CLI smoke checks; [RADIANT run 48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) passed separately. Synthetic Lab installs only NumPy + pytest; RADIANT retains the PyTorch CPU workflow.
 
 ### Immediate priorities
 
-1. Verify the standalone NumPy-only CI workflow. Do not install PyTorch for Synthetic Lab tests.
-2. Clarify stress ground truth: distinguish imposed treatment/exposure, physiological impact, severity and observable anomaly labels.
+1. Keep the standalone NumPy-only CI workflow green. It is independently verified and does not install PyTorch.
+2. Validate stress ground truth independently: exposure and simulator-derived effective process limitation are now separate, but neither is independently verified physiological stress or an expert anomaly label.
 3. Add metamorphic tests and an independently formulated simulator to reduce inverse-crime risk.
-4. Implement analytical RUE and phenology-aware anomaly baselines; strengthen NDVI reconstruction tests for long gaps, edge gaps and multiple seeds.
+4. Improve the first RUE baseline (default-seed R² = -0.442; RMSE ≈ 230 g m⁻²) with multi-seed calibration and independent validation; add a phenology-aware anomaly baseline and strengthen NDVI gap-stratified tests.
 5. Add conventional neural baselines and PINN/PIML losses only after simulator and baseline contracts are stable.
 6. Implement ET/energy balance and optical/thermal/SAR operators as separately tested modules with explicit fidelity tiers.
 7. Add label-budget experiments, ablations, uncertainty/calibration and domain holdouts before the GUI.
@@ -119,6 +120,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 - [x] Add separate stress exposure and simulator-derived effective process-limitation fields; independent anomaly targets and physiological validation remain open.
 - [ ] Couple nutrient, heat and water stress to observable canopy/reflectance pathways; avoid biomass-only effects.
+- [ ] Calibrate the RUE baseline on training seeds only; preserve locked test seeds and report the current negative baseline result rather than tuning to the CI smoke seed.
 - [ ] Make planting, harvest, irrigation and management events configurable; avoid fixed harvest timing.
 - [ ] Add independent simulator equations and misspecified-physics negative controls.
 - [ ] Test limiting cases: zero radiation, monotonic radiation response, water conservation, heat optimum, no-stress invariance and parameter recovery.

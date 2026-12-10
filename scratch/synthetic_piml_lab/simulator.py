@@ -210,7 +210,11 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
                                        water_factor, nutrient_factor, par_fraction=.48)
         senescence = np.maximum(b - 30.0, 0.0) * (.0015 + .006 * _sigmoid(18.0 * (progress - .90)))
         b = np.maximum(0.0, b + growth - senescence)
-        live_lai = np.maximum(0.0, target_lai * (1.0 - .25 * (1.0 - water_factor)))
+        canopy_water_factor = 1.0 - .25 * (1.0 - water_factor)
+        canopy_nutrient_factor = .75 + .25 * nutrient_factor
+        canopy_heat_factor = .80 + .20 * heat_factor
+        live_lai = np.maximum(0.0, target_lai * canopy_water_factor
+                              * canopy_nutrient_factor * canopy_heat_factor)
         harvest = ti == int(.97 * d)
         if harvest:
             b *= .18; live_lai *= .08; harvest_mask[:, :, ti] = True

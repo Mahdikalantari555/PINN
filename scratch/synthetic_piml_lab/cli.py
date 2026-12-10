@@ -25,6 +25,8 @@ def _add_simulation_args(command):
     command.add_argument("--pixels", type=int, default=8)
     command.add_argument("--days", type=int, default=120)
     command.add_argument("--stress", choices=("none", "water", "heat", "nutrient"), default="none")
+    command.add_argument("--crop-types", nargs="+", choices=tuple(CROP_PARAMETERS),
+                         default=["maize", "wheat", "sugarcane"])
     command.add_argument("--manifest", default=None, help="optional JSON run-manifest output path")
 
 
@@ -62,7 +64,7 @@ def main() -> None:
     args = parser.parse_args()
     config = SimulationConfig(
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
-        seed=args.seed, stress_type=args.stress,
+        seed=args.seed, stress_type=args.stress, crop_types=tuple(args.crop_types),
     )
 
     if args.command == "transfer-growth":

@@ -8,14 +8,14 @@ from synthetic_piml_lab.rue_baseline import estimate_rue_biomass, evaluate_rue_b
 from synthetic_piml_lab.simulator import SimulationConfig, generate_dataset
 
 
-def test_rue_baseline_returns_finite_non_decreasing_biomass():
+def test_rue_baseline_returns_finite_nonnegative_biomass_and_growth():
     bundle = generate_dataset(SimulationConfig(n_fields=2, pixels_per_field=4,
         days=90, seed=41, missing_probability=.2))
     prediction, growth = estimate_rue_biomass(bundle.training_view())
     assert prediction.shape == growth.shape == (2, 4, 90)
     assert np.isfinite(prediction).all()
     assert np.all(growth >= 0)
-    assert np.all(np.diff(prediction, axis=-1) >= -1e-6)
+    assert np.all(prediction >= 0)
 
 
 def test_rue_baseline_rejects_invalid_parameters():
@@ -46,3 +46,21 @@ def test_rue_evaluator_predicts_before_accessing_hidden_biomass(monkeypatch):
     assert result["application"] == "04_rue_informed_growth"
     assert result["n_evaluated"] == 180
     assert result["claim_boundary"].startswith("synthetic-only")
+
+
+def test_rue_baseline_detects_persistent_harvest_like_vi_drop():
+    bundle = generate_dataset(SimulationConfig(n_fields=1, pixels_per_field=4,
+        days=120, seed=51, cloud_probability=0.0, missing_probability=0.0))
+    prediction, _ = estimate_rue_biomass(bundle.training_view())
+    assert np.mean(prediction[:, :, -1]) < np.mean(prediction[:, :, -5])
+
+
+def test_rue_baseline_responds_to_water_deficit_forcing():
+    common = dict(n_fields=2, pixels_per_field=5, days=120, seed=61,
+        stress_start_day=25, stress_duration_days=60, stress_severity=.9,
+        cloud_probability=0.0, missing_probability=0.0)
+    healthy = generate_dataset(SimulationConfig(**common, stress_type="none"))
+    drought = generate_dataset(SimulationConfig(**common, stress_type="water"))
+    healthy_prediction, _ = estimate_rue_biomass(healthy.training_view())
+    drought_prediction, _ = estimate_rue_biomass(drought.training_view())
+    assert np.mean(drought_prediction[:, :, -2]) < np.mean(healthy_prediction[:, :, -2])

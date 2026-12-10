@@ -21,6 +21,19 @@ def _savi_from_reflectance(reflectance, soil_adjustment: float = 0.5):
         nir + red + soil_adjustment, 1e-8
     )
 
+def _msavi2_from_reflectance(reflectance):
+    """Qi et al. (1994) inductive MSAVI2 from dimensionless red/NIR reflectance."""
+    x = np.asarray(reflectance, dtype=np.float64)
+    if x.ndim != 4 or x.shape[-1] != 3:
+        raise ValueError("reflectance must have shape [field, pixel, day, 3]")
+    if np.any(~np.isfinite(x)) or np.any((x < 0) | (x > 1)):
+        raise ValueError("MSAVI2 requires finite reflectance fractions in [0, 1]")
+    red, nir = x[..., 1], x[..., 2]
+    radicand = (2.0 * nir + 1.0) ** 2 - 8.0 * (nir - red)
+    if np.any(radicand < -1e-10):
+        raise ValueError("MSAVI2 reflectance produced a negative radicand")
+    return 0.5 * (2.0 * nir + 1.0 - np.sqrt(np.maximum(radicand, 0.0)))
+
 
 def _interpolate_index(index, acquisition_mask):
     vi = np.asarray(index, dtype=np.float64)
@@ -112,9 +125,12 @@ def evaluate_fapar_proxy_calibration(training_bundle, validation_bundles: dict,
     train_ndvi = linear_interpolation_ndvi(train_obs.reflectance, train_obs.observation_mask)
     train_savi = _interpolate_index(
         _savi_from_reflectance(train_obs.reflectance), train_obs.observation_mask)
+    train_msavi2 = _interpolate_index(
+        _msavi2_from_reflectance(train_obs.reflectance), train_obs.observation_mask)
     train_truth = training_bundle.evaluation_truth().fapar
     mapping = fit_monotone_fapar_mapping(train_ndvi, train_truth, bins=bins)
     savi_mapping = fit_monotone_fapar_mapping(train_savi, train_truth, bins=bins)
+    msavi2_mapping = fit_monotone_fapar_mapping(train_msavi2, train_truth, bins=bins)
 
     results = {}
     for name, bundle in validation_bundles.items():
@@ -122,18 +138,41 @@ def evaluate_fapar_proxy_calibration(training_bundle, validation_bundles: dict,
         ndvi = linear_interpolation_ndvi(obs.reflectance, obs.observation_mask)
         savi = _interpolate_index(
             _savi_from_reflectance(obs.reflectance), obs.observation_mask)
+        msavi2 = _interpolate_index(
+            _msavi2_from_reflectance(obs.reflectance), obs.observation_mask)
         truth = bundle.evaluation_truth().fapar
-        valid = np.isfinite(ndvi) & np.isfinite(savi) & np.isfinite(truth)
+        valid = np.isfinite(ndvi) & np.isfinite(savi) & np.isfinite(msavi2) & np.isfinite(truth)
         baseline = np.clip((ndvi - 0.10) / 0.70, 0, 1)
         calibrated = predict_monotone_fapar(ndvi, mapping)
         savi_calibrated = predict_monotone_fapar(savi, savi_mapping)
-        results[name] = {
-            "fixed_linear": regression_metrics(truth[valid], baseline[valid]),
-            "isotonic_calibrated": regression_metrics(truth[valid], calibrated[valid]),
-            "isotonic_savi": regression_metrics(truth[valid], savi_calibrated[valid]),
-            "n": int(valid.sum()),
-            "claim_boundary": "synthetic-only fAPAR proxy diagnostic; not an LAI/fAPAR retrieval validation",
+        msavi2_calibrated = predict_monotone_fapar(msavi2, msavi2_mapping)
+        predictions = {
+            "fixed_linear": baseline,
+            "isotonic_calibrated": calibrated,
+            "isotonic_savi": savi_calibrated,
+            "isotonic_msavi2": msavi2_calibrated,
         }
+        quartile_edges = np.unique(np.quantile(truth[valid], [0, .25, .5, .75, 1]))
+        by_fapar_quartile = {}
+        for qi in range(max(0, len(quartile_edges) - 1)):
+            qmask = valid & (truth >= quartile_edges[qi]) & (
+                truth <= quartile_edges[qi + 1] if qi == len(quartile_edges) - 2
+                else truth < quartile_edges[qi + 1])
+            if qmask.any():
+                by_fapar_quartile[f"q{qi + 1}"] = {
+                    method: regression_metrics(truth[qmask], prediction[qmask])
+                    for method, prediction in predictions.items()
+                }
+        results[name] = {
+            method: regression_metrics(truth[valid], prediction[valid])
+            for method, prediction in predictions.items()
+        }
+        results[name]["by_fapar_quartile"] = by_fapar_quartile
+        results[name]["n"] = int(valid.sum())
+        results[name]["claim_boundary"] = (
+            "synthetic-only fAPAR proxy diagnostic; latent fAPAR quartiles are evaluator-only; "
+            "not an LAI/fAPAR retrieval validation"
+        )
     return {
         "application": "04_rue_informed_growth",
         "protocol": "primary_seed_supervised_monotone_fapar_calibration_with_domain_holdouts",
@@ -185,7 +224,7 @@ def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
     for condition in ("primary_holdout", "twin_holdout"):
         aggregate[condition] = {}
         deltas = []
-        for method in ("fixed_linear", "isotonic_calibrated", "isotonic_savi"):
+        for method in ("fixed_linear", "isotonic_calibrated", "isotonic_savi", "isotonic_msavi2"):
             aggregate[condition][method] = {}
             for metric in ("rmse", "mae", "bias", "r2"):
                 values = [
@@ -202,6 +241,7 @@ def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
         for method, label in (
             ("isotonic_calibrated", "isotonic_ndvi_minus_fixed_rmse"),
             ("isotonic_savi", "isotonic_savi_minus_fixed_rmse"),
+            ("isotonic_msavi2", "isotonic_msavi2_minus_fixed_rmse"),
         ):
             deltas = []
             for fold in folds:
@@ -217,7 +257,7 @@ def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
             }
     return {
         "application": "04_rue_informed_growth",
-        "protocol": "paired_multiseed_isotonic_fapar_calibration_primary_and_twin_holdouts",
+        "protocol": "paired_multiseed_ndvi_savi_msavi2_fapar_proxy_comparison_primary_and_twin_holdouts",
         "train_seeds": list(train_seeds),
         "validation_seeds": list(validation_seeds),
         "twin_seeds": list(twin_seeds),

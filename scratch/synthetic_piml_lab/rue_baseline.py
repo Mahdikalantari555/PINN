@@ -91,7 +91,7 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     senescence_rate = np.where(sustained_decline, 0.0075, 0.0015)
     harvest_candidates = np.zeros_like(fapar_proxy, dtype=bool)
     if fapar_proxy.shape[-1] > 2:
-        persistent_drop = fapar_smooth[..., 2:] < (fapar_smooth[..., :-2] - 0.35)
+        persistent_drop = fapar_smooth[..., 2:] < (fapar_smooth[..., :-2] - 0.20)
         harvest_candidates[..., 1:-1] = (fapar_change[..., 1:-1] < -0.02) & persistent_drop
     # At most one harvest per pixel: keep only the first persistent drop.
     first_event = np.argmax(harvest_candidates, axis=-1)

@@ -130,5 +130,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 
 - Added `scratch/synthetic_piml_lab/hls_qa.py` and tests for bit positions, AOT decoding, nodata, non-mutually-exclusive flags, water/adjacency policy, and malformed values.
 - Added evidence dossier `Research/physics_registry/hls_fmask_qa.md` based on the NASA HLS data-products page and April 2026 HLS v2.0 User Guide §§4.2 and 6.4/Table 9.
-- Unit tests run through Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423); CI result will be appended after completion.
+- Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423) — **PASS**, 90 passed / 2 skipped; compile and all existing CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (pre-existing fAPAR evaluator warning), 0 waived.
 - Boundary: parser only; no real KSC Zarr QA arrays have been read or validated.

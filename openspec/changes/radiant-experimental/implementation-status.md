@@ -4,6 +4,12 @@
 
 ## 2026-12-10 implementation delta (not yet runtime-verified)
 
+- Removed the `future` masking mode from the trainer's sampled modes: the current trainer passes full daily weather to the rollout, so terminal holdout would leak realized future forcing. The low-level masking utility remains available for controlled experiments, but it is not selected by the training loop.
+- Renamed the held-out acquisition objective from `forecast` to `masked_observation`; its weight is now `masked_observation_weight`. This is a reconstruction objective, not forecast skill. True forecasts remain behind the forecast-vintage contract.
+- Added regression coverage for causal-safe training-mask selection and the loss name. These tests are not run in this GitHub-only session.
+
+## 2026-12-10 implementation delta (not yet runtime-verified)
+
 - Canopy-removal bookkeeping now removes standing biomass and allocates the removed amount to residue (70%) and export (30%); the two fractions are explicit experimental assumptions, not locally measured sugarcane coefficients. Planting and unknown-event probabilities no longer cause arbitrary instantaneous biomass losses. A focused mass-transfer regression test was added.
 - The objective no longer counts the same residual-head output twice as both `dynamics` and `residual`. `dynamics_weight` defaults to zero, and config validation now rejects nonzero values until an independent process-closure loss is implemented; the normalized residual regularizer remains active. Regression assertions were added.
 - These are code-level corrections only. The new tests have **not** been executed in the current GitHub-only editing session. R1/R2 remain NOT PASSED, and the 70/30 event allocation must be calibrated or replaced using crop-specific evidence before scientific interpretation.

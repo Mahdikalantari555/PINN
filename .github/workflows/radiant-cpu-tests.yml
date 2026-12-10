@@ -1,4 +1,4 @@
-name: RADIANT and Synthetic Lab CPU checks
+name: RADIANT CPU checks
 
 on:
   push:
@@ -10,7 +10,6 @@ on:
   pull_request:
     paths:
       - "scratch/experimental_wcfm/radiant/**"
-      - "scratch/synthetic_piml_lab/**"
       - "scratch/audit/**"
       - ".github/workflows/radiant-cpu-tests.yml"
   workflow_dispatch:

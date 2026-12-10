@@ -183,6 +183,13 @@ def build_forecast(rec):
                 sel = sel[np.isfinite(sel)]
                 if sel.size:
                     grid[i, j] = float(np.mean(sel))
+            missing = np.argwhere(~np.isfinite(grid[:, j]))
+            if missing.size:
+                first_day = str(valid_dates[int(missing[0, 0])])
+                raise SystemExit(
+                    f"[FATAL] forecast variable {key} has no finite value for "
+                    f"{first_day} (lead {lead})"
+                )
         out[base.replace("2m", "").replace("_", "") or base] = grid
     return out
 
@@ -210,6 +217,10 @@ def collapse_observations(rows):
     for col in OBS_COLS:
         out[col] = np.array([_median_finite([x[col] for x in by_date[d]])
                              for d in out["dates"]], dtype=float)
+    if not np.isfinite(out["valid_frac"]).all():
+        raise SystemExit("[FATAL] at least one observation date has no finite valid_frac")
+    if np.any((out["valid_frac"] < 0) | (out["valid_frac"] > 1)):
+        raise SystemExit("[FATAL] valid_frac must be a fraction in [0, 1]")
     out["sources"] = np.array(["|".join(sorted({str(x["sensor"]) for x in by_date[d]}))
                                for d in out["dates"]], dtype="<U16")
     out["sensor_count"] = np.array([len({str(x["sensor"]) for x in by_date[d]}) for d in out["dates"]], dtype=int)

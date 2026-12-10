@@ -22,21 +22,26 @@ def _feature_arrays(bundle):
     weather = np.broadcast_to(obs.weather[:, None, :, :], (nf, npix, ndays, 4))
     day = np.broadcast_to(np.linspace(0, 1, ndays, dtype=np.float32)[None, None, :], ndvi.shape)
     mask = obs.observation_mask.astype(np.float32)
-    features = np.stack((
-        ndvi, weather[..., 0] / 30.0, weather[..., 1] / 45.0,
-        weather[..., 2] / 30.0, weather[..., 3] / 10.0, day, mask,
-    ), axis=-1).astype(np.float32)
-
     radiation = weather[..., 0].astype(np.float32)
     temperature = weather[..., 1].astype(np.float32)
     precipitation = weather[..., 2].astype(np.float32)
     et0 = weather[..., 3].astype(np.float32)
     fapar = np.clip((ndvi - .1) / .7, 0, 1).astype(np.float32)
     temperature_factor = np.exp(-((temperature - 29.0) / 11.0) ** 2).astype(np.float32)
-    crop_rue = np.asarray([
-        CROP_PARAMETERS[bundle.config.crop_types[int(domain)]]["rue"]
-        for domain in obs.crop_domain
-    ], dtype=np.float32)[:, None, None]
+    crop_rows = [CROP_PARAMETERS[bundle.config.crop_types[int(domain)]]
+                 for domain in obs.crop_domain]
+    crop_rue = np.asarray([row["rue"] for row in crop_rows], dtype=np.float32)[:, None, None]
+    crop_maturity = np.asarray([row["maturity_tt"] for row in crop_rows], dtype=np.float32)[:, None, None]
+    crop_tbase = np.asarray([row["tbase"] for row in crop_rows], dtype=np.float32)[:, None, None]
+    thermal_progress = np.cumsum(np.maximum(temperature - crop_tbase, 0), axis=-1) / crop_maturity
+    cumulative_apar = np.cumsum(radiation * fapar, axis=-1) / 1000.0
+    cumulative_water_balance = np.cumsum(precipitation - et0, axis=-1) / 300.0
+    features = np.stack((
+        ndvi, radiation / 30.0, temperature / 45.0, precipitation / 30.0,
+        et0 / 10.0, day, mask, thermal_progress, cumulative_apar,
+        cumulative_water_balance, np.broadcast_to(crop_rue / 3.0, ndvi.shape),
+        np.broadcast_to(crop_maturity / 3000.0, ndvi.shape),
+    ), axis=-1).astype(np.float32)
 
     # Reconstruct a transparent one-layer water limitation proxy from weather.
     theta = np.full((nf, npix), .29, dtype=np.float64)
@@ -83,8 +88,8 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
         def __init__(self):
             super().__init__()
             self.net = nn.Sequential(
-                nn.Linear(7, 48), nn.Tanh(),
-                nn.Linear(48, 24), nn.Tanh(),
+                nn.Linear(12, 64), nn.Tanh(),
+                nn.Linear(64, 32), nn.Tanh(),
                 nn.Linear(24, 1), nn.Softplus(),
             )
 
@@ -132,7 +137,7 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
     train_metrics = regression_metrics(y_train[train_valid], train_prediction[train_valid])
     return {
         "model": model_kind,
-        "architecture": "shared_temporal_pointwise_mlp_7x48x24x1",
+        "architecture": "temporal_context_mlp_12x64x32x1",
         "physics_constraint": "discrete_biomass_balance_rue_apar_minus_senescence",
         "epochs": int(epochs),
         "learning_rate": float(learning_rate),

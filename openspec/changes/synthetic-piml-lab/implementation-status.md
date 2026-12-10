@@ -180,3 +180,11 @@
 - The cloud-clear comparison uses evaluator-only cloud truth as an oracle upper bound; current model-facing observations still lack QA. No operational cloud QA has been implemented.
 - The module remains retrospective and per-pixel endmember estimates use the full time series. No causal/forecasting claim is permitted.
 - Independent physics-auditor review has not been completed; no training or real-data use is authorized.
+
+## Observation QA interface and HLS Fmask decoder (2026-12-10)
+
+- Synthetic `ObservationDataset` now carries a model-facing imperfect cloud flag, separate from acquisition availability and evaluator-only cloud truth. False-negative/false-positive rates are configurable and QA uses an independent RNG stream.
+- Tests verify commission/omission rates, process/sensor RNG isolation, and that QA-filtered FVC error improves over acquisition-only masking; evaluator cloud truth remains an oracle-only upper bound.
+- Both synthetic CI workflows passed on commit `c7af82152319071f96b66dd7b860a9ec64dbf60d`: NumPy suite and all CLI smokes passed; PyTorch CPU tests, compile, training, cross-crop and falsification smokes passed.
+- Added `hls_qa.py`, a strict HLS v2.0 Fmask decoder for the documented 8-bit contract; unit tests use constructed QA values only. It validates float32 integral values before uint8 conversion and excludes the current Zarr nodata sentinel 255.
+- HLS decoder default policy: cloud, adjacency, shadow, snow and high aerosol are masked; water remains a separate flag and is retained by default. Actual Stage-0 Zarr QA arrays and metadata have not been inspected by this code path; no real-data claim or KSC readiness is implied.

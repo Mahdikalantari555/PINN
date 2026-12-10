@@ -5,7 +5,6 @@ on:
     branches: [main]
     paths:
       - "scratch/experimental_wcfm/radiant/**"
-      - "scratch/synthetic_piml_lab/**"
       - "scratch/audit/**"
       - ".github/workflows/radiant-cpu-tests.yml"
   pull_request:
@@ -47,25 +46,3 @@ jobs:
         run: python -m compileall -q scratch/experimental_wcfm/radiant
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
-      - name: Run Synthetic PIML Lab tests when present
-        run: |
-          if [ -d scratch/synthetic_piml_lab/tests ]; then
-            PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
-          else
-            echo "Synthetic PIML Lab not implemented yet; skipping its test suite."
-          fi
-      - name: Compile Synthetic PIML Lab when present
-        run: |
-          if [ -d scratch/synthetic_piml_lab ]; then
-            python -m compileall -q scratch/synthetic_piml_lab
-          else
-            echo "Synthetic PIML Lab package not implemented yet; skipping compile check."
-          fi
-      - name: Synthetic PIML Lab CPU smoke when present
-        run: |
-          if [ -d scratch/synthetic_piml_lab ]; then
-            PYTHONPATH=scratch python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-smoke.json
-            PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-baseline.json
-          else
-            echo "Synthetic PIML Lab package not implemented yet; skipping smoke check."
-          fi

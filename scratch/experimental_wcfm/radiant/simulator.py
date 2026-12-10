@@ -22,16 +22,26 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
     rng=np.random.default_rng(seed); b=int(n_pixels); d=int(n_days)
     weather=np.zeros((b,d,7),np.float32); truth={k:np.zeros((b,d),np.float32) for k in
         ("biomass","soil_water","event","stress","fapar")}
+    truth["rue_g_mj"]=np.zeros(b,np.float32)
+    truth["biomass_capacity_g_m2"]=np.zeros(b,np.float32)
+    truth["initial_soil_water"]=np.zeros(b,np.float32)
     for i in range(b):
         phase=rng.uniform(-.3,.3)
         day=np.arange(d)
-        tmean=21+10*np.sin(2*np.pi*(day/d+phase))
-        weather[i,:,0]=np.maximum(0,18+10*np.sin(2*np.pi*(day/d+phase-.1)))
+        # Fixed annual period: a six-year twin must contain six seasonal cycles,
+        # not one stretched seasonal cycle over the entire simulation horizon.
+        annual_phase=day/365.25+phase
+        tmean=21+10*np.sin(2*np.pi*annual_phase)
+        weather[i,:,0]=np.maximum(0,18+10*np.sin(2*np.pi*(annual_phase-.1)))
         weather[i,:,1]=tmean-7; weather[i,:,2]=tmean+7; weather[i,:,3]=tmean
         weather[i,:,4]=rng.gamma(0.6,2.0,d).astype(np.float32)
         weather[i,:,5]=np.maximum(0,2.0+0.12*(tmean-18)+rng.normal(0,.15,d))
         weather[i,:,6]=np.maximum(.1,2.0+rng.normal(0,.4,d))  # synthetic 2-m wind speed, m s-1
         cap=rng.uniform(.35,.55); rue=rng.uniform(.5,1.4); soil=rng.uniform(.25,.55); biomass=rng.uniform(30,120)
+        capacity=5000+4000*cap
+        truth["rue_g_mj"][i]=rue
+        truth["biomass_capacity_g_m2"][i]=capacity
+        truth["initial_soil_water"][i]=soil
         stress_start=int(rng.integers(max(1,d//5),max(2,d//2))); stress_len=int(rng.integers(8,min(24,max(9,d//5))))
         event_low=max(2,int(.55*d)); event_high=max(event_low+1,d-5); event_day=int(rng.integers(event_low,event_high))
         for t in range(d):
@@ -40,7 +50,7 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
             stress=0.45 if stress_start<=t<stress_start+stress_len else 1.0
             temp_factor=np.exp(-((tmean[t]-27)/13)**2)
             seasonal=rng.uniform(.985,1.015)
-            biomass=max(1.,biomass+(rue*weather[i,t,0]*(.45+.5*soil)*temp_factor*stress*(1-biomass/6500)-.001*biomass)*seasonal)
+            biomass=max(1.,biomass+(rue*weather[i,t,0]*(.45+.5*soil)*temp_factor*stress*(1-biomass/capacity)-.001*biomass)*seasonal)
             event=1. if t==event_day else 0.
             if event: biomass*=rng.uniform(.12,.35)
             truth["biomass"][i,t]=biomass; truth["soil_water"][i,t]=soil
@@ -67,7 +77,7 @@ def generate_twin(n_pixels=64,n_days=180,seed=42,*,min_revisit=5,max_revisit=15,
             if cloud: base=.75*base+.25*np.array([.72,.78,.82,.80,.76,.72,.70,.68])
             refl[i,j]=np.clip(base+rng.normal(0,.018,k),0,1); rmask[i,j]=True
             qa[i,j]=[float(cloud),float(rng.random()<.05),float(rng.random()<.03),float(sid[i,j])]
-            zen,az=solar_angles_noaa(1+t,10.5,30.5,49.5)
+            zen,az=solar_angles_noaa((t%365)+1,10.5,30.5,49.5)
             sun[i,j]=float(zen); view[i,j]=0.; relaz[i,j]=float(az)
     batch=TokenBatch(refl,sid,dayix,qa,rmask,token,weather,np.ones_like(weather,dtype=bool),
        {"Rs":"MJ m-2 d-1","Tmin":"degC","Tmax":"degC","Tmean":"degC","P":"mm d-1","ET0":"mm d-1","u2":"m s-1"},

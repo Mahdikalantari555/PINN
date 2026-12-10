@@ -259,3 +259,16 @@ def test_forecast_evaluator_fails_closed_without_group_ids_or_for_unknown_groups
     with pytest.raises(ValueError,match="unregistered"):
         evaluate_forecast(RADIANTModel(8,4),batch,{},origin_index=40,
                           training_groups={"a"},heldout_groups={"b"},label_provenance=provenance)
+
+
+
+def test_independent_twin_uses_annual_forcing_and_is_seed_reproducible():
+    a=generate_twin(3,730,991)
+    b=generate_twin(3,730,991)
+    c=generate_twin(3,730,992)
+    assert np.array_equal(a.batch.weather,b.batch.weather)
+    assert np.allclose(a.batch.weather[:,0,3],a.batch.weather[:,365,3],atol=0.1)
+    assert np.all((a.truth["rue_g_mj"]>=0.5)&(a.truth["rue_g_mj"]<=1.4))
+    assert np.all((a.truth["biomass_capacity_g_m2"]>=6400)&(a.truth["biomass_capacity_g_m2"]<=7200))
+    assert not np.array_equal(a.batch.weather,c.batch.weather)
+    assert "candidate_physics" not in a.batch.metadata

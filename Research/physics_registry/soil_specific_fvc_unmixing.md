@@ -51,3 +51,11 @@ The projection is the constrained two-endmember least-squares solution for a sin
 ## 5. Current implementation boundary
 
 The new module is a research probe, not an accepted observation operator. It estimates FVC from a per-pixel full-season endmember fit and has no real-data integration. Its current test suite is intended to establish implementation behavior and synthetic identifiability only. A successful CI run cannot establish FVC accuracy in KSC or transfer between HLS L30/S30 and Sentinel-1.
+
+## 6. Synthetic CI diagnostic result (2026-12-10)
+
+The first primary/twin comparison exposed an important failure: the independent twin FVC RMSE was 0.2220709, above the diagnostic acceptance threshold 0.12. This is consistent with the fact that high-NDVI temporal samples are not guaranteed to be pure green endmembers, especially when the canopy trajectory does not saturate. The failure is retained as a regression diagnostic; the threshold was not relaxed.
+
+The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test uses evaluator-only cloud truth as an oracle upper bound; the current ObservationDataset has no model-facing cloud QA. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
+
+**Decision:** do not promote the current estimator. The next scientific step is to determine whether endmember purity/variability and QA explain the twin failure, then compare per-pixel temporal endmembers with a soil-specific library/MESMA-style approach under explicit FVC targets. A future-causal variant must fit endmembers using only past/calibration observations.

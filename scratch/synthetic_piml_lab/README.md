@@ -35,6 +35,7 @@ PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 --validation-seeds 201 202
 # Oracle positive control vs NDVI/bucket observation-proxy recovery (synthetic only)
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202
 

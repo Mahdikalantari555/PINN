@@ -13,7 +13,7 @@ from radiant.evaluation import RadiantSplit,paired_cluster_bootstrap,regression_
 from radiant.losses import masked_training_view,radiant_objective
 from radiant.model import RADIANTModel
 from radiant.observations import OpticalEmulator,authorize_emulator_gates,robust_student_t_nll
-from radiant.physics import decode_traits,initial_state,process_step
+from radiant.physics import decode_traits,initial_state,process_step,rollout
 from radiant.simulator import generate_twin
 from radiant.solar import solar_angles_noaa
 from radiant.training import train_radiant
@@ -88,6 +88,24 @@ def test_process_step_finite_bounded_under_extreme_forcing():
     assert (nxt<=torch.tensor([6000,80,.05,.6,.6,1,3000])).all()
     assert torch.isfinite(diag["water_delta_mm"]).all()
     assert torch.max(torch.abs(diag["water_balance_error_mm"])).item() < 1e-4
+
+
+def test_rollout_residual_fn_receives_evolving_physical_state():
+    raw=torch.zeros(1,17)
+    traits=decode_traits(raw)
+    initial=initial_state(torch.zeros(1,4),traits)
+    weather=torch.tensor([[[0.,10.,25.,18.,0.,0.]]*3])
+    seen=[]
+    def residual_fn(state_t,weather_t,t):
+        seen.append(state_t.detach().clone())
+        return state_t*0.001
+    states,diag=rollout(initial,weather,traits,residual_fn=residual_fn)
+    assert len(seen)==3
+    assert not torch.allclose(seen[0],seen[1])
+    assert states.shape==(1,3,7)
+    assert torch.isfinite(diag["residual"]).all()
+    with pytest.raises(ValueError,match="not both"):
+        rollout(initial,weather,traits,residuals=torch.zeros(1,3,7),residual_fn=residual_fn)
 
 
 def test_senescence_transfers_biomass_into_dead_pool():

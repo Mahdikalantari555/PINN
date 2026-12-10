@@ -37,8 +37,10 @@ def prosail_reference(features,srf:SpectralResponse):
         y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
             ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
         sampled=np.interp(srf.wavelengths_nm,np.arange(400.,2501.),y)
-        numerator=np.trapezoid(srf.response*sampled[None,:],x=srf.wavelengths_nm,axis=1)
-        denominator=np.trapezoid(srf.response,x=srf.wavelengths_nm,axis=1)
+        integrate=getattr(np,"trapezoid",None)
+        if integrate is None: integrate=np.trapz
+        numerator=integrate(srf.response*sampled[None,:],x=srf.wavelengths_nm,axis=1)
+        denominator=integrate(srf.response,x=srf.wavelengths_nm,axis=1)
         spec.append(numerator/denominator)
     return np.asarray(spec,dtype=np.float32)
 

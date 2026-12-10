@@ -107,7 +107,7 @@ Branch: `feat/radiant-validation-completion`
 - The six-year test now checks finite bounded states plus daily root-zone water and biomass/residue stock-flow closure, including explicit clipping and export outflows. It does **not** establish agronomic validity or calibrated process parameters.
 - The branch was synchronized with `main` through merge commit `8dbdf4d1809b4f3c766b3e4328573dde930c54a7`; the RADIANT code tested by run `48609922632` is unchanged by that merge, while the latest merge commit itself has not yet received a separate CI run.
 
-**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); six-year software biomass/residue conservation; independent auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
+**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); external independent human auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
 
 
 ## Four-gate validation implementation follow-up (2026-12-10; CI pending)
@@ -135,7 +135,7 @@ Branch: `feat/radiant-validation-completion`
 - **Boundary:** this is an independent executable cross-check within the repository, not an external human review. External sign-off remains outstanding.
 
 ### Claim boundary
-The four implementation tracks now have code paths and regression coverage, but Gates A and B remain scientifically NOT PASSED until real oracle/independent-observation reports exist. Gate C is pending CI. Gate D's internal audit is pending CI and external reviewer sign-off. No real-data training or locked holdout evaluation was run.
+The four implementation tracks now have code paths and regression coverage, but Gates A and B remain scientifically NOT PASSED until real oracle/independent-observation reports exist. Gate C's software conservation contract and Gate D's internal executable audit passed CPU CI run 48614994277. External human reviewer sign-off remains outstanding. No real-data training or locked holdout evaluation was run.
 
 
 ## Four-gate implementation CI closeout (2026-12-10)

@@ -53,7 +53,8 @@ def initial_state(raw,traits):
     return torch.stack((b,cab,cw,theta,theta,torch.zeros_like(b),torch.zeros_like(b)),dim=-1)
 
 
-def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0.48,fapar_k=0.38,\n                 canopy_removal_fraction=0.70,residue_return_fraction=0.70):
+def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0.48,fapar_k=0.38,
+                 canopy_removal_fraction=0.70,residue_return_fraction=0.70):
     """One-day differentiable step.
 
     Weather order is `[Rs_MJ_m2_d, Tmin_C, Tmax_C, Tmean_C, P_mm_d, ET0_mm_d]`.

@@ -1,0 +1,48 @@
+from dataclasses import fields
+import numpy as np
+import pytest
+from synthetic_piml_lab.simulator import SimulationConfig, generate_dataset
+
+def test_reproducible_shapes_and_truth_isolation():
+    cfg = SimulationConfig(n_fields=3, pixels_per_field=5, days=90, seed=7)
+    a, b = generate_dataset(cfg), generate_dataset(cfg)
+    obs, truth = a.training_view(), a.evaluation_truth()
+    assert obs.reflectance.shape == (3, 5, 90, 3)
+    assert obs.weather.shape == (3, 90, 4)
+    assert truth.biomass_g_m2.shape == (3, 5, 90)
+    assert np.array_equal(obs.reflectance, b.observations.reflectance)
+    assert np.array_equal(truth.biomass_g_m2, b.truth.biomass_g_m2)
+    assert "stress_mask" not in {f.name for f in fields(obs)}
+    assert "biomass_g_m2" not in {f.name for f in fields(obs)}
+
+def test_noise_and_missingness_do_not_change_latent_truth():
+    base = SimulationConfig(n_fields=2, pixels_per_field=4, days=90, seed=11)
+    noisy = SimulationConfig(n_fields=2, pixels_per_field=4, days=90, seed=11,
+        optical_noise_std=.08, cloud_probability=.8, missing_probability=.7)
+    a, b = generate_dataset(base), generate_dataset(noisy)
+    assert np.array_equal(a.truth.biomass_g_m2, b.truth.biomass_g_m2)
+    assert np.array_equal(a.truth.lai, b.truth.lai)
+    assert not np.array_equal(a.observations.reflectance, b.observations.reflectance)
+
+def test_water_stress_suppresses_growth_under_paired_seed():
+    common = dict(n_fields=2, pixels_per_field=8, days=120, seed=21,
+        stress_start_day=35, stress_duration_days=45, stress_severity=.8)
+    healthy = generate_dataset(SimulationConfig(**common, stress_type="none"))
+    stressed = generate_dataset(SimulationConfig(**common, stress_type="water"))
+    h = healthy.truth.biomass_g_m2[:, :, -2]
+    s = stressed.truth.biomass_g_m2[:, :, -2]
+    assert np.mean(s) < np.mean(h)
+    assert stressed.truth.stress_mask.sum() == 2 * 8 * 45
+
+def test_ground_truth_accessor_returns_independent_subset():
+    bundle = generate_dataset(SimulationConfig(n_fields=3, pixels_per_field=4, days=90))
+    obs = bundle.training_view(np.array([0, 2]))
+    truth = bundle.evaluation_truth(np.array([0, 2]))
+    assert obs.reflectance.shape[0] == truth.biomass_g_m2.shape[0] == 2
+    assert not np.shares_memory(truth.biomass_g_m2, bundle.truth.biomass_g_m2)
+
+def test_invalid_config_fails_early():
+    with pytest.raises(ValueError, match="days"):
+        SimulationConfig(days=10).validate()
+    with pytest.raises(ValueError, match="stress_severity"):
+        SimulationConfig(stress_severity=1.5).validate()

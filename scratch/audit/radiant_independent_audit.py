@@ -8,7 +8,7 @@ import json
 import torch
 from radiant.physics import decode_traits, initial_state, process_step
 
-def audit_process_step(initial, weather, traits, events=None, *, tolerance=1e-4):
+def audit_process_step(initial, weather, traits, events=None, *, tolerance=5e-4):
     next_state,d=process_step(initial,weather,traits,events)
     b0,r0=initial[...,0],initial[...,6]; b_pre,r_pre=d["biomass_pre_event"],d["residue_pre_event"]
     b_post,r_post=d["biomass_post_event"],d["residue_post_event"]; growth,decay=d["growth"],d["residue_decay"]

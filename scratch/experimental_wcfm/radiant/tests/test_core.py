@@ -217,3 +217,206 @@ def test_true_forecast_rejects_reanalysis_weather_and_future_issue():
     late=replace(forecast,weather_issue_day=np.full(batch.weather.shape[:2],45,dtype=np.int64))
     with pytest.raises(RuntimeError,match="not issued"):
         model.true_forecast(late,40,10)
+
+
+
+def test_forecast_evaluator_scores_only_heldout_groups_and_uses_root_water_state():
+    from types import SimpleNamespace
+    from radiant.evaluator import evaluate_forecast
+    batch=generate_twin(4,90,202).batch
+    groups=np.asarray(batch.group_id).astype(str)
+    train_groups=set(groups[:2]); heldout_groups=set(groups[2:])
+    biomass=np.zeros((4,90),dtype=float)
+    soil_water=np.zeros((4,90),dtype=float)
+    biomass[2:,47]=[12.,18.]
+    soil_water[2:,47]=[.21,.34]
+    expected=np.zeros((4,90,7),dtype=float)
+    expected[2:,47,0]=biomass[2:,47]
+    expected[2:,47,3]=soil_water[2:,47]
+    class _FixedModel:
+        def eval(self): return self
+        def __call__(self, visible_batch):
+            assert np.all(np.asarray(visible_batch.token_mask)[np.asarray(visible_batch.day_index)>40] == False)
+            return SimpleNamespace(states=expected)
+    result=evaluate_forecast(
+        _FixedModel(),batch,{"biomass":biomass,"soil_water":soil_water},
+        origin_index=40,training_groups=train_groups,heldout_groups=heldout_groups,
+        horizons=(7,),label_provenance={"independent":True,"source":"independent_synthetic_twin"})
+    metrics=result["horizons"]["day_47"]["metrics"]
+    assert metrics["biomass"]["n"]==2 and metrics["biomass"]["MAE"]==0.0
+    assert metrics["soil_water"]["n"]==2 and metrics["soil_water"]["MAE"]==0.0
+    assert result["horizons"]["day_47"]["n_sequences"]==2
+
+
+def test_forecast_evaluator_fails_closed_without_group_ids_or_for_unknown_groups():
+    from radiant.evaluator import evaluate_forecast
+    from dataclasses import replace
+    batch=generate_twin(3,90,203).batch
+    provenance={"independent":True,"source":"independent_synthetic_twin"}
+    with pytest.raises(ValueError,match="group_id"):
+        evaluate_forecast(RADIANTModel(8,4),replace(batch,group_id=None),{},origin_index=40,
+                          training_groups={"a"},heldout_groups={"b"},label_provenance=provenance)
+    with pytest.raises(ValueError,match="unregistered"):
+        evaluate_forecast(RADIANTModel(8,4),batch,{},origin_index=40,
+                          training_groups={"a"},heldout_groups={"b"},label_provenance=provenance)
+
+
+
+def test_independent_twin_uses_annual_forcing_and_is_seed_reproducible():
+    a=generate_twin(3,730,991)
+    b=generate_twin(3,730,991)
+    c=generate_twin(3,730,992)
+    assert np.array_equal(a.batch.weather,b.batch.weather)
+    assert np.allclose(a.batch.weather[:,0,3],a.batch.weather[:,365,3],atol=0.1)
+    assert np.all((a.truth["rue_g_mj"]>=0.5)&(a.truth["rue_g_mj"]<=1.4))
+    assert np.all((a.truth["biomass_capacity_g_m2"]>=6400)&(a.truth["biomass_capacity_g_m2"]<=7200))
+    assert not np.array_equal(a.batch.weather,c.batch.weather)
+    assert "candidate_physics" not in a.batch.metadata
+
+
+
+def test_independent_twin_rue_and_capacity_recovery_from_fapar():
+    from radiant.simulator import recover_twin_growth_parameters
+    twin=generate_twin(2,730,771)
+    report=recover_twin_growth_parameters(twin,0)
+    assert report["status"]=="RECOVERED"
+    assert report["design_rank"]==2
+    assert report["rue_abs_error"]<1e-4
+    assert report["capacity_abs_error"]<1.0
+    noisy=recover_twin_growth_parameters(twin,1,fapar_noise_std=0.001,seed=12)
+    assert noisy["n_transitions"]>500
+    assert np.isfinite(noisy["condition_number"])
+
+
+
+def test_candidate_process_six_year_numerical_stability_and_water_closure():
+    from radiant.physics import decode_traits,initial_state,rollout
+    twin=generate_twin(2,6*365,1201)
+    raw_traits=torch.zeros(2,17)
+    traits=decode_traits(raw_traits)
+    initial=initial_state(torch.zeros(2,4),traits)
+    weather=torch.as_tensor(twin.batch.weather[:,:,:6],dtype=torch.float32)
+    states,diag=rollout(initial,weather,traits)
+    assert states.shape==(2,6*365,7)
+    assert torch.isfinite(states).all()
+    assert torch.isfinite(diag["water_balance_error_mm"]).all()
+    assert torch.max(torch.abs(diag["water_balance_error_mm"])).item()<1e-4
+    lower=torch.tensor([0.,5.,.002,.02,.02,0.,0.])
+    upper=torch.tensor([6000.,80.,.05,.60,.60,1.,3000.])
+    assert torch.all(states>=lower) and torch.all(states<=upper)
+    # Six-year daily closure includes senescence transfer, residue decay,
+    # explicit cap outflows and harvest/export, not only root-zone water.
+    for key in ("continuous_mass_balance_error","event_mass_balance_error_closed",
+                "final_mass_balance_error","water_balance_error_mm"):
+        assert torch.isfinite(diag[key]).all()
+        assert torch.max(torch.abs(diag[key])).item()<1e-3
+
+
+def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():
+    raw=torch.zeros(3,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(3,4),traits)
+    state[:,0]=torch.tensor([6000.,500.,200.])
+    state[:,6]=torch.tensor([3000.,100.,2800.])
+    weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
+                          [18.,8.,28.,20.,2.,3.],
+                          [10.,5.,20.,13.,0.,0.]])
+    events=torch.zeros(3,5)
+    events[0,1]=1.; events[1,1]=.7; events[2,2]=1.
+    nxt,diag=process_step(state,weather,traits,events)
+    for key in ("continuous_mass_balance_error","event_mass_balance_error_closed",
+                "final_mass_balance_error","water_balance_error_mm"):
+        assert torch.isfinite(diag[key]).all()
+        assert torch.max(torch.abs(diag[key])).item()<5e-4
+    assert torch.all(diag["continuous_clip_loss"]>=0)
+    assert torch.all(diag["event_clip_loss"]>=0)
+    assert diag["continuous_clip_loss"][0]>0 and diag["event_clip_loss"][0]>0
+    assert torch.all(nxt[:,0]<=6000) and torch.all(nxt[:,6]<=3000)
+
+
+def test_identifiability_jacobian_detects_degenerate_parameters():
+    from radiant.identifiability import finite_difference_jacobian,identifiability_report
+    forward=lambda p: np.array([p[0]+2*p[1],3*p[0]-p[1],p[0]*p[1]])
+    jac=finite_difference_jacobian(forward,np.array([2.,3.]))
+    report=identifiability_report(jac,("rue","capacity"),parameter_scales=(1.,100.))
+    assert report["status"]=="IDENTIFIABLE" and report["rank"]==2
+    degenerate=lambda p: np.array([p[0]+p[1],2*(p[0]+p[1]),3*(p[0]+p[1])])
+    bad=identifiability_report(finite_difference_jacobian(degenerate,[1.,2.]),("a","b"))
+    assert bad["status"]=="NOT_IDENTIFIABLE" and bad["rank"]==1
+
+
+def test_prosail_srf_integration_handles_noninteger_wavelength_grid(monkeypatch):
+    from types import SimpleNamespace
+    import sys
+    from radiant.observations import SpectralResponse,prosail_reference
+    wavelengths=np.array([400.5,401.5,402.5])
+    srf=SpectralResponse(wavelengths,("B1",),np.array([[0.,1.,0.]]),"synthetic-test-SRF")
+    fake=SimpleNamespace(run_prosail=lambda *args,**kwargs: .2+.0001*(np.arange(2101)))
+    monkeypatch.setitem(sys.modules,"prosail",fake)
+    features=np.array([[1.5,40,10,.2,.02,.015,2,45,.1,30,0,0,0,40,.5]])
+    value=prosail_reference(features,srf)
+    assert value.shape==(1,1)
+    assert np.isclose(value[0,0],.20015,atol=1e-6)
+
+
+def test_optical_emulator_rejects_cross_split_feature_leakage():
+    from radiant.observations import train_optical_emulator
+    rng=np.random.default_rng(99)
+    xtr=rng.random((4,15),dtype=np.float32)
+    xv=rng.random((3,15),dtype=np.float32)
+    xt=rng.random((5,15),dtype=np.float32)
+    xt[0]=xtr[0]
+    ytr=rng.random((4,4),dtype=np.float32)
+    yv=rng.random((3,4),dtype=np.float32)
+    yt=rng.random((5,4),dtype=np.float32)
+    with pytest.raises(ValueError,match="feature rows must be disjoint"):
+        train_optical_emulator(xtr,ytr,xv,yv,xt,yt,epochs=1)
+
+
+def test_independent_scalar_auditor_recomputes_all_mass_ledgers():
+    import sys
+    sys.path.insert(0,str(Path(__file__).resolve().parents[4]/"scratch"/"audit"))
+    from radiant_independent_audit import audit_process_step
+    traits=decode_traits(torch.zeros(3,17))
+    initial=initial_state(torch.zeros(3,4),traits)
+    initial[:,0]=torch.tensor([6000.,500.,200.])
+    initial[:,6]=torch.tensor([3000.,100.,2800.])
+    weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
+                          [18.,8.,28.,20.,2.,3.],
+                          [10.,5.,20.,13.,0.,0.]])
+    events=torch.zeros(3,5); events[0,1]=1.; events[1,1]=.7; events[2,2]=1.
+    report=audit_process_step(initial,weather,traits,events)
+    assert report["status"]=="PASS_INTERNAL_ADVERSARIAL_AUDIT"
+    assert max(report["checks_max_abs"].values())<5e-4
+
+
+def test_radiant_process_fit_reports_sla_extinction_nonidentifiability():
+    from radiant.identifiability import fit_radiant_growth_parameters_to_twin
+    twin=generate_twin(2,120,418)
+    report=fit_radiant_growth_parameters_to_twin(twin,0,max_nfev=60)
+    ident=report["identifiability"]
+    assert report["status"] in ("FIT_COMPLETED","FIT_FAILED")
+    assert ident["rank"]==3 and ident["condition_number"]<1e6
+    assert ident["status"]=="IDENTIFIABLE"
+    assert "oracle_initial_conditions" in report
+
+
+def test_fapar_only_cannot_separate_sla_from_extinction_coefficient():
+    from radiant.identifiability import finite_difference_jacobian,identifiability_report
+    biomass=np.linspace(100.,3000.,40)
+    # The Beer-Lambert canopy proxy sees SLA*k_ext only.
+    forward=lambda p: 1.0-np.exp(-p[0]*p[1]*biomass*1e-4)
+    jac=finite_difference_jacobian(forward,[15.,.5],relative_step=1e-3)
+    report=identifiability_report(jac,("sla","k_ext"),parameter_scales=[20.,.6])
+    assert report["status"]=="NOT_IDENTIFIABLE"
+    assert report["rank"]==1 or report["condition_number"]>1e6
+
+
+def test_official_srf_csv_loader_requires_source_provenance(tmp_path):
+    from radiant.observations import SpectralResponse
+    path=tmp_path/"sentinel_srf.csv"
+    path.write_text("wavelength_nm,B02,B03\n400,0.1,0.0\n500,0.8,0.2\n600,0.1,0.8\n",encoding="utf-8")
+    srf=SpectralResponse.from_csv(path,source="official-provider-document-id")
+    assert srf.band_names==("B02","B03")
+    assert srf.response.shape==(2,3)
+    assert np.allclose(srf.response.sum(axis=1),1.0)

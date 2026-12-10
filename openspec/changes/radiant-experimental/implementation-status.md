@@ -83,3 +83,65 @@ Open owner decisions remain: spatial block IDs (the 32 fields are one contiguous
 - The run exposed and led to fixes for: residual-head input width (77 vs 78), drainage/ET availability ordering and water-budget accounting, and a stale objective weight key (`forecast` vs `masked_observation`). The physics contract was clarified: RADIANT embeds the process equations in the forward state transition, so a separate positive auxiliary physics-loss weight is not required for this specific C4 check; a disabled/unintegrated physics path still fails the audit.
 - Synthetic PIML Lab steps were skipped because `scratch/synthetic_piml_lab/` does not exist yet. The workflow does not claim that lab is implemented.
 - This is software/CI verification only. It does **not** pass R0–R6, validate crop coefficients, establish physical validity, or support real-world accuracy/stress claims. R1.3 remains NOT PASSED pending longer-horizon, monotonicity and independent conservation review.
+
+
+## Validation-completion branch follow-up (2026-12-10; runtime verification pending)
+
+Branch: `feat/radiant-validation-completion`
+
+- Added an explicit per-sequence `group_id` contract to `TokenBatch`; validation rejects missing/empty group identifiers when supplied.
+- Corrected forecast evaluation so it selects only declared held-out groups, rejects unregistered groups, requires independent label provenance, and reports per-horizon metrics over held-out sequences rather than averaging all pixels into one pseudo-observation.
+- Corrected the forecast state mapping: state index 2 is canopy water (`Cw`); root-zone volumetric water is `theta_root` at index 3.
+- Added regression tests for held-out group filtering, root-water indexing, and fail-closed group provenance.
+- Corrected the independent synthetic twin's seasonal forcing to use a fixed 365.25-day annual period. The prior implementation stretched one seasonal cycle across the entire requested simulation duration, invalidating multi-year stability experiments.
+- The twin now uses its randomized biomass-capacity parameter in its independent growth equation and records the generated RUE, capacity, and initial soil-water parameters as synthetic truth for later recovery/identifiability experiments.
+- Added deterministic-seed and annual-periodicity regression tests.
+
+**Verification boundary:** these changes have been committed to the branch, but the test suite has not yet been executed in this editing session. Passing tests would establish software-contract behavior only. R0–R6, PROSAIL/SRF oracle gates, full parameter-recovery evidence, six-year stress-envelope stability, and all owner-local real-data training/evaluation gates remain open. No real-data claim is made.
+
+
+## Validation CI result (2026-12-10)
+
+- GitHub Actions run `48609922632` completed successfully on commit `9acca7dc122ba4682e1389b72920e988e88d314b`.
+- Passing steps: RADIANT pytest suite, package compilation, and independent synthetic-twin smoke. The pytest suite included the group-heldout forecast evaluator checks, root-zone water-state index check, annual forcing reproducibility, synthetic RUE/capacity recovery, and six-year numerical-stability/water-closure test.
+- The six-year test now checks finite bounded states plus daily root-zone water and biomass/residue stock-flow closure, including explicit clipping and export outflows. It does **not** establish agronomic validity or calibrated process parameters.
+- The branch was synchronized with `main` through merge commit `8dbdf4d1809b4f3c766b3e4328573dde930c54a7`; the RADIANT code tested by run `48609922632` is unchanged by that merge, while the latest merge commit itself has not yet received a separate CI run.
+
+**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); external independent human auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
+
+
+## Four-gate validation implementation follow-up (2026-12-10; CI pending)
+
+### Gate A — PROSAIL/HLS spectral response
+- Added `radiant.optical_validation.run_optical_validation`: independent Latin-hypercube train/validation/test designs, chunked PROSAIL oracle generation, SRF integration, emulator training, held-out per-band RMSE gate, finite-difference gradient gate, and fail-closed unlock.
+- SRF integration now interpolates PROSAIL output to the supplied wavelength grid and uses wavelength-weighted trapezoidal integration. Non-integer wavelength grids are supported.
+- Emulator training rejects non-finite/out-of-range reflectance and exact feature-row overlap across train/validation/test.
+- Gradient acceptance now checks correlation, sign agreement and relative MAE.
+- **Not passed:** official HLS/Sentinel SRF files and a real 100,000-sample PROSAIL oracle run were not available. The added test uses a fake oracle to validate integration mechanics only.
+
+### Gate B — model-level parameter identifiability
+- Added `radiant.identifiability` with central finite-difference Jacobians, parameter-scale-aware SVD rank/condition/sensitivity analysis, and bounded least-squares recovery for a caller-supplied forward operator.
+- Added a process-level fit to independent twin fAPAR. The controlled process fit reaches full local rank under coupled ET feedback; a separate fAPAR-only Beer–Lambert test correctly flags SLA/extinction as non-identifiable from their product alone.
+- **Not passed:** no independent HLS observation fit or neural RADIANT parameter recovery was executed. The existing independent-twin oracle recovery remains a separate software probe with known latent covariates.
+
+### Gate C — stock-flow conservation
+- The process now exposes continuous and event stock-cap outflows, continuous/event/final biomass-residue closure residuals, and water-balance flux components.
+- Added adversarial tests covering high stocks, harvest, irrigation and clipping.
+- **Pending CI:** the declared software closure tolerance is 5e-4. This does not calibrate harvest/residue coefficients or prove crop-model validity.
+
+### Gate D — independent audit
+- Added `scratch/audit/radiant_independent_audit.py`, which independently reimplements the candidate's scalar growth, senescence, harvest, stock-clipping and water-balance equations, then compares reconstructed states against candidate outputs.
+- Added the scalar audit to the CPU GitHub Actions workflow and documented an external reviewer sign-off record in `Research/physics_registry/radiant_validation_gates.md`.
+- **Boundary:** this is an independent executable cross-check within the repository, not an external human review. External sign-off remains outstanding.
+
+### Claim boundary
+The four implementation tracks now have code paths and regression coverage, but Gates A and B remain scientifically NOT PASSED until real oracle/independent-observation reports exist. Gate C's software conservation contract and Gate D's internal executable audit passed CPU CI run 48614994277. External human reviewer sign-off remains outstanding. No real-data training or locked holdout evaluation was run.
+
+
+## Four-gate implementation CI closeout (2026-12-10)
+
+- GitHub Actions run `48614994277` passed on branch head `1f7ebdb50d0bfd2a527525e27c50366b4b1cf114`.
+- Passed steps: RADIANT pytest suite, package compilation, synthetic twin smoke, and independent scalar-equation audit.
+- Coverage includes NumPy 1.x/2.x SRF integration compatibility, non-integer SRF wavelength interpolation, provenance-aware CSV SRF loading, optical split leakage rejection, process-level parameter recovery/identifiability, fAPAR-only SLA/extinction degeneracy, one-step cap/harvest closure, and six-year daily biomass/residue/water closure.
+- The six-year test uses a 1e-3 absolute software tolerance for float32 state/flux arithmetic; the adversarial one-step audit uses 5e-4. These are numerical accounting tolerances, not agronomic error tolerances.
+- **Still scientifically open:** official sensor SRF provenance and 100k PROSAIL oracle/gradient report; independent HLS/field parameter recovery; external human auditor sign-off; owner-local real-data training and locked evaluation.

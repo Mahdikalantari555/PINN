@@ -1,6 +1,7 @@
 """Reference PROSAIL integration, differentiable emulator, WCM wrappers, robust likelihood."""
 from __future__ import annotations
 from dataclasses import dataclass
+import csv
 import numpy as np
 import torch
 from torch import nn
@@ -23,6 +24,23 @@ class SpectralResponse:
         z=np.load(path,allow_pickle=False)
         return cls(z["wavelengths_nm"],tuple(z["band_names"].astype(str)),z["response"],str(z["source"].item()))
 
+    @classmethod
+    def from_csv(cls,path,*,source,wavelength_column="wavelength_nm"):
+        """Load a wide CSV: one wavelength column and one response column per band."""
+        with open(path,"r",encoding="utf-8-sig",newline="") as stream:
+            reader=csv.DictReader(stream)
+            if not reader.fieldnames or wavelength_column not in reader.fieldnames:
+                raise ValueError(f"CSV must contain wavelength column {wavelength_column!r}")
+            bands=tuple(name for name in reader.fieldnames if name!=wavelength_column)
+            if not bands: raise ValueError("CSV must contain at least one band response column")
+            wavelengths=[]; rows=[]
+            for row in reader:
+                wavelengths.append(float(row[wavelength_column]))
+                rows.append([float(row[name]) for name in bands])
+        if not rows: raise ValueError("SRF CSV contains no samples")
+        response=np.asarray(rows,dtype=float).T
+        return cls(np.asarray(wavelengths,dtype=float),bands,response,source)
+
 
 def prosail_reference(features,srf:SpectralResponse):
     """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable."""
@@ -31,12 +49,17 @@ def prosail_reference(features,srf:SpectralResponse):
     x=np.asarray(features,dtype=float)
     if x.ndim!=2 or x.shape[1]!=15 or not np.isfinite(x).all(): raise ValueError("PROSAIL features must be finite [N,15]")
     if srf.wavelengths_nm[0]<400 or srf.wavelengths_nm[-1]>2500: raise ValueError("SRF outside PROSAIL 400-2500 nm grid")
-    idx=np.rint(srf.wavelengths_nm-400).astype(int); spec=[]
+    spec=[]
     for row in x:
         n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0=row
         y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
             ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
-        spec.append(srf.response@y[idx])
+        sampled=np.interp(srf.wavelengths_nm,np.arange(400.,2501.),y)
+        integrate=getattr(np,"trapezoid",None)
+        if integrate is None: integrate=np.trapz
+        numerator=integrate(srf.response*sampled[None,:],x=srf.wavelengths_nm,axis=1)
+        denominator=integrate(srf.response,x=srf.wavelengths_nm,axis=1)
+        spec.append(numerator/denominator)
     return np.asarray(spec,dtype=np.float32)
 
 
@@ -56,7 +79,14 @@ def sample_prosail_features(n,seed=0):
     """Bounded emulator-design draws; not locally calibrated physiological priors."""
     rng=np.random.default_rng(seed); ranges=np.array([[1.,2.],[5,80],[2,20],[0,1],[.002,.05],[.003,.03],
         [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.2,1.]],float)
-    return rng.uniform(ranges[:,0],ranges[:,1],size=(int(n),len(ranges))).astype(np.float32)
+    n=int(n)
+    if n<1: raise ValueError("n must be positive")
+    # Independent Latin-hypercube strata reduce blind spots in the 15-D
+    # PROSAIL parameter domain without reusing samples across data splits.
+    unit=np.empty((n,len(ranges)),dtype=np.float64)
+    for j in range(len(ranges)):
+        unit[:,j]=(rng.permutation(n)+rng.random(n))/n
+    return (ranges[:,0]+unit*(ranges[:,1]-ranges[:,0])).astype(np.float32)
 
 
 def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=100,batch_size=1024,seed=0,patience=12):
@@ -65,9 +95,20 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
     xtr=torch.as_tensor(x_train,dtype=torch.float32); ytr=torch.as_tensor(y_train,dtype=torch.float32)
     xv=torch.as_tensor(x_val,dtype=torch.float32); yv=torch.as_tensor(y_val,dtype=torch.float32)
     xt=torch.as_tensor(x_test,dtype=torch.float32); yt=torch.as_tensor(y_test,dtype=torch.float32)
-    if any(z.ndim!=2 for z in (xtr,ytr,xv,yv,xt,yt)) or xtr.shape[1]!=15 or xt.shape[1]!=15 or ytr.shape[1]!=yv.shape[1] or yt.shape[1]!=ytr.shape[1]:
+    if any(z.ndim!=2 for z in (xtr,ytr,xv,yv,xt,yt)) or xtr.shape[1]!=15 or xv.shape[1]!=15 or xt.shape[1]!=15 or ytr.shape[1]!=yv.shape[1] or yt.shape[1]!=ytr.shape[1]:
         raise ValueError("emulator data shape mismatch")
     if len(xtr)==0 or len(xv)==0 or len(xt)==0: raise ValueError("train, validation, and test must be disjoint non-empty arrays")
+    if any(not torch.isfinite(z).all() for z in (xtr,ytr,xv,yv,xt,yt)):
+        raise ValueError("emulator splits must contain only finite values")
+    if any(torch.any((z<0)|(z>1)) for z in (ytr,yv,yt)):
+        raise ValueError("oracle reflectance targets must be in [0,1]")
+    # Fail closed on exact feature-row overlap: validation/test leakage can
+    # otherwise make the 100k oracle gate look much better than it is.
+    def row_keys(z):
+        return {np.ascontiguousarray(row).tobytes() for row in z.detach().cpu().numpy()}
+    tr_keys=row_keys(xtr); val_keys=row_keys(xv); test_keys=row_keys(xt)
+    if tr_keys & val_keys or tr_keys & test_keys or val_keys & test_keys:
+        raise ValueError("train, validation, and test feature rows must be disjoint")
     model=OpticalEmulator(ytr.shape[1]); opt=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-5)
     best=float("inf"); state=None; best_ep=0; stale=0; rng=np.random.default_rng(seed)
     for epoch in range(int(epochs)):
@@ -116,7 +157,13 @@ def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step
         grad_ref[:,j,:]=(np.asarray(oracle_fn(xp))-np.asarray(oracle_fn(xm)))/(2*step)
     a=grad_model.ravel(); b=grad_ref.ravel(); valid=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
     corr=float(np.corrcoef(a[valid],b[valid])[0,1]) if valid.sum()>2 and np.std(a[valid])>0 and np.std(b[valid])>0 else float("nan")
-    return {"gradient_correlation":corr,"finite_entries":int(valid.sum()),"passed":bool(np.isfinite(corr) and corr>=.95)}
+    mae=float(np.mean(np.abs(a[valid]-b[valid]))) if valid.any() else float("inf")
+    ref_rms=float(np.sqrt(np.mean(b[valid]**2))) if valid.any() else 0.0
+    relative_mae=mae/max(ref_rms,1e-12)
+    sign_agreement=float(np.mean(np.sign(a[valid])==np.sign(b[valid]))) if valid.any() else 0.0
+    passed=bool(np.isfinite(corr) and corr>=.95 and sign_agreement>=.95 and relative_mae<=.20)
+    return {"gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
+            "sign_agreement":sign_agreement,"finite_entries":int(valid.sum()),"passed":passed}
 
 
 def robust_student_t_nll(residual,scale,df=4.0):

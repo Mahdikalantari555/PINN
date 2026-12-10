@@ -216,7 +216,6 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 ## Observation-model follow-up — soil-specific FVC (2026-12-10)
 
-- [ ] Review the soil-specific FVC implementation and CI result; correct any numerical/test defects.
 - [ ] Add a model-facing optical QA contract (clear/cloud/shadow/snow/invalid semantics) and test commission/omission errors; do not use evaluator cloud truth as model input.
 - [ ] Test endmember stability under sparse/irregular acquisition, no bare-soil/no high-cover periods, soil moisture/background variation, NPV/residue and cloud contamination.
 - [ ] Replace the retrospective full-series fit with a temporally valid calibration protocol if prospective inference is required.

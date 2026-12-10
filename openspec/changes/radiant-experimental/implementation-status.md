@@ -28,6 +28,11 @@
 - Added `.github/workflows/radiant-cpu-tests.yml` to run the RADIANT pytest suite, package compilation, and independent-twin smoke on relevant pushes/PRs using CPU PyTorch.
 - GitHub currently exposes no workflow run for the latest commit, so CI has **not** verified this patch set. Do not treat workflow-file presence as a passing test.
 
+## State-conditioned discrepancy correction (2026-12-10; not yet runtime-verified)
+
+- The residual head previously received a zero placeholder instead of the evolving physical state. The daily rollout now supports a residual callback, and RADIANT computes each discrepancy correction from the current state, that day's forcing, and encoder context. A regression test checks that the callback sees evolving states and that conflicting residual inputs fail closed.
+- This improves the residual interface but does not make the correction a physical process term. It remains a bounded learned discrepancy and must be regularized/ablated; mass-balance diagnostics are computed before this correction.
+
 ## Code present and exercised
 
 - Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.

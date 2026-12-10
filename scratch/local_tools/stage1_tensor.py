@@ -73,7 +73,7 @@ def _validate_time_axis(times, record, section, pname, fid):
             f"[FATAL] {pname} field {fid}: {section} coverage disagrees with manifest "
             f"({stamps[0]}..{stamps[-1]} vs {first}..{last})"
         )
-    if stamps.size > 1 and np.any(np.diff(stamps).astype("timedelta64[{unit}]").astype(int) != 1):
+    if stamps.size > 1 and np.any(np.diff(stamps).astype(f"timedelta64[{unit}]").astype(int) != 1):
         raise SystemExit(f"[FATAL] {pname} field {fid}: non-contiguous or unordered {section} timestamps")
 
 

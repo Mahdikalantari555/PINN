@@ -76,9 +76,9 @@ def _batch_loss(model,batch,config,seed,train=True):
              "contamination":.05,"masked_observation":0.}
     losses=radiant_objective(output,context,weights=weights)
     if hidden.any():
-        future=radiant_objective(output,batch,weights=weights,target_mask=hidden)
-        total=losses["total"]+config.masked_observation_weight*future["masked_observation"]
-        losses["masked_observation"]=future["masked_observation"]; losses["total"]=total
+        heldout_output=radiant_objective(output,batch,weights=weights,target_mask=hidden)
+        total=losses["total"]+config.masked_observation_weight*heldout_output["masked_observation"]
+        losses["masked_observation"]=heldout_output["masked_observation"]; losses["total"]=total
     return losses
 
 

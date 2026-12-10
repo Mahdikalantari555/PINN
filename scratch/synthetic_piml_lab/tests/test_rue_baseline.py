@@ -65,3 +65,23 @@ def test_rue_baseline_responds_to_water_deficit_forcing():
     healthy_prediction, _ = estimate_rue_biomass(healthy.training_view())
     drought_prediction, _ = estimate_rue_biomass(drought.training_view())
     assert np.mean(drought_prediction[:, :, -2]) < np.mean(healthy_prediction[:, :, -2])
+
+
+def test_rue_seed_sweep_is_reproducible_and_reports_variance():
+    from synthetic_piml_lab.rue_baseline import evaluate_rue_baseline_seeds
+    config = SimulationConfig(n_fields=1, pixels_per_field=2, days=60, seed=10)
+    first = evaluate_rue_baseline_seeds(config, [10, 11])
+    second = evaluate_rue_baseline_seeds(config, [10, 11])
+    assert first == second
+    assert first["aggregate"]["rmse"]["n_seeds"] == 2
+    assert first["aggregate"]["rmse"]["std"] >= 0
+    assert first["claim_boundary"].startswith("synthetic-only")
+
+
+def test_rue_seed_sweep_rejects_empty_or_duplicate_seeds():
+    from synthetic_piml_lab.rue_baseline import evaluate_rue_baseline_seeds
+    config = SimulationConfig(n_fields=1, pixels_per_field=2, days=60)
+    with pytest.raises(ValueError, match="unique integers"):
+        evaluate_rue_baseline_seeds(config, [])
+    with pytest.raises(ValueError, match="unique integers"):
+        evaluate_rue_baseline_seeds(config, [1, 1])

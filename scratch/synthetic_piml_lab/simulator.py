@@ -166,8 +166,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         et_demand = et0[:, ti, None] * np.clip(.35 + .85 * (1.0 - np.exp(-.55 * live_lai)), .2, 1.3)
         stress_now = np.broadcast_to(stress_window[ti], (f, p))
         if cfg.stress_type == "water":
-            sw = np.maximum(.04, sw + rain / 1000.0 - et_demand / 1000.0
-                            - cfg.stress_severity * stress_now * .0015)
+            sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0
+                          - cfg.stress_severity * stress_now * .0015, .04, soil_capacity)
         else:
             sw = np.clip(sw + rain / 1000.0 - et_demand / 1000.0, .04, soil_capacity)
         water_factor = np.clip((sw - .08) / .22, 0.0, 1.0)

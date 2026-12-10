@@ -124,7 +124,7 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [ ] Calibrate the initial nutrient/heat/water canopy multipliers with independent scenarios; do not treat these illustrative coefficients as validated physiology.
 - [ ] Calibrate the RUE baseline on training seeds only; preserve locked test seeds and report the current negative baseline result rather than tuning to the CI smoke seed.
 - [ ] Make planting, harvest, irrigation and management events configurable; avoid fixed harvest timing.
-- [ ] Add independent simulator equations and misspecified-physics negative controls.
+- [x] Add independent simulator equations and a matched wrong-sign APAR physics negative control (`trainable_growth.py`; PyTorch CPU workflow 48614374981 PASS). The 3-epoch smoke is only a wiring check; multi-seed discrimination remains open.
 - [ ] Test limiting cases: zero radiation, monotonic radiation response, water conservation, heat optimum, no-stress invariance and parameter recovery.
 - [ ] Add identifiability analysis and freeze/reject unidentifiable parameters.
 - [ ] Add spatial coordinates/topology and explicit environment → field → pixel → sensor hierarchy.

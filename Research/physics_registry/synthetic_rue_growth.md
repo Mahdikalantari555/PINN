@@ -140,3 +140,15 @@ Command: `PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fie
 ### Independent-twin proxy result
 
 The same CLI was run against the independent twin: `PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane` (12 pixel trajectories; NumPy CI [48619656181](https://github.com/Mahdikalantari555/PINN/actions/runs/48619656181)). Oracle RUE recovery RMSE = 9.90e-8 g DM MJ⁻¹ APAR. The NDVI/bucket proxy estimated mean RUE 2.24005 vs true 2.15000 (bias +0.09005, RMSE 0.44879); R² is undefined because the configured twin RUE is constant across these pixels. The proxy bias changes sign between the primary and twin operators, which is evidence of operator/domain dependence, not a universal correction factor.
+
+
+## Monotone NDVI-to-fAPAR calibration experiment (2026-12-10)
+
+The NumPy CPU workflow [48619987850](https://github.com/Mahdikalantari555/PINN/actions/runs/48619987850) passed all tests and CLI smokes. Command used 1,080 calibration pixel-days (primary generator, seed 821), 1,080 primary holdout pixel-days (seed 822), and 1,080 independent-twin holdout pixel-days (seed 823), with 16 quantile bins and weighted isotonic regression.
+
+| Holdout | Fixed linear RMSE | Isotonic RMSE | Fixed linear R² | Isotonic R² |
+|---|---:|---:|---:|---:|
+| Primary generator | 0.2401 | 0.3346 | 0.5744 | 0.1736 |
+| Independent twin | 0.2618 | 0.2950 | 0.1670 | −0.0576 |
+
+The isotonic calibration worsened RMSE on both holdouts; it also increased primary bias from +0.0797 to +0.2025. It is therefore retained only as a diagnostic and **not selected** as the new fAPAR operator. This single paired-seed smoke is not a full calibration study, but it is sufficient to reject this particular 16-bin fit as an improvement. The current fixed linear proxy is still weak, and the earlier RUE parameter-recovery results show its bias changes across observation operators.

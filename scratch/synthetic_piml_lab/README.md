@@ -38,6 +38,7 @@ PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pi
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
 # Synthetic-supervised fAPAR calibration; compare primary and independent-twin holdouts
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate --fields 2 --pixels 6 --days 90 --seed 821 --validation-seed 822 --twin-seed 823 --bins 16
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate-sweep --fields 1 --pixels 2 --days 50 --seed 830 --train-seeds 831 832 833 --validation-seeds 841 842 843 --twin-seeds 851 852 853 --bins 8
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202
 

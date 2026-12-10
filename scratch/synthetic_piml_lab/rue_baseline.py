@@ -1,9 +1,11 @@
 """Transparent analytical RUE baseline for synthetic biomass estimation.
 
 The fAPAR-from-NDVI mapping is an empirical proxy, not a universal law.
-This baseline uses simple temperature and bucket-water limitation factors,
-VI-derived senescence and a persistent VI-drop harvest heuristic. It omits
-nutrient response and crop-specific RUE; it is not a calibrated crop model.
+This baseline uses synthetic crop-specific RUE priors, simple temperature and
+bucket-water limitation factors, VI-derived senescence and a thermal-time-gated
+persistent VI-drop harvest heuristic. Within-crop RUE variation, nutrient
+response and empirical VI-to-fAPAR calibration remain omitted; it is not a
+calibrated crop model.
 """
 from __future__ import annotations
 from dataclasses import replace

@@ -11,6 +11,10 @@ This package is an independent, CPU-first sandbox. It does not read satellite ar
 - Idealized optical reflectance mixing and derived NDVI/SAVI/EVI.
 - Independent random streams for process truth, sensor noise, clouds and missing observations.
 - Separate model-facing ObservationDataset and evaluator-facing GroundTruth types.
+- Unit-documented RUE/APAR and root-zone bucket primitives with water-closure diagnostics.
+- Field-group and chronological holdout split helpers; reproducibility manifests and stable hashes.
+- Regression/AUPRC metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
+- Cloud-contaminated acquisitions remain visible to model inputs; missing acquisitions are separately masked. Cloud/missing masks are evaluation truth, not model inputs.
 - CLI smoke: python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42.
 
 ## Scientific limitations

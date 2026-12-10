@@ -83,3 +83,18 @@ Open owner decisions remain: spatial block IDs (the 32 fields are one contiguous
 - The run exposed and led to fixes for: residual-head input width (77 vs 78), drainage/ET availability ordering and water-budget accounting, and a stale objective weight key (`forecast` vs `masked_observation`). The physics contract was clarified: RADIANT embeds the process equations in the forward state transition, so a separate positive auxiliary physics-loss weight is not required for this specific C4 check; a disabled/unintegrated physics path still fails the audit.
 - Synthetic PIML Lab steps were skipped because `scratch/synthetic_piml_lab/` does not exist yet. The workflow does not claim that lab is implemented.
 - This is software/CI verification only. It does **not** pass R0–R6, validate crop coefficients, establish physical validity, or support real-world accuracy/stress claims. R1.3 remains NOT PASSED pending longer-horizon, monotonicity and independent conservation review.
+
+
+## Validation-completion branch follow-up (2026-12-10; runtime verification pending)
+
+Branch: `feat/radiant-validation-completion`
+
+- Added an explicit per-sequence `group_id` contract to `TokenBatch`; validation rejects missing/empty group identifiers when supplied.
+- Corrected forecast evaluation so it selects only declared held-out groups, rejects unregistered groups, requires independent label provenance, and reports per-horizon metrics over held-out sequences rather than averaging all pixels into one pseudo-observation.
+- Corrected the forecast state mapping: state index 2 is canopy water (`Cw`); root-zone volumetric water is `theta_root` at index 3.
+- Added regression tests for held-out group filtering, root-water indexing, and fail-closed group provenance.
+- Corrected the independent synthetic twin's seasonal forcing to use a fixed 365.25-day annual period. The prior implementation stretched one seasonal cycle across the entire requested simulation duration, invalidating multi-year stability experiments.
+- The twin now uses its randomized biomass-capacity parameter in its independent growth equation and records the generated RUE, capacity, and initial soil-water parameters as synthetic truth for later recovery/identifiability experiments.
+- Added deterministic-seed and annual-periodicity regression tests.
+
+**Verification boundary:** these changes have been committed to the branch, but the test suite has not yet been executed in this editing session. Passing tests would establish software-contract behavior only. R0–R6, PROSAIL/SRF oracle gates, full parameter-recovery evidence, six-year stress-envelope stability, and all owner-local real-data training/evaluation gates remain open. No real-data claim is made.

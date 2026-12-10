@@ -90,7 +90,7 @@ def calibrate_rue_baseline(
         observations = bundle.training_view()
         prediction, _ = estimate_rue_biomass(
             observations,
-            crop_rue_values=[CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
+            **crop_prior_arrays(bundle.config.crop_types),
             **best["parameters"])
         default_prediction, _ = estimate_rue_biomass(
             observations,

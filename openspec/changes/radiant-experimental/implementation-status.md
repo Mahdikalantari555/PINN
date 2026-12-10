@@ -104,10 +104,10 @@ Branch: `feat/radiant-validation-completion`
 
 - GitHub Actions run `48609922632` completed successfully on commit `9acca7dc122ba4682e1389b72920e988e88d314b`.
 - Passing steps: RADIANT pytest suite, package compilation, and independent synthetic-twin smoke. The pytest suite included the group-heldout forecast evaluator checks, root-zone water-state index check, annual forcing reproducibility, synthetic RUE/capacity recovery, and six-year numerical-stability/water-closure test.
-- The six-year test checks finite bounded states and daily root-zone water closure only. It does **not** establish six-year biomass/residue mass closure, agronomic validity, or calibrated process parameters.
+- The six-year test now checks finite bounded states plus daily root-zone water and biomass/residue stock-flow closure, including explicit clipping and export outflows. It does **not** establish agronomic validity or calibrated process parameters.
 - The branch was synchronized with `main` through merge commit `8dbdf4d1809b4f3c766b3e4328573dde930c54a7`; the RADIANT code tested by run `48609922632` is unchanged by that merge, while the latest merge commit itself has not yet received a separate CI run.
 
-**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); six-year biomass/residue conservation; independent auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
+**Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); six-year software biomass/residue conservation; independent auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
 
 
 ## Four-gate validation implementation follow-up (2026-12-10; CI pending)

@@ -20,6 +20,13 @@ def test_penman_monteith_et0_matches_fao56_equation_and_radiation_monotonicity()
     assert np.all(np.diff(et0) > 0)
 
 
+def test_penman_monteith_et0_matches_hand_checked_daily_reference_case():
+    et0 = penman_monteith_et0(
+        rn_mj_m2_day=10.0, temp_c=20.0, wind_2m_m_s=2.0,
+        es_kpa=2.34, ea_kpa=1.50, pressure_kpa=101.3)
+    assert float(et0) == pytest.approx(3.64, abs=0.05)
+
+
 def test_soil_water_stress_coefficient_decreases_with_depletion():
     depletion = np.array([10.0, 50.0, 90.0])
     ks = soil_water_stress_coefficient(depletion, 100.0,

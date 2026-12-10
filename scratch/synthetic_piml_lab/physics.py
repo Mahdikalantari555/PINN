@@ -9,9 +9,12 @@ import numpy as np
 
 def fapar_from_lai(lai, extinction_coefficient: float = 0.55):
     """Beer-Lambert canopy approximation; LAI dimensionless, fAPAR in [0, 1]."""
-    if extinction_coefficient <= 0:
-        raise ValueError("extinction_coefficient must be positive")
-    return 1.0 - np.exp(-extinction_coefficient * np.maximum(np.asarray(lai), 0.0))
+    lai = np.asarray(lai, dtype=np.float64)
+    if not np.isfinite(extinction_coefficient) or extinction_coefficient <= 0:
+        raise ValueError("extinction_coefficient must be finite and positive")
+    if not np.isfinite(lai).all():
+        raise ValueError("LAI must contain only finite values")
+    return 1.0 - np.exp(-extinction_coefficient * np.maximum(lai, 0.0))
 
 
 def rue_growth_increment(rue_g_mj, rs_mj_m2_day, fapar, temperature_factor,

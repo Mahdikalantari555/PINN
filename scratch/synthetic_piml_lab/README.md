@@ -68,3 +68,4 @@ The trainable comparison is supervised on synthetic latent biomass. Its physics 
 - No current result demonstrates real crop-stress detection, ET accuracy, or synthetic-to-real transfer.
 
 See `openspec/changes/synthetic-piml-lab/proposal.md`, `tasks.md`, and `implementation-status.md` for the research plan and verified status.
+- Experimental soil-specific temporal endmember unmixing diagnostic for fractional green cover (FVC), explicitly separate from fAPAR; retrospective only and dependent on an externally supplied QA-cleared mask. Evidence dossier: `Research/physics_registry/soil_specific_fvc_unmixing.md`.

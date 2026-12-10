@@ -65,6 +65,9 @@ def audit_product(root: Path, product: str) -> dict:
     shapes: collections.Counter = collections.Counter()
     pixels: collections.Counter = collections.Counter()
     origins: collections.Counter = collections.Counter()
+    scene_grid_mismatches = 0
+    scene_crs_mismatches = 0
+    band_grid_signatures: collections.Counter = collections.Counter()
     dtypes: collections.Counter = collections.Counter()
     nodatas: collections.Counter = collections.Counter()
     ranges: dict[str, dict] = {}
@@ -80,13 +83,21 @@ def audit_product(root: Path, product: str) -> dict:
     for d in dirs:
         bands = sorted(f[:-4] for f in os.listdir(d) if f.endswith(".tif"))
         tifs[tuple(b for b in bands if b != "fmask")] += 1
-        if bands:
-            with rasterio.open(d / f"{bands[0]}.tif") as ds:
-                origins[tuple(round(v, 4) for v in ds.transform[:6])] += 1
+        scene_grid = None
         for b in bands:
             path = d / f"{b}.tif"
             with rasterio.open(path) as ds:
                 a = ds.read(1)
+                signature = (ds.crs.to_string() if ds.crs else None, tuple(round(v, 6) for v in ds.transform[:6]), ds.width, ds.height)
+                band_grid_signatures[signature] += 1
+                if scene_grid is None:
+                    scene_grid = signature
+                    origins[signature[1]] += 1
+                else:
+                    if signature[1:] != scene_grid[1:]:
+                        scene_grid_mismatches += 1
+                    if signature[0] != scene_grid[0]:
+                        scene_crs_mismatches += 1
                 shapes[ds.shape] += 1
                 dtypes[str(a.dtype)] += 1
                 nodatas[str(ds.nodata)] += 1
@@ -140,6 +151,12 @@ def audit_product(root: Path, product: str) -> dict:
         "n_distinct_transforms": len(origins),
         "transforms": [{"transform": list(k), "pixel_m": k[0], "n_scenes": v}
                        for k, v in origins.most_common()],
+        "grid_contract": {
+            "n_distinct_band_grid_signatures": len(band_grid_signatures),
+            "n_scene_band_grid_mismatches": scene_grid_mismatches,
+            "n_scene_band_crs_mismatches": scene_crs_mismatches,
+            "band_grid_signatures": [{"crs": k[0], "transform": list(k[1]), "width": k[2], "height": k[3], "n_bands": v} for k, v in band_grid_signatures.most_common()],
+        },
         "nan_px_total": nan_px,
         "zero_px_total": zero_px,
         "band_ranges": {

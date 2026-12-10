@@ -26,7 +26,7 @@ class RadiantConfig:
     residue_return_fraction: float = 0.70  # provisional; requires local calibration
     kl_weight: float = 1e-3
     residual_weight: float = 0.1
-    forecast_weight: float = 0.1
+    masked_observation_weight: float = 0.1  # held-out acquisition reconstruction; not causal forecasting
     batch_size: int = 64
     num_threads: int = 1
     thermal_enabled: bool = False

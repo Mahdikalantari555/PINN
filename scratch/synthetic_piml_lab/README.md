@@ -10,7 +10,7 @@ This package runs offline and does not read satellite archives, meteorological A
 - Structurally independent second generator (`independent_twin.py`) with a depletion-based water bucket, piecewise thermal-time canopy and different spectral mixing. It is an inverse-crime diagnostic, not an agronomic gold standard.
 - RUE/APAR and Beer-Lambert fAPAR primitives; a minimal water bucket with closure diagnostics and metamorphic tests.
 - Analytical RUE biomass baseline using NDVI-derived fAPAR, crop-specific synthetic RUE priors, simple temperature/water limitation and heuristic senescence/harvest.
-- RUE sensitivity, calibration on disjoint training seeds with frozen validation seeds, primary-to-independent-twin evaluation, and an oracle-vs-observation-proxy parameter-recovery diagnostic. The fAPAR calibration diagnostic compares NDVI and SAVI (L=0.5) using latent fAPAR labels available only to the synthetic evaluator. Oracle-only latent APAR/RUE/factor arrays live only in the evaluator-side GroundTruth schema.
+- RUE sensitivity, calibration on disjoint training seeds with frozen validation seeds, primary-to-independent-twin evaluation, and an oracle-vs-observation-proxy parameter-recovery diagnostic. The fAPAR calibration diagnostic compares fixed NDVI with isotonic NDVI, SAVI (L=0.5), and MSAVI2 mappings using latent fAPAR labels available only to the synthetic evaluator; all calibrated mappings currently fail independent-twin transfer. Oracle-only latent APAR/RUE/factor arrays live only in the evaluator-side GroundTruth schema.
 - Phenology-stage-aware peer anomaly baseline.
 - NDVI reconstruction baselines and contiguous-gap benchmark stratified by gap length and gap position.
 - Matched CPU MLP and simplified physics-regularized biomass model; reports in-domain and independent-generator performance.
@@ -36,7 +36,7 @@ PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fiel
 # Oracle positive control vs NDVI/bucket observation-proxy recovery (synthetic only)
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
-# Synthetic-supervised NDVI/SAVI-to-fAPAR calibration; compare primary and independent-twin holdouts
+# Synthetic-supervised NDVI/SAVI/MSAVI2-to-fAPAR proxy comparison; not a real retrieval
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate --fields 2 --pixels 6 --days 90 --seed 821 --validation-seed 822 --twin-seed 823 --bins 16
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate-sweep --fields 1 --pixels 2 --days 50 --seed 830 --train-seeds 831 832 833 --validation-seeds 841 842 843 --twin-seeds 851 852 853 --bins 8
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112

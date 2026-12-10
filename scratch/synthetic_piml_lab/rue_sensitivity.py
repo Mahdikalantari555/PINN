@@ -4,8 +4,8 @@ from __future__ import annotations
 from dataclasses import replace
 import numpy as np
 
-from .rue_baseline import estimate_rue_biomass
-from .simulator import CROP_PARAMETERS, SimulationConfig, generate_dataset
+from .rue_baseline import crop_prior_arrays, estimate_rue_biomass
+from .simulator import SimulationConfig, generate_dataset
 
 
 DEFAULT_PARAMETERS = {
@@ -46,7 +46,7 @@ def analyze_rue_parameter_sensitivity(config: SimulationConfig, seeds,
         for bundle in bundles:
             prediction, _ = estimate_rue_biomass(
                 bundle.training_view(),
-                crop_rue_values=[CROP_PARAMETERS[name]["rue"] for name in bundle.config.crop_types],
+                **crop_prior_arrays(bundle.config.crop_types),
                 **candidate)
             truth = bundle.evaluation_truth().biomass_g_m2
             valid = np.isfinite(prediction) & np.isfinite(truth)

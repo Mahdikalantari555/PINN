@@ -142,6 +142,8 @@
 - Field split allocation handles skewed valid fractions without empty partitions; prediction-before-truth ordering is enforced by guard tests.
 - Ground truth now distinguishes configured stress exposure from a simulator-derived effective process-limitation proxy. Neither is an independently annotated real stress label.
 - Simulator version bumped to 0.2.0 after adding initial water/nutrient/heat-to-canopy observation pathways; nutrient stress has a regression test for lower LAI and NDVI.
+- Added closed-form RUE/APAR and Beer-Lambert fAPAR reference tests.
+- CI action versions upgraded to Node 24-compatible majors; Dependabot weekly GitHub Actions updates enabled.
 - Application 04 has a first analytical RUE baseline with simple temperature/water limitation and VI-based senescence/harvest heuristics. On the default smoke seed it is weak (R² = -0.442; RMSE ≈ 230 g m⁻²); preserve this negative result and improve only with proper multi-seed calibration/holdouts.
 - Added a multi-seed RUE evaluator with per-seed metrics and mean/std; it reports robustness but does not tune parameters.
 - CI is being split: the Synthetic Lab gets its own NumPy+pytest-only workflow; RADIANT retains the separate PyTorch CPU workflow.

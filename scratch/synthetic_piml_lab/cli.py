@@ -14,7 +14,7 @@ from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
 from .phenology_anomaly import detect_phenology_anomalies
 from .independent_twin import generate_independent_twin
-from .trainable_growth import compare_growth_generalization
+from .trainable_growth import compare_growth_generalization, evaluate_growth_seed_sweep
 from .transfer_experiments import evaluate_crop_and_generator_transfer
 from .simulator import CROP_PARAMETERS
 
@@ -45,6 +45,10 @@ def main() -> None:
     train_growth = sub.add_parser("train-growth", help="train matched NN and physics-regularized models")
     train_growth.add_argument("--validation-seed", type=int, default=202)
     train_growth.add_argument("--epochs", type=int, default=100)
+    train_sweep = sub.add_parser("train-growth-sweep", help="evaluate NN/PIML across paired train/validation seeds")
+    train_sweep.add_argument("--train-seeds", type=int, nargs="+", default=[71, 72])
+    train_sweep.add_argument("--validation-seeds", type=int, nargs="+", default=[171, 172])
+    train_sweep.add_argument("--epochs", type=int, default=25)
     anomaly = sub.add_parser("phenology-anomaly", help="run the phenology-stage-aware peer anomaly baseline")
     anomaly.add_argument("--threshold", type=float, default=3.0)
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
@@ -56,7 +60,7 @@ def main() -> None:
     rue_ident.add_argument("--seeds", type=int, nargs="+", default=[101, 102])
     rue_ident.add_argument("--quick", action="store_true", help="use compact pairwise grids")
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
-    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
+    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -74,6 +78,16 @@ def main() -> None:
         for condition in (result["same_crop_twin"], result["cross_crop_twin"]):
             for model in condition["models"].values():
                 model.pop("training_history", None)
+        print(json.dumps(result, sort_keys=True))
+        return
+
+    if args.command == "train-growth-sweep":
+        result = evaluate_growth_seed_sweep(
+            config, args.train_seeds, args.validation_seeds, epochs=args.epochs)
+        for fold in result["folds"]:
+            for condition in ("in_domain", "cross_generator"):
+                for model in fold[condition]["models"].values():
+                    model.pop("training_history", None)
         print(json.dumps(result, sort_keys=True))
         return
 

@@ -33,3 +33,12 @@ def test_split_validation_rejects_leakage_and_invalid_sizes():
         TemporalSplit(np.array([1]), np.array([0]), np.array([2])).validate(3)
     with pytest.raises(ValueError, match="three-way"):
         make_field_split(2)
+
+
+def test_field_split_keeps_all_three_partitions_nonempty_for_skewed_fractions():
+    for n_fields in (3, 4, 5, 10):
+        split = make_field_split(n_fields, fractions=(.8, .1, .1), seed=17)
+        assert len(split.train) >= 1
+        assert len(split.validation) >= 1
+        assert len(split.test) >= 1
+        assert len(np.concatenate((split.train, split.validation, split.test))) == n_fields

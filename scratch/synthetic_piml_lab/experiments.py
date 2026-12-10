@@ -1,5 +1,6 @@
 """First headless experiment adapter: synthetic NDVI gap reconstruction."""
 from __future__ import annotations
+import numpy as np
 from .metrics import regression_metrics
 from .reconstruction import linear_interpolation_ndvi, persistence_ndvi
 
@@ -18,7 +19,7 @@ def evaluate_ndvi_reconstruction(bundle) -> dict:
     evaluation_mask = truth.missing_mask
     methods = {}
     for name, prediction in (("linear_interpolation", linear), ("persistence", persistence)):
-        valid = evaluation_mask & __import__("numpy").isfinite(target) & __import__("numpy").isfinite(prediction)
+        valid = evaluation_mask & np.isfinite(target) & __import__("numpy").isfinite(prediction)
         n = int(valid.sum())
         methods[name] = {
             "n_evaluated": n,

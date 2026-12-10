@@ -80,6 +80,11 @@
 - [x] Add a CPU-only GitHub Actions workflow for RADIANT tests, compile check and twin smoke.
 - [ ] Confirm the first workflow run executes and passes; until then the new tests remain unverified.
 
+## 2026-12-10 residual-head follow-up
+
+- [x] Condition each daily residual correction on the current physical state, weather forcing and encoder context instead of a zero placeholder.
+- [ ] Execute the residual-rollout and backward-gradient tests; quantify the residual contribution and compare against a no-residual ablation before scientific interpretation.
+
 ## Current implementation status
 
 The initial package, independent synthetic twin, trainer/evaluator skeleton, CLI and unit tests now exist under `scratch/experimental_wcfm/radiant/`; source-code presence is not gate completion. Current verification: 11 software tests pass in the repo `.venv`, targeted physics-integrity static audit has 0 findings, and the bounded twin CLI smoke passes. One epoch was exercised only with a test-only decoder and is not model evidence. Exact implementation/gate status is in `implementation-status.md`.

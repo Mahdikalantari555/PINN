@@ -89,6 +89,13 @@ def generate_independent_twin(config: SimulationConfig | None = None,
     severity = np.zeros(shape, np.float32)
     phase = np.zeros(shape, np.int8)
     harvest_mask = np.zeros(shape, bool)
+    fapar_truth = np.zeros(shape, np.float32)
+    apar_truth = np.zeros(shape, np.float32)
+    growth_truth = np.zeros(shape, np.float32)
+    senescence_truth = np.zeros(shape, np.float32)
+    temperature_factor_truth = np.zeros(shape, np.float32)
+    water_factor_truth = np.zeros(shape, np.float32)
+    nutrient_factor_truth = np.zeros(shape, np.float32)
 
     capacity = process_rng.uniform(115, 205, (nf, npix))
     depletion = process_rng.uniform(.12, .32, (nf, npix)) * capacity
@@ -132,6 +139,13 @@ def generate_independent_twin(config: SimulationConfig | None = None,
         apar = .50 * rs[:, t, None] * intercepted
         growth = parameters.radiation_use_efficiency * apar * water_stress * temp_factor * nutrient_factor
         maintenance = .0018 * np.maximum(biomass_state - 22, 0)
+        fapar_truth[:, :, t] = intercepted
+        apar_truth[:, :, t] = apar
+        growth_truth[:, :, t] = growth
+        senescence_truth[:, :, t] = maintenance
+        temperature_factor_truth[:, :, t] = temp_factor
+        water_factor_truth[:, :, t] = water_stress
+        nutrient_factor_truth[:, :, t] = nutrient_factor
         biomass_state = np.maximum(0, biomass_state + growth - maintenance)
         cover_state = np.maximum(0, target_cover * (.72 + .28 * water_stress)
                                  * (.78 + .22 * nutrient_factor) * (.85 + .15 * temp_factor))
@@ -185,7 +199,10 @@ def generate_independent_twin(config: SimulationConfig | None = None,
     truth = GroundTruth(
         biomass, lai, soil_water, et, ndvi, savi, evi, stress_mask, effective,
         impact, stress_type, phase, harvest_mask, severity, runoff,
-        water_error, cloud, missing,
+        water_error, cloud, missing, fapar_truth, apar_truth,
+        np.full(shape, parameters.radiation_use_efficiency, dtype=np.float32),
+        growth_truth, senescence_truth, temperature_factor_truth,
+        water_factor_truth, nutrient_factor_truth,
     )
     obs = ObservationDataset(observed, weather, ~missing, day, crop_domain)
     return SyntheticBundle(obs, truth, cfg)

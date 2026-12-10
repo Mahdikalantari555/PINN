@@ -21,11 +21,14 @@ The optical pipeline is implemented in `radiant.optical_validation.run_optical_v
 The new `radiant.identifiability` module provides:
 - central finite-difference Jacobians for a caller-supplied RADIANT forward operator;
 - scale-aware SVD rank, condition-number, sensitivity and parameter-collinearity reports;
-- bounded nonlinear least-squares parameter recovery with a post-fit identifiability report;\n- a RADIANT process-forward fit against independent synthetic-twin fAPAR, initialized from the twin's first-day biomass and root-zone water.
+- bounded nonlinear least-squares parameter recovery with a post-fit identifiability report;
+- a RADIANT process-forward fit against independent synthetic-twin fAPAR, initialized from the twin's first-day biomass and root-zone water.
 
 Acceptance requires full column rank, condition number <= 1e6, no weak parameter directions, and recovery errors within pre-registered parameter-specific tolerances on independent observations. The forward operator and observation provenance must be archived with the report.
 
-**Synthetic finding:** fAPAR-only process fitting exposes an exact/near-exact SLA–extinction-coefficient trade-off because the optical operator depends on their product. The test asserts that the scaled Jacobian does not identify both parameters independently.\n\n**Not yet demonstrated:** this repository session did not execute a recovery against an independently observed RADIANT/HLS dataset. The existing independent-twin oracle recovery uses known soil/stress/event covariates and is not neural parameter recovery. Gate B remains **NOT PASSED** until an actual model-forward fit and independent evidence are supplied.
+**Synthetic finding:** fAPAR-only process fitting exposes an exact/near-exact SLA–extinction-coefficient trade-off because the optical operator depends on their product. The test asserts that the scaled Jacobian does not identify both parameters independently.
+
+**Not yet demonstrated:** this repository session did not execute a recovery against an independently observed RADIANT/HLS dataset. The existing independent-twin oracle recovery uses known soil/stress/event covariates and is not neural parameter recovery. Gate B remains **NOT PASSED** until an actual model-forward fit and independent evidence are supplied.
 
 ## Gate C — biomass/residue and water conservation
 

@@ -1,9 +1,9 @@
 """Transparent analytical RUE baseline for synthetic biomass estimation.
 
 The fAPAR-from-NDVI mapping is an empirical proxy, not a universal law.
-This baseline uses simple temperature and bucket-water limitation factors, but
-omits nutrient response, explicit senescence and harvest. It is a transparent
-comparator, not a complete or calibrated crop model.
+This baseline uses simple temperature and bucket-water limitation factors,
+VI-derived senescence and a persistent VI-drop harvest heuristic. It omits
+nutrient response and crop-specific RUE; it is not a calibrated crop model.
 """
 from __future__ import annotations
 import numpy as np
@@ -76,7 +76,19 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
         temperature_factor=temperature_factor, water_factor=water_factor,
         nutrient_factor=1.0, par_fraction=par_fraction,
     )
-    biomass = initial_biomass_g_m2 + np.cumsum(growth, axis=-1)
+    fapar_change = np.diff(fapar_proxy, axis=-1, prepend=fapar_proxy[..., :1])
+    senescence_rate = np.where(fapar_change < -0.002, 0.0075, 0.0015)
+    harvest_event = np.zeros_like(fapar_proxy, dtype=bool)
+    if fapar_proxy.shape[-1] > 2:
+        persistent_drop = fapar_proxy[..., 2:] < (fapar_proxy[..., :-2] - 0.20)
+        harvest_event[..., 1:-1] = (fapar_change[..., 1:-1] < -0.25) & persistent_drop
+    biomass = np.zeros_like(growth, dtype=np.float64)
+    current_biomass = np.full(fapar_proxy.shape[:2], initial_biomass_g_m2, dtype=np.float64)
+    for day in range(fapar_proxy.shape[-1]):
+        senescence = np.maximum(current_biomass - 30.0, 0.0) * senescence_rate[..., day]
+        current_biomass = np.maximum(0.0, current_biomass + growth[..., day] - senescence)
+        current_biomass = np.where(harvest_event[..., day], current_biomass * 0.18, current_biomass)
+        biomass[..., day] = current_biomass
     return biomass.astype(np.float32), growth.astype(np.float32)
 
 
@@ -105,6 +117,6 @@ def evaluate_rue_baseline(bundle, **parameters) -> dict:
             "temperature_optimum_c": float(parameters.get("temperature_optimum_c", 29.0)),
             "temperature_width_c": float(parameters.get("temperature_width_c", 11.0)),
         },
-        "known_omissions": ["senescence", "harvest", "nutrient stress response", "crop-specific RUE"],
+        "known_omissions": ["nutrient stress response", "crop-specific RUE", "empirical VI-to-fAPAR calibration"],
         "claim_boundary": "synthetic-only; analytical baseline, not validated crop growth model",
     }

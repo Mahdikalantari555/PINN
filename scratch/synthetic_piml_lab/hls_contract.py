@@ -38,6 +38,18 @@ _PRODUCTS = {
 
 _COMMON = ("blue", "green", "red", "nir_narrow", "swir1", "swir2")
 
+# Product-guide exceptions: L30 is the OLI reference; S30 is adjusted to OLI
+# except red-edge, water-vapor and cirrus bands. Thermal/TOA layers are not NBAR.
+_BRDF_ADJUSTED = {
+    "L30": {"B01", "B02", "B03", "B04", "B05", "B06", "B07"},
+    "S30": {"B01", "B02", "B03", "B04", "B05", "B06", "B07",
+            "B08", "B8A", "B11", "B12"},
+}
+_BANDPASS_ADJUSTED = {
+    "L30": set(),
+    "S30": {"B01", "B02", "B03", "B04", "B08", "B8A", "B11", "B12"},
+}
+
 
 def _product(product: str) -> dict:
     key = str(product).upper()
@@ -68,6 +80,13 @@ def classify_hls_band(product: str, band_code: str) -> dict:
         "measurement": measurement,
         "is_thermal": measurement == "apparent_brightness_temperature",
         "is_nbar": measurement == "nbar_surface_reflectance",
+        "brdf_adjusted": code in _BRDF_ADJUSTED[str(product).upper()],
+        "bandpass_adjustment_applied": code in _BANDPASS_ADJUSTED[str(product).upper()],
+        "harmonization_reference": (
+            "OLI" if str(product).upper() == "L30"
+            or code in _BANDPASS_ADJUSTED[str(product).upper()]
+            else "native"
+        ),
     }
 
 

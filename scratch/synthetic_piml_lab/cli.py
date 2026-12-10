@@ -41,7 +41,13 @@ def main() -> None:
         seed=args.seed, stress_type=args.stress,
     )
 
-    if args.command == "ndvi-gap-benchmark":\n        bundle = generate_dataset(config)\n        result = evaluate_ndvi_gap_strata(bundle, args.gap_lengths)\n        print(json.dumps(result, sort_keys=True))\n        return\n\n    if args.command == "rue-calibrate":
+    if args.command == "ndvi-gap-benchmark":
+        bundle = generate_dataset(config)
+        result = evaluate_ndvi_gap_strata(bundle, args.gap_lengths)
+        print(json.dumps(result, sort_keys=True))
+        return
+
+    if args.command == "rue-calibrate":
         result = calibrate_rue_baseline(config, args.calibration_seeds, args.validation_seeds)
         print(json.dumps(result, sort_keys=True))
         return

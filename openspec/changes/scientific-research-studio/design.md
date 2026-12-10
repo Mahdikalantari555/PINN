@@ -89,3 +89,22 @@ Do not build the full GUI in the first milestone. First stabilize application se
 - Misleading physical interpretation: units, identifiability, and independent validation gates.
 - Uncontrolled compute: queue budgets and CPU-first tests.
 - GUI duplication: application-service boundary.
+
+
+## 11. Existing PISSM gate and state semantics
+
+This platform is broader than PISSM, but any PISSM integration must preserve the repository's existing staged contract and claim ceiling.
+
+- Keep Stage 0–3 meanings explicit and versioned; do not silently flatten or reinterpret them.
+- Keep the current L2 claim ceiling until Stage-3 independent field labels and the required owner-approved validation gates exist.
+- Preserve G0–G3 as separate authorization gates. Architecture/specification work does not authorize real-data execution, data fetching, detector changes, or production promotion.
+- Do not claim causal separation of water and salinity stress from the current proxy-only evidence.
+
+For process/state models, distinguish continuous or daily latent-state propagation from sparse satellite acquisition likelihoods. A process transition may advance the state at its declared time step, while an observation operator is evaluated only at actual acquisition times with valid QA. Do not fabricate daily satellite observations.
+
+Keep causal current-state estimation / nowcasting distinct from true future-risk forecasting:
+
+- `causal_nowcast_early`: uses observations available up to the stated analysis time.
+- `true_forecast_risk`: predicts a future horizon from information available at forecast origin; future observations are prohibited, and future forcing is allowed only when a forecast product and its issue time are recorded.
+
+Identifiable parameter combinations must be distinguished from individually identifiable physiological parameters. When only a product or combination is identifiable, report that combination and do not over-interpret its factors.

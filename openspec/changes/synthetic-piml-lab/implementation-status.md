@@ -130,3 +130,11 @@
 - NumPy CI [run 48620388106](https://github.com/Mahdikalantari555/PINN/actions/runs/48620388106) — **PASS**, including tests, compile and 3-fold sweep.
 - Three-fold smoke (100 pixel-days per holdout per fold, 8 bins): primary RMSE fixed 0.3486 ± 0.0063 vs isotonic 0.2112 ± 0.0138; twin RMSE fixed 0.3062 ± 0.0206 vs isotonic 0.2626 ± 0.0245. Isotonic reduced RMSE in all 3 folds on both holdout families (mean paired ΔRMSE −0.1374 primary, −0.0436 twin).
 - This supersedes the earlier single-seed negative result: the isotonic method appears promising in the current synthetic setup. However, the folds are tiny, and the calibrator is supervised by latent fAPAR unavailable in real data. Increase seeds/sample size and test crop/sensor/soil strata before selecting it; no field-ready claim.
+
+
+## Eight-fold fAPAR calibration transfer result (2026-12-10)
+
+- Expanded the paired calibration experiment to 8 disjoint seed triplets, 1,080 pixel-days per holdout per fold, 16 bins. NumPy CI [run 48620739192](https://github.com/Mahdikalantari555/PINN/actions/runs/48620739192) — **PASS**.
+- Primary holdout: fixed linear RMSE 0.3034 ± 0.0196; isotonic 0.2348 ± 0.0479; mean paired ΔRMSE −0.0686; isotonic worse in 1/8 folds.
+- Independent twin: fixed linear RMSE 0.2724 ± 0.0178; isotonic 0.3220 ± 0.0480; mean paired ΔRMSE +0.0496; isotonic worse in 8/8 folds.
+- Decision: the calibrator improves in-domain fit but consistently fails cross-generator transfer at this larger protocol. Do not select a global mapping. This is a strong synthetic observation-operator dependence signal, not real sensor evidence. See the RUE dossier for full metrics and the superseded 3-fold result.

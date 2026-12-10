@@ -76,6 +76,7 @@ def audit_product(root: Path, product: str) -> dict:
     fmask_valid = 0
     aot_acc = collections.Counter()
     nan_px = 0
+    inf_px = 0
     zero_px = 0
     thermal_store: dict[str, float] = {}
     has_fmask = False
@@ -102,6 +103,7 @@ def audit_product(root: Path, product: str) -> dict:
                 dtypes[str(a.dtype)] += 1
                 nodatas[str(ds.nodata)] += 1
             nan_px += int(np.isnan(a).sum()) if a.dtype.kind == "f" else 0
+            inf_px += int(np.isinf(a).sum()) if a.dtype.kind == "f" else 0
             zero_px += int((a == 0).sum())
             if b == "fmask":
                 has_fmask = True
@@ -113,7 +115,7 @@ def audit_product(root: Path, product: str) -> dict:
                 aot_acc.update(((v >> 6) & 3).tolist())
                 continue
             ac = a.astype("float64")
-            ac = ac[~np.isnan(ac)]
+            ac = ac[np.isfinite(ac)]
             if ac.size == 0:
                 continue
             r = ranges.setdefault(b, {"min": float("inf"), "max": -float("inf"),
@@ -158,6 +160,7 @@ def audit_product(root: Path, product: str) -> dict:
             "band_grid_signatures": [{"crs": k[0], "transform": list(k[1]), "width": k[2], "height": k[3], "n_bands": v} for k, v in band_grid_signatures.most_common()],
         },
         "nan_px_total": nan_px,
+        "inf_px_total": inf_px,
         "zero_px_total": zero_px,
         "band_ranges": {
             b: {**{k: r[k] for k in ("min", "max", "neg_px", "gt1_px")},
@@ -268,8 +271,8 @@ def audit_manifest(root: Path) -> dict:
         "n_duplicate_product_date": dup,
         "n_unresolved_scene_dir": unresolved,
         "skipped_flag": dict(collections.Counter(r["skipped"] for r in rows)),
-        "cloud_limit_values": sorted({r["cloud_limit"] for r in rows}),
-        "date_range": [min(r["date"] for r in rows), max(r["date"] for r in rows)],
+        "cloud_limit_values": sorted({r.get("cloud_limit", "") for r in rows}),
+        "date_range": ([min(r["date"] for r in rows), max(r["date"] for r in rows)] if rows else None),
     }
 
 

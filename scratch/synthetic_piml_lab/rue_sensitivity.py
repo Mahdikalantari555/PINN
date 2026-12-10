@@ -10,6 +10,7 @@ from .simulator import SimulationConfig, generate_dataset
 
 DEFAULT_PARAMETERS = {
     "rue_g_mj": 2.5,
+    "initial_biomass_g_m2": 30.0,
     "ndvi_min": .10,
     "ndvi_max": .80,
     "temperature_width_c": 11.0,

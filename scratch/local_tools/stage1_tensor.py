@@ -55,6 +55,28 @@ def keating_ft(t):
     return out
 
 
+def _validate_time_axis(times, record, section, pname, fid):
+    """Reject duplicate, unordered, gapped, or manifest-inconsistent time axes."""
+    if not times:
+        raise SystemExit(f"[FATAL] {pname} field {fid}: empty {section} time axis")
+    unit = "h" if section == "hourly" else "D"
+    try:
+        stamps = np.asarray(times, dtype=f"datetime64[{unit}]")
+        first = np.datetime64(str(record["date_min"]), unit)
+        last = np.datetime64(str(record["date_max"]), unit)
+    except (TypeError, ValueError) as exc:
+        raise SystemExit(f"[FATAL] {pname} field {fid}: invalid {section} timestamps: {exc}")
+    if np.isnat(stamps).any():
+        raise SystemExit(f"[FATAL] {pname} field {fid}: NaT in {section} timestamps")
+    if stamps[0] != first or stamps[-1] != last:
+        raise SystemExit(
+            f"[FATAL] {pname} field {fid}: {section} coverage disagrees with manifest "
+            f"({stamps[0]}..{stamps[-1]} vs {first}..{last})"
+        )
+    if stamps.size > 1 and np.any(np.diff(stamps).astype("timedelta64[{unit}]").astype(int) != 1):
+        raise SystemExit(f"[FATAL] {pname} field {fid}: non-contiguous or unordered {section} timestamps")
+
+
 def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
     """Return {field: {pass: record}} after checking hashes, files, coverage, units.
 
@@ -85,17 +107,21 @@ def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
             section = "daily" if pname.startswith("archive") else "hourly"
             sec = payload.get(section, {})
             times = sec.get("time", [])
-            if not times or str(times[0])[:10] != str(r["date_min"])[:10]:
-                raise SystemExit(f"[FATAL] {pname} field {fid}: coverage start mismatch")
+            _validate_time_axis(times, r, section, pname, fid)
             units = payload.get(f"{section}_units", {})
             for var in sec:
                 if var == "time":
                     continue
-                vals = sec[var] or []
-                if not vals or all(x is None for x in vals):
+                vals = sec[var]
+                if not isinstance(vals, list) or len(vals) != len(times):
+                    raise SystemExit(
+                        f"[FATAL] {pname} field {fid}: {var} length does not match time axis"
+                    )
+                if not any(x is not None for x in vals):
                     raise SystemExit(f"[FATAL] {pname} field {fid}: all-null variable {var}")
-                if var not in units:
-                    raise SystemExit(f"[FATAL] {pname} field {fid}: missing unit for {var}")
+                unit_label = units.get(var)
+                if not isinstance(unit_label, str) or not unit_label.strip():
+                    raise SystemExit(f"[FATAL] {pname} field {fid}: missing/empty unit for {var}")
             by_field.setdefault(fid, {})[pname] = dict(r, file=str(fp), payload=payload)
     missing = [fid for fid in (fields or range(1, 1000))
                if fid in by_field and len(by_field[fid]) != len(PASSES)]
@@ -107,17 +133,19 @@ def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
 
 
 def forecast_boundary(recs):
-    """First non-null previous-runs timestamp across the verified field records."""
-    stamps = []
-    for rec in recs.values():
+    """Require one consistent first non-null forecast timestamp across all fields."""
+    by_field = {}
+    key = f"{FC_BASE[0]}_previous_day1"
+    for fid, rec in recs.items():
         data = rec["previous_runs_ecmwf_ifs"]["payload"]["hourly"]
-        key = f"{FC_BASE[0]}_previous_day1"
-        for t, v in zip(data["time"], data[key]):
-            if v is not None:
-                stamps.append(str(t))
-    if not stamps:
-        raise SystemExit("[FATAL] no non-null previous-runs timestamps; forecast boundary absent")
-    return min(stamps)
+        stamps = [str(t) for t, value in zip(data["time"], data[key]) if value is not None]
+        if not stamps:
+            raise SystemExit(f"[FATAL] field {fid}: no non-null previous-runs timestamps")
+        by_field[fid] = min(stamps)
+    unique = sorted(set(by_field.values()))
+    if len(unique) != 1:
+        raise SystemExit(f"[FATAL] inconsistent forecast boundary across fields: {by_field}")
+    return unique[0]
 
 
 def build_daily(rec):
@@ -167,15 +195,24 @@ def _median_finite(values):
 def collapse_observations(rows):
     """Collapse same-day L30/S30 rows into one row with source tags (no double count)."""
     by_date = {}
+    seen = set()
     for r in rows:
-        by_date.setdefault(str(r["date"])[:10], []).append(r)
+        date = str(r["date"])[:10]
+        sensor = str(r["sensor"])
+        key = (date, sensor)
+        if key in seen:
+            raise SystemExit(f"[FATAL] duplicate observation for date/sensor: {key}")
+        if sensor not in {"L30", "S30"}:
+            raise SystemExit(f"[FATAL] unsupported observation sensor: {sensor}")
+        seen.add(key)
+        by_date.setdefault(date, []).append(r)
     out = {"dates": np.array(sorted(by_date), dtype="<U10")}
     for col in OBS_COLS:
         out[col] = np.array([_median_finite([x[col] for x in by_date[d]])
                              for d in out["dates"]], dtype=float)
     out["sources"] = np.array(["|".join(sorted({str(x["sensor"]) for x in by_date[d]}))
                                for d in out["dates"]], dtype="<U16")
-    out["sensor_count"] = np.array([len(by_date[d]) for d in out["dates"]], dtype=int)
+    out["sensor_count"] = np.array([len({str(x["sensor"]) for x in by_date[d]}) for d in out["dates"]], dtype=int)
     for sensor, col in (("L30", "BT_K"), ("S30", "RENDVI")):
         out[col] = np.array([_median_finite([x[col] for x in by_date[d] if x["sensor"] == sensor])
                              for d in out["dates"]], dtype=float)
@@ -187,15 +224,25 @@ def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
     import pandas as pd
     by_field = verify_fetch_manifests(weather_dir, fields, expected_fields)
     fids = sorted(by_field)
+    if not fids:
+        raise SystemExit("[FATAL] no fields selected; refusing to write an empty tensor")
     bd = forecast_boundary(by_field)
     bday = bd[:10]
     df = pd.read_csv(csv_path)
+    required_columns = {"field", "date", "sensor", *OBS_COLS, "BT_K", "RENDVI"}
+    missing_columns = sorted(required_columns - set(df.columns))
+    if missing_columns:
+        raise SystemExit(f"[FATAL] observations CSV missing columns: {missing_columns}")
+    if df.empty:
+        raise SystemExit("[FATAL] observations CSV is empty")
     arrays = {"fields": np.array(fids, dtype=int)}
     qa = []
     for fid in fids:
         daily = build_daily(by_field[fid])
         fc = build_forecast(by_field[fid])
         rows = df[df["field"] == fid].to_dict("records")
+        if not rows:
+            raise SystemExit(f"[FATAL] field {fid}: no satellite observations in CSV")
         obs = collapse_observations(rows)
         pre = np.array([d < bday for d in obs["dates"]])
         if np.any(np.array([d < bday for d in fc["dates"]])):

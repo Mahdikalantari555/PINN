@@ -16,11 +16,12 @@
 - Field-group and chronological split helpers; config/observation hashes and JSON run manifests.
 - Regression/detection metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
 - First analytical Application 04 RUE baseline: empirical NDVI→fAPAR proxy, radiation, simplified temperature response, bucket-water limitation, VI-derived senescence and persistent-drop harvest heuristic. Predictors use observations only; truth is read after prediction.
+- Multi-seed RUE baseline evaluator reports per-seed metrics and mean/std without tuning; tested for deterministic repeatability and duplicate/empty-seed rejection.
 - CLI smoke and baseline commands.
 
 ## Latest verified test run
 
-- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48569322126 — **PASS**, 30/30 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
+- Latest standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48569824670 — **PASS**, 32/32 tests; compile, deterministic simulator smoke, NDVI baseline smoke and RUE baseline smoke passed.
 - Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
 - The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
 - A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.

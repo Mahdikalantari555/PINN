@@ -109,7 +109,7 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     # Canopy removal transfers a declared fraction of standing biomass to residue;
     # the remainder is treated as exported biomass. These coefficients are
     # experimental bookkeeping assumptions, not locally measured harvest factors.
-    planting,removal,irrigation,flood_event,unknown=events.unbind(-1)
+    _,removal,irrigation,flood_event,_=events.unbind(-1)
     biomass_before_event=nxt[...,0]
     removal_fraction=float(canopy_removal_fraction)*removal.clamp(0,1)
     removed_biomass=biomass_before_event*removal_fraction

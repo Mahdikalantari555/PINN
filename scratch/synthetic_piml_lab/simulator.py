@@ -85,6 +85,7 @@ class GroundTruth:
     cloud_mask: np.ndarray
     missing_mask: np.ndarray
     fapar: np.ndarray  # latent simulator fAPAR, evaluator-only
+    apar_mj_m2_day: np.ndarray  # latent absorbed PAR, evaluator-only
     rue_g_mj: np.ndarray  # latent pixel-level RUE, g DM / MJ APAR
     growth_g_m2_day: np.ndarray  # daily RUE-driven increment before senescence
     senescence_g_m2_day: np.ndarray
@@ -168,6 +169,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     soil_water = np.zeros(shape, np.float32); et = np.zeros(shape, np.float32)
     runoff = np.zeros(shape, np.float32); water_balance_error = np.zeros(shape, np.float32)
     fapar_truth = np.zeros(shape, np.float32)
+    apar_truth = np.zeros(shape, np.float32)
     growth_truth = np.zeros(shape, np.float32)
     senescence_truth = np.zeros(shape, np.float32)
     temperature_factor_truth = np.zeros(shape, np.float32)
@@ -224,6 +226,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         senescence = np.maximum(b - 30.0, 0.0) * (.0015 + .006 * _sigmoid(18.0 * (progress - .90)))
         b = np.maximum(0.0, b + growth - senescence)
         fapar_truth[:, :, ti] = fapar
+        apar_truth[:, :, ti] = 0.48 * rs[:, ti, None] * fapar
         growth_truth[:, :, ti] = growth
         senescence_truth[:, :, ti] = senescence
         temperature_factor_truth[:, :, ti] = heat_factor

@@ -43,6 +43,7 @@ def test_masked_view_and_objective_backward():
     assert all(torch.isfinite(v) for v in losses.values())
     assert losses["dynamics"].item() == 0.0  # no independent closure loss is implemented
     assert losses["residual"].item() >= 0.0
+    assert "masked_observation" in losses and "forecast" not in losses
     losses["total"].backward()
     assert any(p.grad is not None and torch.isfinite(p.grad).all() for p in model.parameters())
 

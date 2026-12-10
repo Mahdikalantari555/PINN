@@ -1,0 +1,77 @@
+import numpy as np
+import pytest
+
+from synthetic_piml_lab.independent_twin import generate_independent_twin
+from synthetic_piml_lab.simulator import SimulationConfig, generate_dataset
+from synthetic_piml_lab.soil_unmixing import estimate_soil_specific_fvc
+
+
+def _true_fvc(bundle, twin=False):
+    cover = 1.0 - np.exp(-0.62 * bundle.evaluation_truth().lai)
+    return cover ** 0.85 if twin else cover
+
+
+@pytest.mark.parametrize("generator", ["primary", "twin"])
+def test_soil_specific_fvc_recovers_synthetic_mixture_fraction(generator):
+    cfg = SimulationConfig(
+        n_fields=2, pixels_per_field=8, days=180, seed=1901,
+        crop_types=("maize", "wheat", "sugarcane"),
+        cloud_probability=0.0, missing_probability=0.04,
+        optical_noise_std=0.001,
+    )
+    bundle = (generate_dataset(cfg) if generator == "primary"
+              else generate_independent_twin(cfg))
+    result = estimate_soil_specific_fvc(
+        bundle.training_view().reflectance,
+        bundle.training_view().observation_mask,
+        min_observations=20,
+    )
+    truth = _true_fvc(bundle, twin=(generator == "twin"))
+    valid = np.isfinite(result["fvc"])
+    rmse = float(np.sqrt(np.mean((result["fvc"][valid] - truth[valid]) ** 2)))
+    assert valid.mean() > 0.95
+    assert np.all(result["fvc"][valid] >= 0.0)
+    assert np.all(result["fvc"][valid] <= 1.0)
+    assert rmse < 0.12
+
+
+def test_oracle_clear_mask_is_an_upper_bound_not_a_model_input():
+    cfg = SimulationConfig(
+        n_fields=2, pixels_per_field=6, days=150, seed=1902,
+        crop_types=("sugarcane",), cloud_probability=0.25,
+        missing_probability=0.02, optical_noise_std=0.003,
+    )
+    bundle = generate_dataset(cfg)
+    obs = bundle.training_view()
+    truth = bundle.evaluation_truth()
+    unfiltered = estimate_soil_specific_fvc(
+        obs.reflectance, obs.observation_mask, min_observations=20)
+    oracle_clear = obs.observation_mask & ~truth.cloud_mask
+    filtered = estimate_soil_specific_fvc(
+        obs.reflectance, oracle_clear, min_observations=20)
+    target = _true_fvc(bundle)
+    errors = []
+    for result in (unfiltered, filtered):
+        mask = np.isfinite(result["fvc"])
+        errors.append(float(np.sqrt(np.mean((result["fvc"][mask] - target[mask]) ** 2))))
+    # The clear mask uses evaluator-only cloud truth: this is an upper bound,
+    # not evidence that the operational observation interface has QA.
+    assert errors[1] < errors[0]
+
+
+def test_unidentifiable_endmembers_fail_closed():
+    reflectance = np.full((1, 2, 12, 3), 0.2, dtype=np.float32)
+    valid = np.ones((1, 2, 12), dtype=bool)
+    result = estimate_soil_specific_fvc(reflectance, valid, min_observations=6)
+    assert not result["identifiable"].any()
+    assert np.isnan(result["fvc"]).all()
+
+
+def test_soil_specific_fvc_rejects_bad_shapes_and_quantiles():
+    with pytest.raises(ValueError, match="shape"):
+        estimate_soil_specific_fvc(np.zeros((2, 3, 4)), np.ones((2, 3, 4)))
+    with pytest.raises(ValueError, match="quantiles"):
+        estimate_soil_specific_fvc(
+            np.zeros((1, 1, 8, 3)), np.ones((1, 1, 8), dtype=bool),
+            soil_quantile=0.9, vegetation_quantile=0.1,
+        )

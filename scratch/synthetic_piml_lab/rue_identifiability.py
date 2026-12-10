@@ -16,6 +16,7 @@ from .simulator import SimulationConfig, generate_dataset
 
 DEFAULT_PAIR_GRIDS = {
     "rue_g_mj": (1.8, 2.2, 2.5, 2.8, 3.2),
+    "initial_biomass_g_m2": (20.0, 25.0, 30.0, 35.0, 40.0),
     "initial_soil_water_fraction": (.20, .24, .29, .32, .34),
     "ndvi_min": (.05, .075, .10, .125, .15),
     "temperature_width_c": (8.0, 9.5, 11.0, 12.5, 14.0),
@@ -27,6 +28,7 @@ def analyze_rue_parameter_identifiability(
     calibration_seeds,
     *,
     parameter_pairs=(("rue_g_mj", "initial_soil_water_fraction"),
+                     ("rue_g_mj", "initial_biomass_g_m2"),
                      ("rue_g_mj", "ndvi_min")),
     parameter_grids: dict | None = None,
     near_optimal_tolerance: float = .01,

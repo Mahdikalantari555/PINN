@@ -17,7 +17,7 @@ def test_rue_growth_units_and_limitation_monotonicity():
 
 
 def test_root_zone_bucket_closes_water_balance_and_respects_bounds():
-    theta = np.array([.30, .44, .12])
+    theta = np.array([.30, .38, .12])
     capacity = np.array([.40, .40, .35])
     rain = np.array([0.0, 30.0, 2.0])
     demand = np.array([10.0, 8.0, 100.0])

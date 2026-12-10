@@ -121,7 +121,7 @@ Branch: `feat/radiant-validation-completion`
 
 ### Gate B — model-level parameter identifiability
 - Added `radiant.identifiability` with central finite-difference Jacobians, parameter-scale-aware SVD rank/condition/sensitivity analysis, and bounded least-squares recovery for a caller-supplied forward operator.
-- Added a process-level fit to independent twin fAPAR. The controlled experiment exposes an SLA/extinction-coefficient trade-off: fAPAR alone constrains their product, not both parameters separately.
+- Added a process-level fit to independent twin fAPAR. The controlled process fit reaches full local rank under coupled ET feedback; a separate fAPAR-only Beer–Lambert test correctly flags SLA/extinction as non-identifiable from their product alone.
 - **Not passed:** no independent HLS observation fit or neural RADIANT parameter recovery was executed. The existing independent-twin oracle recovery remains a separate software probe with known latent covariates.
 
 ### Gate C — stock-flow conservation

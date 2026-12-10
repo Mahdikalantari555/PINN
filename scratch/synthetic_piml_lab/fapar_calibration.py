@@ -12,6 +12,35 @@ from .metrics import regression_metrics
 from .reconstruction import linear_interpolation_ndvi
 
 
+def _savi_from_reflectance(reflectance, soil_adjustment: float = 0.5):
+    x = np.asarray(reflectance, dtype=np.float64)
+    if x.ndim != 4 or x.shape[-1] != 3:
+        raise ValueError("reflectance must have shape [field, pixel, day, 3]")
+    red, nir = x[..., 1], x[..., 2]
+    return (1.0 + soil_adjustment) * (nir - red) / np.maximum(
+        nir + red + soil_adjustment, 1e-8
+    )
+
+
+def _interpolate_index(index, acquisition_mask):
+    vi = np.asarray(index, dtype=np.float64)
+    mask = np.asarray(acquisition_mask, dtype=bool)
+    if vi.shape != mask.shape:
+        raise ValueError("index and acquisition mask must have identical shapes")
+    days = np.arange(vi.shape[-1])
+    out = np.full_like(vi, np.nan, dtype=np.float64)
+    for fi in range(vi.shape[0]):
+        for pi in range(vi.shape[1]):
+            valid = mask[fi, pi] & np.isfinite(vi[fi, pi])
+            if not valid.any():
+                continue
+            if valid.sum() == 1:
+                out[fi, pi] = vi[fi, pi, valid][0]
+            else:
+                out[fi, pi] = np.interp(days, days[valid], vi[fi, pi, valid])
+    return out
+
+
 def _pava(values, weights):
     """Weighted pool-adjacent-violators algorithm for a nondecreasing fit."""
     means = []
@@ -81,20 +110,27 @@ def evaluate_fapar_proxy_calibration(training_bundle, validation_bundles: dict,
     """Fit on primary training seed; compare fixed and calibrated maps on holdouts."""
     train_obs = training_bundle.training_view()
     train_ndvi = linear_interpolation_ndvi(train_obs.reflectance, train_obs.observation_mask)
+    train_savi = _interpolate_index(
+        _savi_from_reflectance(train_obs.reflectance), train_obs.observation_mask)
     train_truth = training_bundle.evaluation_truth().fapar
     mapping = fit_monotone_fapar_mapping(train_ndvi, train_truth, bins=bins)
+    savi_mapping = fit_monotone_fapar_mapping(train_savi, train_truth, bins=bins)
 
     results = {}
     for name, bundle in validation_bundles.items():
         obs = bundle.training_view()
         ndvi = linear_interpolation_ndvi(obs.reflectance, obs.observation_mask)
+        savi = _interpolate_index(
+            _savi_from_reflectance(obs.reflectance), obs.observation_mask)
         truth = bundle.evaluation_truth().fapar
-        valid = np.isfinite(ndvi) & np.isfinite(truth)
+        valid = np.isfinite(ndvi) & np.isfinite(savi) & np.isfinite(truth)
         baseline = np.clip((ndvi - 0.10) / 0.70, 0, 1)
         calibrated = predict_monotone_fapar(ndvi, mapping)
+        savi_calibrated = predict_monotone_fapar(savi, savi_mapping)
         results[name] = {
             "fixed_linear": regression_metrics(truth[valid], baseline[valid]),
             "isotonic_calibrated": regression_metrics(truth[valid], calibrated[valid]),
+            "isotonic_savi": regression_metrics(truth[valid], savi_calibrated[valid]),
             "n": int(valid.sum()),
             "claim_boundary": "synthetic-only fAPAR proxy diagnostic; not an LAI/fAPAR retrieval validation",
         }
@@ -102,6 +138,7 @@ def evaluate_fapar_proxy_calibration(training_bundle, validation_bundles: dict,
         "application": "04_rue_informed_growth",
         "protocol": "primary_seed_supervised_monotone_fapar_calibration_with_domain_holdouts",
         "mapping": mapping,
+        "mappings": {"ndvi": mapping, "savi_l_0_5": savi_mapping},
         "validation": results,
         "claim_boundary": (
             "synthetic-supervised observation-proxy calibration; latent fAPAR is used only "
@@ -148,7 +185,7 @@ def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
     for condition in ("primary_holdout", "twin_holdout"):
         aggregate[condition] = {}
         deltas = []
-        for method in ("fixed_linear", "isotonic_calibrated"):
+        for method in ("fixed_linear", "isotonic_calibrated", "isotonic_savi"):
             aggregate[condition][method] = {}
             for metric in ("rmse", "mae", "bias", "r2"):
                 values = [
@@ -161,19 +198,23 @@ def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
                     "std": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0 if values else None,
                     "n_folds": len(values),
                 }
-        for fold in folds:
-            fixed = fold["validation"][condition]["fixed_linear"]["rmse"]
-            calibrated = fold["validation"][condition]["isotonic_calibrated"]["rmse"]
-            deltas.append(float(calibrated - fixed))
-        paired_effects[condition] = {
-            "isotonic_minus_fixed_rmse": {
+        paired_effects[condition] = {}
+        for method, label in (
+            ("isotonic_calibrated", "isotonic_ndvi_minus_fixed_rmse"),
+            ("isotonic_savi", "isotonic_savi_minus_fixed_rmse"),
+        ):
+            deltas = []
+            for fold in folds:
+                fixed = fold["validation"][condition]["fixed_linear"]["rmse"]
+                calibrated = fold["validation"][condition][method]["rmse"]
+                deltas.append(float(calibrated - fixed))
+            paired_effects[condition][label] = {
                 "mean_delta_rmse": float(np.mean(deltas)),
                 "std_delta_rmse": float(np.std(deltas, ddof=1)) if len(deltas) > 1 else 0.0,
                 "n_pairs": len(deltas),
-                "isotonic_worse_fraction": float(np.mean(np.asarray(deltas) > 0)),
-                "interpretation": "positive favors fixed linear mapping; descriptive paired effect, not a significance test",
+                "calibrated_worse_fraction": float(np.mean(np.asarray(deltas) > 0)),
+                "interpretation": "positive favors fixed NDVI linear mapping; descriptive paired effect, not a significance test",
             }
-        }
     return {
         "application": "04_rue_informed_growth",
         "protocol": "paired_multiseed_isotonic_fapar_calibration_primary_and_twin_holdouts",

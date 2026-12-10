@@ -54,7 +54,7 @@ This is an **oracle identifiability/software test**, not a RADIANT neural parame
 - Seasonal temperature repeats approximately after 365 days.
 - Known RUE and capacity are recoverable from noiseless synthetic fAPAR when covariates are supplied.
 - Noisy fAPAR probe reports design rank and condition number; non-identifiable fits fail closed.
-- The six-year candidate-process test checks finite bounded state propagation and root-zone water closure only.
+- The six-year candidate-process test checks finite bounded state propagation, root-zone water closure, and daily biomass/residue ledger closure with explicit stock-cap and harvest/export outflows. This remains a software accounting check, not agronomic validation.
 
 ## Claim boundary
 

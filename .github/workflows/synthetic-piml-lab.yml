@@ -49,6 +49,11 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2 --pixels 8 --days 120 --threshold 3.0
       - name: RUE biomass baseline smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-rue.json
+      - name: Crop-specific RUE baseline smoke
+        run: |
+          PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 6 --days 120 --seed 142 --crop-types maize
+          PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 6 --days 120 --seed 143 --crop-types wheat
+          PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 6 --days 120 --seed 144 --crop-types sugarcane
       - name: RUE parameter sensitivity smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-sensitivity --fields 2 --pixels 4 --days 75 --seeds 101 102
       - name: Train-seed RUE calibration smoke

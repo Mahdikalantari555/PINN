@@ -114,3 +114,11 @@
 - Workflow [run 48619656181](https://github.com/Mahdikalantari555/PINN/actions/runs/48619656181) — **PASS**; all NumPy tests, compile and CLI smokes passed, including primary and twin recovery.
 - On the 12-pixel sugarcane twin smoke (seed 743, 90 days), oracle recovery RMSE = 9.90e-8; the same NDVI/bucket proxy estimated mean RUE 2.24005 vs true 2.15000 (bias +0.09005, RMSE 0.44879; R² undefined because true RUE is constant). The primary smoke had negative bias (−0.45164) and RMSE 0.59702. Bias direction changes across the two idealized observation/process operators, so a single global NDVI-to-fAPAR correction would not be defensible.
 - This reinforces the need for sensor/operator-aware calibration or an independently justified observation model. It does not imply the twin is agronomically realistic or that either proxy has field validity.
+
+
+## NDVI-to-fAPAR calibration probe (2026-12-10)
+
+- Added a NumPy-only weighted isotonic NDVI→fAPAR calibration diagnostic (`fapar_calibration.py`), with train-seed-only fit, primary holdout and independent-twin holdout; exposed as `fapar-calibrate`.
+- NumPy CI [run 48619987850](https://github.com/Mahdikalantari555/PINN/actions/runs/48619987850) — **PASS**, including all tests, compile and new CLI smoke.
+- Seed-821/822/823 smoke (16 bins, 1,080 pixel-days per split): fixed linear mapping RMSE 0.2401 vs isotonic 0.3346 on primary; fixed linear 0.2618 vs isotonic 0.2950 on twin. The fitted isotonic map is worse on both holdouts and is not adopted. It remains a diagnostic only.
+- This negative result suggests the current observation operator does not admit a robust global monotone NDVI→fAPAR mapping under the tested soil/background variation. Further calibration should be evaluated with multi-seed confidence intervals and sensor/soil stratification; do not treat this fit as a production correction.

@@ -108,3 +108,81 @@ def evaluate_fapar_proxy_calibration(training_bundle, validation_bundles: dict,
             "for calibration/evaluation, not available in real remote-sensing inputs"
         ),
     }
+
+
+def evaluate_fapar_calibration_seed_sweep(config, train_seeds, validation_seeds,
+                                          twin_seeds, *, bins: int = 32) -> dict:
+    """Paired multi-seed calibration comparison with primary and twin holdouts."""
+    from dataclasses import replace
+    from .independent_twin import generate_independent_twin
+    from .simulator import generate_dataset
+
+    train_seeds = tuple(int(x) for x in train_seeds)
+    validation_seeds = tuple(int(x) for x in validation_seeds)
+    twin_seeds = tuple(int(x) for x in twin_seeds)
+    if not train_seeds or len(train_seeds) != len(validation_seeds) or len(train_seeds) != len(twin_seeds):
+        raise ValueError("train, primary-validation and twin-validation seed groups must be nonempty and equal length")
+    all_seeds = train_seeds + validation_seeds + twin_seeds
+    if len(set(all_seeds)) != len(all_seeds):
+        raise ValueError("all calibration and validation seeds must be unique and disjoint")
+
+    folds = []
+    for train_seed, validation_seed, twin_seed in zip(train_seeds, validation_seeds, twin_seeds):
+        training = generate_dataset(replace(config, seed=train_seed))
+        primary_validation = generate_dataset(replace(config, seed=validation_seed))
+        twin_validation = generate_independent_twin(replace(config, seed=twin_seed))
+        result = evaluate_fapar_proxy_calibration(
+            training,
+            {"primary_holdout": primary_validation, "twin_holdout": twin_validation},
+            bins=bins,
+        )
+        folds.append({
+            "train_seed": train_seed,
+            "validation_seed": validation_seed,
+            "twin_seed": twin_seed,
+            "validation": result["validation"],
+        })
+
+    aggregate = {}
+    paired_effects = {}
+    for condition in ("primary_holdout", "twin_holdout"):
+        aggregate[condition] = {}
+        deltas = []
+        for method in ("fixed_linear", "isotonic_calibrated"):
+            aggregate[condition][method] = {}
+            for metric in ("rmse", "mae", "bias", "r2"):
+                values = [
+                    fold["validation"][condition][method][metric]
+                    for fold in folds
+                    if fold["validation"][condition][method][metric] is not None
+                ]
+                aggregate[condition][method][metric] = {
+                    "mean": float(np.mean(values)) if values else None,
+                    "std": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0 if values else None,
+                    "n_folds": len(values),
+                }
+        for fold in folds:
+            fixed = fold["validation"][condition]["fixed_linear"]["rmse"]
+            calibrated = fold["validation"][condition]["isotonic_calibrated"]["rmse"]
+            deltas.append(float(calibrated - fixed))
+        paired_effects[condition] = {
+            "isotonic_minus_fixed_rmse": {
+                "mean_delta_rmse": float(np.mean(deltas)),
+                "std_delta_rmse": float(np.std(deltas, ddof=1)) if len(deltas) > 1 else 0.0,
+                "n_pairs": len(deltas),
+                "isotonic_worse_fraction": float(np.mean(np.asarray(deltas) > 0)),
+                "interpretation": "positive favors fixed linear mapping; descriptive paired effect, not a significance test",
+            }
+        }
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "paired_multiseed_isotonic_fapar_calibration_primary_and_twin_holdouts",
+        "train_seeds": list(train_seeds),
+        "validation_seeds": list(validation_seeds),
+        "twin_seeds": list(twin_seeds),
+        "bins": int(bins),
+        "folds": folds,
+        "aggregate": aggregate,
+        "paired_effects": paired_effects,
+        "claim_boundary": "synthetic-supervised multi-seed calibration diagnostic; latent fAPAR is unavailable in real remote-sensing inputs",
+    }

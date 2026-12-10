@@ -4,6 +4,7 @@ import json
 import numpy as np
 from .experiments import evaluate_ndvi_reconstruction
 from .manifest import build_manifest, write_manifest
+from .rue_baseline import evaluate_rue_baseline
 from .simulator import SimulationConfig, generate_dataset
 
 
@@ -21,8 +22,10 @@ def main() -> None:
     sub = parser.add_subparsers(dest="command", required=True)
     smoke = sub.add_parser("smoke", help="generate data and validate simulator contracts")
     baseline = sub.add_parser("ndvi-baseline", help="evaluate interpolation baselines on missing NDVI dates")
+    rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     _add_simulation_args(smoke)
     _add_simulation_args(baseline)
+    _add_simulation_args(rue)
     args = parser.parse_args()
     bundle = generate_dataset(SimulationConfig(
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
@@ -50,8 +53,11 @@ def main() -> None:
             "stress_effective_pixels_days": int(truth.stress_effective_mask.sum()),
             "biomass_range_g_m2": [float(truth.biomass_g_m2.min()), float(truth.biomass_g_m2.max())],
         }
-    else:
+    elif args.command == "ndvi-baseline":
         result = evaluate_ndvi_reconstruction(bundle)
+        result["manifest_path"] = manifest_path
+    else:
+        result = evaluate_rue_baseline(bundle)
         result["manifest_path"] = manifest_path
     print(json.dumps(result, sort_keys=True))
 

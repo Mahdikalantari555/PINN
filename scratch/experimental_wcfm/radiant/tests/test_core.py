@@ -158,6 +158,25 @@ def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss()
     assert torch.allclose(custom[0,6]-baseline[1,6],before*0.125,atol=1e-5)
 
 
+def test_irrigation_is_a_water_flux_and_residual_cannot_change_conserved_stocks():
+    raw=torch.zeros(1,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(1,4),traits)
+    weather=torch.tensor([[18.,12.,28.,20.,0.,0.]])
+    events=torch.zeros(1,5); events[:,2]=1.0
+    irrigated,diag=process_step(state,weather,traits,events)
+    assert torch.allclose(diag["irrigation_mm"],torch.tensor([25.0]),atol=1e-6)
+    assert torch.max(torch.abs(diag["water_balance_error_mm"])).item()<1e-4
+    no_residual,_=process_step(state,weather,traits)
+    residual=torch.ones_like(state)
+    corrected,_=process_step(state,weather,traits,residual=residual)
+    # B, root-zone water and residue are conserved stocks; discrepancy cannot
+    # create/destroy them without an explicit source/sink flux.
+    assert torch.allclose(corrected[...,0],no_residual[...,0],atol=1e-7)
+    assert torch.allclose(corrected[...,3],no_residual[...,3],atol=1e-7)
+    assert torch.allclose(corrected[...,6],no_residual[...,6],atol=1e-7)
+
+
 def test_solar_geometry_and_conformal_calibration():
     zen,az=solar_angles_noaa(172,12.,0.,0.)
     assert 0<=float(zen)<=30 and 0<=float(az)<360

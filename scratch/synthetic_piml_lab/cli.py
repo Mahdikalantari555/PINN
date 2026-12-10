@@ -12,7 +12,7 @@ from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
 from .phenology_anomaly import detect_phenology_anomalies
 from .independent_twin import generate_independent_twin
-from .trainable_growth import compare_trainable_growth_models
+from .trainable_growth import compare_growth_generalization
 from .transfer_experiments import evaluate_crop_and_generator_transfer
 from .simulator import CROP_PARAMETERS
 
@@ -69,10 +69,13 @@ def main() -> None:
 
     if args.command == "train-growth":
         training = generate_dataset(config)
-        validation = generate_independent_twin(replace(config, seed=args.validation_seed))
-        result = compare_trainable_growth_models(training, validation, epochs=args.epochs)
-        for model in result["models"].values():
-            model.pop("training_history", None)
+        same_generator_validation = generate_dataset(replace(config, seed=args.validation_seed))
+        twin_validation = generate_independent_twin(replace(config, seed=args.validation_seed + 1))
+        result = compare_growth_generalization(
+            training, same_generator_validation, twin_validation, epochs=args.epochs)
+        for condition in (result["in_domain"], result["cross_generator"]):
+            for model in condition["models"].values():
+                model.pop("training_history", None)
         print(json.dumps(result, sort_keys=True))
         return
 

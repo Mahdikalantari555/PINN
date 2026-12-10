@@ -117,3 +117,18 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Initial independent-twin test measured RMSE **0.2220709**, exceeding the preregistered diagnostic threshold 0.12. This failure was preserved as a negative-transfer regression test rather than weakening the threshold. The primary-generator test remains below 0.12.
 - CI: [Synthetic PIML Lab CPU run 48625105775](https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775) — **PASS**; full NumPy test suite, compile, simulator and CLI smoke steps completed. The static audit is configured to fail on HIGH findings; this does not replace independent physics-auditor review.
 - Claim boundary: synthetic FVC diagnostic only. It is not fAPAR/LAI/biomass, not a real HLS observation operator, not prospective/causal, and not approved for KSC data.
+
+## Synthetic cloud QA interface — 2026-12-10
+
+- Extended `ObservationDataset` with model-facing `cloud_qa_mask` and explicit `clear_observation_mask`; acquisition availability remains separate.
+- Added configurable cloud-QA omission/commission rates with an independent RNG stream. Tests confirm rates and invariance of process truth/reflectance when QA error settings change.
+- FVC QA comparison uses model-facing imperfect QA and evaluator-only cloud truth strictly as an oracle upper bound.
+- NumPy CI [48625395702](https://github.com/Mahdikalantari555/PINN/actions/runs/48625395702) — PASS; PyTorch CPU CI [48625395910](https://github.com/Mahdikalantari555/PINN/actions/runs/48625395910) — PASS.
+- Boundary: synthetic cloud QA only; not a simulation of HLS Fmask bit semantics.
+
+## HLS v2.0 Fmask QA decoder — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/hls_qa.py` and tests for bit positions, AOT decoding, nodata, non-mutually-exclusive flags, water/adjacency policy, and malformed values.
+- Added evidence dossier `Research/physics_registry/hls_fmask_qa.md` based on the NASA HLS data-products page and April 2026 HLS v2.0 User Guide §§4.2 and 6.4/Table 9.
+- Unit tests run through Synthetic PIML Lab CPU workflow [48625666423](https://github.com/Mahdikalantari555/PINN/actions/runs/48625666423); CI result will be appended after completion.
+- Boundary: parser only; no real KSC Zarr QA arrays have been read or validated.

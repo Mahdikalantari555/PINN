@@ -1,0 +1,309 @@
+{
+  "fixture": true,
+  "licence": {
+    "HLS": "NASA/USGS, public domain",
+    "Sentinel-1 RTC": "Copernicus, CC-BY-4.0 (as published on MPC)"
+  },
+  "marker": "stage0_sample",
+  "not_a_data_source": true,
+  "purpose": "array-contract regression fixture; not a dataset",
+  "scenes": [
+    {
+      "csv_rows": 1792,
+      "dir": "L30_20250627_native30m",
+      "files": {
+        "MTL.json": {
+          "sha256": "4765f51805f6c71257fd8fb20815240ad66777fb333c3a6eedaa90ba9f747860"
+        },
+        "blue": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "da82a7e64d202a53c278526f46e85f973ee41176438d5f274168de54911c3d2f"
+        },
+        "fmask": {
+          "dtype": "uint8",
+          "nodata": 255.0,
+          "pixel_m": 30.0,
+          "sha256": "9367e2f3dfa34bd5cf01175dccbac12450aff78918c319f1c5c8e910c0b5c694"
+        },
+        "green": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "50446421bdaa94fed93f2103c16e0e8ca115083cba82a9ada072d92cd82e4caa"
+        },
+        "lwir11": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "8dd8880907d9263e2fb6df3f0d6d8c3a0198d73076b13bff2f63f9bacfd7bc33"
+        },
+        "nir08": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "5f6ef58ae38464125e255c22130e029b9c410e59b8c9939fb8b3e09a1e8dac74"
+        },
+        "red": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "424618b1743eb727d3f3b1f7e88bc039d438137f81a4ef7cd17bdba79cf9813d"
+        },
+        "swir16": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "7b1b61664aed28013b492b0a69532e40e8f1fdeff97adc58c758534756591cb1"
+        },
+        "swir22": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "fbbc1bbdb68f18d15b8661dc5ec99d62d40856ca01188591b3d975b21a91f3ab"
+        },
+        "values.csv": {
+          "sha256": "f0dc4fe02d3292cb3ba52641529a33a095460ec47e5d1fd58d6146bfc658ff37"
+        }
+      },
+      "note": "MTL.json is the source scene metadata, not the window's; the archive does not record the thermal scale anywhere else",
+      "product": "L30",
+      "source_file_sha256": {
+        "blue.tif": "ffb3d1aaea794cdec9d72b1b55922ba970078ccebedd36c2573e9969b8055f99",
+        "fmask.tif": "1eb3c8207c5073a395671bf730593c26d829ea881a8183543aafeff782433580",
+        "green.tif": "dfba017b08615a9cc76d3750edaff13fa66a514f3f425015710f6d367d9c1791",
+        "lwir11.tif": "7e1ff17d36e01756ea3e35a4b3fbf6dac6a3a20d879d99e04c55084ae15ca7dd",
+        "nir08.tif": "c098313363013ebca12569007eaa1ceb94b5aac807b6fd6e725347ffd949783e",
+        "red.tif": "1ff986ea71aa3edf355f5d03a304fadd2054368568c6f8c0157f88db70072f0a",
+        "swir16.tif": "1245daf78d6a746f5518c3702eecdaa42d9bb4a7c731178a698e3935001d416e",
+        "swir22.tif": "bc9f08abaea1e75379bbc1604c7eb21bf206b516fbd079ca031ddc5c4033b976"
+      },
+      "source_scene": "L30/2025-06-27__39RTQ__HLS.L30.T39R",
+      "window": {
+        "col0": 60,
+        "cols": 16,
+        "row0": 40,
+        "rows": 16
+      }
+    },
+    {
+      "csv_rows": 1792,
+      "dir": "L30_20200105_grid29p9055m",
+      "files": {
+        "MTL.json": {
+          "sha256": "95a31b9a43814caeaf1ef3264bff40cc5f6afaf9f5c2691b0e647b7cd921c433"
+        },
+        "blue": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "b80dadc2430ec489bc13a7479d7e0ad517c468167c2e1730997c1508fd97053c"
+        },
+        "fmask": {
+          "dtype": "uint8",
+          "nodata": 255.0,
+          "pixel_m": 29.90549915914108,
+          "sha256": "1ff99131cb97230514836414d5a23dde210a471bc8eb7ac7641b6eb799696b38"
+        },
+        "green": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "2047102ab6ac9d73de603c73476b476f6ea64a6170ef549bb30e06c5d1691022"
+        },
+        "lwir11": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "4c14d270e44687eedb5654731af99af3afa587d57c8076fc3ab60cf6a45200ec"
+        },
+        "nir08": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "c32f58ace368b0dd0a5d02ccd1f8cbbd1e56d7830633a6f511cbdaed70e320fb"
+        },
+        "red": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "a9c6db73f8aff25cb9f1091010c1172ad005107b4bb8919be6169e61086f972a"
+        },
+        "swir16": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "4a0389cecfb8023a9af47f8e4fb5e5d7a86c8fcd862eeea39dbf7280598fc0bb"
+        },
+        "swir22": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 29.90549915914108,
+          "sha256": "e48bb8128e557f37b510a909eb1286436a646715dbf4bfab3fe6c11838fe1e94"
+        },
+        "values.csv": {
+          "sha256": "b5dd14ebd284bff9a07ba90d03bd37b8d6e63b0933316633cea23a8dde114348"
+        }
+      },
+      "note": "MTL.json is the source scene metadata, not the window's; the archive does not record the thermal scale anywhere else",
+      "product": "L30",
+      "source_file_sha256": {
+        "blue.tif": "d2373c6ab153d75f2abba8ea985055ad572582b65c19fa52bf7600b4c027af61",
+        "fmask.tif": "edfea30c99a03ef9664aef8436b7c10c44f271a89fd3d72d02839874e47f1815",
+        "green.tif": "becfa59a8e7b3441c550ab66dc3e50c9c5f7899164f699f108d9f06bfedf60ab",
+        "lwir11.tif": "a84685706f39de6dd3e13d28c292801fd9fc3079b928d6e69607e0c44991d814",
+        "nir08.tif": "44c9d08f018e01669215fb72a333708b7d6bf0a98a0947a3f91384f710eb5506",
+        "red.tif": "e4a25ef0ce1fc93534654b6dc661cb4d3c00966108909f0159d5dcbedc7744f1",
+        "swir16.tif": "e68b7f0438a83b442234bb4c08aabd0965e580a27103aef297ff89f5381740b4",
+        "swir22.tif": "54a2348e45adf61f18646df37252b7bcb195c550bc2592b0a722938f47bdb282"
+      },
+      "source_scene": "L30/2020-01-05__39RTQ__HLS.L30.T39R",
+      "window": {
+        "col0": 60,
+        "cols": 16,
+        "row0": 40,
+        "rows": 16
+      }
+    },
+    {
+      "csv_rows": 2560,
+      "dir": "S30_20200106_native30m",
+      "files": {
+        "MTL.json": {
+          "sha256": "1defb2d274c97f652b9ab569bab3e7e9a10154c69c73225f0a45aa42c14229ca"
+        },
+        "blue": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "449fcd5c99e709e7aae9a9ddaa106156980efe9e45bf4fd752bed85db2752705"
+        },
+        "fmask": {
+          "dtype": "uint8",
+          "nodata": 255.0,
+          "pixel_m": 30.0,
+          "sha256": "682275c89c08b71907362a7fe9a803248950c2c07b828b5bb37984d99596e63f"
+        },
+        "green": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "20947f2b907fdb56be330e0f66d20cdd755cc376ae695a8e9ec7e09a031b95ed"
+        },
+        "nir08": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "b2d6c5a061b88492a163b28ae2588c7514c71945abf8fa2a2d71d2dd46788d3b"
+        },
+        "nir08a": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "7cc5af8972acc8aee9790da084c0b3d79426fb4261845b516c8b1391ee1799fb"
+        },
+        "red": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "b5e244652eea4203762a33b4e826bf532a4762a08631913ca0486215589ffc94"
+        },
+        "rededge05": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "90b5cbf9be7bb8fc6879523e1a23cfaf4d224b12a6fc2fccbbc75e71fddc9bd8"
+        },
+        "rededge06": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "32804b17552a6a312f1f9c45f0dd9951a0ca99d3f3b7b7945ad8ee9990e629ff"
+        },
+        "rededge07": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "53596c9946f63355b4f5fa4f43a1a1fdbc7932af25c74b5eb59786d667e5a13a"
+        },
+        "swir16": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "b53095dc2788cd6aa545bf79ddd8c392615d1807ec3703a5acca3a5b304f2d27"
+        },
+        "swir22": {
+          "dtype": "float32",
+          "nodata": NaN,
+          "pixel_m": 30.0,
+          "sha256": "876df83dd2f9e858f1b4496b08cb98d91ed8b9632ec8fb23bf13defb01aa7d8e"
+        },
+        "values.csv": {
+          "sha256": "572a818b70bf11bb40025ce018fcd66da8ff48e1c08707ff5d9952d2cb94ad4b"
+        }
+      },
+      "note": "MTL.json is the source scene metadata, not the window's; the archive does not record the thermal scale anywhere else",
+      "product": "S30",
+      "source_file_sha256": {
+        "blue.tif": "21436edd0d8426f07b3489580eaee3de95c4e78ba1b39569bdd3516a0cd7a506",
+        "fmask.tif": "e479806e7ec7b557d92293dcc97a5a036e4b9cba9131a4b1347cd2d83d2ae364",
+        "green.tif": "b8f5a37ed6fe6bbd90240b10f95a47348de11303b7b9a2c5ab042590045ad398",
+        "nir08.tif": "3431ad0778a770f631b1c4f0fc6d9a061b744e08c48b5b5b78cd85e2ae3f5c61",
+        "nir08a.tif": "f066fc90d8ff5966ea921c7d19eca4ffda2e96f138c8332063bd721a8bc60f04",
+        "red.tif": "4cf34f0f63f267572c69075a7908a762a5efa7d632061ac5bd6e3fe2c73953c2",
+        "rededge05.tif": "ad6ea78e894f5cba53b06447b93e26bf11becf7751efc4ae5debbc6b93392c88",
+        "rededge06.tif": "2bcf40fd79b328fd8af7b260466412a2e44b386bbc8cb5c3dab77f4538e0b573",
+        "rededge07.tif": "809038e30e3dc50361ed992999e0a874afd8c9dc539ae4076f671d1479b04f45",
+        "swir16.tif": "ff31c2e6b91fd48f3faaabc0c45ca6a77cab632a4f4b8870fd4fb4b4b905b3cc",
+        "swir22.tif": "528648c8051168b71ed70c0139c61c11a1f92dd80cf49d6196e67fc0aeaa9673"
+      },
+      "source_scene": "S30/2020-01-06__39RTQ__HLS.S30.T39R",
+      "window": {
+        "col0": 60,
+        "cols": 16,
+        "row0": 40,
+        "rows": 16
+      }
+    },
+    {
+      "csv_rows": 4608,
+      "dir": "S1_20200103_rtc10m",
+      "files": {
+        "MTL.json": {
+          "sha256": "c0591cd7c7603c6100844a13cf0aeef461abf3000b0e6d19e404637d47744004"
+        },
+        "values.csv": {
+          "sha256": "2260a69306d8e857528848b4060306c5da09958f9b6d895d2a7b689e20ee2792"
+        },
+        "vh": {
+          "dtype": "float32",
+          "nodata": 0.0,
+          "pixel_m": 10.0,
+          "sha256": "4afdf89664d6fcc65df16d03623128b1b114105df0c6f13243a36a4cc3282a00"
+        },
+        "vv": {
+          "dtype": "float32",
+          "nodata": 0.0,
+          "pixel_m": 10.0,
+          "sha256": "77f0926e46a06e7a8e5d2bb66fdb34e450ec000152e155d5f4123e49bfaf981e"
+        }
+      },
+      "note": "MTL.json is the source scene metadata, not the window's; the archive does not record the thermal scale anywhere else",
+      "product": "S1",
+      "source_file_sha256": {
+        "vh.tif": "7bed7bb0dee273b4c6a77b2a2a033faf54c65fccba4cc053e35fbf22595730a6",
+        "vv.tif": "df3b5e53d8e6b36c3cc763b1b948ffc0a610bfa4e05371f1f2cccab46c56ac7d"
+      },
+      "source_scene": "S1/2020-01-03__S1A_IW_GRDH_",
+      "window": {
+        "col0": 180,
+        "cols": 48,
+        "row0": 120,
+        "rows": 48
+      }
+    }
+  ],
+  "source_archive": "/home/mahdi/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025",
+  "window_rule": "rows 40.., cols 60.. on the 30 m grid; x3 on 10 m S1"
+}

@@ -1,0 +1,149 @@
+{
+  "item_id": "S1A_IW_GRDH_1SDV_20200103T024637_20200103T024702_030630_03827A_rtc",
+  "datetime": "2020-01-03",
+  "platform": "SENTINEL-1A",
+  "constellation": "Sentinel-1",
+  "sensor": "SAR-C",
+  "processing_level": "L1 GRD (RTC gamma-0)",
+  "product_identifier": "S1A_IW_GRDH_1SDV_20200103T024637_20200103T024702_030630_03827A_rtc",
+  "polarizations": [
+    "vv",
+    "vh"
+  ],
+  "instrument_mode": "IW",
+  "orbit_state": "descending",
+  "relative_orbit": 108,
+  "absolute_orbit": 30630,
+  "resolution": "high",
+  "pixel_spacing": 10,
+  "looks": {
+    "range": 5,
+    "azimuth": 1
+  },
+  "bbox": [
+    46.87976764,
+    30.53436257,
+    49.78496408,
+    32.44194656
+  ],
+  "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+      [
+        [
+          49.5259722,
+          30.7999439
+        ],
+        [
+          49.4663674,
+          30.5343626
+        ],
+        [
+          46.8797676,
+          30.937438
+        ],
+        [
+          47.17497,
+          32.4419466
+        ],
+        [
+          49.7849641,
+          32.0444673
+        ],
+        [
+          49.5259722,
+          30.7999439
+        ]
+      ]
+    ]
+  },
+  "collection": "sentinel-1-rtc",
+  "properties": {
+    "datetime": "2020-01-03T02:46:50.041288Z",
+    "platform": "SENTINEL-1A",
+    "s1:shape": [
+      28488,
+      21795
+    ],
+    "proj:bbox": [
+      101570.0,
+      3378900.0,
+      386450.0,
+      3596850.0
+    ],
+    "proj:shape": [
+      21795,
+      28488
+    ],
+    "end_datetime": "2020-01-03T02:47:02.541144Z",
+    "constellation": "Sentinel-1",
+    "s1:resolution": "high",
+    "proj:transform": [
+      10.0,
+      0.0,
+      101570.0,
+      0.0,
+      -10.0,
+      3596850.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "s1:datatake_id": "230010",
+    "start_datetime": "2020-01-03T02:46:37.541432Z",
+    "s1:orbit_source": "RESORB",
+    "s1:slice_number": "11",
+    "s1:total_slices": "13",
+    "sar:looks_range": 5,
+    "sat:orbit_state": "descending",
+    "sar:product_type": "GRD",
+    "sar:looks_azimuth": 1,
+    "sar:polarizations": [
+      "VV",
+      "VH"
+    ],
+    "sar:frequency_band": "C",
+    "sat:absolute_orbit": 30630,
+    "sat:relative_orbit": 108,
+    "s1:processing_level": "1",
+    "sar:instrument_mode": "IW",
+    "sar:center_frequency": 5.405,
+    "sar:resolution_range": 20,
+    "s1:product_timeliness": "Fast-24h",
+    "sar:resolution_azimuth": 22,
+    "sar:pixel_spacing_range": 10,
+    "sar:observation_direction": "right",
+    "sar:pixel_spacing_azimuth": 10,
+    "sar:looks_equivalent_number": 4.4,
+    "s1:instrument_configuration_ID": "6",
+    "sat:platform_international_designator": "2014-016A",
+    "proj:code": "EPSG:32639"
+  },
+  "assets": [
+    "vh",
+    "vv",
+    "tilejson",
+    "rendered_preview"
+  ],
+  "geolocation": {
+    "method": "provider-rtc",
+    "dem": "Copernicus DEM GLO-30",
+    "note": "Bands come from the sentinel-1-rtc collection, already radiometric terrain corrected and map-projected; the clip is a plain reprojection with no GCP involvement."
+  },
+  "METADATA": {
+    "PRODUCT_METADATA": {
+      "PRODUCT_ID": "S1A_IW_GRDH_1SDV_20200103T024637_20200103T024702_030630_03827A_rtc",
+      "ACQUISITION_DATE": "2020-01-03",
+      "PLATFORM": "SENTINEL-1A",
+      "PROCESSING_LEVEL": "RTC gamma-0",
+      "INSTRUMENT_MODE": "IW",
+      "ORBIT_STATE": "descending"
+    }
+  },
+  "radiometry": {
+    "measure": "gamma0",
+    "scale": "linear power",
+    "provider_nodata": -32768.0,
+    "output_nodata": 0.0
+  }
+}

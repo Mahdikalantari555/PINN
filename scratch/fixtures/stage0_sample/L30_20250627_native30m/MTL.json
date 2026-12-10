@@ -1,0 +1,124 @@
+{
+  "item_id": "HLS.L30.T39RTQ.2025178T072124.v2.0",
+  "datetime": "2025-06-27",
+  "platform": "landsat-8",
+  "product": "L30",
+  "tile": "39RTQ",
+  "proj:epsg": 32639,
+  "cloud_cover": 0.0,
+  "path": null,
+  "row": null,
+  "sun_elevation": null,
+  "sun_azimuth": 106.29112624,
+  "mask_clouds": false,
+  "cloud_masker": "HlsFmaskMasker-hls-v2.0",
+  "roi_cloud_cover": null,
+  "sr_scale": 0.0001,
+  "fmask_nodata": 255,
+  "geometry": {
+    "type": "MultiPolygon",
+    "coordinates": [
+      [
+        [
+          [
+            47.838188,
+            31.596391
+          ],
+          [
+            48.730626,
+            31.615377
+          ],
+          [
+            48.45508,
+            30.620178
+          ],
+          [
+            47.870824,
+            30.607154
+          ],
+          [
+            47.838188,
+            31.596391
+          ]
+        ]
+      ]
+    ]
+  },
+  "bbox": [
+    47.838188,
+    30.607154,
+    48.730626,
+    31.615377
+  ],
+  "collection": "hls2-l30",
+  "properties": {
+    "sci:doi": "10.5067/HLS/HLSL30.002",
+    "datetime": "2025-06-27T07:21:24.178243Z",
+    "platform": "landsat-8",
+    "proj:shape": [
+      3660,
+      3660
+    ],
+    "instruments": [
+      "oli"
+    ],
+    "end_datetime": "2025-06-27T07:21:48.069283Z",
+    "view:azimuth": 279.78781029,
+    "eo:cloud_cover": 0.0,
+    "proj:transform": [
+      30.0,
+      0.0,
+      199980.0,
+      0.0,
+      -30.0,
+      3500040.0,
+      0.0,
+      0.0,
+      1.0
+    ],
+    "start_datetime": "2025-06-27T07:21:24.178243Z",
+    "view:sun_azimuth": 106.29112624,
+    "proj:code": "EPSG:32639"
+  },
+  "assets": [
+    "B01",
+    "B02",
+    "B03",
+    "B04",
+    "B05",
+    "B06",
+    "B07",
+    "B09",
+    "B10",
+    "B11",
+    "SAA",
+    "SZA",
+    "VAA",
+    "VZA",
+    "Fmask",
+    "thumbnail",
+    "tilejson",
+    "rendered_preview"
+  ],
+  "METADATA": {
+    "PRODUCT_METADATA": {
+      "PRODUCT_ID": "HLS.L30.T39RTQ.2025178T072124.v2.0",
+      "ACQUISITION_DATE": "2025-06-27",
+      "PRODUCT": "L30",
+      "MGRS_TILE": "39RTQ",
+      "WRS Path": "N/A (HLS uses MGRS tiles, not WRS-2)",
+      "WRS Row": "N/A (HLS uses MGRS tiles, not WRS-2)",
+      "CLOUD_COVER": 0.0,
+      "ROI_CLOUD_COVER": null
+    },
+    "SUN_PARAMETERS": {
+      "SUN_ELEVATION": null,
+      "SUN_AZIMUTH": 106.29112624
+    },
+    "PROCESSING": {
+      "MASK_CLOUDS": false,
+      "CLOUD_MASKER": "HlsFmaskMasker-hls-v2.0",
+      "SR_SCALE": 0.0001
+    }
+  }
+}

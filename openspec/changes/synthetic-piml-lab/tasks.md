@@ -1,6 +1,6 @@
 # Implementation Tasks — Synthetic PIML Remote Sensing Laboratory
 
-**Status:** all tasks open; planning only. Do not mark a task complete without an artifact and verification evidence.
+**Status:** active implementation; core foundation and first baseline are software-verified, but no PINN application is complete. Checkboxes below distinguish implemented slices from remaining work.
 **Design:** `proposal.md`
 **Target:** `scratch/synthetic_piml_lab/`
 
@@ -16,23 +16,23 @@
 ## Phase 1 — Core simulator and dataset
 
 - [ ] 1.1 Implement hierarchical environment → field → pixel → sensor data model.
-- [ ] 1.2 Implement deterministic independent RNG streams for process truth, sensor effects, missingness and sampling.
+- [x] 1.2 Implement deterministic independent RNG streams for process truth, sensor effects, missingness and sampling.
 - [ ] 1.3 Generate latent trajectories for biomass, LAI, soil moisture, vegetation indices, ET and phenological phase.
 - [ ] 1.4 Generate controlled normal growth, water/heat/nutrient stress, drought, irrigation and harvest scenarios.
-- [ ] 1.5 Add spatial heterogeneity and configurable crop/environment domains.
+- [x] 1.5 Add initial pixel-level spatial heterogeneity and configurable crop domains; environment-domain breadth remains open.
 - [ ] 1.6 Add observation corruption: sensor noise/bias, clouds, shadows, missing dates and irregular cadence.
 - [ ] 1.7 Add idealized optical, thermal and SAR observation operators with explicit fidelity labels.
 - [ ] 1.8 Implement truth-isolated train/evaluation dataset views and an explicit active-learning oracle.
-- [ ] 1.9 Add dataset manifests with config hash, simulator version, seeds and provenance.
-- [ ] 1.10 Add small deterministic CLI generation and CPU smoke tests.
+- [x] 1.9 Add deterministic config/observation hashes and JSON run manifests; simulator version/provenance registry remains open.
+- [x] 1.10 Add small deterministic CLI generation and CPU smoke tests.
 
 ## Phase 2 — Physics equation library
 
 - [ ] 2.1 Create equation registry with units, symbols, assumptions, bounds and source/provenance fields.
-- [ ] 2.2 Implement RUE, PAR/APAR and light-interception module.
-- [ ] 2.3 Implement soil-water balance with explicit fluxes and conservation diagnostics.
+- [x] 2.2 Implement an initial RUE, PAR/APAR and Beer-Lambert light-interception module; crop calibration and independent validation remain open.
+- [x] 2.3 Implement a minimal root-zone bucket with ET limitation, runoff and closure diagnostics; drainage and other fluxes remain open.
 - [ ] 2.4 Implement ET / surface-energy-balance module with instantaneous-vs-daily semantics.
-- [ ] 2.5 Implement phenology and thermal-time module.
+- [x] 2.5 Implement a simplified thermal-time phenology module; crop-specific validation remains open.
 - [ ] 2.6 Implement empirical VI–LAI/fPAR observation relationships with domain limits (not universal-law claims).
 - [ ] 2.7 Implement temporal and spatial constraint operators.
 - [ ] 2.8 Add sensor observation model contracts and unit conversions.
@@ -42,11 +42,11 @@
 ## Phase 3 — Shared experiment engine
 
 - [ ] 3.1 Implement config-driven experiment runner and application registry.
-- [ ] 3.2 Implement deterministic random, temporal, spatial, crop, environment and sensor splitters.
+- [ ] 3.2 Complete deterministic random, temporal, spatial, crop, environment and sensor splitters. (Field-group and chronological temporal split helpers exist.)
 - [ ] 3.3 Add grouped split guards for correlated pixels, fields and same-day multi-sensor observations.
 - [ ] 3.4 Implement label budgets 0/1/5/10/25/50/100% with task-validity checks for 0%.
 - [ ] 3.5 Implement independent data/physics/temporal/spatial/sensor/regularization loss toggles.
-- [ ] 3.6 Implement baseline registry: analytical, classical ML, conventional NN, semi/self-supervised, PIML and hybrid.
+- [ ] 3.6 Implement baseline registry: analytical, classical ML, conventional NN, semi/self-supervised, PIML and hybrid. (Only initial NDVI interpolation/persistence baselines exist.)
 - [ ] 3.7 Match tuning, data access, compute and stopping budgets across baseline families.
 - [ ] 3.8 Implement common metrics, multi-seed aggregation, uncertainty and calibration reports.
 - [ ] 3.9 Save checkpoints, configs, split manifests, runtime and peak-memory metadata.
@@ -56,7 +56,7 @@
 
 - [ ] 4.1 Implement Application 04: RUE-informed biomass/growth modelling.
 - [ ] 4.2 Implement Application 05: phenology-aware anomaly detection.
-- [ ] 4.3 Implement Application 10: NDVI trajectory reconstruction.
+- [ ] 4.3 Complete Application 10: NDVI trajectory reconstruction. (Only interpolation/persistence baselines and a synthetic evaluator exist; no trainable model.)
 - [ ] 4.4 Add analytical and conventional neural baselines for each application.
 - [ ] 4.5 Add application-specific physical losses and independent loss ablations.
 - [ ] 4.6 Evaluate across noise, missingness, stress severity, parameter shifts and held-out domains.
@@ -130,3 +130,30 @@
 - [x] Initial CPU CLI smoke and unit tests for determinism, truth separation, stress response, RUE monotonicity and root-zone bucket closure.
 - [ ] Expand environment/field/pixel/sensor schemas; add QA/cloud and missingness evaluation labels, sensor-specific operators, irregular cadence, and dataset manifests.
 - [ ] Validate the simplified simulator independently and address identifiability/inverse-crime safeguards before using it as a benchmark.
+
+
+## Verified implementation snapshot (2026-12-10)
+
+- The initial package is under `scratch/synthetic_piml_lab/`; it is isolated from RADIANT and uses NumPy only.
+- Verified CI run before workflow split: [48565897092](https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092) — RADIANT 19/19, Synthetic Lab 20/20, compile checks and both CLI smoke commands passed.
+- A CI-discovered configuration bug was fixed: healthy simulations shorter than the default stress start day are now allowed; active stress windows outside the simulation are rejected. Regression tests cover both.
+- CI is being split: the Synthetic Lab gets its own NumPy+pytest-only workflow; RADIANT retains the separate PyTorch CPU workflow.
+- Current model-facing input has optical reflectance, field-level weather, acquisition mask, day index and crop-domain ID. Truth is a separate evaluation object, not a hard security boundary.
+- Current Application 10 baseline uses interpolation and persistence only. The reported metrics are synthetic diagnostic metrics, not scientific evidence of remote-sensing accuracy.
+
+## Newly identified research/engineering backlog
+
+- [ ] Define stress labels as treatment/exposure versus realized physiological impact; current stress mask labels the configured event window, not independently verified plant stress.
+- [ ] Couple nutrient/heat/water effects to observable canopy/reflectance pathways; nutrient stress currently primarily changes biomass accumulation.
+- [ ] Add scenario-specific controls for planting date, harvest timing, irrigation and management events; avoid a fixed harvest day as the only management event.
+- [ ] Add a second independently formulated synthetic generator (e.g. alternate growth and water equations) for inverse-crime-resistant evaluation.
+- [ ] Add metamorphic tests: radiation monotonicity within valid ranges, zero-radiation growth limit, drought forcing response, heat optimum/threshold response, no-stress invariance and mass/water closure.
+- [ ] Add misspecified-physics negative controls and parameter-recovery/identifiability experiments before claiming that PINN losses help.
+- [ ] Separate simulator treatment labels, physiological stress severity, and observable anomaly labels.
+- [ ] Add spatial coordinates/topology and explicit environment → field → pixel → sensor hierarchy.
+- [ ] Add irregular acquisition cadence, sensor-specific observation operators, optical QA, thermal and SAR only as separately validated fidelity tiers.
+- [ ] Add complete daily ET/energy balance only after defining forcing, units, instantaneous-vs-daily semantics and independent reference solutions.
+- [ ] Add uncertainty, calibration and multi-seed confidence intervals to the common experiment result schema.
+- [ ] Add neural/PIML baselines with equal tuning/compute budgets; retain classical baselines and failed runs.
+- [ ] Add CLI tests for all manifest outputs and ensure generated manifests never include latent truth.
+- [ ] Add dependency-free synthetic-lab test command/documentation and verify the split CI workflow on its own run.

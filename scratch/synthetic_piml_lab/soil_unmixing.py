@@ -16,8 +16,13 @@ def _validate(reflectance, valid_mask):
         raise ValueError("reflectance must have shape [field, pixel, time, 3] (blue, red, NIR)")
     if valid.shape != x.shape[:-1]:
         raise ValueError("valid_mask must have shape [field, pixel, time]")
-    if np.any(~np.isfinite(x)) or np.any((x < 0.0) | (x > 1.0)):
-        raise ValueError("reflectance must be finite fractions in [0, 1]")
+    # Invalid acquisitions may legitimately contain NaN (e.g. fill values
+    # converted by the HLS adapter). Only model-valid samples must be finite.
+    if np.any(~np.isfinite(x[valid])):
+        raise ValueError("valid reflectance samples must be finite")
+    # Do not constrain reflectance to [0, 1]: atmospherically corrected
+    # surface reflectance can contain small negative or >1 values. Clipping
+    # here would bias temporal endmembers and conceal upstream QA issues.
     return x, valid
 
 

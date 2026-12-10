@@ -69,7 +69,7 @@ def test_reject_fixture_path_fails_closed(tmp_path):
 
 def test_shared_zarr_loader_rejects_fixture_before_opening():
     import sys
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "local_tools"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[0] / "local_tools"))
     from common import open_zarr
     with pytest.raises(ValueError, match="not data"):
         open_zarr(FIXTURE)
@@ -168,8 +168,8 @@ def test_csv_round_trips_all_continuous_bands_for_all_products():
         csv_path = folder / "values.csv"
         assert hashlib.sha256(csv_path.read_bytes()).hexdigest() == scene["files"]["values.csv"]["sha256"]
         bands = {
-            name[:-4] for name in scene["files"]
-            if name.endswith(".tif") and name != "fmask.tif"
+            name for name in scene["files"]
+            if name not in {"fmask", "values.csv", "MTL.json"}
         }
         parsed = {band: {} for band in bands}
         with csv_path.open(encoding="utf-8", newline="") as fh:

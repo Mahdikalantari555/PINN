@@ -10,7 +10,7 @@ This package runs offline and does not read satellite archives, meteorological A
 - Structurally independent second generator (`independent_twin.py`) with a depletion-based water bucket, piecewise thermal-time canopy and different spectral mixing. It is an inverse-crime diagnostic, not an agronomic gold standard.
 - RUE/APAR and Beer-Lambert fAPAR primitives; a minimal water bucket with closure diagnostics and metamorphic tests.
 - Analytical RUE biomass baseline using NDVI-derived fAPAR, crop-specific synthetic RUE priors, simple temperature/water limitation and heuristic senescence/harvest.
-- RUE sensitivity, calibration on disjoint training seeds with frozen validation seeds, and primary-to-independent-twin evaluation.
+- RUE sensitivity, calibration on disjoint training seeds with frozen validation seeds, primary-to-independent-twin evaluation, and an oracle-vs-observation-proxy parameter-recovery diagnostic. The oracle-only latent APAR/RUE/factor arrays live only in the evaluator-side GroundTruth schema.
 - Phenology-stage-aware peer anomaly baseline.
 - NDVI reconstruction baselines and contiguous-gap benchmark stratified by gap length and gap position.
 - Matched CPU MLP and simplified physics-regularized biomass model; reports in-domain and independent-generator performance.
@@ -33,6 +33,8 @@ PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2
 
 # RUE calibration: calibration seeds and validation seeds must be disjoint
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 --validation-seeds 201 202
+# Oracle positive control vs NDVI/bucket observation-proxy recovery (synthetic only)
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
 PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202
 
@@ -53,7 +55,7 @@ The trainable comparison is supervised on synthetic latent biomass. Its physics 
 
 ## Scientific limitations
 
-- Crop coefficients and crop-specific RUE priors are illustrative synthetic values, not field-calibrated parameters.
+- Crop coefficients and crop-specific RUE priors are illustrative synthetic values, not field-calibrated parameters. The RUE oracle recovery uses latent truth for a positive control; only the separate proxy arm uses model-facing inputs.
 - The RUE baseline remains weak and its calibration may not improve held-out errors. Do not select parameters using final test seeds.
 - The independent twin differs structurally but remains idealized; passing its tests does not establish real-world validity.
 - Water/ET and energy equations are simplified. The ET module requires explicit meteorological forcing and is not an operational satellite ET estimator.

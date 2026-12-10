@@ -7,6 +7,7 @@ from .experiments import evaluate_ndvi_reconstruction
 from .manifest import build_manifest, write_manifest
 from .rue_baseline import evaluate_rue_baseline
 from .rue_calibration import calibrate_rue_baseline
+from .rue_sensitivity import analyze_rue_parameter_sensitivity
 from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
@@ -45,8 +46,10 @@ def main() -> None:
     anomaly.add_argument("--threshold", type=float, default=3.0)
     rue = sub.add_parser("rue-baseline", help="evaluate an analytical RUE biomass baseline")
     rue_cal = sub.add_parser("rue-calibrate", help="calibrate RUE on training seeds and evaluate frozen holdout seeds")
+    rue_sens = sub.add_parser("rue-sensitivity", help="run a local one-at-a-time RUE parameter sensitivity audit")
+    rue_sens.add_argument("--seeds", type=int, nargs="+", default=[101, 102, 103])
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
-    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, transfer_growth, rue, rue_cal, rue_twin):
+    for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, transfer_growth, rue, rue_cal, rue_sens, rue_twin):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -100,6 +103,10 @@ def main() -> None:
         print(json.dumps(result, sort_keys=True))
         return
 
+    if args.command == "rue-sensitivity":
+        result = analyze_rue_parameter_sensitivity(config, args.seeds)
+        print(json.dumps(result, sort_keys=True))
+        return
     if args.command == "rue-calibrate":
         result = calibrate_rue_baseline(config, args.calibration_seeds, args.validation_seeds)
         print(json.dumps(result, sort_keys=True))

@@ -9,6 +9,8 @@ from .config import RadiantConfig
 from .data import TokenBatch,validate_token_batch
 from .losses import masked_training_view,radiant_objective
 
+TRAINING_MASK_MODES=("random","block","sensor","bands")  # future masking requires forecast-vintage forcing
+
 
 def take_batch(batch:TokenBatch,indices):
     vals={}
@@ -66,7 +68,7 @@ def _git():
 
 
 def _batch_loss(model,batch,config,seed,train=True):
-    mode=np.random.default_rng(seed).choice(["random","block","sensor","bands"])
+    mode=np.random.default_rng(seed).choice(TRAINING_MASK_MODES)
     context,hidden=masked_training_view(batch,seed,mode=mode,fraction=.15)
     output=model(context)
     weights={"observation":1.,"sar":1.,"dynamics":config.dynamics_weight,"prior":config.kl_weight,

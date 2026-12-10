@@ -53,5 +53,7 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-sensitivity --fields 2 --pixels 4 --days 75 --seeds 101 102
       - name: Train-seed RUE calibration smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 --validation-seeds 201 202
+      - name: Pairwise RUE identifiability smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-identifiability --quick --fields 1 --pixels 3 --days 60 --seeds 111 112
       - name: Independent twin cross-generator smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202

@@ -10,6 +10,15 @@ Every physical process, observation operator, physical prior, and physics-inform
 - THEN the agent first researches primary/authoritative sources, records the evidence dossier, performs dimensional analysis, and defines tests
 - AND no production/default physics code is changed until the dossier is reviewed.
 
+## Requirement: Machine-enforced physics dossier compliance
+
+The repository MUST maintain an explicit registry of physics-sensitive implementation paths. A pull request that changes a registered physical equation, process, observation operator, prior, or physics-informed objective MUST include an updated/reviewable evidence dossier and architecture record, or an explicit reviewed scientific waiver. A missing dossier MUST fail the automated compliance check before merge.
+
+### Scenario: Physics code changed without dossier
+- GIVEN a pull request changes a registered physics-sensitive file
+- WHEN the compliance check runs
+- THEN it MUST fail unless the matching dossier and required architecture update are present and validated.
+
 ## Requirement: Versioned, adaptable data profile
 
 RADIANT MUST load observations and forcing through versioned dataset profiles/adapters. Model and physics code MUST NOT hard-code farm count, file paths, sensor list, date range, band order, CRS, or source-specific scaling. Every token and forcing series MUST retain timestamp, units, QA, provenance, masks, and source hashes.

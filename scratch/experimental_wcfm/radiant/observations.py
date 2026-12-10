@@ -1,6 +1,7 @@
 """Reference PROSAIL integration, differentiable emulator, WCM wrappers, robust likelihood."""
 from __future__ import annotations
 from dataclasses import dataclass
+import csv
 import numpy as np
 import torch
 from torch import nn
@@ -22,6 +23,23 @@ class SpectralResponse:
     def from_npz(cls,path):
         z=np.load(path,allow_pickle=False)
         return cls(z["wavelengths_nm"],tuple(z["band_names"].astype(str)),z["response"],str(z["source"].item()))
+
+    @classmethod
+    def from_csv(cls,path,*,source,wavelength_column="wavelength_nm"):
+        """Load a wide CSV: one wavelength column and one response column per band."""
+        with open(path,"r",encoding="utf-8-sig",newline="") as stream:
+            reader=csv.DictReader(stream)
+            if not reader.fieldnames or wavelength_column not in reader.fieldnames:
+                raise ValueError(f"CSV must contain wavelength column {wavelength_column!r}")
+            bands=tuple(name for name in reader.fieldnames if name!=wavelength_column)
+            if not bands: raise ValueError("CSV must contain at least one band response column")
+            wavelengths=[]; rows=[]
+            for row in reader:
+                wavelengths.append(float(row[wavelength_column]))
+                rows.append([float(row[name]) for name in bands])
+        if not rows: raise ValueError("SRF CSV contains no samples")
+        response=np.asarray(rows,dtype=float).T
+        return cls(np.asarray(wavelengths,dtype=float),bands,response,source)
 
 
 def prosail_reference(features,srf:SpectralResponse):

@@ -44,6 +44,8 @@ def root_zone_bucket_step(theta, precipitation_mm, et_demand_mm, theta_capacity,
     capacity = np.asarray(theta_capacity)
     if np.any(capacity <= theta_min) or np.any(capacity > 1):
         raise ValueError("theta_capacity must be above theta_min and at most 1")
+    if np.any(theta < theta_min) or np.any(theta > capacity):
+        raise ValueError("initial theta must lie between theta_min and theta_capacity")
     available = np.maximum((theta - theta_min) * root_depth_mm + rain, 0.0)
     et_actual = np.minimum(demand, available)
     theta_raw = theta + (rain - et_actual) / root_depth_mm

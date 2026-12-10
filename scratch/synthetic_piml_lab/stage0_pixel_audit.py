@@ -216,9 +216,19 @@ def audit_manifest(root: Path) -> dict:
     rows = list(csv.DictReader(path.open(encoding="utf-8")))
     by_product = collections.Counter(r["product"] for r in rows)
     unresolved = 0
-    for r in rows:
-        rel = r["scene_dir"].split("Data/Processed/satellite/")[-1]
-        if not (Path("/home/mahdi/RS/Thesis/Data/Processed/satellite") / rel).is_dir():
+    for row in rows:
+        raw = str(row.get("scene_dir", "")).strip()
+        candidates = []
+        if raw:
+            raw_path = Path(raw).expanduser()
+            candidates.append(raw_path if raw_path.is_absolute() else root / raw_path)
+            normalized = raw.replace(chr(92), "/")
+            marker = "Data/Processed/satellite/"
+            if marker in normalized:
+                candidates.append(root / normalized.split(marker, 1)[1])
+            if row.get("product"):
+                candidates.append(root / row["product"] / Path(raw).name)
+        if not any(candidate.resolve(strict=False).is_dir() for candidate in candidates):
             unresolved += 1
     dup = sum(1 for _, n in collections.Counter((r["product"], r["date"]) for r in rows).items() if n > 1)
     return {

@@ -99,3 +99,10 @@
 - NumPy workflow [run 48619277113](https://github.com/Mahdikalantari555/PINN/actions/runs/48619277113) — **PASS**; all synthetic-lab tests, compile and CLI smokes passed.
 - Seed-742 smoke (3 fields × 8 pixels, 120 days, 24 pixel trajectories): oracle recovery RMSE = 2.26e-8 g DM MJ⁻¹ APAR; estimated mean RUE 2.46084235 vs true 2.46084234. This is a simulator identity/positive-control check only. The NDVI + assumed-bucket proxy estimated mean RUE 2.00920633 vs true 2.46084234 (bias −0.451636, RMSE 0.597017, R² −4.03). The current observation proxy is therefore demonstrably miscalibrated against the primary synthetic generator under this configuration.
 - This negative result supports fixing/calibrating the observation-to-APAR mapping and water factor before further RUE tuning or increasing model capacity. It is not a real-crop RUE estimate and must not be generalized beyond this smoke configuration. Full details are in `Research/physics_registry/synthetic_rue_growth.md`.
+
+
+## Final PyTorch verification after GroundTruth schema extension (2026-12-10)
+
+- Trainable CPU workflow [run 48619277147](https://github.com/Mahdikalantari555/PINN/actions/runs/48619277147) — **PASS** on commit `94f2c91d3841befdba8555810c8cd0d566840487`. Static physics-integrity audit: 0 findings (0 HIGH, 0 MEDIUM, 0 waived); targeted trainable/transfer tests passed; compile, CPU training, cross-crop transfer, paired three-arm sweep and negative-control smoke all passed.
+- The new evaluator-only GroundTruth fields are schema-compatible across the primary simulator and independent twin. `training_view()` remains truth-free; oracle fields are not consumed by trainable model features.
+- Passing CI confirms software/schema behavior only. The independent physics-auditor verdict, full evidence dossier review, and powered scientific validation remain open.

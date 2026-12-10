@@ -28,3 +28,15 @@ def test_root_zone_bucket_closes_water_balance_and_respects_bounds():
     assert np.all(et_actual <= demand)
     assert np.all(runoff >= 0)
     assert np.max(np.abs(error)) < 1e-9
+
+
+def test_physics_primitives_reject_non_finite_or_nonphysical_parameters():
+    import pytest
+    with pytest.raises(ValueError, match="finite"):
+        fapar_from_lai([1.0, np.nan])
+    with pytest.raises(ValueError, match="non-negative"):
+        rue_growth_increment(-1.0, 15.0, .5, 1.0, 1.0)
+    with pytest.raises(ValueError, match="finite"):
+        rue_growth_increment(2.0, np.inf, .5, 1.0, 1.0)
+    with pytest.raises(ValueError, match="finite"):
+        root_zone_bucket_step(.2, np.nan, 3.0, .4)

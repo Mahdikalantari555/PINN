@@ -49,6 +49,8 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2 --pixels 8 --days 120 --threshold 3.0
       - name: RUE biomass baseline smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-rue.json
+      - name: RUE oracle-versus-proxy parameter recovery smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --fields 3 --pixels 8 --days 120 --seed 742 --crop-types maize wheat sugarcane
       - name: Crop-specific RUE baseline smoke
         run: |
           PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 6 --days 120 --seed 142 --crop-types maize

@@ -17,3 +17,14 @@ def test_manifest_hashes_are_reproducible_and_truth_independent():
     assert manifest["observations_sha256"] == observation_hash(a.observations)
     assert manifest["claim_boundary"].startswith("synthetic-only")
     assert "truth" not in manifest
+
+def test_manifest_writer_creates_json(tmp_path):
+    import json
+    from synthetic_piml_lab.manifest import write_manifest
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=2, days=45, seed=3)
+    bundle = generate_dataset(cfg)
+    manifest = build_manifest(cfg, bundle.training_view())
+    target = write_manifest(tmp_path / "nested" / "run.json", manifest)
+    loaded = json.loads(target.read_text())
+    assert loaded["config_sha256"] == manifest["config_sha256"]
+    assert loaded["claim_boundary"].startswith("synthetic-only")

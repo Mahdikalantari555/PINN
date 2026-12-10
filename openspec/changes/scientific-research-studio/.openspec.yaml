@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Establish a modular, model-agnostic, CPU-first research platform for physics-informed remote sensing with dataset adapters, reusable physics, composable tasks/models/objectives, reproducible experiments, scientific discovery, simulation, digital twin, and a staged GUI; first implementation is a CLI-first NDVI reconstruction benchmark and must preserve legacy research code

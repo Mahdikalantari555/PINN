@@ -21,6 +21,21 @@ Added after the 2026-12-09 review found target leakage, locked stress factors, u
 6. **Every reported number** names its held-out split and the strongest baseline run in the same harness (for NDVI gap-fill: calendar interpolation, MAE 0.0191635, `done.md`).
 7. Any new defect class found in review becomes a new audit rule with positive/negative tests.
 
+## Physics Research-First Gate (Binding, added 2026-12-10)
+
+Before an agent implements, modifies, or claims correctness for any physical equation, process, observation operator, physical prior, or physics-informed loss, it MUST read `skills/physics-research-first/SKILL.md`. This is a pre-implementation gate and applies to both Light and Heavy profiles.
+
+1. Research primary/authoritative sources and independent validation; record sources actually inspected, equation/page/section, assumptions, and domain of validity.
+2. Create/update `Research/physics_registry/<module>.md` with equation, symbol definitions, units, observed/forcing/latent/proxy status, parameter bounds and provenance, numerical method, uncertainty, identifiability, and falsification tests.
+3. Perform dimensional analysis and define tests for bounds, limiting cases, signs/monotonicity, conservation/closure, numerical stability, reference parity, and identifiability before writing the kernel.
+4. Unknown units, unsupported inputs, missing forcing, unidentifiable parameters, absent geometry/SRF, or unverified assumptions are blockers—not invitations to insert plausible constants. Keep an unvalidated hypothesis disabled and clearly labelled.
+5. A gradient/autograd test proves only differentiability; it does not prove physical correctness or scientific validity.
+6. Sensor observation operators must use verified product level, band/SRF, geometry, QA, polarization, and linear/log conventions. HLS L30/S30 and Sentinel-1 are not interchangeable inputs.
+7. No physical implementation may bypass the existing G0–G3/data authorization rules. A task in an OpenSpec is not permission to access or train on real data.
+8. The evidence dossier and tests must be reviewed before implementation; after implementation, the existing Physics Integrity Gate and independent `physics-auditor` verdict remain mandatory before training/reporting.
+
+A missing dossier or failed scientific review blocks the physical change. This rule is intentionally stronger than a code review checklist: no agent may self-certify its own physical formulation.
+
 ## Execution Profiles (Light by Default)
 
 Added 2026-12-07 to keep rigor proportional to risk. The Truthfulness Contract above stays binding in **both** profiles; this section only controls how much process ceremony a task needs.

@@ -5,6 +5,8 @@ description: Audit physics-guided / PINN model code in this repo for scientific 
 
 # Physics Integrity Audit
 
+**Required companion skill:** Before implementing or changing any physical equation, first complete `skills/physics-research-first/SKILL.md`. This audit is the post-implementation gate; it cannot substitute for literature research, dimensional derivation, or identifiability analysis.
+
 Born from the 2026-12-09 review (`Research/34_Physics_Integrity_Fix_Plan.md`): `train_real_pinn.py` fed the observed NDVI target into APAR, locked f_W/f_VPD/s_vig to 1, mixed a [0,1] state with a g m⁻² d⁻¹ RHS on a row-index clock, let a learnable gain shrink physics, and scored on training data — while its gradient test passed. A passing gradient test proves physics *touches* the network, not that the physics is *right*. This skill closes that gap.
 
 ## When to run (all binding, see AGENTS.md "Physics Integrity Gate")

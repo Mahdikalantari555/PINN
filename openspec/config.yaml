@@ -13,6 +13,11 @@ context: |
   Research documents 05-15 live in Research/ and are cited by path.
 
 rules:
+  physics_implementation:
+    - Read skills/physics-research-first/SKILL.md before changing any physical equation, process, observation operator, prior, or physics-informed loss.
+    - Require a Research/physics_registry evidence dossier with inspected sources, equation, units, assumptions, validity domain, uncertainty, identifiability, and falsification tests before implementation.
+    - Unknown physical inputs, units, geometry, sensor response, or unidentifiable parameters must block the physical path or keep it disabled; never silently substitute constants or proxies.
+    - Run the physics-integrity static/runtime audit and independent physics-auditor review before training or reporting.
   proposal:
     - State the staged data contract (Stage 0-3), L2 claim ceiling, and G0-G3 gate boundary explicitly.
     - Keep production implementation and detector changes in Non-Goals.

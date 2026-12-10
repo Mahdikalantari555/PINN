@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Research, repair, benchmark, and owner-train an improved RADIANT hybrid state-estimation model on the verified local 32-farm HLS archive, with evidence-first physics, identifiable latent states, asynchronous sensor observation operators, CPU-bounded learning, locked real-data evaluation, and explicit G0-G3 authorization gates

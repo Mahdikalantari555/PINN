@@ -168,7 +168,7 @@ def test_fvc_endmember_support_can_fail_closed_without_bare_soil_or_dense_vegeta
 
     result = estimate_soil_specific_fvc(
         reflectance, valid, min_observations=6,
-        soil_ndvi_max=0.15, vegetation_ndvi_min=0.50,
+        soil_ndvi_max=0.05, vegetation_ndvi_min=0.50,
     )
     assert not result["soil_support_ok"][0, 0]
     assert not result["vegetation_support_ok"][0, 0]

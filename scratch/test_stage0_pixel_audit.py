@@ -133,3 +133,30 @@ def test_manifest_resolves_legacy_absolute_prefix_against_input_root(tmp_path):
             "scene_dir": legacy, "skipped": "False", "cloud_limit": "0.1",
         })
     assert audit.audit_manifest(root)["n_unresolved_scene_dir"] == 0
+
+
+
+def test_nonfinite_pixel_values_do_not_contaminate_band_ranges(tmp_path):
+    root = tmp_path / "archive"
+    scene = root / "L30" / "2020-01-05__tile__HLS.L30"
+    values = np.array([[0.1, np.nan], [np.inf, -np.inf]], dtype="float32")
+    _write(scene / "red.tif", values, nodata=np.nan)
+    report = audit.audit(root)["products"]["L30"]
+    assert report["nan_px_total"] == 1
+    assert report["inf_px_total"] == 2
+    assert report["band_ranges"]["red"]["n_px"] == 1
+    assert report["band_ranges"]["red"]["min"] == pytest.approx(0.1)
+    assert report["band_ranges"]["red"]["max"] == pytest.approx(0.1)
+
+
+def test_empty_manifest_is_reported_without_crashing(tmp_path):
+    root = tmp_path / "archive"
+    root.mkdir()
+    (root / "manifest.csv").write_text(
+        "product,date,scene_dir,skipped,cloud_limit\n", encoding="utf-8"
+    )
+    result = audit.audit_manifest(root)
+    assert result["present"] is True
+    assert result["n_rows"] == 0
+    assert result["date_range"] is None
+    assert result["n_unresolved_scene_dir"] == 0

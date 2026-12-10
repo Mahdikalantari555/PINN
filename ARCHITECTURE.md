@@ -36,7 +36,7 @@ This file records cross-cutting architecture decisions and verified design bound
 - Simplified root-zone water bucket, ET0/energy primitives and thermal-time phenology.
 - Idealized three-band optical reflectance with soil/canopy mixing, cloud contamination and missing acquisitions.
 - Analytical RUE baseline, simple NDVI reconstruction/anomaly baselines, trainable temporal MLP with a simplified RUE/APAR growth regularizer, and a deliberately wrong-sign physics arm.
-- fAPAR diagnostics compare fixed linear NDVI, synthetic-supervised isotonic NDVI and SAVI (L=0.5) mappings. These calibrators use latent fAPAR labels only for synthetic calibration/evaluation; no such labels are available in operational HLS imagery.
+- fAPAR diagnostics compare fixed linear NDVI with synthetic-supervised isotonic NDVI, SAVI (L=0.5) and Qi et al. (1994) MSAVI2 mappings. These calibrators use latent fAPAR labels only for synthetic calibration/evaluation; no such labels are available in operational HLS imagery. Eight-fold results show all three calibrated mappings improve primary-generator fit but worsen independent-twin transfer in 8/8 folds; MSAVI2 is not a global fAPAR retrieval.
 
 ### Verified software status and claim boundary
 
@@ -48,7 +48,7 @@ This file records cross-cutting architecture decisions and verified design bound
 
 ### Next architecture gates
 
-1. Improve the observation model using sensor/soil-aware red–NIR reflectance treatment; distinguish fAPAR from GVF/FVC and SAVI.
+1. Improve the observation model using reflectance-level soil-line/endmember treatment and explicit cloud QA; NDVI/SAVI/MSAVI2 calibration curves fail independent-twin transfer. Distinguish fAPAR from GVF/FVC and vegetation indices.
 2. Add independent parameter-recovery and identifiability experiments for initial biomass, RUE and water limitation.
 3. Add field/sensor/crop/environment holdouts and uncertainty/calibration reports.
 4. Implement ET estimation as a separate application with independent energy/water closure and references.

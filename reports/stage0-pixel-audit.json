@@ -32,13 +32,15 @@
     ],
     "n_duplicate_product_date": 0,
     "n_rows": 996,
-    "n_unresolved_scene_dir": 996,
+    "n_unresolved_scene_dir": null,
     "present": true,
     "skipped_flag": {
       "": 364,
       "False": 316,
       "True": 316
-    }
+    },
+    "resolution_status": "not_recomputed_after_portable_path_resolver_fix",
+    "note": "Historical unresolved count was produced by a workstation-hardcoded resolver and is invalid; rerun the read-only audit on the local archive."
   },
   "products": {
     "L30": {
@@ -132,7 +134,7 @@
           "adj_cloud_shadow": 0.1718078746650175,
           "cloud": 0.028662131519274377,
           "shadow": 0.06901669758812616,
-          "snow_ice": 0.0,
+          "snow_ice": 0,
           "water": 0.5647660276231705
         },
         "n_valid_px": 6063750,
@@ -176,6 +178,18 @@
         "kelvin_max": 352.88999977111814,
         "kelvin_min": 283.1799999117851,
         "monthly_mean_celsius": {
+          "10": {
+            "mean": 32.252884384786924,
+            "n_scenes": 25
+          },
+          "11": {
+            "mean": 22.685732104288036,
+            "n_scenes": 15
+          },
+          "12": {
+            "mean": 17.34597004421144,
+            "n_scenes": 23
+          },
           "01": {
             "mean": 16.16383109914018,
             "n_scenes": 20
@@ -211,18 +225,6 @@
           "09": {
             "mean": 36.80491322024438,
             "n_scenes": 34
-          },
-          "10": {
-            "mean": 32.252884384786924,
-            "n_scenes": 25
-          },
-          "11": {
-            "mean": 22.685732104288036,
-            "n_scenes": 15
-          },
-          "12": {
-            "mean": 17.34597004421144,
-            "n_scenes": 23
           }
         },
         "stored_mean": 0.319583721835167
@@ -241,13 +243,13 @@
       "transforms": [
         {
           "n_scenes": 252,
-          "pixel_m": 30.0,
+          "pixel_m": 30,
           "transform": [
-            30.0,
-            0.0,
+            30,
+            0,
             237618.5404,
-            0.0,
-            -30.0,
+            0,
+            -30,
             3436015.7294
           ]
         },
@@ -256,9 +258,9 @@
           "pixel_m": 29.9055,
           "transform": [
             29.9055,
-            0.0,
+            0,
             237618.5404,
-            0.0,
+            0,
             -29.9055,
             3436015.7294
           ]
@@ -323,13 +325,13 @@
       "transforms": [
         {
           "n_scenes": 364,
-          "pixel_m": 10.0,
+          "pixel_m": 10,
           "transform": [
-            10.0,
-            0.0,
+            10,
+            0,
             237618.5404,
-            0.0,
-            -10.0,
+            0,
+            -10,
             3436015.7294
           ]
         }
@@ -507,13 +509,13 @@
       "transforms": [
         {
           "n_scenes": 237,
-          "pixel_m": 30.0,
+          "pixel_m": 30,
           "transform": [
-            30.0,
-            0.0,
+            30,
+            0,
             237618.5404,
-            0.0,
-            -30.0,
+            0,
+            -30,
             3436015.7294
           ]
         },
@@ -522,9 +524,9 @@
           "pixel_m": 29.9055,
           "transform": [
             29.9055,
-            0.0,
+            0,
             237618.5404,
-            0.0,
+            0,
             -29.9055,
             3436015.7294
           ]
@@ -540,11 +542,11 @@
     "L30": [
       {
         "date": "2021-08-12",
-        "diff_pct": 0.0,
-        "max_abs_diff": 0.0,
+        "diff_pct": 0,
+        "max_abs_diff": 0,
         "n_diff_px": 0,
         "n_total_px": 114800,
-        "pixel_m": 30.0,
+        "pixel_m": 30,
         "resampled": false
       },
       {
@@ -560,11 +562,11 @@
     "S30": [
       {
         "date": "2020-01-06",
-        "diff_pct": 0.0,
-        "max_abs_diff": 0.0,
+        "diff_pct": 0,
+        "max_abs_diff": 0,
         "n_diff_px": 0,
         "n_total_px": 164000,
-        "pixel_m": 30.0,
+        "pixel_m": 30,
         "resampled": false
       },
       {

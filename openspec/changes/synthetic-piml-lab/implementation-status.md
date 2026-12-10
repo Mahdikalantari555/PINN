@@ -34,19 +34,19 @@
 - Water model is a one-layer bucket without drainage below field capacity, capillary rise, irrigation or runoff routing.
 - ET0 is a synthetic forcing; Penman–Monteith and surface energy balance are not implemented.
 - Phenology is a simplified thermal-time sigmoid.
-- Stress masks currently represent configured event exposure, not independently established physiological stress; treatment, response severity and anomaly labels must be separated.
+- `stress_mask` is configured event exposure; `stress_effective_mask` is a simulator-derived process-limitation proxy (factor below 0.9). Neither is independent physiological ground truth or an expert anomaly label.
 - Nutrient stress currently has a weak/indirect optical pathway; biomass and canopy/reflectance dynamics need better coupling.
 - Harvest timing is fixed relative to simulation duration.
 - Optical operator is idealized; no SRFs, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR model.
 - Clouds are contaminated acquired observations; acquisition mask only represents missingness. A QA/contamination contract is still needed.
 - No spatial coordinates/neighborhood topology, irregular acquisitions, crop/environment holdouts, model registry, trainable neural model, PINN loss, ablation engine, uncertainty calibration or dashboard exists.
-- Current NDVI reconstruction metrics are synthetic baseline diagnostics only. They are not a model comparison or real-world accuracy claim.
+- Current NDVI and RUE metrics are synthetic baseline diagnostics only. The first RUE baseline is weak on the default seed (R² = -0.442, RMSE ≈ 230 g m⁻², bias ≈ -111 g m⁻²); preserve this negative result and calibrate only on separate training seeds. These are not real-world accuracy claims.
 - The generator and future learning models may share assumptions; an independent simulator and misspecified-physics controls are required to avoid inverse crime.
 
 ## Next implementation order
 
-1. Verify the standalone NumPy-only Synthetic Lab workflow and remove any accidental dependency on the RADIANT/PyTorch environment.
-2. Add metamorphic tests, explicit stress-label semantics, and an independent simulator formulation.
+1. Keep the standalone NumPy-only Synthetic Lab workflow green; it is independently verified and does not install PyTorch.
+2. Expand metamorphic tests and add an independently formulated simulator; stress exposure/effective-impact semantics are now explicit but still require independent physiological validation.
 3. Improve the first RUE baseline using multi-seed calibration, parameter sensitivity and independent scenario validation; do not tune on the locked test seed.
 4. Strengthen NDVI reconstruction evaluation with acquisition-gap strata, edge-gap handling, and multi-seed confidence intervals.
 5. Add trainable conventional neural and physics-informed variants only after the above tests pass.

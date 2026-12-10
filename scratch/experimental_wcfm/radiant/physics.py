@@ -141,12 +141,17 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
                 "residue_decay":residue_decay,"residual":g}
 
 
-def rollout(initial,weather,traits,events=None,residuals=None,**kwargs):
-    """Daily vectorized-in-batch Euler rollout; sequential only over time."""
+def rollout(initial,weather,traits,events=None,residuals=None,residual_fn=None,**kwargs):
+    """Daily Euler rollout; optional residual_fn receives current state and forcing."""
+    if residuals is not None and residual_fn is not None:
+        raise ValueError("provide residuals or residual_fn, not both")
     states=[initial]; diagnostics=[]
     for t in range(weather.shape[1]):
         ev=None if events is None else events[:,t]
-        res=None if residuals is None else residuals[:,t]
+        if residual_fn is not None:
+            res=residual_fn(states[-1],weather[:,t],t)
+        else:
+            res=None if residuals is None else residuals[:,t]
         nxt,d=process_step(states[-1],weather[:,t],traits,ev,res,**kwargs)
         states.append(nxt); diagnostics.append(d)
     return torch.stack(states[1:],dim=1),{k:torch.stack([d[k] for d in diagnostics],dim=1) for k in diagnostics[0]}

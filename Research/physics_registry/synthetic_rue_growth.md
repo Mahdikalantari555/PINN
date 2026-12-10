@@ -151,4 +151,16 @@ The NumPy CPU workflow [48619987850](https://github.com/Mahdikalantari555/PINN/a
 | Primary generator | 0.2401 | 0.3346 | 0.5744 | 0.1736 |
 | Independent twin | 0.2618 | 0.2950 | 0.1670 | −0.0576 |
 
-The isotonic calibration worsened RMSE on both holdouts; it also increased primary bias from +0.0797 to +0.2025. It is therefore retained only as a diagnostic and **not selected** as the new fAPAR operator. This single paired-seed smoke is not a full calibration study, but it is sufficient to reject this particular 16-bin fit as an improvement. The current fixed linear proxy is still weak, and the earlier RUE parameter-recovery results show its bias changes across observation operators.
+The single-seed isotonic calibration worsened RMSE on both holdouts and increased primary bias. This result was not stable across seeds and must not be used alone to reject the method. The paired multi-seed follow-up below supersedes that provisional conclusion.
+
+
+### Paired multi-seed follow-up
+
+NumPy CPU workflow [48620388106](https://github.com/Mahdikalantari555/PINN/actions/runs/48620388106) passed. Three disjoint train/primary-validation/twin-validation seed pairs (831–833 / 841–843 / 851–853), 8 quantile bins, and 100 pixel-days per holdout per fold produced:
+
+| Holdout | Fixed linear RMSE (mean ± SD) | Isotonic RMSE (mean ± SD) | Mean paired ΔRMSE (isotonic − fixed) | Isotonic worse fraction |
+|---|---:|---:|---:|---:|
+| Primary | 0.3486 ± 0.0063 | 0.2112 ± 0.0138 | −0.1374 | 0/3 |
+| Independent twin | 0.3062 ± 0.0206 | 0.2626 ± 0.0245 | −0.0436 | 0/3 |
+
+The 3-fold sweep reverses the single-seed result: isotonic calibration improves RMSE in all three folds on both holdout families. Mean reduction is approximately 39% in-domain and 14% on the twin. This is promising evidence that a monotone observation calibration can help in this synthetic setup, but only when calibrated on separate synthetic latent fAPAR. Three tiny folds remain insufficient for a scientific claim; increase seed count and sample size before selecting the mapping. The method is not field-ready because real fAPAR labels are unavailable and the mapping may be sensor-, soil- and crop-dependent.

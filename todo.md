@@ -213,3 +213,11 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] Added independent-twin recovery mode; NumPy CI [48619656181](https://github.com/Mahdikalantari555/PINN/actions/runs/48619656181) passed. On the 12-pixel sugarcane twin smoke, proxy RUE bias flips positive (+0.090) with RMSE 0.449, while oracle RMSE remains ~1e-7. The proxy is operator-dependent; details in the RUE dossier.
 - [ ] Fix or replace the NDVI→fAPAR and bucket→water-factor observation proxies; do not further tune RUE or increase NN capacity until the proxy mismatch and initial-state/RUE confounding are addressed.
 - [x] Expanded fAPAR proxy tests to 8 folds and compared NDVI/SAVI (CI 48621321942). Isotonic NDVI/SAVI improve primary-generator RMSE but both worsen independent-twin RMSE in all 8 folds; SAVI is not a transfer solution. No global mapping is selected. Evidence and sources: `Research/physics_registry/fapar_observation.md`.
+
+## Observation-model follow-up — soil-specific FVC (2026-12-10)
+
+- [ ] Review the soil-specific FVC implementation and CI result; correct any numerical/test defects.
+- [ ] Add a model-facing optical QA contract (clear/cloud/shadow/snow/invalid semantics) and test commission/omission errors; do not use evaluator cloud truth as model input.
+- [ ] Test endmember stability under sparse/irregular acquisition, no bare-soil/no high-cover periods, soil moisture/background variation, NPV/residue and cloud contamination.
+- [ ] Replace the retrospective full-series fit with a temporally valid calibration protocol if prospective inference is required.
+- [ ] Do not connect FVC to fAPAR/APAR until an independently justified and tested canopy radiative-transfer relation exists.

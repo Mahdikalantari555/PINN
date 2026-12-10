@@ -18,6 +18,11 @@
 - Root-zone actual ET is now capped by available water above the model's 0.02 volumetric lower bound plus same-day infiltration. A `water_balance_error_mm` diagnostic now reports the continuous-step balance after infiltration, actual ET, drainage and runoff; an extreme-ET regression assertion was added.
 - This diagnostic excludes subsequent event jumps and learned residual corrections by design. It does not establish full soil-column or surface-pool conservation. The new test has not been executed; R1.3 remains NOT PASSED.
 
+## Senescence and event mass-transfer correction (2026-12-10; not yet runtime-verified)
+
+- Senesced biomass now transfers from live B into the simplified dead/brown pool; first-order decay is represented explicitly as an outflow. Continuous biomass-balance and event-jump balance diagnostics were added, with regression tests for senescence transfer and canopy-removal/export closure.
+- This still collapses attached senescent tissue and surface trash into one pool, unlike APSIM-Sugarcane's more detailed pools. Pool caps can also create balance error and must be monitored. Tests have not been executed; R1.3 remains NOT PASSED.
+
 ## Code present and exercised
 
 - Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.

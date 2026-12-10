@@ -36,7 +36,9 @@ ROW0, COL0 = 40, 60
 
 def reject_fixture_path(path: str | Path) -> None:
     """Fail closed if a pipeline tries to load the fixture as data."""
-    if FIXTURE_MARKER in Path(path).as_posix():
+    candidate = Path(path).expanduser()
+    # Resolve symlink aliases before checking path components.
+    if FIXTURE_MARKER in candidate.resolve(strict=False).parts:
         raise ValueError(
             f"{path} is the committed Stage-0 fixture (a few pixels), not data; "
             "load the zarr or the archive instead"
@@ -55,16 +57,29 @@ def _offset_for(product: str) -> tuple[int, int]:
 
 def _csv_long(band: str, values: np.ndarray, row0: int, col0: int) -> list[str]:
     """Long format ``band,row,col,value``: readable without rasterio, comparable to the TIF."""
-    return [f"{band},{row0 + i},{col0 + j},{v:.4f}"
+    return [f"{band},{row0 + i},{col0 + j},{float(v):.9g}"
             for i, row in enumerate(values) for j, v in enumerate(row)]
 
 
-def build(archive: Path, out: Path) -> dict:
+def build(archive: Path, out: Path, *, replace_existing: bool = False) -> dict:
+    """Build only at the dedicated fixture path; replacement must be explicit."""
     if not archive.is_dir():
         raise ValueError(f"archive root is not a directory: {archive}")
-    if out.exists():
-        shutil.rmtree(out)
-    out.mkdir(parents=True)
+    expected = Path(__file__).resolve().parents[1] / "fixtures" / FIXTURE_MARKER
+    requested = Path(out).expanduser()
+    if requested.is_symlink():
+        raise ValueError(f"refusing symlink fixture output: {requested}")
+    resolved = requested.resolve(strict=False)
+    if resolved != expected.resolve(strict=False):
+        raise ValueError(f"fixture output must be exactly {expected}; got {resolved}")
+    if resolved.exists():
+        if not replace_existing:
+            raise FileExistsError(f"{resolved} exists; pass --replace to replace this fixture only")
+        if resolved.is_symlink() or not resolved.is_dir():
+            raise ValueError(f"refusing to replace non-directory fixture target: {resolved}")
+        shutil.rmtree(resolved)
+    resolved.mkdir(parents=True)
+    out = resolved
     provenance: dict = {
         "fixture": True,
         "not_a_data_source": True,
@@ -225,8 +240,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--archive", type=Path, default=ARCHIVE_DEFAULT)
     parser.add_argument("--out", type=Path,
                         default=Path(__file__).resolve().parents[1] / "fixtures" / FIXTURE_MARKER)
+    parser.add_argument("--replace", action="store_true",
+                        help="explicitly replace the existing Stage-0 fixture")
     args = parser.parse_args(argv)
-    prov = build(args.archive, args.out)
+    prov = build(args.archive, args.out, replace_existing=args.replace)
     total = total_bytes(args.out)
     print(f"fixture: {args.out}")
     print(f"scenes: {len(prov['scenes'])}  files: {sum(len(s['files']) for s in prov['scenes'])}")

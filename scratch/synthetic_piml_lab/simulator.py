@@ -84,6 +84,13 @@ class GroundTruth:
     water_balance_error_mm: np.ndarray
     cloud_mask: np.ndarray
     missing_mask: np.ndarray
+    fapar: np.ndarray  # latent simulator fAPAR, evaluator-only
+    rue_g_mj: np.ndarray  # latent pixel-level RUE, g DM / MJ APAR
+    growth_g_m2_day: np.ndarray  # daily RUE-driven increment before senescence
+    senescence_g_m2_day: np.ndarray
+    temperature_factor: np.ndarray
+    water_factor: np.ndarray
+    nutrient_factor: np.ndarray
 
 @dataclass(frozen=True)
 class SyntheticBundle:
@@ -160,6 +167,12 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     biomass = np.zeros(shape, np.float32); lai = np.zeros(shape, np.float32)
     soil_water = np.zeros(shape, np.float32); et = np.zeros(shape, np.float32)
     runoff = np.zeros(shape, np.float32); water_balance_error = np.zeros(shape, np.float32)
+    fapar_truth = np.zeros(shape, np.float32)
+    growth_truth = np.zeros(shape, np.float32)
+    senescence_truth = np.zeros(shape, np.float32)
+    temperature_factor_truth = np.zeros(shape, np.float32)
+    water_factor_truth = np.zeros(shape, np.float32)
+    nutrient_factor_truth = np.zeros(shape, np.float32)
     stress_severity = np.zeros(shape, np.float32)
     stress_mask = np.zeros(shape, bool); stress_effective_mask = np.zeros(shape, bool)
     stress_impact_factor = np.ones(shape, np.float32); stress_type = np.zeros(shape, np.int8)
@@ -210,6 +223,12 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
                                        water_factor, nutrient_factor, par_fraction=.48)
         senescence = np.maximum(b - 30.0, 0.0) * (.0015 + .006 * _sigmoid(18.0 * (progress - .90)))
         b = np.maximum(0.0, b + growth - senescence)
+        fapar_truth[:, :, ti] = fapar
+        growth_truth[:, :, ti] = growth
+        senescence_truth[:, :, ti] = senescence
+        temperature_factor_truth[:, :, ti] = heat_factor
+        water_factor_truth[:, :, ti] = water_factor
+        nutrient_factor_truth[:, :, ti] = nutrient_factor
         canopy_water_factor = 1.0 - .25 * (1.0 - water_factor)
         canopy_nutrient_factor = .75 + .25 * nutrient_factor
         canopy_heat_factor = .80 + .20 * heat_factor
@@ -252,6 +271,9 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
                           stress_effective_mask, stress_impact_factor, stress_type,
                           phase_state, harvest_mask, stress_severity, runoff,
-                          water_balance_error, cloud, missing),
+                          water_balance_error, cloud, missing, fapar_truth,
+                          np.broadcast_to(rue[:, :, None], shape).astype(np.float32),
+                          growth_truth, senescence_truth, temperature_factor_truth,
+                          water_factor_truth, nutrient_factor_truth),
         config=cfg,
     )

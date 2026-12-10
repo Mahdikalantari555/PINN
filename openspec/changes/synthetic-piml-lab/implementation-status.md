@@ -19,10 +19,11 @@
 
 ## Latest verified test run
 
-- Run: https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092
-- Result: **PASS** — RADIANT 19/19 tests; Synthetic Lab 20/20 tests; package compile checks and RADIANT/Synthetic Lab CLI smoke commands passed.
+- Standalone Synthetic Lab workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566547098 — **PASS**, 20/20 tests; compile, deterministic simulator smoke and NDVI baseline smoke passed.
+- Separate RADIANT CPU workflow: https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346 — **PASS**.
+- The Synthetic Lab workflow installs only NumPy + pytest; it does not install PyTorch. RADIANT retains its separate PyTorch CPU workflow.
 - A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
-- Important: this pass was on the combined workflow before CI separation. The new standalone NumPy-only Synthetic Lab workflow must be independently verified.
+- Physical primitives now reject non-finite LAI, radiation, RUE and water-balance inputs, and negative RUE; regression tests cover these guards.
 
 ## Scientific limitations and known design gaps
 

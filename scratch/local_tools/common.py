@@ -55,6 +55,11 @@ def sha256_file(path, chunk_size=1 << 20):
 
 
 def open_zarr(path):
+    # Central guard for every local_tools reader that uses this shared opener.
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+    from synthetic_piml_lab.make_stage0_fixture import reject_fixture_path
+    reject_fixture_path(path)
     import zarr
     return zarr.open(str(path), mode="r")
 

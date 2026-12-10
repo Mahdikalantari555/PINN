@@ -48,6 +48,8 @@ class RadiantConfig:
             raise ValueError("require tbase < topt < tmax")
         if self.num_threads < 1 or self.batch_size < 1:
             raise ValueError("CPU threads and batch size must be positive")
+        if self.dynamics_weight != 0:
+            raise ValueError("dynamics_weight must be zero until an independent process-closure loss is implemented")
         if not 0 <= self.max_cloud_fraction <= 1:
             raise ValueError("max_cloud_fraction must be in [0,1]")
         years=set(self.train_years)|set(self.validation_years)|set(self.test_years)

@@ -2,6 +2,12 @@
 
 **Change state:** experimental implementation scaffold; not scientifically accepted. The package is isolated at `scratch/experimental_wcfm/radiant/`. Passing software tests below do not pass R0–R6 or establish field performance.
 
+## 2026-12-10 implementation delta (not yet runtime-verified)
+
+- Canopy-removal bookkeeping now removes standing biomass and allocates the removed amount to residue (70%) and export (30%); the two fractions are explicit experimental assumptions, not locally measured sugarcane coefficients. Planting and unknown-event probabilities no longer cause arbitrary instantaneous biomass losses. A focused mass-transfer regression test was added.
+- The objective no longer counts the same residual-head output twice as both `dynamics` and `residual`. `dynamics_weight` now defaults to zero because no independent process-closure loss is implemented; the normalized residual regularizer remains active. A regression assertion was added.
+- These are code-level corrections only. The new tests have **not** been executed in the current GitHub-only editing session. R1/R2 remain NOT PASSED, and the 70/30 event allocation must be calibrated or replaced using crop-specific evidence before scientific interpretation.
+
 ## Code present and exercised
 
 - Data/config/solar: `RadiantConfig`, irregular `TokenBatch` validation, fail-closed source-column exclusions, NOAA solar-angle implementation, read-only HLS zarr adapter requiring manifest/hash declaration and farm-mask attestation; S1 merge adapter requires explicit source hash and converts dB to linear power. Seven weather drivers (including `u2`) are carried/hashed; the current process RHS consumes Rs, temperatures, P and ET0, while `u2` is only encoder/context input (not yet used in ET0 computation). Adapter integration against the owner archive and official manifests is **not run**.

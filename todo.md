@@ -216,7 +216,7 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 ## Observation-model follow-up — soil-specific FVC (2026-12-10)
 
-- [ ] Add a model-facing optical QA contract (clear/cloud/shadow/snow/invalid semantics) and test commission/omission errors; do not use evaluator cloud truth as model input.
+- [ ] Validate the HLS v2.0 Fmask decoder against actual Stage-0 Zarr QA arrays and per-scene metadata under read-only scope; do not infer product validity from synthetic QA tests.
 - [ ] Test endmember stability under sparse/irregular acquisition, no bare-soil/no high-cover periods, soil moisture/background variation, NPV/residue and cloud contamination.
 - [ ] Replace the retrospective full-series fit with a temporally valid calibration protocol if prospective inference is required.
 - [ ] Do not connect FVC to fAPAR/APAR until an independently justified and tested canopy radiative-transfer relation exists.

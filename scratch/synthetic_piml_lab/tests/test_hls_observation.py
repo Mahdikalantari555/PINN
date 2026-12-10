@@ -117,3 +117,34 @@ def test_s30_product_specific_collision_is_not_misread_as_nir():
     result = adapt_hls_scene("S30", arrays, input_encoding="scaled")
     assert "B05" not in result["band_codes"]
     assert "B8A" in result["band_codes"]
+
+
+def test_hls_adapter_output_feeds_fvc_with_clear_mask_without_nan_leakage():
+    from synthetic_piml_lab.soil_unmixing import estimate_soil_specific_fvc
+
+    shape = (1, 2, 12)  # [field, pixel, time]
+    progress = np.linspace(0.0, 1.0, shape[-1], dtype=np.float32)
+    arrays = {
+        "B01": np.broadcast_to(np.full(shape, 0.08, np.float32), shape).copy(),
+        "B02": np.full(shape, 0.09, np.float32),
+        "B03": np.full(shape, 0.12, np.float32),
+        "B04": np.broadcast_to((0.16 - 0.11 * progress)[None, None, :], shape).copy(),
+        "B05": np.broadcast_to((0.13 + 0.42 * progress)[None, None, :], shape).copy(),
+        "B06": np.full(shape, 0.22, np.float32),
+        "B07": np.full(shape, 0.18, np.float32),
+    }
+    qa = np.zeros(shape, dtype=np.uint8)
+    qa[0, 0, 0] = 2  # cloud
+    qa[0, 1, 11] = 255  # QA nodata
+    adapted = adapt_hls_scene(
+        "L30", arrays, input_encoding="scaled", fmask=qa)
+    role_index = {role: i for i, role in enumerate(adapted["band_roles"])}
+    fvc_bands = adapted["reflectance"][..., [
+        role_index["blue"], role_index["red"], role_index["nir_narrow"]
+    ]]
+    fvc = estimate_soil_specific_fvc(
+        fvc_bands, adapted["clear_observation_mask"], min_observations=6)
+    assert fvc["fvc"].shape == shape
+    assert np.isnan(fvc["fvc"][0, 0, 0])
+    assert np.isnan(fvc["fvc"][0, 1, 11])
+    assert np.isfinite(fvc["fvc"][0, 0, 1:]).all()

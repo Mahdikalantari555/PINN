@@ -330,6 +330,7 @@ def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():
         assert torch.max(torch.abs(diag[key])).item()<5e-4
     assert torch.all(diag["continuous_clip_loss"]>=0)
     assert torch.all(diag["event_clip_loss"]>=0)
+    assert diag["continuous_clip_loss"][0]>0 and diag["event_clip_loss"][0]>0
     assert torch.all(nxt[:,0]<=6000) and torch.all(nxt[:,6]<=3000)
 
 

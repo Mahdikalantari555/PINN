@@ -59,3 +59,10 @@ The first primary/twin comparison exposed an important failure: the independent 
 The primary-generator test remains below 0.12. This contrast is evidence of generator/operator dependence, not evidence of real-world FVC skill. The clear-mask test uses evaluator-only cloud truth as an oracle upper bound; the current ObservationDataset has no model-facing cloud QA. CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48625105775 (PASS).
 
 **Decision:** do not promote the current estimator. The next scientific step is to determine whether endmember purity/variability and QA explain the twin failure, then compare per-pixel temporal endmembers with a soil-specific library/MESMA-style approach under explicit FVC targets. A future-causal variant must fit endmembers using only past/calibration observations.
+
+
+### QA interface update (2026-12-10)
+
+The synthetic observation schema now separates acquisition availability from an imperfect model-facing cloud flag with configurable omission and commission rates. The FVC tests compare acquisition-only masking, model-facing imperfect QA, and evaluator-only oracle clear sky. The oracle mask is never passed as a model feature.
+
+A separate `hls_qa.py` decoder implements the official HLS v2.0 Fmask bit contract; see `Research/physics_registry/hls_fmask_qa.md`. This does not make the synthetic cloud QA equivalent to HLS Fmask. Actual Zarr QA arrays remain uninspected.

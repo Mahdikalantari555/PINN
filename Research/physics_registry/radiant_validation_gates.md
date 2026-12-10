@@ -26,7 +26,7 @@ The new `radiant.identifiability` module provides:
 
 Acceptance requires full column rank, condition number <= 1e6, no weak parameter directions, and recovery errors within pre-registered parameter-specific tolerances on independent observations. The forward operator and observation provenance must be archived with the report.
 
-**Synthetic finding:** fAPAR-only process fitting exposes an exact/near-exact SLA–extinction-coefficient trade-off because the optical operator depends on their product. The test asserts that the scaled Jacobian does not identify both parameters independently.
+**Synthetic finding:** the fAPAR-only Beer–Lambert subproblem is rank-deficient for SLA and extinction coefficient because it sees their product only. In contrast, the coupled RADIANT process fit can reach full local rank under the controlled forcing because SLA also affects canopy coefficient/ET feedback. This is conditional local identifiability, not proof of global or field identifiability.
 
 **Not yet demonstrated:** this repository session did not execute a recovery against an independently observed RADIANT/HLS dataset. The existing independent-twin oracle recovery uses known soil/stress/event covariates and is not neural parameter recovery. Gate B remains **NOT PASSED** until an actual model-forward fit and independent evidence are supplied.
 

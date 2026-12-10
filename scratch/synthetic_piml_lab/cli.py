@@ -85,7 +85,7 @@ def main() -> None:
     fapar_cal.add_argument("--bins", type=int, default=32)
     fapar_sweep = sub.add_parser(
         "fapar-calibrate-sweep",
-        help="compare fixed and isotonic fAPAR mappings across paired train/validation seeds",
+        help="compare fixed NDVI and isotonic NDVI/SAVI/MSAVI2 fAPAR proxies across paired seeds",
     )
     fapar_sweep.add_argument("--train-seeds", type=int, nargs="+", default=[821, 822, 823])
     fapar_sweep.add_argument("--validation-seeds", type=int, nargs="+", default=[921, 922, 923])

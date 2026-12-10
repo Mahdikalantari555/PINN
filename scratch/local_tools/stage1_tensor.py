@@ -239,7 +239,23 @@ def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
         raise SystemExit("[FATAL] no fields selected; refusing to write an empty tensor")
     bd = forecast_boundary(by_field)
     bday = bd[:10]
+    csv_path = Path(csv_path)
+    provenance_path = csv_path.parent / "run_manifest.json"
+    if not provenance_path.is_file():
+        raise SystemExit(
+            f"[FATAL] missing field-timeseries provenance: {provenance_path}; "
+            "rerun field_timeseries.py to create a hashed run manifest"
+        )
+    provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
+    observed_hash = sha256_file(csv_path)
+    if provenance.get("csv_sha256") != observed_hash:
+        raise SystemExit("[FATAL] field_timeseries.csv hash does not match run_manifest.json")
     df = pd.read_csv(csv_path)
+    if int(provenance.get("n_rows", -1)) != len(df):
+        raise SystemExit("[FATAL] field_timeseries.csv row count does not match run_manifest.json")
+    provenance_fields = {int(x) for x in provenance.get("fields", [])}
+    if not set(fids).issubset(provenance_fields):
+        raise SystemExit("[FATAL] requested fields are absent from field_timeseries run manifest")
     required_columns = {"field", "date", "sensor", *OBS_COLS, "BT_K", "RENDVI"}
     missing_columns = sorted(required_columns - set(df.columns))
     if missing_columns:
@@ -288,7 +304,9 @@ def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
             ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS")},
         "inputs": {p: {"batch_manifest_sha256": sha256_file(Path(weather_dir) / f"{p}_batch_manifest.json"),
                        "n_fields": len(by_field)} for p in PASSES},
-        "observations_csv": str(csv_path), "observations_sha256": sha256_file(Path(csv_path)),
+        "observations_csv": str(csv_path), "observations_sha256": observed_hash,
+        "observations_run_manifest": str(provenance_path),
+        "observations_run_manifest_sha256": sha256_file(provenance_path),
         "output": str(npz), "output_sha256": sha256_file(npz),
         "fields": fids, "daily_start": str(arrays["f" + str(fids[0]) + "_daily_dates"][0]),
         "daily_end": str(arrays["f" + str(fids[0]) + "_daily_dates"][-1]),

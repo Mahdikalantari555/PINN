@@ -55,8 +55,8 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-recovery --generator twin --fields 2 --pixels 6 --days 90 --seed 743 --crop-types sugarcane
       - name: Synthetic-supervised fAPAR calibration and domain-transfer smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate --fields 2 --pixels 6 --days 90 --seed 821 --validation-seed 822 --twin-seed 823 --bins 16 --crop-types maize wheat sugarcane
-      - name: Paired multi-seed fAPAR calibration robustness smoke
-        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate-sweep --fields 1 --pixels 2 --days 50 --seed 830 --train-seeds 831 832 833 --validation-seeds 841 842 843 --twin-seeds 851 852 853 --bins 8 --crop-types maize
+      - name: Eight-fold fAPAR calibration robustness experiment
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli fapar-calibrate-sweep --fields 2 --pixels 6 --days 90 --seed 830 --train-seeds 831 832 833 834 835 836 837 838 --validation-seeds 841 842 843 844 845 846 847 848 --twin-seeds 851 852 853 854 855 856 857 858 --bins 16 --crop-types maize wheat sugarcane
       - name: Crop-specific RUE baseline smoke
         run: |
           PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 6 --days 120 --seed 142 --crop-types maize

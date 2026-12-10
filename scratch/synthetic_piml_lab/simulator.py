@@ -71,11 +71,11 @@ class GroundTruth:
     ndvi: np.ndarray
     savi: np.ndarray
     evi: np.ndarray
-    stress_mask: np.ndarray
-    stress_type: np.ndarray
+    stress_mask: np.ndarray  # configured exposure window, not diagnosed plant stress
+    stress_type: np.ndarray  # imposed scenario type, not a remotely inferred class
     phenology_phase: np.ndarray
     harvest_mask: np.ndarray
-    stress_severity: np.ndarray
+    stress_severity: np.ndarray  # configured treatment severity, not measured physiological impact
     runoff_mm_day: np.ndarray
     water_balance_error_mm: np.ndarray
     cloud_mask: np.ndarray

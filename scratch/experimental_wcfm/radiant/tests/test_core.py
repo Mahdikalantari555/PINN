@@ -79,6 +79,28 @@ def test_process_step_finite_bounded_under_extreme_forcing():
     assert torch.isfinite(diag["water_delta_mm"]).all()
 
 
+def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss():
+    raw=torch.zeros(2,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(2,4),traits)
+    weather=torch.tensor([[18.,12.,28.,20.,2.,3.],[18.,12.,28.,20.,2.,3.]])
+    baseline,_=process_step(state,weather,traits)
+    events=torch.zeros(2,5)
+    events[0,0]=1.0  # planting: event marker only, no instantaneous biomass loss
+    events[1,1]=1.0  # canopy removal
+    changed,diag=process_step(state,weather,traits,events)
+    assert torch.allclose(changed[0,0],baseline[0,0],atol=1e-6)
+    assert torch.allclose(changed[0,6],baseline[0,6],atol=1e-6)
+    before=baseline[1,0]
+    removed=before*0.70
+    residue=removed*0.70
+    exported=removed-residue
+    assert torch.allclose(changed[1,0],before-removed,atol=1e-5)
+    assert torch.allclose(changed[1,6]-baseline[1,6],residue,atol=1e-5)
+    assert torch.allclose(changed[1,0]+(changed[1,6]-baseline[1,6])+exported,
+                          before,atol=1e-5)
+
+
 def test_solar_geometry_and_conformal_calibration():
     zen,az=solar_angles_noaa(172,12.,0.,0.)
     assert 0<=float(zen)<=30 and 0<=float(az)<360

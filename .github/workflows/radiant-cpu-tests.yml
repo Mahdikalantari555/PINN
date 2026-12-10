@@ -65,6 +65,7 @@ jobs:
         run: |
           if [ -d scratch/synthetic_piml_lab ]; then
             PYTHONPATH=scratch python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42
+            PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42
           else
             echo "Synthetic PIML Lab package not implemented yet; skipping smoke check."
           fi

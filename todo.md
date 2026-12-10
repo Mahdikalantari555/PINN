@@ -94,3 +94,12 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [ ] Verify offline operation, all ten independent application runs, CPU CI, reproducibility, ground-truth isolation and synthetic-vs-real claim labels before declaring acceptance.
 - [ ] Treat sensor operators as idealized until validated; do not claim Sentinel-2/Landsat/Sentinel-1 fidelity or synthetic-to-real performance without independent evidence.
 
+
+
+### Synthetic PIML Lab — current verified progress (2026-12-10)
+
+- Foundation implemented under `scratch/synthetic_piml_lab/`: deterministic synthetic crop/EO simulator, separated observation/truth APIs, RUE/APAR and root-zone bucket primitives, cloud/missingness truth, field/time split helpers, reproducibility manifests, metrics, and NDVI interpolation/persistence baselines.
+- Application 10 has a first headless baseline evaluator; it is not a neural model and its current results are synthetic-only.
+- Latest verified CI before the current manifest-CLI increment: 19 RADIANT tests + 17 Synthetic Lab tests passed; both package compile checks and both smoke commands passed. See `openspec/changes/synthetic-piml-lab/implementation-status.md`.
+- Next priorities: finish manifest CLI verification; add independent simulator formulation and metamorphic/negative-control tests; build the RUE analytical baseline and phenology-aware anomaly baseline; then compare trainable neural/PIML models under matched budgets.
+- Not implemented: thermal/SAR/multi-sensor operators, full ET energy balance, irrigation/management modules, uncertainty calibration, all ten applications, dashboard, or real-world validation.

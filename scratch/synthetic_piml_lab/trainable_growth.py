@@ -90,7 +90,7 @@ def train_growth_model(training_bundle, validation_bundle, *, model_kind: str,
             self.net = nn.Sequential(
                 nn.Linear(12, 64), nn.Tanh(),
                 nn.Linear(64, 32), nn.Tanh(),
-                nn.Linear(24, 1), nn.Softplus(),
+                nn.Linear(32, 1), nn.Softplus(),
             )
 
         def forward(self, x):

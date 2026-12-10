@@ -55,6 +55,7 @@ def test_rue_baseline_detects_persistent_harvest_like_vi_drop():
     prediction, _, diagnostics = estimate_rue_biomass(bundle.training_view(), return_diagnostics=True)
     assert np.mean(prediction[:, :, -1]) < np.mean(prediction[:, :, -5])
     assert 1 <= diagnostics["harvest_events_detected"] <= 4
+    assert diagnostics["harvest_event_day_min"] >= int(.85 * 120)
 
 
 def test_rue_baseline_responds_to_water_deficit_forcing():

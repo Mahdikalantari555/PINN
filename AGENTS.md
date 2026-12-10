@@ -34,7 +34,7 @@ Before an agent implements, modifies, or claims correctness for any physical equ
 7. No physical implementation may bypass the existing G0–G3/data authorization rules. A task in an OpenSpec is not permission to access or train on real data.
 8. The evidence dossier and tests must be reviewed before implementation; after implementation, the existing Physics Integrity Gate and independent `physics-auditor` verdict remain mandatory before training/reporting.
 
-A missing dossier or failed scientific review blocks the physical change. This rule is intentionally stronger than a code review checklist: no agent may self-certify its own physical formulation.
+A missing dossier or failed scientific review blocks the physical change. This rule is intentionally stronger than a code review checklist: no agent may self-certify its own physical formulation. Until the diff-based CI/PR guard is implemented, this is a binding agent/reviewer rule rather than an unbypassable GitHub merge check; do not claim technical enforcement is active.
 
 ## Execution Profiles (Light by Default)
 

@@ -31,12 +31,12 @@
 - [ ] 2.1 Create equation registry with units, symbols, assumptions, bounds and source/provenance fields.
 - [x] 2.2 Implement an initial RUE, PAR/APAR and Beer-Lambert light-interception module; crop calibration and independent validation remain open.
 - [x] 2.3 Implement a minimal root-zone bucket with ET limitation, runoff and closure diagnostics; drainage and other fluxes remain open.
-- [ ] 2.4 Implement ET / surface-energy-balance module with instantaneous-vs-daily semantics.
+- [x] 2.4 Add a daily FAO-56 ET0 function (requires explicit radiation, humidity, wind and pressure) plus a simplified energy-limited ETa/LE/H closure module. This is not a full surface-energy-balance or satellite ET model.
 - [x] 2.5 Implement a simplified thermal-time phenology module; crop-specific validation remains open.
 - [ ] 2.6 Implement empirical VI–LAI/fPAR observation relationships with domain limits (not universal-law claims).
 - [ ] 2.7 Implement temporal and spatial constraint operators.
 - [ ] 2.8 Add sensor observation model contracts and unit conversions.
-- [ ] 2.9 Add dimensional, bounds, limiting-case, sign/monotonicity, conservation, gradient and reference-solution tests.
+- [x] 2.9 Add initial unit/bounds, limiting-case, sign/monotonicity and water/energy-closure tests for implemented equations; gradient and broad independent reference-solution coverage remain open.
 - [ ] 2.10 Add parameter identifiability probes and reject/freeze unidentifiable parameters.
 
 ## Phase 3 — Shared experiment engine
@@ -50,13 +50,13 @@
 - [ ] 3.7 Match tuning, data access, compute and stopping budgets across baseline families.
 - [ ] 3.8 Implement common metrics, multi-seed aggregation, uncertainty and calibration reports.
 - [ ] 3.9 Save checkpoints, configs, split manifests, runtime and peak-memory metadata.
-- [ ] 3.10 Add negative controls, misspecified-physics experiments and metamorphic tests.
+- [ ] 3.10 Add misspecified-physics negative controls and broad identifiability/parameter-recovery tests. Initial metamorphic tests exist for RUE radiation response, bucket closure, drought response and monotonic thermal-time phase.
 
 ## Phase 4 — Initial application vertical slice
 
-- [x] 4.1 Implement an initial analytical Application 04 RUE baseline; trainable NN/PINN variants, calibration and ablations remain open.
-- [ ] 4.2 Implement Application 05: phenology-aware anomaly detection.
-- [ ] 4.3 Complete Application 10: NDVI trajectory reconstruction. (Only interpolation/persistence baselines and a synthetic evaluator exist; no trainable model.)
+- [x] 4.1 Implement analytical RUE baseline, train-seed-only calibration, sensitivity/cross-generator evaluators, and matched trainable NN vs simplified physics-regularized PIML prototype. Performance and physical validity remain weak/unvalidated; not a completed PINN.
+- [x] 4.2 Implement a first phenology-stage-aware, peer-relative anomaly baseline; expert labels, spatial context and independent validation remain open.
+- [x] 4.3 Add NDVI reconstruction evaluation for contiguous gaps of multiple lengths and interior/start/end positions, with interpolation/persistence baselines. Trainable reconstruction and real-data evaluation remain open.
 - [ ] 4.4 Add analytical and conventional neural baselines for each application.
 - [ ] 4.5 Add application-specific physical losses and independent loss ablations.
 - [ ] 4.6 Evaluate across noise, missingness, stress severity, parameter shifts and held-out domains.
@@ -65,7 +65,7 @@
 
 ## Phase 5 — Water and energy application
 
-- [ ] 5.1 Implement and verify soil-water balance reference cases.
+- [x] 5.1 Implement primary and independent-twin water-balance equations with closure diagnostics and tests; hydrology remains simplified.
 - [ ] 5.2 Implement Application 09: ET estimation.
 - [ ] 5.3 Separate instantaneous latent heat flux from daily ET depth.
 - [ ] 5.4 Add energy-closure and water-balance residual tests.
@@ -82,7 +82,7 @@
 ## Phase 7 — Advanced applications
 
 - [ ] 7.1 Implement Application 06: optical/thermal/SAR fusion and missing-modality robustness.
-- [ ] 7.2 Implement Application 07: physics-informed transfer/domain adaptation.
+- [x] 7.2 Add an initial synthetic cross-crop and cross-generator transfer probe using matched NN/PIML baselines; domain-adaptation methods and realistic crop/environment holdouts remain open.
 - [ ] 7.3 Implement Application 08: active learning with logged synthetic oracle queries.
 - [ ] 7.4 Add sensor-, crop- and environmental-domain holdouts.
 - [ ] 7.5 Test negative transfer and deliberately mismatched physical assumptions.

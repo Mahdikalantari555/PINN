@@ -28,7 +28,7 @@ def decode_hls_fmask(
       bit 3: cloud shadow
       bit 4: snow/ice
       bit 5: water
-      bits 6-7: AOT level (0 climatology, 1 low, 2 medium, 3 high)
+      bits 6-7: AOT code (00 climatology, 10 low, 01 medium, 11 high)
 
     Water is reported but not masked by default, so potentially meaningful
     agricultural surface-water observations are not silently discarded.
@@ -67,8 +67,14 @@ def decode_hls_fmask(
     shadow = bit(1 << 3)
     snow = bit(1 << 4)
     water = bit(1 << 5)
-    aerosol = ((qa >> np.uint8(6)) & np.uint8(3)).astype(np.int8)
-    aerosol = np.where(valid, aerosol, -1).astype(np.int8)
+    # HLS v2.0 encodes AOT as a categorical two-bit field, not an
+    # ordinal binary integer: 00=climatology, 10=low, 01=medium, 11=high.
+    aerosol_code = ((qa >> np.uint8(6)) & np.uint8(3)).astype(np.int8)
+    aerosol_rank = np.choose(
+        aerosol_code, np.asarray([0, 2, 1, 3], dtype=np.int8)
+    )
+    aerosol_rank = np.where(valid, aerosol_rank, -1).astype(np.int8)
+    aerosol_code = np.where(valid, aerosol_code, -1).astype(np.int8)
 
     contaminated = cloud | shadow
     if mask_adjacent:
@@ -78,7 +84,7 @@ def decode_hls_fmask(
     if mask_water:
         contaminated |= water
     if max_aerosol_level is not None:
-        contaminated |= valid & (aerosol > max_aerosol_level)
+        contaminated |= valid & (aerosol_rank > max_aerosol_level)
 
     clear = valid & ~contaminated
     return {
@@ -91,7 +97,11 @@ def decode_hls_fmask(
         "cloud_shadow": shadow,
         "snow_ice": snow,
         "water": water,
-        "aerosol_level": aerosol,
+        "aerosol_level": aerosol_rank,
+        "aerosol_code": aerosol_code,
+        "aerosol_label": np.asarray(
+            ["climatology", "medium", "low", "high"], dtype=object
+        )[np.clip(aerosol_code, 0, 3)],
         "claim_boundary": (
             "HLS v2.0 QA bit decoder only; not a cloud-detection algorithm, "
             "not atmospheric correction, and not validation of the input product"

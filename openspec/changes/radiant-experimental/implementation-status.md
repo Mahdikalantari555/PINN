@@ -108,3 +108,30 @@ Branch: `feat/radiant-validation-completion`
 - The branch was synchronized with `main` through merge commit `8dbdf4d1809b4f3c766b3e4328573dde930c54a7`; the RADIANT code tested by run `48609922632` is unchanged by that merge, while the latest merge commit itself has not yet received a separate CI run.
 
 **Open gates remain:** PROSAIL/HLS-SRF oracle accuracy and gradient validation; optical-domain coverage; model-level parameter identifiability (the current twin recovery is an oracle probe with known soil/stress covariates); six-year biomass/residue conservation; independent auditor review; and owner-local real-data preflight, authorization, training, locked evaluation, and scientific closeout. The RADIANT implementation is still experimental.
+
+
+## Four-gate validation implementation follow-up (2026-12-10; CI pending)
+
+### Gate A — PROSAIL/HLS spectral response
+- Added `radiant.optical_validation.run_optical_validation`: independent Latin-hypercube train/validation/test designs, chunked PROSAIL oracle generation, SRF integration, emulator training, held-out per-band RMSE gate, finite-difference gradient gate, and fail-closed unlock.
+- SRF integration now interpolates PROSAIL output to the supplied wavelength grid and uses wavelength-weighted trapezoidal integration. Non-integer wavelength grids are supported.
+- Emulator training rejects non-finite/out-of-range reflectance and exact feature-row overlap across train/validation/test.
+- Gradient acceptance now checks correlation, sign agreement and relative MAE.
+- **Not passed:** official HLS/Sentinel SRF files and a real 100,000-sample PROSAIL oracle run were not available. The added test uses a fake oracle to validate integration mechanics only.
+
+### Gate B — model-level parameter identifiability
+- Added `radiant.identifiability` with central finite-difference Jacobians, parameter-scale-aware SVD rank/condition/sensitivity analysis, and bounded least-squares recovery for a caller-supplied forward operator.
+- **Not passed:** no independent HLS observation fit or neural RADIANT parameter recovery was executed. The existing independent-twin oracle recovery remains a separate software probe with known latent covariates.
+
+### Gate C — stock-flow conservation
+- The process now exposes continuous and event stock-cap outflows, continuous/event/final biomass-residue closure residuals, and water-balance flux components.
+- Added adversarial tests covering high stocks, harvest, irrigation and clipping.
+- **Pending CI:** the declared software closure tolerance is 1e-4. This does not calibrate harvest/residue coefficients or prove crop-model validity.
+
+### Gate D — independent audit
+- Added `scratch/audit/radiant_independent_audit.py`, which recomputes water and biomass/residue ledger identities from the process fluxes and edge-case states.
+- Added the scalar audit to the CPU GitHub Actions workflow and documented an external reviewer sign-off record in `Research/physics_registry/radiant_validation_gates.md`.
+- **Boundary:** this is an independent executable cross-check within the repository, not an external human review. External sign-off remains outstanding.
+
+### Claim boundary
+The four implementation tracks now have code paths and regression coverage, but Gates A and B remain scientifically NOT PASSED until real oracle/independent-observation reports exist. Gate C is pending CI. Gate D's internal audit is pending CI and external reviewer sign-off. No real-data training or locked holdout evaluation was run.

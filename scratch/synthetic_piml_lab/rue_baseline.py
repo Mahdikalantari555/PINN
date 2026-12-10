@@ -90,9 +90,11 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
     sustained_decline = fapar_smooth < (lagged_fapar - 0.015)
     senescence_rate = np.where(sustained_decline, 0.0075, 0.0015)
     harvest_candidates = np.zeros_like(fapar_proxy, dtype=bool)
-    if fapar_proxy.shape[-1] > 2:
-        persistent_drop = fapar_smooth[..., 2:] < (fapar_smooth[..., :-2] - 0.20)
-        harvest_candidates[..., 1:-1] = (fapar_change[..., 1:-1] < -0.02) & persistent_drop
+    # Detect a persistent level shift, not a single-day negative spike.
+    for day in range(5, fapar_proxy.shape[-1] - 2):
+        pre_level = np.median(fapar_smooth[..., day-5:day], axis=-1)
+        post_level = np.median(fapar_smooth[..., day:day+3], axis=-1)
+        harvest_candidates[..., day] = (pre_level - post_level) > 0.15
     # At most one harvest per pixel: keep only the first persistent drop.
     first_event = np.argmax(harvest_candidates, axis=-1)
     has_event = np.any(harvest_candidates, axis=-1)

@@ -1,33 +1,63 @@
 # Synthetic PIML Remote-Sensing Laboratory
 
-**Status:** early simulator foundation; not a validated crop model or sensor simulator.
+**Status:** CPU-first synthetic research harness with several baseline/prototype applications. It is not a validated crop model, sensor simulator, or real-world PINN.
 
-This package is an independent, CPU-first sandbox. It does not read satellite archives, meteorological APIs, field measurements, or manually annotated data. Its current simulator uses NumPy only and runs offline.
+This package runs offline and does not read satellite archives, meteorological APIs, field measurements, or manually annotated data. The NumPy simulator and the PyTorch training experiments have separate CI workflows.
 
-## Current implementation
+## Implemented modules
 
-- Hierarchical field/pixel/time arrays for synthetic weather and latent crop states.
-- RUE/APAR-inspired biomass integration, simple root-zone water accounting, thermal response and phenology phases.
-- Idealized optical reflectance mixing and derived NDVI/SAVI/EVI.
-- Independent random streams for process truth, sensor noise, clouds and missing observations.
-- Separate model-facing ObservationDataset and evaluator-facing GroundTruth types.
-- Unit-documented RUE/APAR and root-zone bucket primitives with water-closure diagnostics.
-- Field-group and chronological holdout split helpers; reproducibility manifests and stable hashes.
-- Regression/AUPRC metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
-- Cloud-contaminated acquisitions remain visible to model inputs; missing acquisitions are separately masked. Cloud/missing masks are evaluation truth, not model inputs.
-- Important label semantics: `stress_mask` and `stress_type` describe the configured synthetic treatment/exposure window, not a model-inferred diagnosis or independently verified physiological stress. `stress_effective_mask` is a simulator-derived process-limitation proxy (factor below 0.9), not independent ground truth. `stress_severity` is configured treatment intensity, not a measured plant response.
-- CLI smoke: python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42.
-- Application 10 baseline: python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42.
-- Application 04 baseline: python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 8 --days 120 --seed 42.
-- Test suite: `PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests`.
+- Primary deterministic field/pixel/time simulator with independent random streams, weather, biomass, LAI, root-zone water, thermal-time phenology and idealized optical reflectance.
+- Structurally independent second generator (`independent_twin.py`) with a depletion-based water bucket, piecewise thermal-time canopy and different spectral mixing. It is an inverse-crime diagnostic, not an agronomic gold standard.
+- RUE/APAR and Beer-Lambert fAPAR primitives; a minimal water bucket with closure diagnostics and metamorphic tests.
+- Analytical RUE biomass baseline using NDVI-derived fAPAR, crop-specific synthetic RUE priors, simple temperature/water limitation and heuristic senescence/harvest.
+- RUE sensitivity, calibration on disjoint training seeds with frozen validation seeds, and primary-to-independent-twin evaluation.
+- Phenology-stage-aware peer anomaly baseline.
+- NDVI reconstruction baselines and contiguous-gap benchmark stratified by gap length and gap position.
+- Matched CPU MLP and simplified physics-regularized biomass model; reports in-domain and independent-generator performance.
+- Initial cross-crop/cross-generator transfer probe.
+- Daily FAO-56-form ET0 calculation from explicit meteorological inputs and a simplified energy-limited ETa/LE/H closure module.
+- Reproducibility manifests, field/temporal split helpers and regression/detection metrics.
+
+## Commands
+
+Run from the repository root:
+
+```bash
+# NumPy-only smoke and test suite
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli smoke --fields 3 --pixels 8 --days 120 --seed 42
+PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
+
+# NDVI reconstruction and phenology anomaly baselines
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-gap-benchmark --fields 2 --pixels 4 --days 90 --gap-lengths 1 5 10
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2 --pixels 8 --days 120
+
+# RUE calibration: calibration seeds and validation seeds must be disjoint
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-calibrate --quick --fields 2 --pixels 3 --days 75 --calibration-seeds 101 102 --validation-seeds 201 202
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-cross-generator --fields 2 --pixels 3 --days 75 --calibration-seeds 101 --validation-seeds 201 202
+
+# CPU PyTorch models (requires torch)
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli train-growth --fields 3 --pixels 8 --days 120 --epochs 100 --seed 71 --validation-seed 72
+PYTHONPATH=scratch python -m synthetic_piml_lab.cli transfer-growth --fields 1 --pixels 2 --days 60 --epochs 5 --source-crop maize --target-crop wheat
+```
+
+The trainable comparison is supervised on synthetic latent biomass. Its physics term is a simplified discrete RUE/APAR-minus-senescence residual; it is not a full mechanistic PINN. Treat small CI runs as wiring/regression checks, not scientific performance evidence.
+
+## Label and evaluation semantics
+
+- `stress_mask` and `stress_type` describe configured treatment/exposure, not independently verified plant stress.
+- `stress_effective_mask` is a simulator-derived process-limitation proxy, not independent physiological ground truth.
+- `stress_severity` is configured treatment intensity, not a measured plant response.
+- `GroundTruth` is a separate evaluator API, not a hard security boundary. Supervised synthetic training deliberately accesses synthetic targets.
+- Cloud-contaminated acquisitions remain visible to model inputs; missing acquisitions are separately masked.
 
 ## Scientific limitations
 
-- Crop coefficients are illustrative synthetic parameters, not calibrated crop constants.
-- Water/ET and senescence equations are simplified and not a validated water/energy balance model.
-- Optical reflectance is idealized; no official Sentinel/Landsat spectral response, atmospheric correction, BRDF, PSF, thermal or SAR model is implemented.
-- Current stress injection is controlled and simplified; it is useful for software and controlled-hypothesis tests, not real stress classification claims.
-- The RUE baseline includes simple temperature/water limitation and VI-based senescence/harvest heuristics. Its harvest detector is still heuristic and can confuse persistent cloud contamination with management events.
-- The generator and future learning models must be independently formulated to avoid inverse crime.
+- Crop coefficients and crop-specific RUE priors are illustrative synthetic values, not field-calibrated parameters.
+- The RUE baseline remains weak and its calibration may not improve held-out errors. Do not select parameters using final test seeds.
+- The independent twin differs structurally but remains idealized; passing its tests does not establish real-world validity.
+- Water/ET and energy equations are simplified. The ET module requires explicit meteorological forcing and is not an operational satellite ET estimator.
+- Optical reflectance is idealized; no official Sentinel/Landsat spectral response, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR operator is implemented.
+- The anomaly detector is heuristic; expert labels, spatial context and independent validation remain open.
+- No current result demonstrates real crop-stress detection, ET accuracy, or synthetic-to-real transfer.
 
-See the OpenSpec proposal and task ledger for the full research plan.
+See `openspec/changes/synthetic-piml-lab/proposal.md`, `tasks.md`, and `implementation-status.md` for the research plan and verified status.

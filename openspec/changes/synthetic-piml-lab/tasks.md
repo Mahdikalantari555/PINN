@@ -135,10 +135,11 @@
 ## Verified implementation snapshot (2026-12-10)
 
 - The initial package is under `scratch/synthetic_piml_lab/`; it is isolated from RADIANT and uses NumPy only.
-- Standalone Synthetic Lab CI: [48566547098](https://github.com/Mahdikalantari555/PINN/actions/runs/48566547098) — 20/20 tests, compile, deterministic simulator smoke and NDVI baseline smoke passed; only NumPy + pytest installed.
+- Standalone Synthetic Lab CI: [48567235252](https://github.com/Mahdikalantari555/PINN/actions/runs/48567235252) — 23/23 tests, compile, deterministic simulator smoke and NDVI baseline smoke passed; only NumPy + pytest installed.
 - Separate RADIANT CPU CI: [48566167346](https://github.com/Mahdikalantari555/PINN/actions/runs/48566167346) — passed.
 - A CI-discovered configuration bug was fixed: healthy simulations shorter than the default stress start day are now allowed; active stress windows outside the simulation are rejected. Regression tests cover both.
 - Physics primitives now fail fast on non-finite inputs and negative RUE; tests cover invalid LAI, radiation, RUE and water-balance inputs.
+- Field split allocation handles skewed valid fractions without empty partitions; prediction-before-truth ordering is enforced by a guard test.
 - CI is being split: the Synthetic Lab gets its own NumPy+pytest-only workflow; RADIANT retains the separate PyTorch CPU workflow.
 - Current model-facing input has optical reflectance, field-level weather, acquisition mask, day index and crop-domain ID. Truth is a separate evaluation object, not a hard security boundary.
 - Current Application 10 baseline uses interpolation and persistence only. The reported metrics are synthetic diagnostic metrics, not scientific evidence of remote-sensing accuracy.

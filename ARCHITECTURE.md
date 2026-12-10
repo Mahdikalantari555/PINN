@@ -75,3 +75,11 @@ This file records cross-cutting architecture decisions and verified design bound
 - Decodes HLS v2.0 bits 1–5 and AOT bits 6–7; bit 0 remains reserved. The parser validates float32-stored integral QA values before uint8 conversion and treats 255 as the current Zarr nodata sentinel.
 - Default policy masks cloud, cloud shadow, adjacent cloud/shadow, snow/ice and high aerosol; water is exposed but not masked by default. Policy is explicit and configurable.
 - The parser is unit-tested on constructed QA bytes only. It has not yet been run against actual KSC Zarr values or per-scene metadata.
+
+## HLS L30/S30 product-specific band contract
+
+- Added `scratch/synthetic_piml_lab/hls_contract.py` and `Research/physics_registry/hls_band_contract.md`.
+- Common NBAR semantic mapping is explicit: L30 B05/B06/B07 map to NIR-narrow/SWIR1/SWIR2, while S30 equivalents are B8A/B11/B12. S30 B05/B06/B07 are red-edge, not those common channels.
+- Product collisions are encoded: L30 B10/B11 are TOA brightness temperature; S30 B10 is cirrus TOA reflectance and S30 B11 is SWIR1 NBAR. L30 B09 and S30 B09/B10 are TOA reflectance, not NBAR.
+- `classify_hls_band` exposes NBAR/TOA/thermal role, wavelength range, BRDF adjustment, bandpass-adjustment status, OLI-reference status, source scale and fill. The default reflectance-stack validator rejects TOA-only and thermal layers.
+- This remains a metadata contract only. Actual Zarr semantic aliases, stored scales and per-scene metadata have not been verified.

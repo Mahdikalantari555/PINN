@@ -274,7 +274,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
                           stress_effective_mask, stress_impact_factor, stress_type,
                           phase_state, harvest_mask, stress_severity, runoff,
-                          water_balance_error, cloud, missing, fapar_truth,
+                          water_balance_error, cloud, missing, fapar_truth, apar_truth,
                           np.broadcast_to(rue[:, :, None], shape).astype(np.float32),
                           growth_truth, senescence_truth, temperature_factor_truth,
                           water_factor_truth, nutrient_factor_truth),

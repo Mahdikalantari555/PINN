@@ -1,0 +1,3 @@
+schema: spec-driven
+created: 2026-12-10
+goal: Profile representative CPU workloads and selectively port measured pure Python hot paths to Rust using fast-anything replay verification and end-to-end benchmarks

@@ -41,7 +41,7 @@ The daily process now reports a complete stock-flow ledger:
 - final biomass/residue closure residual;
 - root-zone infiltration, irrigation, ET, drainage, runoff, storage capacity and water closure residual.
 
-The independent scalar auditor reimplements growth, senescence, residue decay, harvest/export, stock clipping, ET, infiltration, drainage and runoff equations independently; it does not trust candidate diagnostic flux or closure-error fields. CI executes adversarial cases near stock caps and with harvest/irrigation events.
+The independent scalar auditor reimplements growth, senescence, residue decay, harvest/export, stock clipping, ET, infiltration, drainage and runoff equations independently; it does not trust candidate diagnostic flux or closure-error fields. CI executes adversarial cases near stock caps and with harvest/irrigation events, plus a six-year rollout that checks daily continuous, event, total biomass/residue and water closure.
 
 Acceptance tolerance is 5e-4 in the software test units, reflecting float32 stock/flux arithmetic at the model's upper state bounds. This verifies bookkeeping and numerical closure, not the agronomic correctness of provisional harvest fractions, RUE, ET or crop partitioning. Gate C can pass as a **software conservation contract** only after CI passes; crop-specific parameter calibration remains a separate scientific task.
 

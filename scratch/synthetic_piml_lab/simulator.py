@@ -174,7 +174,7 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         heat_factor = np.exp(-((tmean[:, ti, None] - 29.0) / 11.0) ** 2)
         nutrient_factor = np.ones((f, p), np.float32)
         if cfg.stress_type == "heat":
-            heat_factor *= (1.0 - cfg.stress_severity * stress_now)
+            heat_factor = heat_factor * (1.0 - cfg.stress_severity * stress_now)
         elif cfg.stress_type == "nutrient":
             nutrient_factor *= (1.0 - cfg.stress_severity * stress_now)
         if cfg.stress_type == "water":

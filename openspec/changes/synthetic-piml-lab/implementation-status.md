@@ -11,7 +11,7 @@
 - Ground-truth and observation APIs are separate. This is an interface boundary, not a security guarantee; training code still deliberately accesses synthetic biomass targets for supervised experiments.
 - Physical primitives include RUE/APAR growth, Beer-Lambert fAPAR and a one-layer water bucket. Primary and twin water closure, RUE radiation monotonicity/zero-radiation behavior, drought response and thermal-time phase progression have tests.
 - Analytical RUE biomass baseline uses optical NDVI→fAPAR proxy, radiation, simple temperature/water limitation, VI-derived senescence and a persistent-drop harvest heuristic.
-- RUE calibration selects a global multiplier over crop-specific synthetic RUE priors using disjoint calibration seeds, then evaluates frozen parameters on held-out seeds. It reports default-vs-calibrated errors. One-at-a-time sensitivity and pairwise profile-objective identifiability probes are available; these are finite-grid practical diagnostics, not structural proofs.
+- RUE calibration selects a global multiplier and initial biomass over crop-specific synthetic RUE priors using disjoint calibration seeds, then evaluates frozen parameters on held-out seeds. It reports default-vs-calibrated errors. One-at-a-time sensitivity and pairwise profile-objective identifiability probes are available; these are finite-grid practical diagnostics, not structural proofs.
 - Phenology-aware anomaly baseline is phase-gated and peer-relative; it is a heuristic, not an expert-validated detector.
 - NDVI reconstruction baseline includes interpolation/persistence and a contiguous-gap benchmark stratified by gap length and interior/start/end position.
 - Trainable CPU models include a matched MLP baseline and a simplified physics-regularized biomass model with a discrete RUE/APAR-minus-senescence residual. A comparison command reports both in-domain and independent-generator performance. This is a supervised synthetic PIML prototype, not a full mechanistic PINN.
@@ -22,7 +22,7 @@
 
 ## Latest verified runs
 
-- Synthetic NumPy suite + CLI: [run 48610781231](https://github.com/Mahdikalantari555/PINN/actions/runs/48610781231) — PASS, 67 passed / 2 skipped; compile, RUE calibration, pairwise identifiability and all CLI smoke checks passed.
+- Synthetic NumPy suite + CLI: [run 48612443250](https://github.com/Mahdikalantari555/PINN/actions/runs/48612443250) — PASS, 68 passed / 2 skipped; compile, crop-specific RUE, 3-seed calibration, pairwise identifiability and all CLI smoke checks passed.
 - Trainable NN/PIML CPU tests and smoke: [run 48610763834](https://github.com/Mahdikalantari555/PINN/actions/runs/48610763834) — PASS; 5 tests, compile, 100-epoch CPU training comparison and cross-crop smoke completed.
 - RADIANT CPU checks: [run 48610451330](https://github.com/Mahdikalantari555/PINN/actions/runs/48610451330) — PASS.
 - Earlier NumPy CI run [48609379155](https://github.com/Mahdikalantari555/PINN/actions/runs/48609379155) passed all tests and existing CLI smoke checks before the latest calibration-smoke addition.
@@ -31,8 +31,9 @@
 ## Model diagnostics and failure interpretation
 
 - The initial analytical RUE baseline was weak on the default seed (historical (R^2=-0.442), RMSE about (230 g,m^{-2})); do not tune against the test seed.
-- A trainable NN and physics-regularized variant were compared under matched architecture and budget. Prior runs showed poor cross-generator performance; the small cross-crop smoke (5 epochs, tiny sample) is deliberately only a wiring test and is not meaningful performance evidence.
-- Pairwise RUE profile smoke showed broad near-optimal ranges: the RUE multiplier from 2.0 to 3.0 and initial soil-water fraction from 0.29 to 0.34 remained within 1% of the best grid RMSE in one small seed/configuration. This suggests practical parameter confounding and motivates multi-seed/profile expansion.
+- A trainable NN and physics-regularized variant were compared under matched architecture and budget. On the 100-epoch CPU smoke, in-domain NN validation reached \(R^2\approx0.43\), while PIML reached \(R^2\approx0.42\); the PIML term did not improve this result. Independent-generator transfer remained very poor. Prior runs showed poor cross-generator performance; the small cross-crop smoke (5 epochs, tiny sample) is deliberately only a wiring test and is not meaningful performance evidence.
+- Pairwise RUE profile smoke showed broad near-optimal ranges: the RUE multiplier from 2.0 to 3.0 and initial soil-water fraction from 0.29 to 0.34 remained within 1% of the best grid RMSE in one small seed/configuration.
+- A three-seed sugarcane calibration smoke selected a lower initial biomass and RUE multiplier but worsened frozen validation mean RMSE from about 142.9 to 150.4 \(g\,m^{-2}\). Calibration is therefore still not reliable; increase calibration seeds and inspect parameter confounding rather than treating selected parameters as truth. This suggests practical parameter confounding and motivates multi-seed/profile expansion.
 - The PIML residual is active but highly simplified. It uses an NDVI-derived fAPAR proxy and a weather-driven water proxy, and the same simulator family informs target construction. It may encode incorrect process dynamics; its loss weight has not been scientifically selected.
 - The independent twin differs structurally, but both generators remain idealized and share broad crop/remote-sensing abstractions. Passing twin tests does not establish freedom from inverse crime in every experiment.
 

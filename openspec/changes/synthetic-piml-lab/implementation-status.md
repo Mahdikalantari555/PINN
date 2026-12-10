@@ -40,3 +40,14 @@
 3. Build first analytical RUE baseline and NDVI reconstruction baseline.
 4. Add phenology-aware anomaly scenario and a conventional anomaly detector.
 5. Only then add trainable neural/PINN variants and loss ablations.
+
+
+## Latest verified increment (2026-12-10)
+
+- CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48564969284 — **PASS**.
+- RADIANT: 19/19 tests; Synthetic PIML Lab: 17/17 tests; compile checks and both CPU smoke commands passed.
+- Added field-group and chronological split helpers, deterministic config/observation hashes and run manifests.
+- Added regression/detection metrics and linear-interpolation/persistence NDVI reconstruction baselines.
+- Added a headless Application 10 evaluation adapter. Predictors receive only the observation view; latent NDVI and missingness truth are accessed only for scoring.
+- Cloud contamination remains in acquired observations; missing acquisitions are masked. Cloud/missing masks are retained separately in evaluation truth.
+- This remains a small synthetic software benchmark. No trainable neural model, PINN loss, multimodal sensor model, or real-world validation has been implemented.

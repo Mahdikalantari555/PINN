@@ -54,7 +54,7 @@
 
 ## Phase 4 — Initial application vertical slice
 
-- [x] 4.1 Implement analytical RUE baseline, train-seed-only calibration, sensitivity/cross-generator evaluators, and matched trainable NN vs simplified physics-regularized PIML prototype. Performance and physical validity remain weak/unvalidated; not a completed PINN.
+- [x] 4.1 Implement analytical RUE baseline, train-seed-only calibration, sensitivity/cross-generator evaluators, oracle-vs-observation-proxy parameter-recovery diagnostic, and matched trainable NN vs simplified physics-regularized PIML prototype. Performance and physical validity remain weak/unvalidated; not a completed PINN.
 - [x] 4.2 Implement a first phenology-stage-aware, peer-relative anomaly baseline; expert labels, spatial context and independent validation remain open.
 - [x] 4.3 Add NDVI reconstruction evaluation for contiguous gaps of multiple lengths and interior/start/end positions, with interpolation/persistence baselines. Trainable reconstruction and real-data evaluation remain open.
 - [ ] 4.4 Add analytical and conventional neural baselines for each application.
@@ -103,7 +103,7 @@
 - [ ] 9.1 All ten applications run independently without external data/API/network access.
 - [ ] 9.2 Each application has a physical scenario and conventional baseline.
 - [ ] 9.3 Truth isolation, reproducibility, split integrity and loss ablations pass.
-- [ ] 9.4 Software validation suite passes on CPU CI (latest strengthened three-arm workflow pending; earlier 68-test NumPy and prior PyTorch workflows passed).
+- [x] 9.4 Software validation suite passes on CPU CI (NumPy run 48619277113 and PyTorch run 48619277147 both PASS; static physics-integrity audit for trainable growth model reports 0 findings).
 - [ ] 9.5 Synthetic scientific validation includes parameter recovery, domain shift and negative controls.
 - [ ] 9.6 Audit claims and UI labels; no synthetic result is described as real-world accuracy.
 - [ ] 9.7 Document unresolved assumptions, simulator limitations and real-world validation requirements.

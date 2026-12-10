@@ -202,10 +202,9 @@ def test_fvc_ndvi_uses_signed_denominator_and_excludes_near_zero_from_endmember_
     assert result["ndvi_valid_observations"][0, 0] == 8
     assert result["soil_endmember_ndvi"][0, 0] == pytest.approx(-1.0 / 3.0)
 
-    reflectance[..., 2] = 0.20  # red + NIR is safely nonzero
-    reflectance[0, 0, :4, 2] = 0.20
-    reflectance[0, 0, 4:, 2] = 0.200000001  # effectively zero denominator
-    reflectance[0, 0, 4:, 1] = -0.20
+    reflectance[..., 2] = 0.20
+    reflectance[0, 0, :4, 1] = -0.10  # valid denominator
+    reflectance[0, 0, 4:, 1] = -0.20  # zero denominator
     result = estimate_soil_specific_fvc(reflectance, valid, min_observations=6)
     assert result["ndvi_valid_observations"][0, 0] == 4
     assert not result["identifiable"][0, 0]

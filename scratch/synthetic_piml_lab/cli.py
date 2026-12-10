@@ -9,6 +9,7 @@ from .rue_baseline import evaluate_rue_baseline
 from .rue_calibration import calibrate_rue_baseline
 from .rue_sensitivity import analyze_rue_parameter_sensitivity
 from .rue_identifiability import analyze_rue_parameter_identifiability
+from .rue_parameter_recovery import evaluate_rue_parameter_recovery
 from .simulator import SimulationConfig, generate_dataset
 from .twin_evaluation import evaluate_rue_cross_generator
 from .ndvi_gap_benchmark import evaluate_ndvi_gap_strata
@@ -68,8 +69,12 @@ def main() -> None:
     rue_ident.add_argument("--seeds", type=int, nargs="+", default=[101, 102])
     rue_ident.add_argument("--quick", action="store_true", help="use compact pairwise grids")
     rue_twin = sub.add_parser("rue-cross-generator", help="calibrate on primary simulator and test on independent twin")
+    rue_recovery = sub.add_parser(
+        "rue-recovery",
+        help="compare oracle latent-factor RUE recovery with the observation-proxy pathway",
+    )
     for command in (smoke, baseline, ndvi_gaps, anomaly, train_growth, train_sweep,
-                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin):
+                    physics_control, transfer_growth, rue, rue_cal, rue_sens, rue_ident, rue_twin, rue_recovery):
         _add_simulation_args(command)
     for command in (rue_cal, rue_twin):
         command.add_argument("--calibration-seeds", type=int, nargs="+", default=[101, 102])
@@ -79,6 +84,12 @@ def main() -> None:
         n_fields=args.fields, pixels_per_field=args.pixels, days=args.days,
         seed=args.seed, stress_type=args.stress, crop_types=tuple(args.crop_types),
     )
+
+    if args.command == "rue-recovery":
+        bundle = generate_dataset(config)
+        result = evaluate_rue_parameter_recovery(bundle)
+        print(json.dumps(result, sort_keys=True))
+        return
 
     if args.command == "transfer-growth":
         result = evaluate_crop_and_generator_transfer(

@@ -74,6 +74,8 @@ class GroundTruth:
     savi: np.ndarray
     evi: np.ndarray
     stress_mask: np.ndarray  # configured exposure window, not diagnosed plant stress
+    stress_effective_mask: np.ndarray  # exposure with configured limitation factor below threshold
+    stress_impact_factor: np.ndarray  # configured process limitation factor; synthetic oracle only
     stress_type: np.ndarray  # imposed scenario type, not a remotely inferred class
     phenology_phase: np.ndarray
     harvest_mask: np.ndarray
@@ -159,7 +161,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
     soil_water = np.zeros(shape, np.float32); et = np.zeros(shape, np.float32)
     runoff = np.zeros(shape, np.float32); water_balance_error = np.zeros(shape, np.float32)
     stress_severity = np.zeros(shape, np.float32)
-    stress_mask = np.zeros(shape, bool); stress_type = np.zeros(shape, np.int8)
+    stress_mask = np.zeros(shape, bool); stress_effective_mask = np.zeros(shape, bool)
+    stress_impact_factor = np.ones(shape, np.float32); stress_type = np.zeros(shape, np.int8)
     phase_state = np.zeros(shape, np.int8); harvest_mask = np.zeros(shape, bool)
     soil_capacity = np.clip(process_rng.normal(.34, .035, (f, p)), .22, .46)
     sw = np.clip(process_rng.normal(.29, .035, (f, p)), .16, .42)
@@ -194,6 +197,14 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         nutrient_factor = np.ones((f, p), np.float32)
         if cfg.stress_type == "nutrient":
             nutrient_factor *= (1.0 - cfg.stress_severity * stress_now)
+        if cfg.stress_type == "water":
+            impact_factor = water_factor
+        elif cfg.stress_type == "heat":
+            impact_factor = heat_factor
+        elif cfg.stress_type == "nutrient":
+            impact_factor = nutrient_factor
+        else:
+            impact_factor = np.ones((f, p), dtype=np.float32)
         fapar = fapar_from_lai(live_lai, extinction_coefficient=.55)
         growth = rue_growth_increment(rue, rs[:, ti, None], fapar, heat_factor,
                                        water_factor, nutrient_factor, par_fraction=.48)
@@ -209,6 +220,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         runoff[:, :, ti] = runoff_day
         water_balance_error[:, :, ti] = water_error
         stress_mask[:, :, ti] = stress_now & (cfg.stress_type != "none") & (cfg.stress_severity > 0)
+        stress_impact_factor[:, :, ti] = impact_factor
+        stress_effective_mask[:, :, ti] = stress_mask[:, :, ti] & (impact_factor < 0.9)
         stress_severity[:, :, ti] = np.where(stress_mask[:, :, ti], cfg.stress_severity, 0.0)
         stress_type[:, :, ti] = np.where(stress_mask[:, :, ti], stress_code, 0)
         phase_state[:, :, ti] = np.where(progress < .2, 0, np.where(progress < .8, 1,
@@ -233,7 +246,8 @@ def generate_dataset(config: SimulationConfig | None = None) -> SyntheticBundle:
         observations=ObservationDataset(observed, weather, valid, day, crop_domain),
         truth=GroundTruth(biomass, lai, soil_water, et, ndvi.astype(np.float32),
                           savi.astype(np.float32), evi.astype(np.float32), stress_mask,
-                          stress_type, phase_state, harvest_mask, stress_severity,
-                          runoff, water_balance_error, cloud, missing),
+                          stress_effective_mask, stress_impact_factor, stress_type,
+                          phase_state, harvest_mask, stress_severity, runoff,
+                          water_balance_error, cloud, missing),
         config=cfg,
     )

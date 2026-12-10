@@ -66,12 +66,17 @@ def test_multiseed_growth_sweep_reports_in_domain_and_twin_uncertainty():
         cfg, train_seeds=[401, 402], validation_seeds=[501, 502], epochs=2)
     assert len(result["folds"]) == 2
     for condition in ("in_domain", "cross_generator"):
-        for model in ("nn", "pinn"):
+        for model in ("nn", "pinn", "pinn_misspecified"):
             rmse = result["aggregate"][condition][model]["rmse"]
             assert rmse["n_folds"] == 2
             assert np.isfinite(rmse["mean"])
             assert np.isfinite(rmse["std"])
     assert "small-sample robustness" in result["claim_boundary"]
+    for condition in ("in_domain", "cross_generator"):
+        assert result["paired_effects"][condition]["piml_minus_nn_rmse"]["n_pairs"] == 2
+        assert result["paired_effects"][condition]["wrong_physics_minus_correct_rmse"]["n_pairs"] == 2
+        assert "not a significance test" in result["paired_effects"][condition]["piml_minus_nn_rmse"]["interpretation"]
+        assert set(result["folds"][0][condition]["models"]) == {"nn", "pinn", "pinn_misspecified"}
 
 
 def test_multiseed_growth_sweep_rejects_overlapping_seed_groups():

@@ -312,8 +312,8 @@ def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():
     raw=torch.zeros(3,17)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(3,4),traits)
-    state[:,0]=torch.tensor([5900.,500.,200.])
-    state[:,6]=torch.tensor([2900.,100.,2800.])
+    state[:,0]=torch.tensor([6000.,500.,200.])
+    state[:,6]=torch.tensor([3000.,100.,2800.])
     weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
                           [18.,8.,28.,20.,2.,3.],
                           [10.,5.,20.,13.,0.,0.]])
@@ -374,8 +374,8 @@ def test_independent_scalar_auditor_recomputes_all_mass_ledgers():
     from radiant_independent_audit import audit_process_step
     traits=decode_traits(torch.zeros(3,17))
     initial=initial_state(torch.zeros(3,4),traits)
-    initial[:,0]=torch.tensor([5900.,500.,200.])
-    initial[:,6]=torch.tensor([2900.,100.,2800.])
+    initial[:,0]=torch.tensor([6000.,500.,200.])
+    initial[:,6]=torch.tensor([3000.,100.,2800.])
     weather=torch.tensor([[35.,10.,42.,34.,80.,12.],
                           [18.,8.,28.,20.,2.,3.],
                           [10.,5.,20.,13.,0.,0.]])

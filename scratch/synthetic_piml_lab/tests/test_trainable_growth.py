@@ -54,3 +54,29 @@ def test_generalization_report_separates_same_generator_from_independent_twin():
     result = compare_growth_generalization(training, same, twin, epochs=3, seed=2)
     assert result["in_domain"]["models"]["nn"]["n_validation"] == 120
     assert result["cross_generator"]["models"]["pinn"]["n_validation"] == 120
+
+
+
+def test_multiseed_growth_sweep_reports_in_domain_and_twin_uncertainty():
+    from synthetic_piml_lab.trainable_growth import evaluate_growth_seed_sweep
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=2, days=50,
+                           crop_types=("maize",), cloud_probability=0,
+                           missing_probability=.05)
+    result = evaluate_growth_seed_sweep(
+        cfg, train_seeds=[401, 402], validation_seeds=[501, 502], epochs=2)
+    assert len(result["folds"]) == 2
+    for condition in ("in_domain", "cross_generator"):
+        for model in ("nn", "pinn"):
+            rmse = result["aggregate"][condition][model]["rmse"]
+            assert rmse["n_folds"] == 2
+            assert np.isfinite(rmse["mean"])
+            assert np.isfinite(rmse["std"])
+    assert "small-sample robustness" in result["claim_boundary"]
+
+
+def test_multiseed_growth_sweep_rejects_overlapping_seed_groups():
+    from synthetic_piml_lab.trainable_growth import evaluate_growth_seed_sweep
+    cfg = SimulationConfig(n_fields=1, pixels_per_field=1, days=45)
+    with pytest.raises(ValueError, match="disjoint"):
+        evaluate_growth_seed_sweep(
+            cfg, train_seeds=[1, 2], validation_seeds=[2, 3], epochs=1)

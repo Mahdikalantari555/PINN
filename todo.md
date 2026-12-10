@@ -170,3 +170,15 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 9. Keep dashboard deferred until the headless experiment API is stable.
 
 **Scientific boundary:** these implementations are synthetic prototypes. No real MPC/KSC satellite observations, field labels, or measured ET/RUE references have been used in these CI experiments.
+
+
+### RUE identifiability and physical-regression follow-up (2026-12-10)
+
+- [x] Add crop-specific synthetic RUE priors to the analytical baseline and calibration objective.
+- [x] Add pairwise profile-objective scans for RUE × initial soil-water state and RUE × NDVI threshold; label results as finite-grid practical-identifiability diagnostics.
+- [x] Add no-stress invariance, heat-stress response and nutrient-canopy/NDVI response metamorphic tests.
+- [x] Latest NumPy CI: [48610781231](https://github.com/Mahdikalantari555/PINN/actions/runs/48610781231), 67 passed / 2 skipped; all CLI smoke checks passed.
+- [x] Latest PyTorch CPU CI: [48610763834](https://github.com/Mahdikalantari555/PINN/actions/runs/48610763834), 5 passed; training and transfer smoke passed.
+- [x] Latest RADIANT CPU CI: [48610451330](https://github.com/Mahdikalantari555/PINN/actions/runs/48610451330), passed.
+
+**Identifiability warning:** a small pairwise profile showed broad near-optimal parameter ranges (RUE multiplier 2.0–3.0 and initial soil-water fraction 0.29–0.34 within 1% of the best grid RMSE in one small configuration). Do not interpret the selected parameter values as uniquely estimated crop physiology. Expand seed and environment coverage before parameter interpretation.

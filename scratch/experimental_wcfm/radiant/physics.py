@@ -93,14 +93,22 @@ def process_step(state,weather,traits,events=None,residual=None,*,par_fraction=0
     flood_next=(flood*math.exp(-1/7)).clamp(0,1)
     R_next=(R*math.exp(-1/180)+senescence*0.2).clamp(0,3000)
     nxt=torch.stack((B_next,Cab_next,Cw_next,theta_next,theta_s_next,flood_next,R_next),dim=-1)
-    # Event jumps (expected relaxed effects); applied after continuous dynamics.
+    # Event jumps (expected relaxed effects), applied after continuous dynamics.
+    # Planting is an event indicator, not an instantaneous biomass destruction term.
+    # Canopy removal transfers a declared fraction of standing biomass to residue;
+    # the remainder is treated as exported biomass. These coefficients are
+    # experimental bookkeeping assumptions, not locally measured harvest factors.
     planting,removal,irrigation,flood_event,unknown=events.unbind(-1)
-    Bp=nxt[...,0]*(1-planting*0.9)
-    Rp=(nxt[...,6]+removal*nxt[...,0]*0.7).clamp(0,3000)
+    biomass_before_event=nxt[...,0]
+    removal_fraction=0.70*removal
+    removed_biomass=biomass_before_event*removal_fraction
+    residue_input=removed_biomass*0.70
+    exported_biomass=removed_biomass-residue_input
+    Bp=(biomass_before_event-removed_biomass).clamp(0,6000)
+    Rp=(nxt[...,6]+residue_input).clamp(0,3000)
     thp=(nxt[...,3]+irrigation*(25/zmm)).clamp(0,0.60)
     fp=(nxt[...,5]+flood_event*(1-nxt[...,5])).clamp(0,1)
-    # Unknown event remains a penalized weak state perturbation rather than a semantic label.
-    Bp=(Bp*(1-0.1*unknown)).clamp(0,6000)
+    # Planting and unknown-event probabilities do not impose arbitrary state jumps.
     nxt=torch.stack((Bp,nxt[...,1],nxt[...,2],thp,nxt[...,4],fp,Rp),dim=-1)
     # Bounded model discrepancy, explicitly available for penalty/share diagnostics.
     scale=torch.tensor([25.,1.,0.002,0.005,0.005,0.02,2.],device=state.device,dtype=state.dtype)

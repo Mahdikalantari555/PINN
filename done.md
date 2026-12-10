@@ -156,3 +156,9 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - NumPy CI [48627841753](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841753) — **PASS**, 103 passed / 2 skipped; compile and CLI smokes passed. Static audit: 0 HIGH, 1 MEDIUM (existing fAPAR evaluator warning), 0 waived.
 - PyTorch CPU CI [48627841730](https://github.com/Mahdikalantari555/PINN/actions/runs/48627841730) — **PASS**, including CPU training, cross-crop transfer and physics falsification smokes.
 - This verifies software behavior on synthetic arrays only. It does not validate actual KSC Zarr band aliases, per-scene metadata, scale/offset, fill values or QA arrays.
+
+## FVC/HLS input compatibility fix — 2026-12-10
+
+- Corrected a real integration bug: FVC previously rejected masked NaN fill values and all negative reflectance, despite the HLS adapter preserving those states.
+- Now only valid samples must be finite; masked fill values are allowed, and negative reflectance is retained without clipping.
+- Added regression coverage. NumPy CI [48628216337](https://github.com/Mahdikalantari555/PINN/actions/runs/48628216337): **PASS**, 104 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived.

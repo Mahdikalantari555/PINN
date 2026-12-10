@@ -56,7 +56,14 @@ def sample_prosail_features(n,seed=0):
     """Bounded emulator-design draws; not locally calibrated physiological priors."""
     rng=np.random.default_rng(seed); ranges=np.array([[1.,2.],[5,80],[2,20],[0,1],[.002,.05],[.003,.03],
         [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.2,1.]],float)
-    return rng.uniform(ranges[:,0],ranges[:,1],size=(int(n),len(ranges))).astype(np.float32)
+    n=int(n)
+    if n<1: raise ValueError("n must be positive")
+    # Independent Latin-hypercube strata reduce blind spots in the 15-D
+    # PROSAIL parameter domain without reusing samples across data splits.
+    unit=np.empty((n,len(ranges)),dtype=np.float64)
+    for j in range(len(ranges)):
+        unit[:,j]=(rng.permutation(n)+rng.random(n))/n
+    return (ranges[:,0]+unit*(ranges[:,1]-ranges[:,0])).astype(np.float32)
 
 
 def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=100,batch_size=1024,seed=0,patience=12):

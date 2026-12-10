@@ -1,53 +1,54 @@
 # Synthetic PIML Lab — Implementation Status
 
-**Status:** foundation only; no application model or benchmark is complete.
-**Target package:** scratch/synthetic_piml_lab/
-**Last verified:** 2026-12-10
+**Status:** foundation and one baseline adapter implemented; no PINN application is complete.
+**Target package:** `scratch/synthetic_piml_lab/`
+**Updated:** 2026-12-10
 
-## Implemented
+## Implemented and software-verified
 
-- NumPy-only CPU simulator with deterministic independent random streams.
-- Field/pixel/time arrays for synthetic radiation, temperature, precipitation, ET0, biomass, LAI, root-zone water and phenological phase.
-- RUE/APAR growth equation, Beer-Lambert fAPAR approximation and a root-zone bucket function with explicit ET limitation, runoff and closure diagnostic.
-- Controlled water-deficit, heat-wave and nutrient-limitation scenarios; water and heat stress modify environmental forcing.
-- Idealized optical canopy/soil mixture and derived NDVI/SAVI/EVI.
-- Optical noise, cloud contamination and missing acquisitions.
-- Separate model-facing ObservationDataset and evaluator-facing GroundTruth.
-- CLI smoke runner and unit tests.
+- NumPy-only CPU package with deterministic independent RNG streams.
+- Field/pixel/time simulator for synthetic radiation, temperature, precipitation, ET0, biomass, LAI, root-zone water and thermal-time phenology.
+- Initial RUE/APAR and Beer-Lambert fAPAR equations.
+- Minimal root-zone bucket with ET limitation, runoff and water-closure diagnostic.
+- Water-deficit and heat-wave scenarios alter forcing; nutrient scenario alters growth efficiency; harvest is a simple synthetic event.
+- Idealized optical canopy/soil mixture, NDVI/SAVI/EVI, optical noise, cloud contamination and missing acquisitions.
+- Separate model-facing `ObservationDataset` and evaluator-facing `GroundTruth`; this is an API separation, not a security boundary.
+- Field-group and chronological split helpers; config/observation hashes and JSON run manifests.
+- Regression/detection metrics, linear-interpolation and persistence NDVI baselines, and a headless Application 10 evaluator.
+- CLI smoke and baseline commands.
 
-## Latest CI
+## Latest verified test run
 
-- Workflow run: https://github.com/Mahdikalantari555/PINN/actions/runs/48563866520
-- Result: **PASS** — RADIANT 19/19 tests; Synthetic PIML Lab 9/9 tests; both packages compile; RADIANT twin smoke and Synthetic Lab smoke pass.
-- CI verifies software behavior only, not crop realism or remote-sensing accuracy.
+- Run: https://github.com/Mahdikalantari555/PINN/actions/runs/48565897092
+- Result: **PASS** — RADIANT 19/19 tests; Synthetic Lab 20/20 tests; package compile checks and RADIANT/Synthetic Lab CLI smoke commands passed.
+- A CI-discovered short-simulation config bug was fixed and regression-tested: a healthy 45-day simulation no longer fails because the default stress window begins later; active stress must overlap the simulation window.
+- Important: this pass was on the combined workflow before CI separation. The new standalone NumPy-only Synthetic Lab workflow must be independently verified.
 
-## Known limitations
+## Scientific limitations and known design gaps
 
-- Crop parameters are illustrative and not calibrated.
-- Water model is a one-layer bucket without drainage below field capacity, capillary rise, runoff routing, irrigation or energy closure.
-- ET0 is a synthetic forcing; no Penman–Monteith calculation is implemented.
-- Phenology is a simplified thermal-time sigmoid, not a crop-specific validated phenology model.
-- Optical sensor is idealized; no SRFs, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR model.
-- Clouds are simulated as contamination but current observation masking still needs a carefully specified QA contract.
-- No spatial coordinates/neighborhood topology, irregular acquisitions, manifests, train/test split API, model registry, learning model, comparison engine or GUI exists.
-- Truth is separated by type/API, not protected by a security boundary; training code must receive only ObservationDataset.
-- Synthetic-to-real transfer and real-world accuracy are not tested.
+- Crop coefficients are illustrative and not calibrated.
+- Water model is a one-layer bucket without drainage below field capacity, capillary rise, irrigation or runoff routing.
+- ET0 is a synthetic forcing; Penman–Monteith and surface energy balance are not implemented.
+- Phenology is a simplified thermal-time sigmoid.
+- Stress masks currently represent configured event exposure, not independently established physiological stress; treatment, response severity and anomaly labels must be separated.
+- Nutrient stress currently has a weak/indirect optical pathway; biomass and canopy/reflectance dynamics need better coupling.
+- Harvest timing is fixed relative to simulation duration.
+- Optical operator is idealized; no SRFs, atmospheric correction, BRDF, PSF, sensor-specific resolution, thermal or SAR model.
+- Clouds are contaminated acquired observations; acquisition mask only represents missingness. A QA/contamination contract is still needed.
+- No spatial coordinates/neighborhood topology, irregular acquisitions, crop/environment holdouts, model registry, trainable neural model, PINN loss, ablation engine, uncertainty calibration or dashboard exists.
+- Current NDVI reconstruction metrics are synthetic baseline diagnostics only. They are not a model comparison or real-world accuracy claim.
+- The generator and future learning models may share assumptions; an independent simulator and misspecified-physics controls are required to avoid inverse crime.
 
 ## Next implementation order
 
-1. Finalize observation QA semantics and dataset manifests/split isolation.
-2. Add metamorphic tests and an independent generator/model contract.
-3. Build first analytical RUE baseline and NDVI reconstruction baseline.
-4. Add phenology-aware anomaly scenario and a conventional anomaly detector.
-5. Only then add trainable neural/PINN variants and loss ablations.
+1. Verify the standalone NumPy-only Synthetic Lab workflow and remove any accidental dependency on the RADIANT/PyTorch environment.
+2. Add metamorphic tests, explicit stress-label semantics, and an independent simulator formulation.
+3. Build a physically auditable analytical RUE baseline and phenology-aware anomaly baseline.
+4. Strengthen NDVI reconstruction evaluation with acquisition-gap strata, edge-gap handling, and multi-seed confidence intervals.
+5. Add trainable conventional neural and physics-informed variants only after the above tests pass.
+6. Implement ET/energy balance and multimodal operators as separate, independently tested modules.
+7. Stabilize headless experiment/result APIs before dashboard work.
 
+## Claim boundary
 
-## Latest verified increment (2026-12-10)
-
-- CI run: https://github.com/Mahdikalantari555/PINN/actions/runs/48564969284 — **PASS**.
-- RADIANT: 19/19 tests; Synthetic PIML Lab: 17/17 tests; compile checks and both CPU smoke commands passed.
-- Added field-group and chronological split helpers, deterministic config/observation hashes and run manifests.
-- Added regression/detection metrics and linear-interpolation/persistence NDVI reconstruction baselines.
-- Added a headless Application 10 evaluation adapter. Predictors receive only the observation view; latent NDVI and missingness truth are accessed only for scoring.
-- Cloud contamination remains in acquired observations; missing acquisitions are masked. Cloud/missing masks are retained separately in evaluation truth.
-- This remains a small synthetic software benchmark. No trainable neural model, PINN loss, multimodal sensor model, or real-world validation has been implemented.
+The current package supports **software validation and controlled synthetic demonstrations only**. It does not establish physical validity, sensor fidelity, crop-stress accuracy, or synthetic-to-real transfer.

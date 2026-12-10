@@ -1,8 +1,9 @@
 """Transparent analytical RUE baseline for synthetic biomass estimation.
 
 The fAPAR-from-NDVI mapping is an empirical proxy, not a universal law.
-This baseline intentionally omits explicit senescence, harvest and stress
-responses; its purpose is a transparent comparator, not a complete crop model.
+This baseline uses simple temperature and bucket-water limitation factors, but
+omits nutrient response, explicit senescence and harvest. It is a transparent
+comparator, not a complete or calibrated crop model.
 """
 from __future__ import annotations
 import numpy as np
@@ -20,7 +21,7 @@ def estimate_rue_biomass(observations, *, rue_g_mj: float = 2.5,
                          root_depth_mm: float = 1000.0,
                          temperature_optimum_c: float = 29.0,
                          temperature_width_c: float = 11.0) -> tuple[np.ndarray, np.ndarray]:
-    """Estimate biomass from optical observations and radiation only.
+    """Estimate biomass from optical observations and meteorological forcing.
 
     Inputs are the model-facing ObservationDataset. Output arrays have shape
     [field, pixel, day]. Missing NDVI is linearly interpolated in time, so this

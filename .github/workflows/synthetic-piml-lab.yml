@@ -45,6 +45,8 @@ jobs:
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-baseline.json
       - name: NDVI contiguous-gap benchmark smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli ndvi-gap-benchmark --fields 2 --pixels 4 --days 90 --gap-lengths 1 5 10
+      - name: Phenology anomaly baseline smoke
+        run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli phenology-anomaly --fields 2 --pixels 8 --days 120 --threshold 3.0
       - name: RUE biomass baseline smoke
         run: PYTHONPATH=scratch python -m synthetic_piml_lab.cli rue-baseline --fields 3 --pixels 8 --days 120 --seed 42 --manifest /tmp/synthetic-lab-rue.json
       - name: Independent twin cross-generator smoke

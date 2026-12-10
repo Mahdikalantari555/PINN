@@ -7,11 +7,13 @@ This remains a simplified PIML prototype, not a fully mechanistic PINN.
 """
 from __future__ import annotations
 
+from dataclasses import replace
 import numpy as np
+from .independent_twin import generate_independent_twin
 from .metrics import regression_metrics
 from .physics import root_zone_bucket_step
 from .reconstruction import linear_interpolation_ndvi
-from .simulator import CROP_PARAMETERS
+from .simulator import CROP_PARAMETERS, SimulationConfig, generate_dataset
 
 
 def _feature_arrays(bundle):
@@ -183,4 +185,74 @@ def compare_growth_generalization(training_bundle, same_generator_validation_bun
         "cross_generator": cross_generator,
         "interpretation": "If in-domain succeeds but independent-twin validation fails, the dominant issue is generator/domain shift rather than only optimization.",
         "claim_boundary": "synthetic-only; no real crop validation",
+    }
+
+
+
+def evaluate_growth_seed_sweep(config: SimulationConfig, train_seeds,
+                               validation_seeds, *, epochs: int = 25) -> dict:
+    """Evaluate matched NN/PIML across paired train seeds and held-out seeds.
+
+    Each fold reports both same-generator and independent-generator validation.
+    The aggregate is a small-sample diagnostic; use more folds for inference.
+    """
+    train = tuple(int(seed) for seed in train_seeds)
+    validation = tuple(int(seed) for seed in validation_seeds)
+    if not train or not validation or len(train) != len(validation):
+        raise ValueError("train_seeds and validation_seeds must be non-empty and equal length")
+    if len(set(train)) != len(train) or len(set(validation)) != len(validation):
+        raise ValueError("seed lists must contain unique integers")
+    if set(train) & set(validation):
+        raise ValueError("training and validation seeds must be disjoint")
+    if epochs < 1:
+        raise ValueError("epochs must be positive")
+
+    folds = []
+    metric_values = {
+        condition: {model: {metric: [] for metric in ("rmse", "mae", "bias", "r2")}
+                    for model in ("nn", "pinn")}
+        for condition in ("in_domain", "cross_generator")
+    }
+    for train_seed, validation_seed in zip(train, validation):
+        training = generate_dataset(replace(config, seed=train_seed))
+        in_domain_validation = generate_dataset(replace(config, seed=validation_seed))
+        twin_validation = generate_independent_twin(replace(config, seed=validation_seed))
+        fold = compare_growth_generalization(
+            training, in_domain_validation, twin_validation,
+            epochs=epochs, seed=train_seed)
+        folds.append({
+            "train_seed": train_seed,
+            "validation_seed": validation_seed,
+            "in_domain": fold["in_domain"],
+            "cross_generator": fold["cross_generator"],
+        })
+        for condition in ("in_domain", "cross_generator"):
+            for model in ("nn", "pinn"):
+                metrics = fold[condition]["models"][model]["metrics"]
+                for metric in metric_values[condition][model]:
+                    value = metrics.get(metric)
+                    if value is not None and np.isfinite(value):
+                        metric_values[condition][model][metric].append(float(value))
+
+    aggregate = {}
+    for condition, model_results in metric_values.items():
+        aggregate[condition] = {}
+        for model, metrics in model_results.items():
+            aggregate[condition][model] = {
+                name: {
+                    "mean": float(np.mean(values)) if values else None,
+                    "std": float(np.std(values, ddof=1)) if len(values) > 1 else 0.0 if values else None,
+                    "n_folds": len(values),
+                }
+                for name, values in metrics.items()
+            }
+    return {
+        "application": "04_rue_informed_growth",
+        "protocol": "paired_multiseed_nn_piml_in_domain_and_independent_generator",
+        "train_seeds": list(train),
+        "validation_seeds": list(validation),
+        "epochs": int(epochs),
+        "folds": folds,
+        "aggregate": aggregate,
+        "claim_boundary": "synthetic-only; small-sample robustness diagnostic, not real crop validation",
     }

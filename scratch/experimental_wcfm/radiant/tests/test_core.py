@@ -90,6 +90,18 @@ def test_process_step_finite_bounded_under_extreme_forcing():
     assert torch.max(torch.abs(diag["water_balance_error_mm"])).item() < 1e-4
 
 
+def test_senescence_transfers_biomass_into_dead_pool():
+    raw=torch.zeros(2,17)
+    traits=decode_traits(raw)
+    state=initial_state(torch.zeros(2,4),traits)
+    weather=torch.tensor([[18.,12.,28.,20.,2.,3.],[18.,12.,28.,20.,2.,3.]])
+    nxt,diag=process_step(state,weather,traits)
+    expected=state[...,0]+state[...,6]+diag["growth"]-diag["residue_decay"]
+    assert torch.allclose(nxt[...,0]+nxt[...,6],expected,atol=1e-4)
+    assert torch.max(torch.abs(diag["biomass_balance_error"])).item() < 1e-4
+    assert torch.all(diag["senescence"] >= 0)
+
+
 def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss():
     raw=torch.zeros(2,17)
     traits=decode_traits(raw)
@@ -100,6 +112,7 @@ def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss()
     events[0,0]=1.0  # planting: event marker only, no instantaneous biomass loss
     events[1,1]=1.0  # canopy removal
     changed,diag=process_step(state,weather,traits,events)
+    assert torch.max(torch.abs(diag["event_mass_balance_error"])).item() < 1e-4
     assert torch.allclose(changed[0,0],baseline[0,0],atol=1e-6)
     assert torch.allclose(changed[0,6],baseline[0,6],atol=1e-6)
     before=baseline[1,0]

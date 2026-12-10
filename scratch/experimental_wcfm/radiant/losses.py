@@ -72,8 +72,8 @@ def _masked_mean(values,mask):
 
 def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,target_mask=None):
     """Compute separately named losses; no target-derived METRIC/ET branch exists."""
-    w={"observation":1.0,"sar":1.0,"dynamics":.1,"prior":1e-3,"events":1e-3,
-       "residual":.1,"contamination":.05,"forecast":.1}
+    w={"observation":1.0,"sar":1.0,"dynamics":.0,"prior":1e-3,"events":1e-3,
+       "residual":.1,"contamination":.05,"masked_observation":0.0}
     if weights: w.update(weights)
     device=output.states.device; losses={}
     if output.optical_prediction is not None:

@@ -137,3 +137,12 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Latest Synthetic Lab NumPy workflow [48625786988](https://github.com/Mahdikalantari555/PINN/actions/runs/48625786988) — **PASS**, 90 passed / 2 skipped; static audit 0 HIGH, 1 MEDIUM, 0 waived; compile and all CLI smokes passed.
 - Latest trainable CPU workflow [48625787081](https://github.com/Mahdikalantari555/PINN/actions/runs/48625787081) — **PASS**; static physics audit, trainable tests, compile, CPU training, cross-crop transfer, paired three-arm falsification and wrong-sign control all passed.
 - These workflows establish software integrity only. They do not validate actual HLS QA arrays, FVC accuracy, physical validity, or synthetic-to-real transfer.
+
+## HLS L30/S30 band-role and measurement contract — 2026-12-10
+
+- Added `scratch/synthetic_piml_lab/hls_contract.py` and `Research/physics_registry/hls_band_contract.md`.
+- Encodes common NBAR mappings and protects product-specific code collisions (e.g. L30 B05 vs S30 B05; L30 B11 vs S30 B11).
+- Separates NBAR surface reflectance, TOA reflectance and L30 TOA brightness temperature; records wavelength ranges, BRDF/bandpass adjustment flags, source scale and fill values.
+- NumPy CI [48626743713](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743713) — **PASS**, 94 passed / 2 skipped; compile and all CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
+- PyTorch CPU CI [48626743653](https://github.com/Mahdikalantari555/PINN/actions/runs/48626743653) — **PASS**; trainable tests, CPU training, cross-crop transfer and both physics falsification smokes passed.
+- Boundary: metadata contract and synthetic unit tests only. No actual KSC Zarr aliases, scene metadata, scaling or reflectance arrays were read.

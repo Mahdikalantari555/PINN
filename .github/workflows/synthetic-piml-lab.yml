@@ -36,7 +36,7 @@ jobs:
       - name: Install minimal CPU dependencies
         run: python -m pip install --disable-pip-version-check numpy pytest
       - name: Static physics-integrity audit for optical proxy evaluator
-        run: python scratch/audit/physics_audit.py scratch/synthetic_piml_lab/fapar_calibration.py --fail-on HIGH
+        run: python scratch/audit/physics_audit.py scratch/synthetic_piml_lab/fapar_calibration.py scratch/synthetic_piml_lab/soil_unmixing.py --fail-on HIGH
       - name: Run synthetic lab tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/synthetic_piml_lab/tests
       - name: Compile synthetic lab

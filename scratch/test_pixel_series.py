@@ -8,9 +8,13 @@ def _fake_zarr():
     dates=np.array(["2020-01-01","2020-01-11"],dtype="datetime64[D]")
     l30=np.zeros((2,7,5,5),dtype=np.float32)
     s30=np.zeros((2,10,5,5),dtype=np.float32)
-    for arr in (l30,s30):
-        arr[:,2,:,:]=0.1
-        arr[:,3,:,:]=0.5
+    red=np.linspace(.05,.20,25,dtype=np.float32).reshape(5,5)
+    nir=np.linspace(.30,.70,25,dtype=np.float32).reshape(5,5)
+    for ti in range(2):
+        l30[ti,2,:,:]=red*(1+.01*ti)
+        l30[ti,3,:,:]=nir*(1+.005*ti)
+        s30[ti,2,:,:]=1.02*l30[ti,2,:,:]+.001
+        s30[ti,3,:,:]=.98*l30[ti,3,:,:]+.01
     lf=np.zeros((2,5,5),dtype=np.uint8)
     sf=np.zeros((2,5,5),dtype=np.uint8)
     sf[1,0,0]=2  # cloud bit
@@ -24,10 +28,15 @@ def test_pixel_cube_extracts_valid_pixels_and_merges_same_day_sensors(monkeypatc
     z=_fake_zarr()
     monkeypatch.setattr(pixel_series,"field_mask",lambda *a,**k: np.ones((5,5),dtype=bool))
     cube=pixel_series.extract_field_pixel_cube(z,None,erode_m=0,min_valid_observations=2,
-                                                grid_shape=(5,5))
+                                                grid_shape=(5,5),calibration_end_date="2020-01-11",
+                                                min_calibration_pairs=20)
     assert cube["ndvi"].shape==(2,25)
     assert cube["evi2"].shape==(2,25)
     assert cube["metadata"]["n_pixels_retained"]==25
+    harmonization=cube["metadata"]["sensor_harmonization"]
+    assert harmonization["s30_enabled"] is True
+    assert harmonization["fits"]["red"]["n_pairs"]==25
+    assert harmonization["fits"]["nir"]["n_pairs"]==25
     assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
     assert cube["metadata"]["valid_observations_per_pixel"]["median"]==2.0
     assert np.isfinite(cube["evi2"]).all()
@@ -41,3 +50,15 @@ def test_pixel_cube_fails_on_invalid_reflectance_scale(monkeypatch):
     monkeypatch.setattr(pixel_series,"field_mask",lambda *a,**k: np.ones((5,5),dtype=bool))
     with pytest.raises(ValueError,match="scale"):
         pixel_series.extract_field_pixel_cube(z,None,grid_shape=(5,5),reflectance_scale=0)
+
+
+
+def test_pixel_cube_excludes_s30_when_training_overlap_is_unavailable(monkeypatch):
+    z=_fake_zarr()
+    monkeypatch.setattr(pixel_series,"field_mask",lambda *a,**k: np.ones((5,5),dtype=bool))
+    cube=pixel_series.extract_field_pixel_cube(z,None,erode_m=0,min_valid_observations=2,
+        grid_shape=(5,5),calibration_end_date="2020-01-01",min_calibration_pairs=20)
+    audit=cube["metadata"]["sensor_harmonization"]
+    assert audit["s30_enabled"] is False
+    assert cube["metadata"]["sensor_date_counts"]["L30"]==2
+    assert cube["valid_count"].max()==1

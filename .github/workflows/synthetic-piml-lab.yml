@@ -12,6 +12,8 @@ on:
       - "scratch/test_field_timeseries.py"
       - "scratch/test_d2_d8_harness.py"
       - "scratch/d2_d8_harness.py"
+      - "scratch/a2_agdd_baseline.py"
+      - "scratch/test_a2_agdd_baseline.py"
       - "scratch/local_tools/stage1_tensor.py"
       - "scratch/local_tools/field_timeseries.py"
       - "scratch/synthetic_piml_lab/stage0_pixel_audit.py"
@@ -65,7 +67,7 @@ jobs:
       - name: Run Stage-0 fixture contract tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage0_fixture.py scratch/test_stage0_pixel_audit.py
       - name: Run Stage-1 and diagnostic input contract tests
-        run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage1_tensor.py scratch/test_local_pipeline.py scratch/test_field_timeseries.py scratch/test_d2_d8_harness.py
+        run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage1_tensor.py scratch/test_local_pipeline.py scratch/test_field_timeseries.py scratch/test_d2_d8_harness.py scratch/test_a2_agdd_baseline.py
       - name: Compile changed local pipeline modules
         run: python -m py_compile scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py scratch/local_tools/run_local_pipeline.py scratch/synthetic_piml_lab/stage0_pixel_audit.py
       - name: Compile synthetic lab

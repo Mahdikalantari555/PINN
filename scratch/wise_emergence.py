@@ -26,8 +26,8 @@ def _local_poly_daily(dates, values, *, max_window_days=45, min_samples=4, degre
     values=np.asarray(values,float)
     if dates.ndim!=1 or values.ndim!=1 or len(dates)!=len(values) or len(values)<min_samples:
         raise ValueError("WISE requires aligned one-dimensional dates/values and enough observations")
-    if np.isnat(dates).any() or not np.isfinite(values).all():
-        raise ValueError("WISE input dates and values must be valid and finite")
+    if np.isnat(dates).any() or np.isinf(values).any() or np.isfinite(values).sum()<min_samples:
+        raise ValueError("WISE input dates must be valid and observations must contain enough finite values")
     order=np.argsort(dates); dates=dates[order]; values=values[order]
     day=(dates-dates[0]).astype(int)
     if np.any(np.diff(day)<=0): raise ValueError("WISE dates must be unique")
@@ -128,7 +128,7 @@ def _local_poly_daily_matrix(dates, values, *, max_window_days=45, min_samples=4
             b=np.einsum("mi,mp,mp->pi",X,w,np.nan_to_num(yy),optimize=True)
             A+=1e-10*eye[None,:,:]
             coef=np.full((npx,deg+1),np.nan)
-            coef[eligible]=np.linalg.solve(A[eligible],b[eligible])
+            coef[eligible]=np.linalg.solve(A[eligible],b[eligible,:,None])[:,:,0]
             return coef
         coef=solve(valid)
         residual=yy-(X@np.nan_to_num(coef).T)
@@ -184,7 +184,7 @@ def detect_greenups_matrix(dates, ndvi_matrix, **kwargs):
             if confirm-last<min_sep: continue
             candidates=dc[(dc<confirm)&(dc>max(last,0))]
             if not len(candidates): continue
-            green=int(candidates[0])
+            green=int(candidates[-1])
             if green<7 or not np.isfinite(v[green-7:green+1]).all(): continue
             if np.mean(v[green-6:green+1])<=np.mean(v[green-7:green]): continue
             pos=np.maximum(m[green:confirm+1],0.0)

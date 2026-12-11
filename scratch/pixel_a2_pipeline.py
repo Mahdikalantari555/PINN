@@ -8,7 +8,7 @@ from pathlib import Path
 import numpy as np
 
 sys.path.insert(0,str(Path(__file__).resolve().parent))
-from wise_emergence import detect_greenups_matrix
+from wise_emergence import detect_greenups_matrix, detect_greenups_online_matrix
 from phenology_aligned_baseline import fit_aligned_baseline, score_aligned_baseline
 
 
@@ -17,7 +17,8 @@ def _year_of(dates):
 
 
 def _records_for_pixel(dates, ndvi, evi2, anchors, daily_dates, daily_agdd,
-                       *, min_observations=8, max_cycle_days=365):
+                       *, min_observations=8, max_cycle_days=365,
+                       confirmations=None, require_confirmation=False):
     years=sorted(anchors)
     records={"doy":{},"dae":{},"agdd":{}}
     anchor_dates={y:anchors[y] for y in years if not np.isnat(anchors[y])}
@@ -35,6 +36,10 @@ def _records_for_pixel(dates, ndvi, evi2, anchors, daily_dates, daily_agdd,
         cycle_end=anchor+np.timedelta64(max_cycle_days,"D")
         if next_anchors: cycle_end=min(cycle_end,min(next_anchors))
         idx=np.flatnonzero((dates>=anchor)&(dates<cycle_end)&np.isfinite(evi2))
+        if require_confirmation:
+            confirmation=(confirmations or {}).get(str(y),np.datetime64("NaT","D"))
+            if np.isnat(confirmation): continue
+            idx=idx[dates[idx]>=confirmation]
         if len(idx)<min_observations: continue
         obs_dates=dates[idx]
         dae=(obs_dates-anchor).astype("timedelta64[D]").astype(float)
@@ -52,7 +57,8 @@ def _records_for_pixel(dates, ndvi, evi2, anchors, daily_dates, daily_agdd,
 
 
 def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
-                  min_observations=8,min_training_years=3,max_cycle_days=365):
+                  min_observations=8,min_training_years=3,max_cycle_days=365,
+                  anchor_mode="retrospective_wise"):
     with np.load(cube_path,allow_pickle=False) as z:
         dates=z["dates"].astype("datetime64[D]")
         pixel_rc=z["pixel_rc"]
@@ -79,6 +85,8 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
         raise ValueError(f"field {field_id}: cumulative AGDD must be non-negative and monotonic")
     if dates[0]<daily_dates[0] or dates[-1]>daily_dates[-1]:
         raise ValueError(f"field {field_id}: pixel observation dates extend outside the Stage-1 weather axis")
+    if anchor_mode not in {"retrospective_wise","online_trailing"}:
+        raise ValueError("anchor_mode must be retrospective_wise or online_trailing")
     years=sorted(set(_year_of(dates).tolist()))
     test=str(test_year)
     train=[y for y in years if int(y)<int(test_year)]
@@ -92,7 +100,9 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
     for year in years:
         idx=np.flatnonzero(_year_of(dates)==year)
         if len(idx)<4: continue
-        result=detect_greenups_matrix(dates[idx],ndvi[idx,:])
+        detector=(detect_greenups_matrix if anchor_mode=="retrospective_wise"
+                  else detect_greenups_online_matrix)
+        result=detector(dates[idx],ndvi[idx,:])
         candidate_events[year]=result["events_by_pixel"]
         event_counts[year]=int(sum(len(events) for events in result["events_by_pixel"]))
         multi_event_pixels[year]=int(sum(len(events)>1 for events in result["events_by_pixel"]))
@@ -103,7 +113,9 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
                 anchor_meta[year][px]={"greenup_date":chosen["greenup_date"],
                                        "confirmation_date":chosen["confirmation_date"],
                                        "momentum":float(chosen["momentum"]),
-                                       "semantics":"remote_sensing_greenup_proxy_not_verified_emergence"}
+                                       "semantics":chosen.get("anchor_semantics",
+                                           "remote_sensing_greenup_proxy_not_verified_emergence"),
+                                       "anchor_mode":anchor_mode}
 
     n_dates,n_pixels=ev.shape
     out={name:np.full((n_dates,n_pixels),np.nan,dtype=np.float32)
@@ -112,8 +124,13 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
     skipped={"no_test_year_anchor":0,"insufficient_training_cycles":0,"baseline_or_ou_fit":0}
     for px in range(n_pixels):
         px_anchors={y:anchors[y][px] for y in years}
+        px_confirmations={y:(np.datetime64(anchor_meta[y][px]["confirmation_date"],"D")
+                             if anchor_meta[y][px] is not None else np.datetime64("NaT","D"))
+                          for y in years}
         recs=_records_for_pixel(dates,ndvi[:,px],ev[:,px],px_anchors,daily_dates,daily_agdd,
-                                min_observations=min_observations,max_cycle_days=max_cycle_days)
+                                min_observations=min_observations,max_cycle_days=max_cycle_days,
+                                confirmations=px_confirmations,
+                                require_confirmation=(anchor_mode=="online_trailing"))
         for alignment in ("doy","dae","agdd"):
             records=recs[alignment]
             train_available=[y for y in train if y in records]
@@ -154,7 +171,8 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
             "multi_event_pixels":multi_event_pixels,
             "score_coverage":score_coverage,"skipped":skipped,
             "candidate_events":candidate_events,"anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
-            "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
+            "anchor_metadata":anchor_meta,"training_years":train,"test_year":test,
+            "anchor_mode":anchor_mode}
 
 
 def _sha256(path):
@@ -191,7 +209,7 @@ def validate_inputs(pixel_dir,tensor_path):
 
 
 def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observations=8,
-        min_training_years=3,max_cycle_days=365):
+        min_training_years=3,max_cycle_days=365,anchor_mode="retrospective_wise"):
     pixel_dir=Path(pixel_dir); tensor_path=Path(tensor_path)
     provenance=validate_inputs(pixel_dir,tensor_path)
     out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
@@ -206,7 +224,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             result=process_field(cube,arrays,fid,test_year=test_year,
                                  min_observations=min_observations,
                                  min_training_years=min_training_years,
-                                 max_cycle_days=max_cycle_days)
+                                 max_cycle_days=max_cycle_days,anchor_mode=anchor_mode)
             path=out/f"field_{fid}_a2_scores.npz"
             np.savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
                 score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
@@ -228,8 +246,8 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                               "event_counts":result["event_counts"],"multi_event_pixels":result["multi_event_pixels"],
                               "score_coverage":result["score_coverage"],
                               "skipped":result["skipped"],"n_pixels":int(len(result["pixel_rc"])),
-                              "training_years":result["training_years"],"test_year":result["test_year"],
-                              "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
+                              "training_years":result["training_years"],"test_year":result["test_year"],"anchor_mode":result["anchor_mode"],
+                              "anchor_semantics":"remote-sensing green-up proxy; not verified emergence"})
     n_agdd_scored=sum(x["score_coverage"]["agdd"]["pixels"] for x in summaries)
     n_agdd_total=sum(x["score_coverage"]["agdd"]["total_pixels"] for x in summaries)
     n_fields_scored=sum(x["score_coverage"]["agdd"]["pixels"]>0 for x in summaries)
@@ -243,7 +261,9 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
               "alignments":{"doy":"multi-year DOY raw residual z-score (primary)",
                             "dae":"multi-year DAE raw residual z-score (primary); OU innovation (extension)",
                             "agdd":"multi-year AGDD raw residual z-score (primary); OU innovation (extension)"},
-              "temporal_mode":"retrospective_full_calendar_year_wise_anchor; not an online early-warning run",
+              "temporal_mode":("retrospective_full_calendar_year_wise_anchor; not online"
+                               if anchor_mode=="retrospective_wise"
+                               else "past_only_trailing_polynomial_anchor; scores begin at confirmation"),
               "claim_level":"synthetic-tested method pipeline; WISE anchor transfer and archive outputs not validated"}
     (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     return manifest
@@ -254,12 +274,13 @@ def main(argv=None):
     ap.add_argument("--pixel-dir",required=True); ap.add_argument("--tensor",required=True)
     ap.add_argument("--out-dir",required=True); ap.add_argument("--test-year",type=int,default=2025)
     ap.add_argument("--fields",default=None); ap.add_argument("--min-observations",type=int,default=8)
+    ap.add_argument("--anchor-mode",choices=("retrospective_wise","online_trailing"),default="retrospective_wise")
     ap.add_argument("--min-training-years",type=int,default=3); ap.add_argument("--max-cycle-days",type=int,default=365)
     a=ap.parse_args(argv)
     fields=None if not a.fields else [int(x) for x in a.fields.split(",")]
     try: result=run(a.pixel_dir,a.tensor,a.out_dir,test_year=a.test_year,fields=fields,
                     min_observations=a.min_observations,min_training_years=a.min_training_years,
-                    max_cycle_days=a.max_cycle_days)
+                    max_cycle_days=a.max_cycle_days,anchor_mode=a.anchor_mode)
     except Exception as exc:
         print(f"[FATAL] {type(exc).__name__}: {exc}",file=sys.stderr); return 2
     print(json.dumps({"fields":len(result["fields"]),"manifest":str(Path(a.out_dir)/"pixel_a2_manifest.json")},indent=2))

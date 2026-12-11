@@ -74,6 +74,29 @@ def validate_stage0_report(report):
                     )
 
 
+def _verify_artifact(path, expected_sha256=None, *, label="artifact", nonempty=True):
+    path = Path(path)
+    if not path.is_file():
+        raise RuntimeError(f"ARTIFACT_MISSING: {label}: {path}")
+    if nonempty and path.stat().st_size <= 0:
+        raise RuntimeError(f"ARTIFACT_EMPTY: {label}: {path}")
+    actual = _sha256(path)
+    if expected_sha256 and actual != expected_sha256:
+        raise RuntimeError(f"ARTIFACT_HASH_MISMATCH: {label}: {path}")
+    return {"path": str(path), "sha256": actual, "size_bytes": int(path.stat().st_size)}
+
+
+def verify_field_artifacts(out_dir, records, *, file_key="file", hash_key="sha256", label="field"):
+    verified = []
+    for record in records:
+        name = record.get(file_key)
+        digest = record.get(hash_key)
+        if not name or not digest:
+            raise RuntimeError(f"ARTIFACT_MANIFEST_INCOMPLETE: {label} record lacks file/hash")
+        verified.append(_verify_artifact(Path(out_dir) / name, digest, label=f"{label}:{name}"))
+    return verified
+
+
 def validate_output_location(out_dir, inputs):
     """Reject output paths that overlap any declared source input."""
     out_dir = Path(out_dir).expanduser().resolve()
@@ -124,6 +147,9 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
                                          calibration_end_date=f"{a2_test_year}-01-01")
     if not pixel_manifest.get("read_only") or len(pixel_manifest.get("fields", [])) != expected_fields:
         raise RuntimeError("pixel-level extraction manifest is incomplete or not read-only")
+    pixel_manifest_path = pixel_dir / "pixel_series_manifest.json"
+    pixel_artifacts = verify_field_artifacts(pixel_dir, pixel_manifest["fields"], label="pixel-series")
+    pixel_manifest_artifact = _verify_artifact(pixel_manifest_path, label="pixel-series manifest")
     ts_dir = out_dir / "timeseries"
     field_timeseries.main(["--zarr", str(zarr), "--roi", str(roi), "--erode-m", str(erode_m), "--out-dir", str(ts_dir)])
     csv_path, provenance_path = ts_dir / "field_timeseries.csv", ts_dir / "run_manifest.json"
@@ -132,11 +158,19 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     provenance = json.loads(provenance_path.read_text(encoding="utf-8"))
     if provenance.get("csv_sha256") != _sha256(csv_path) or int(provenance.get("n_rows", 0)) <= 0:
         raise RuntimeError("field-timeseries output is empty or provenance hash/row count is invalid")
+    field_csv_artifact = _verify_artifact(csv_path, provenance.get("csv_sha256"), label="field-timeseries CSV")
+    field_summary_artifact = _verify_artifact(
+        ts_dir / "field_summary.csv", provenance.get("summary_sha256"), label="field-timeseries summary CSV"
+    )
+    provenance_artifact = _verify_artifact(provenance_path, label="field-timeseries provenance")
     tensor_dir = out_dir / "stage1_tensor"
     manifest = stage1_tensor.build(csv_path, weather_dir, tensor_dir, fields=None, expected_fields=expected_fields)
     tensor_path = tensor_dir / "tensor.npz"
     if not tensor_path.is_file() or manifest.get("output_sha256") != _sha256(tensor_path):
         raise RuntimeError("Stage-1 tensor missing or output hash mismatch")
+    tensor_manifest_path = tensor_dir / "tensor_manifest.json"
+    tensor_manifest_artifact = _verify_artifact(tensor_manifest_path, label="Stage-1 manifest")
+    tensor_qa_artifact = _verify_artifact(tensor_dir / "tensor_qa.md", label="Stage-1 QA")
     with np.load(tensor_path, allow_pickle=False) as arrays:
         if "fields" not in arrays or len(arrays["fields"]) != expected_fields:
             raise RuntimeError("tensor field dimension does not match expected_fields")
@@ -148,6 +182,21 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     a2_dir = out_dir / "pixel_a2"
     a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year, anchor_mode=a2_anchor_mode)
     a2_status = a2_manifest.get("status", "unknown")
+    if len(a2_manifest.get("fields", [])) != expected_fields:
+        raise RuntimeError("A2 manifest field count does not match expected_fields")
+    a2_artifacts = []
+    for field in a2_manifest["fields"]:
+        a2_artifacts.extend(verify_field_artifacts(
+            a2_dir, [field], label=f"A2 scores field {field.get('field')}"
+        ))
+        diagnostics = field.get("diagnostics_file")
+        diagnostics_sha = field.get("diagnostics_sha256")
+        if not diagnostics or not diagnostics_sha:
+            raise RuntimeError(f"ARTIFACT_MANIFEST_INCOMPLETE: A2 diagnostics field {field.get('field')}")
+        a2_artifacts.append(_verify_artifact(
+            a2_dir / diagnostics, diagnostics_sha, label=f"A2 diagnostics field {field.get('field')}"
+        ))
+    a2_manifest_artifact = _verify_artifact(a2_dir / "pixel_a2_manifest.json", label="A2 manifest")
     review_path = out_dir / "pixel_a2_review.md"
     atomic_write_text(review_path, pixel_a2_review.render(pixel_manifest,a2_manifest))
     summary = {
@@ -157,6 +206,12 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "archive": str(archive), "zarr": str(zarr), "roi": str(roi), "weather_dir": str(weather_dir),
         "expected_fields": expected_fields, "stage0_report": str(stage0_path),
         "pixel_series_manifest": str(pixel_dir / "pixel_series_manifest.json"),
+        "pixel_series_artifacts": pixel_artifacts,
+        "pixel_series_manifest_sha256": pixel_manifest_artifact["sha256"],
+        "field_timeseries_artifacts": [field_csv_artifact, field_summary_artifact, provenance_artifact],
+        "stage1_artifacts": [tensor_manifest_artifact, tensor_qa_artifact],
+        "a2_artifacts": a2_artifacts,
+        "a2_manifest_sha256": a2_manifest_artifact["sha256"],
         "pixel_fields": len(pixel_manifest["fields"]),
         "pixel_a2_manifest": str(a2_dir / "pixel_a2_manifest.json"),
         "pixel_a2_review": str(review_path),

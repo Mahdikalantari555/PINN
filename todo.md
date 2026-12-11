@@ -22,17 +22,17 @@
 2. [x] CI py_compile and 9 preflight tests pass; full CI run 48739960272 is green.
 3. [ ] Add direct preflight tests for malformed ROI, missing weather manifests, Zarr missing arrays/grid mismatch and Stage-0 rejection using temporary fixtures/mocks.
 4. [x] Add preflight tests/compile step to the CPU workflow and verify YAML/path filters in the passing CI run.
-5. [x] Add source/output path-overlap guard to run_local_pipeline.py and regression tests (CI-verified). [ ] Still harden rerun/overwrite semantics, atomic summary/manifest writes and stale-artifact handling.
-6. [x] Full CPU CI passed: https://github.com/Mahdikalantari555/PINN/actions/runs/48739960272 (112+2 skipped; 25+1 skipped; 68; 9 preflight). [ ] Keep real-data acceptance separate.
+5. [x] Add source/output path-overlap guard, atomic top-level reports and non-empty output-directory rejection (CI-verified). [ ] Extend atomic writes to all stage outputs and add complete artifact inventory checks.
+6. [x] Full CPU CI passed: https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435 (112+2 skipped; 25+1 skipped; 70 Stage-1/runner; 15 preflight). [ ] Keep real-data acceptance separate.
 7. [x] Add the preflight command and readiness boundary to Research/43_A2_AGDD_DAE_Prototype.md. [ ] Expand environment/dependency setup and real-run acceptance checklist.
 8. [ ] Owner-only: execute preflight on the real MPC archive; fix every blocker; then run retrospective WISE in a fresh output directory and online trailing in a separate directory. Do not fabricate these results or commit private data.
 9. [ ] Review anchor coverage, sensor calibration support, AGDD units/coverage, one-cycle-per-year assumption, finite held-out scores and archive acceptance. Keep scientific verdict NOT_EVALUATED until registered review.
 10. [ ] Update openspec/changes/real-mpc-readiness/tasks.md, todo.md and done.md with verified outcomes. If stopping, leave the exact next action here.
 
-**CI checkpoint 2026-12-11:** run 48739960272 passed: 112 Synthetic Lab tests (+2 skipped), 25 Stage-0 tests (+1 skipped), 68 Stage-1/runner tests, 9 preflight tests, compile checks and CPU smoke steps. First two CI attempts exposed an import-path bug and missing pytest/mock-indexing defects; all were fixed and the final run passed. **Known limitation:** only mocked/fixture inputs were exercised; the repository still has no access to the owner's local MPC archive, Zarr, GeoJSON or weather files.
+**CI checkpoint 2026-12-11:** latest run 48740640435 passed: 112 Synthetic Lab tests (+2 skipped), 25 Stage-0 tests (+1 skipped), 70 Stage-1/runner tests, 15 preflight tests, compile checks and CPU smoke steps. Earlier CI runs exposed import-path, assertion, mock-indexing and fixture-contract defects; all were fixed and the latest run passed. **Known limitation:** only mocked/fixture inputs were exercised; the repository still has no access to the owner's local MPC archive, Zarr, GeoJSON or weather files.
 
-11. [ ] Add direct preflight tests for malformed GeoJSON, missing weather manifests, missing Zarr arrays/grid mismatch and Stage-0 rejection.
-12. [ ] Finish P1.3–P1.6: atomic runner writes, safe reruns/resume, stale artifact detection, bounded memory and disk-space diagnostics.
+11. [x] Add direct preflight tests for malformed/valid ROI, missing weather manifests, missing Zarr arrays/grid mismatch and Stage-0 rejection; CI run 48740640435 passes.
+12. [ ] Finish P1.3–P1.6: extend atomic writes to every stage artifact, complete artifact inventory/hash verification, bounded-memory and disk-space diagnostics.
 
 ---
 

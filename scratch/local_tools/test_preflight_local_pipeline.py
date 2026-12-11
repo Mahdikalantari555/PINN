@@ -223,6 +223,8 @@ class _GeoFrame:
         self.geometry = _Geometry(valid=valid)
         self["OGC_FID"] = _Series(ids)
         self.crs = crs
+    def __len__(self):
+        return len(self.OGC_FID.values)
     def __setitem__(self, key, value):
         setattr(self, key, value)
     def __getitem__(self, key):

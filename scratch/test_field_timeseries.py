@@ -30,8 +30,9 @@ def test_field_timeseries_main_extracts_both_sensors_and_writes_provenance(tmp_p
     z = _mock_zarr()
     roi = pd.DataFrame({"OGC_FID": [184], "geometry": ["mock-polygon"]})
     monkeypatch.setattr(ft, "open_zarr", lambda path: z)
+    monkeypatch.setattr(ft, "validate_zarr_grid", lambda zarr: (5, 5))
     monkeypatch.setattr(ft, "load_roi", lambda path: roi)
-    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m: np.ones((5, 5), dtype=bool))
+    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m, shape: np.ones(shape, dtype=bool))
 
     assert ft.main(["--zarr", "mock.zarr", "--roi", "mock.geojson",
                     "--out-dir", str(tmp_path)]) == 0
@@ -53,8 +54,26 @@ def test_field_timeseries_refuses_empty_extraction(tmp_path, monkeypatch):
     roi = pd.DataFrame({"OGC_FID": [184], "geometry": ["mock-polygon"]})
     monkeypatch.setattr(ft, "open_zarr", lambda path: z)
     monkeypatch.setattr(ft, "load_roi", lambda path: roi)
-    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m: np.zeros((5, 5), dtype=bool))
+    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m, shape: np.zeros(shape, dtype=bool))
     import pytest
     with pytest.raises(SystemExit, match="No field time-series rows were extracted"):
         ft.main(["--zarr", "mock.zarr", "--roi", "mock.geojson",
                  "--out-dir", str(tmp_path)])
+
+
+def test_validate_zarr_grid_rejects_spatial_shape_drift():
+    from local_tools.common import validate_zarr_grid
+
+    class Array:
+        def __init__(self, shape):
+            self.shape = shape
+        def __len__(self):
+            return self.shape[0]
+
+    z = {
+        "L30": {"data": Array((2, 7, 99, 164)), "fmask": Array((2, 99, 164)), "time": [1, 2]},
+        "S30": {"data": Array((2, 10, 99, 164)), "fmask": Array((2, 99, 164)), "time": [1, 2]},
+    }
+    import pytest
+    with pytest.raises(ValueError, match="differs from the audited grid"):
+        validate_zarr_grid(z)

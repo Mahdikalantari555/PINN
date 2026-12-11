@@ -66,13 +66,13 @@ The integrated local pipeline now writes:
 - `pixel_a2/field_<id>_a2_scores.npz`
 - `pixel_a2/field_<id>_a2_diagnostics.json`
 
-The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. They are not yet a validated map product.
+The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. Pixel cubes, tensor inputs, score arrays and anchor diagnostics are SHA256-checked or recorded in manifests. They are not yet a validated map product.
 
 ## 5. Synthetic verification
 
-The implementation at commit `8544cbd96fb97372a43c787bd15954471fe50cd9` passed GitHub Actions run [48722351736](https://github.com/Mahdikalantari555/PINN/actions/runs/48722351736):
+The implementation passed GitHub Actions run [48722623292](https://github.com/Mahdikalantari555/PINN/actions/runs/48722623292), on commit `4f74de83dc9e367842d83703a4fd9232fef00911`:
 
-- Stage-1 and diagnostic contracts: 47 passed.
+- Stage-1 and diagnostic contracts: 49 passed.
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
 - All subsequent CPU smoke steps completed successfully.

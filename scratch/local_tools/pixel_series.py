@@ -36,7 +36,7 @@ def _robust_affine(source,target,*,min_pairs=CALIBRATION_MIN_PAIRS,max_iter=6):
     valid=np.isfinite(x)&np.isfinite(y)
     x=x[valid]; y=y[valid]
     if len(x)<min_pairs:
-        return None
+        return {"status":"insufficient_pairs","n_pairs":int(len(x))}
     X=np.column_stack((x,np.ones_like(x)))
     beta=np.linalg.lstsq(X,y,rcond=None)[0]
     for _ in range(max_iter):
@@ -56,10 +56,13 @@ def _robust_affine(source,target,*,min_pairs=CALIBRATION_MIN_PAIRS,max_iter=6):
     mae=float(np.mean(np.abs(residual)))
     bias=float(np.mean(residual))
     slope,intercept=map(float,beta)
-    if not (CALIBRATION_SLOPE_BOUNDS[0]<=slope<=CALIBRATION_SLOPE_BOUNDS[1]) or not np.isfinite(rmse) or rmse>CALIBRATION_MAX_RMSE:
-        return None
-    return {"slope":slope,"intercept":intercept,"n_pairs":int(len(x)),
-            "rmse":rmse,"mae":mae,"bias":bias}
+    metrics={"slope":slope,"intercept":intercept,"n_pairs":int(len(x)),
+             "rmse":rmse,"mae":mae,"bias":bias}
+    if not (CALIBRATION_SLOPE_BOUNDS[0]<=slope<=CALIBRATION_SLOPE_BOUNDS[1]):
+        return {"status":"rejected_slope",**metrics}
+    if not np.isfinite(rmse) or rmse>CALIBRATION_MAX_RMSE:
+        return {"status":"rejected_rmse",**metrics}
+    return {"status":"accepted",**metrics}
 
 
 def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observations=8,
@@ -132,7 +135,7 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             fit=_robust_affine(np.concatenate(src),np.concatenate(dst),min_pairs=min_calibration_pairs)
         calibration[band]=fit
 
-    s30_enabled=all(calibration[b] is not None for b in ("red","nir"))
+    s30_enabled=all(calibration[b]["status"]=="accepted" for b in ("red","nir"))
     if s30_enabled:
         for band in ("red","nir"):
             fit=calibration[band]
@@ -189,6 +192,7 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
                 "sensor_date_counts":{s:int(len(v["dates"])) for s,v in sensor_records.items()},
                 "sensor_harmonization":{"reference":"L30","calibration_cutoff":str(cutoff),
                     "s30_enabled":bool(s30_enabled),"fits":calibration,
+                    "n_training_dual_dates":int(len(train_common)),
                     "method":"same-day same-pixel Huber affine S30-to-L30 fit on training dates only",
                     "min_pairs":int(min_calibration_pairs),"slope_bounds":list(CALIBRATION_SLOPE_BOUNDS),
                     "max_rmse":CALIBRATION_MAX_RMSE,

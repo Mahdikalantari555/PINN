@@ -57,7 +57,7 @@ jobs:
           path: ~/.cache/pip
           key: ${{ runner.os }}-synthetic-lab-py311-v1
       - name: Install minimal CPU dependencies
-        run: python -m pip install --disable-pip-version-check numpy pytest rasterio pandas
+        run: python -m pip install --disable-pip-version-check numpy scipy pytest rasterio pandas
       - name: Static physics-integrity audit for optical proxy evaluator
         run: python scratch/audit/physics_audit.py scratch/synthetic_piml_lab/fapar_calibration.py scratch/synthetic_piml_lab/soil_unmixing.py --fail-on HIGH
       - name: Run synthetic lab tests

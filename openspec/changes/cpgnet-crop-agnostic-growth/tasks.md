@@ -21,7 +21,7 @@
 - [x] Candidate differentiable process kernel with explicit units and no silent physical defaults.
 - [x] Data-only and cycle-free / cycle-aware / cycle-dependent comparator modes.
 - [x] CPU unit tests for shapes, masks, gradients, missing forcings, irregular intervals and causal prefix.
-- [ ] Independent code/scientific audit and physics-integrity audit.
+- [x] Static physics audit and C1–C5 runtime contract in CI (run 48879644353: 0 findings; 19 tests passed).\n- [ ] Independent read-only physics-auditor review and scientific approval.
 
 ## M4 — Benchmark
 - [x] Four-way synthetic comparison and five-seed exploratory report.

@@ -16,6 +16,8 @@ on:
       - "scratch/test_wise_emergence.py"
       - "scratch/test_pixel_series.py"
       - "scratch/test_pixel_a2_pipeline.py"
+      - "scratch/test_pixel_a2_review.py"
+      - "scratch/local_tools/pixel_a2_review.py"
       - "scratch/phenology_aligned_baseline.py"
       - "scratch/wise_emergence.py"
       - "scratch/pixel_a2_pipeline.py"
@@ -99,7 +101,7 @@ jobs:
       - name: Run Stage-1 and diagnostic input contract tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage1_tensor.py scratch/test_local_pipeline.py scratch/test_field_timeseries.py scratch/test_d2_d8_harness.py scratch/test_a2_agdd_baseline.py scratch/test_phenology_aligned_baseline.py scratch/test_wise_emergence.py scratch/test_pixel_series.py scratch/test_pixel_a2_pipeline.py
       - name: Compile changed local pipeline modules
-        run: python -m py_compile scratch/phenology_aligned_baseline.py scratch/wise_emergence.py scratch/pixel_a2_pipeline.py scratch/local_tools/pixel_series.py scratch/local_tools/run_local_pipeline.py scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py
+        run: python -m py_compile scratch/phenology_aligned_baseline.py scratch/wise_emergence.py scratch/pixel_a2_pipeline.py scratch/local_tools/pixel_series.py scratch/local_tools/pixel_a2_review.py scratch/local_tools/run_local_pipeline.py scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py
       - name: Compile synthetic lab
         run: python -m compileall -q scratch/synthetic_piml_lab
       - name: Deterministic simulator smoke

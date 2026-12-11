@@ -16,7 +16,7 @@
 - [ ] Expand event catalogue (cutting, harvest, dormancy, evergreen/weak seasonality) and test event-vs-anomaly separation.
 
 ## M3 — Model core
-- [x] Sensor-aware masked encoder and interval-aware GRU transition.\n- [x] Read-only HLS L30/S30 Zarr group extractor with QA masks, ROI pixel chunk selection and same-day fusion.\n- [x] Array-level HLS/S1 chunk adapter with same-day fusion semantics and single application of interval forcing.
+- [x] Sensor-aware masked encoder and interval-aware GRU transition.\n- [x] Read-only HLS L30/S30 Zarr group extractor with QA masks, ROI pixel chunk selection and same-day fusion.\n- [x] Sentinel-1 RTC linear Gamma-nought VV/VH array adapter with explicit metadata contract, quality masking and dB/ratio features.\n- [x] Array-level HLS/S1 chunk adapter with same-day fusion semantics and single application of interval forcing.
 - [x] Latent state proxies, phenology head and anomaly ranking output.
 - [x] Candidate differentiable process kernel with explicit units and no silent physical defaults.
 - [x] Data-only and cycle-free / cycle-aware / cycle-dependent comparator modes.

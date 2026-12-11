@@ -18,7 +18,7 @@ try:
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                        evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file,
+                        evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
                         qa_invalid, rendvi, savi, utc_now, write_json)
 
 

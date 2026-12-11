@@ -17,6 +17,8 @@ def _mock_zarr(n_pixels=25):
     for bands, arr in ((ft.L30_BANDS, l30), (ft.S30_BANDS, s30)):
         arr[:, bands.index("red")] = 0.1
         arr[:, bands.index("nir08")] = 0.5
+        if "nir08a" in bands:
+            arr[:, bands.index("nir08a")] = 0.5
         arr[:, bands.index("swir16")] = 0.2
     l30[:, ft.L30_BANDS.index("lwir11")] = 0.3
     s30[:, ft.S30_BANDS.index("rededge06")] = 0.3

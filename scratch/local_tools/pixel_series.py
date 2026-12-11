@@ -80,6 +80,11 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             counts[di,good]+=1
     valid_counts=np.sum(counts>0,axis=0)
     keep=valid_counts>=int(min_valid_observations)
+    gap_days=np.diff(dates.astype("datetime64[D]").astype(int))
+    cadence={"median_revisit_days":float(np.median(gap_days)) if len(gap_days) else None,
+             "p90_revisit_days":float(np.percentile(gap_days,90)) if len(gap_days) else None,
+             "max_revisit_days":int(np.max(gap_days)) if len(gap_days) else None,
+             "fraction_gaps_over_45d":float(np.mean(gap_days>45)) if len(gap_days) else None}
     if int(keep.sum())<9:
         raise ValueError(f"only {int(keep.sum())} pixels have >= {min_valid_observations} valid observations")
     ndvi=np.divide(ndvi_sum,counts,out=np.full(shape,np.nan),where=counts>0).astype(np.float32)[:,keep]
@@ -89,8 +94,12 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             "pixel_rc":rc,"pixel_id":(rc[:,0].astype(np.int32)*grid_shape[1]+rc[:,1]),
             "ndvi":ndvi,"evi2":ev,"valid_count":counts[:,keep],
             "metadata":{"n_pixels_roi":int(len(rr)),"n_pixels_retained":int(keep.sum()),
-                        "n_dates":int(len(dates)),"erode_m":float(erode_m),
-                        "reflectance_scale":float(reflectance_scale),
+                        "n_dates":int(len(dates)),"cadence":cadence,
+                        "valid_observations_per_pixel":{"q05":float(np.percentile(valid_counts[keep],5)),
+                                                        "median":float(np.median(valid_counts[keep])),
+                                                        "q95":float(np.percentile(valid_counts[keep],95))},
+                        "sensor_date_counts":{s:int(len(v[2])) for s,v in sensor_records.items()},
+                        "erode_m":float(erode_m),"reflectance_scale":float(reflectance_scale),
                         "index_definition":"NDVI=(NIR-RED)/(NIR+RED); EVI2=2.5*(NIR-RED)/(NIR+2.4*RED+1)",
                         "same_day_sensor_merge":"arithmetic mean over valid L30/S30 pixel observations",
                         "qa":"exclude Fmask fill, cloud, cloud-adjacent, shadow, snow and water",

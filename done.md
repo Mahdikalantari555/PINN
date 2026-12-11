@@ -197,3 +197,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Follow-up hardening: preflight now validates Zarr optical band counts, data/Fmask dimensional agreement, Fmask grid alignment, and strictly increasing unique per-sensor acquisition dates. Resource estimates use the conservative L30+S30 union-date upper bound.
 - The complete atomic-output/artifact-inventory/resource-estimate pass passed CPU CI [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274): Synthetic Lab 112 passed / 2 skipped; Stage-0 25 passed / 1 skipped; Stage-1/runner 72 passed; preflight 15 passed; compile and CPU smoke passed.
 - Additional Zarr time-axis/Fmask-grid tests were committed after that run; a final CI pass for the latest branch head remains required.
+
+- Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. Includes strict Zarr time-axis uniqueness and Fmask-grid regression tests.

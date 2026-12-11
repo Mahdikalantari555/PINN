@@ -32,7 +32,8 @@ def test_process_field_runs_pixelwise_doy_dae_agdd_arms(tmp_path, monkeypatch):
     result=pipeline.process_field(cube,arrays,184,test_year=2025)
     assert result["fit_counts"]=={"doy":1,"dae":1,"agdd":1}
     assert np.isfinite(result["score_agdd"]).any()
-    assert np.nanmedian(result["residual_agdd"][-5:]) < np.nanmedian(result["residual_agdd"][:5])
+    heldout=np.flatnonzero(np.array([str(d)[:4]=="2025" for d in result["dates"]]))
+    assert np.nanmedian(result["residual_agdd"][heldout[-5:]]) < np.nanmedian(result["residual_agdd"][heldout[:5]])
 
 
 def test_process_field_rejects_nonmonotonic_weather_axis(tmp_path,monkeypatch):

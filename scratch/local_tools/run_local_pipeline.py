@@ -55,7 +55,7 @@ def validate_stage0_report(report):
                     )
 
 
-def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0, a2_test_year=2025):
+def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0, a2_test_year=2025, a2_anchor_mode="retrospective_wise"):
     from synthetic_piml_lab.stage0_pixel_audit import audit
     from local_tools import field_timeseries, stage1_tensor, pixel_series
     import pixel_a2_pipeline
@@ -106,7 +106,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
                 if prefix + key not in arrays or arrays[prefix + key].size == 0:
                     raise RuntimeError(f"tensor missing/empty array: {prefix + key}")
     a2_dir = out_dir / "pixel_a2"
-    a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year)
+    a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year, anchor_mode=a2_anchor_mode)
     a2_status = a2_manifest.get("status", "unknown")
     summary = {
         "status": "completed_review_required",
@@ -118,6 +118,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "pixel_fields": len(pixel_manifest["fields"]),
         "pixel_a2_manifest": str(a2_dir / "pixel_a2_manifest.json"),
         "pixel_a2_status": a2_status,
+        "pixel_a2_anchor_mode": a2_anchor_mode,
         "pixel_a2_coverage": a2_manifest.get("coverage", {}),
         "pixel_a2_archive_acceptance": a2_manifest.get("archive_acceptance", "NOT_REPORTED"),
         "pixel_a2_agdd_fits": sum(x["fit_counts"]["agdd"] for x in a2_manifest["fields"]),
@@ -143,9 +144,10 @@ def main(argv=None):
     ap.add_argument("--expected-fields", type=int, default=32)
     ap.add_argument("--erode-m", type=float, default=60.0)
     ap.add_argument("--a2-test-year", type=int, default=2025)
+    ap.add_argument("--a2-anchor-mode", choices=("retrospective_wise", "online_trailing"), default="retrospective_wise")
     args = ap.parse_args(argv)
     try:
-        result = run_pipeline(args.archive, args.zarr, args.roi, args.weather_dir, args.out_dir, args.expected_fields, args.erode_m, args.a2_test_year)
+        result = run_pipeline(args.archive, args.zarr, args.roi, args.weather_dir, args.out_dir, args.expected_fields, args.erode_m, args.a2_test_year, args.a2_anchor_mode)
     except Exception as exc:
         print(f"[FATAL] {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

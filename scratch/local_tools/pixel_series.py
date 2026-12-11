@@ -8,6 +8,7 @@ from pathlib import Path
 import numpy as np
 
 CALIBRATION_MIN_PAIRS = 500
+CALIBRATION_MIN_DUAL_DATES = 5
 CALIBRATION_SLOPE_BOUNDS = (0.5, 1.5)
 CALIBRATION_MAX_RMSE = 0.05
 
@@ -67,7 +68,8 @@ def _robust_affine(source,target,*,min_pairs=CALIBRATION_MIN_PAIRS,max_iter=6):
 
 def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observations=8,
                              grid_shape=None, reflectance_scale=1.0,
-                             calibration_end_date="2025-01-01",min_calibration_pairs=CALIBRATION_MIN_PAIRS):
+                             calibration_end_date="2025-01-01",min_calibration_pairs=CALIBRATION_MIN_PAIRS,
+                             min_calibration_dates=CALIBRATION_MIN_DUAL_DATES):
     """Extract pixel indices after training-period S30-to-L30 red/NIR harmonization.
 
     S30 is mapped to the L30 reflectance domain using same-day, same-pixel clear
@@ -79,6 +81,7 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
     cutoff=np.datetime64(calibration_end_date,"D")
     if np.isnat(cutoff): raise ValueError("calibration_end_date must be a valid date")
     if min_calibration_pairs<20: raise ValueError("min_calibration_pairs must be >= 20")
+    if min_calibration_dates<1: raise ValueError("min_calibration_dates must be >= 1")
     if grid_shape is None: grid_shape=validate_zarr_grid(z)
     mask=field_mask(geometry,erode_m=erode_m,shape=grid_shape)
     rr,cc=np.where(mask)
@@ -130,10 +133,14 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             if valid.any():
                 src.append(obs["S30"][band][i,valid])
                 dst.append(obs["L30"][band][i,valid])
-        if src:
+        pair_count=int(sum(len(part) for part in src))
+        if len(train_common)<min_calibration_dates:
+            fit={"status":"insufficient_dates","n_pairs":pair_count,"n_dates":int(len(train_common))}
+        elif src:
             fit=_robust_affine(np.concatenate(src),np.concatenate(dst),min_pairs=min_calibration_pairs)
+            fit["n_dates"]=int(len(train_common))
         else:
-            fit={"status":"insufficient_pairs","n_pairs":0}
+            fit={"status":"insufficient_pairs","n_pairs":0,"n_dates":int(len(train_common))}
         calibration[band]=fit
 
     seasonal_residuals={}
@@ -216,7 +223,8 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
                     "n_training_dual_dates":int(len(train_common)),
                     "seasonal_residuals_by_year":seasonal_residuals,
                     "method":"same-day same-pixel Huber affine S30-to-L30 fit on training dates only",
-                    "min_pairs":int(min_calibration_pairs),"slope_bounds":list(CALIBRATION_SLOPE_BOUNDS),
+                    "min_pairs":int(min_calibration_pairs),"min_dual_dates":int(min_calibration_dates),
+                    "slope_bounds":list(CALIBRATION_SLOPE_BOUNDS),
                     "max_rmse":CALIBRATION_MAX_RMSE,
                     "fallback":"exclude S30 when either band fit lacks support or fails plausibility"},
                 "erode_m":float(erode_m),"reflectance_scale":float(reflectance_scale),
@@ -240,7 +248,8 @@ def build(zarr_path,roi_path,out_dir,*,fields=None,erode_m=60.0,min_valid_observ
                                       min_valid_observations=min_valid_observations,
                                       grid_shape=grid,reflectance_scale=reflectance_scale,
                                       calibration_end_date=calibration_end_date,
-                                      min_calibration_pairs=min_calibration_pairs)
+                                      min_calibration_pairs=min_calibration_pairs,
+                                      min_calibration_dates=min_calibration_dates)
         path=out/f"field_{fid}_pixels.npz"
         np.savez_compressed(path,dates=cube["dates"],pixel_rc=cube["pixel_rc"],
                             pixel_id=cube["pixel_id"],ndvi=cube["ndvi"],evi2=cube["evi2"],

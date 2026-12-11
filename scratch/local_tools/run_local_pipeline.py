@@ -55,7 +55,7 @@ def validate_stage0_report(report):
                     )
 
 
-def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0):
+def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0, a2_test_year=2025):
     from synthetic_piml_lab.stage0_pixel_audit import audit
     from local_tools import field_timeseries, stage1_tensor, pixel_series
     import pixel_a2_pipeline
@@ -105,11 +105,11 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
                 if prefix + key not in arrays or arrays[prefix + key].size == 0:
                     raise RuntimeError(f"tensor missing/empty array: {prefix + key}")
     a2_dir = out_dir / "pixel_a2"
-    a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=2025)
+    a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year)
     a2_status = a2_manifest.get("status", "unknown")
     summary = {
         "status": "success",
-        "claim_level": "Stage-0/Stage-1 input integrity only; no model or stress validation",
+        "claim_level": "Stage-0/Stage-1 integrity plus synthetic-tested pixel A1/A2 diagnostics; no archive validation or stress claim",
         "archive": str(archive), "zarr": str(zarr), "roi": str(roi), "weather_dir": str(weather_dir),
         "expected_fields": expected_fields, "stage0_report": str(stage0_path),
         "pixel_series_manifest": str(pixel_dir / "pixel_series_manifest.json"),
@@ -134,9 +134,10 @@ def main(argv=None):
     ap.add_argument("--out-dir", default="scratch/results/local_run")
     ap.add_argument("--expected-fields", type=int, default=32)
     ap.add_argument("--erode-m", type=float, default=60.0)
+    ap.add_argument("--a2-test-year", type=int, default=2025)
     args = ap.parse_args(argv)
     try:
-        result = run_pipeline(args.archive, args.zarr, args.roi, args.weather_dir, args.out_dir, args.expected_fields, args.erode_m)
+        result = run_pipeline(args.archive, args.zarr, args.roi, args.weather_dir, args.out_dir, args.expected_fields, args.erode_m, args.a2_test_year)
     except Exception as exc:
         print(f"[FATAL] {type(exc).__name__}: {exc}", file=sys.stderr)
         return 2

@@ -134,8 +134,12 @@ GeoJSON field identities/geometries, the audited HLS Zarr grid, the Stage-0
 source/Zarr comparison, and all four Stage-1 weather manifests before pixel
 extraction begins.
 
-Initial command (run from the repository root after activating the project
-environment):
+Environment and command (run from the repository root on the workstation):
+
+    micromamba activate geo
+    python -c "import numpy, zarr, rasterio, geopandas, xarray, pandas, scipy; print(\"geospatial environment OK\")"
+
+Then run preflight:
 
     python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --report scratch/results/preflight/preflight.json
 
@@ -145,9 +149,9 @@ blocked report includes the error class and message when a report path was
 provided. The command does not download data, create pixel cubes, train models,
 or alter the archive.
 
-**Status:** initial implementation and mocked contract tests pass CPU CI on branch
-codex/real-data-readiness (run 48739960272). The command is ready for a cautious
+**Status:** initial implementation and expanded mocked contract tests pass CPU CI on branch
+codex/real-data-readiness (run 48740640435: 15 preflight tests, 70 Stage-1/runner tests, all other CPU checks green). The command is ready for a cautious
 owner-machine preflight, but actual GeoPandas/Zarr/archive/weather integration is
-not yet verified. Resolve every preflight blocker before invoking the full runner. Preflight
+not yet verified. Stage-0 is an I/O-heavy full archive audit and is currently repeated by the integrated runner after preflight. Resolve every preflight blocker before invoking the full runner. Preflight
 success does not replace the first controlled real-archive run or the mandatory
 A2 anchor/coverage/scientific review.

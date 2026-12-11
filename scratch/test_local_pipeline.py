@@ -74,7 +74,7 @@ def test_runner_fails_before_work_when_weather_manifests_missing(tmp_path):
 def test_stage0_gate_rejects_missing_zarr_comparison():
     import pytest
     with pytest.raises(RuntimeError, match="lacks the requested Zarr/source comparison"):
-        runner.validate_stage0_report({"products": {
+        runner.validate_stage0_report({"read_only": True, "products": {
             p: {"n_scene_dirs": 1, "grid_contract": {},
                 **({"radiometry_metadata": {"n_scenes_with_complete_measure_and_scale": 1},
                     "orbit_pass": {"ascending_rel1": 1}} if p == "S1" else {})}

@@ -84,11 +84,11 @@ python scratch/local_tools/run_local_pipeline.py \
   --a2-test-year 2025
 ```
 
-The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_agdd_fits`, per-year anchor/event coverage and the A2 manifest. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
+The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_agdd_fits`, per-year anchor/event coverage, multi-event pixel counts, finite score coverage and the A2 manifest. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48724803787](https://github.com/Mahdikalantari555/PINN/actions/runs/48724803787), on commit `13f0576a4c4018bfb962f1cbf1921f1570bbc123`:
+The implementation passed GitHub Actions run [48725076156](https://github.com/Mahdikalantari555/PINN/actions/runs/48725076156), on commit `a664d15b8100bece92387513e7cccd4e007ca325`:
 
 - Stage-1 and diagnostic contracts: 51 passed (including separate raw-residual/OU score checks and a phase-shift-only negative control where DAE/AGDD alignment reduces false alarms relative to DOY).
 - Synthetic PIML lab: 112 passed, 2 skipped.
@@ -96,7 +96,7 @@ The implementation passed GitHub Actions run [48724803787](https://github.com/Ma
 - All subsequent CPU smoke steps completed successfully.
 - New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, and the phenology-shift negative control.
 
-This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts and selected-anchor coverage so these can be audited in the first real-archive run.
+This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts, selected-anchor coverage, pixels with multiple events and finite held-out score coverage so these can be audited in the first real-archive run.
 
 ## 6. Acceptance criteria still open
 

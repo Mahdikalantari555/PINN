@@ -1,0 +1,60 @@
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from local_tools import field_timeseries as ft
+
+
+def _mock_zarr(n_pixels=25):
+    h = w = 5
+    times = np.array(["2020-01-05", "2020-01-21"], dtype="datetime64[D]")
+    l30 = np.zeros((2, len(ft.L30_BANDS), h, w), dtype=np.float32)
+    s30 = np.zeros((2, len(ft.S30_BANDS), h, w), dtype=np.float32)
+    for bands, arr in ((ft.L30_BANDS, l30), (ft.S30_BANDS, s30)):
+        arr[:, bands.index("red")] = 0.1
+        arr[:, bands.index("nir08")] = 0.5
+        arr[:, bands.index("swir16")] = 0.2
+    l30[:, ft.L30_BANDS.index("lwir11")] = 0.3
+    s30[:, ft.S30_BANDS.index("rededge06")] = 0.3
+    return {
+        "L30": {"data": l30, "fmask": np.zeros((2, h, w), dtype=np.uint8), "time": times},
+        "S30": {"data": s30, "fmask": np.zeros((2, h, w), dtype=np.uint8), "time": times},
+    }
+
+
+def test_field_timeseries_main_extracts_both_sensors_and_writes_provenance(tmp_path, monkeypatch):
+    z = _mock_zarr()
+    roi = pd.DataFrame({"OGC_FID": [184], "geometry": ["mock-polygon"]})
+    monkeypatch.setattr(ft, "open_zarr", lambda path: z)
+    monkeypatch.setattr(ft, "load_roi", lambda path: roi)
+    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m: np.ones((5, 5), dtype=bool))
+
+    assert ft.main(["--zarr", "mock.zarr", "--roi", "mock.geojson",
+                    "--out-dir", str(tmp_path)]) == 0
+    csv = tmp_path / "field_timeseries.csv"
+    manifest = json.loads((tmp_path / "run_manifest.json").read_text())
+    frame = pd.read_csv(csv)
+    assert len(frame) == 4
+    assert set(frame["sensor"]) == {"L30", "S30"}
+    assert set(frame["field"]) == {184}
+    assert manifest["n_rows"] == 4
+    assert manifest["csv_sha256"]
+    assert manifest["fields"] == [184]
+    assert np.isfinite(frame["SAVI"]).all()
+    assert np.isfinite(frame["NDMI"]).all()
+
+
+def test_field_timeseries_refuses_empty_extraction(tmp_path, monkeypatch):
+    z = _mock_zarr()
+    roi = pd.DataFrame({"OGC_FID": [184], "geometry": ["mock-polygon"]})
+    monkeypatch.setattr(ft, "open_zarr", lambda path: z)
+    monkeypatch.setattr(ft, "load_roi", lambda path: roi)
+    monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m: np.zeros((5, 5), dtype=bool))
+    import pytest
+    with pytest.raises(SystemExit, match="No field time-series rows were extracted"):
+        ft.main(["--zarr", "mock.zarr", "--roi", "mock.geojson",
+                 "--out-dir", str(tmp_path)])

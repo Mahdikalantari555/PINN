@@ -446,10 +446,19 @@ The Zarr's recorded attributes contain only `_ARRAY_DIMENSIONS`; they do not car
 
 ## 20. A2 comparator audit (2026-12-11)
 
-The D7/D8 harness previously labelled its comparator "stage-aligned A2", but its actual formula
-was only a pre-onset magnitude z-score. The registered A2 in Research/06 §8/§15 is a multi-year
-AGDD/DAE-aligned empirical expected-growth baseline with pixel-level residuals; the harness
-contains no such fit and no OU residual model. Code and generated reports now label the existing
-comparator accurately and emit an explicit `NOT_IMPLEMENTED` status. This is a nomenclature and
-evidence-boundary correction; it does not change model scores, frozen thresholds, or the owner
-verdict. A protocol-compliant A2 implementation and new benchmark registration remain open.
+The D7/D8 harness previously labelled its comparator "stage-aligned A2", but its actual
+formula was only a pre-onset magnitude z-score. That legacy comparator remains in D7/D8 and
+AC-20 results remain diagnostic-only.
+
+A separate pixel-level implementation now exists:
+- `scratch/local_tools/pixel_series.py`: QA-aware HLS pixel extraction.
+- `scratch/wise_emergence.py`: vectorized WISE-style green-up candidates.
+- `scratch/phenology_aligned_baseline.py`: distinct DOY, DAE and AGDD multi-year baselines
+  with cross-fitted OU extension.
+- `scratch/pixel_a2_pipeline.py`: held-out per-pixel A1-DOY/A2-DAE/A2-AGDD runner.
+
+This standalone pipeline has passed synthetic CI, but has **not** been executed against the
+actual MPC archive. It is not integrated into D7/D8 AC-20, and no new benchmark has been
+registered. Therefore the historical AC-20 values, frozen thresholds, G2 owner verdict and
+G3 prohibition remain unchanged. See `Research/43_A2_AGDD_DAE_Prototype.md` for the
+implementation boundary and remaining acceptance criteria.

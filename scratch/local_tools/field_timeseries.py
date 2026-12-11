@@ -131,6 +131,11 @@ def main(argv=None):
                             "valid_frac_q05": float(np.percentile(vf, 5)) if vf else None})
             print(f"[ok] field {fid} {sensor}: {len(rows)} scenes")
     df = pd.DataFrame(long_rows)
+    if df.empty:
+        raise SystemExit(
+            "No field time-series rows were extracted. Check ROI/grid alignment, "
+            "erosion distance, Zarr bands, and QA masks; refusing to emit an empty CSV."
+        )
     csv_path = out_dir / "field_timeseries.csv"
     df.to_csv(csv_path, index=False)
     summary_path = out_dir / "field_summary.csv"

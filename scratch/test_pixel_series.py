@@ -104,3 +104,24 @@ def test_sensor_calibration_requires_multiple_training_dual_dates(monkeypatch):
     assert fit["status"]=="insufficient_dates"
     assert fit["n_dates"]==1
     assert cube["metadata"]["sensor_harmonization"]["s30_enabled"] is False
+
+
+
+def test_pixel_series_builder_passes_default_calibration_date_gate(tmp_path,monkeypatch):
+    import pandas as pd
+    z=_fake_zarr()
+    roi_path=tmp_path/"roi.geojson"; roi_path.write_text("{}")
+    monkeypatch.setattr(pixel_series,"open_zarr",lambda path:z)
+    monkeypatch.setattr(pixel_series,"validate_zarr_grid",lambda zarr:(5,5))
+    monkeypatch.setattr(pixel_series,"load_roi",lambda path:pd.DataFrame({
+        "OGC_FID":[184],"geometry":[None]}))
+    captured={}
+    def fake_extract(zarr,geometry,**kwargs):
+        captured.update(kwargs)
+        return {"dates":np.array(["2020-01-01"]),"pixel_rc":np.array([[1,2]],dtype=np.int16),
+            "pixel_id":np.array([7]),"ndvi":np.array([[.4]],dtype=np.float32),
+            "evi2":np.array([[.3]],dtype=np.float32),"valid_count":np.array([[1]],dtype=np.uint8),
+            "metadata":{"n_pixels_retained":1,"n_dates":1}}
+    monkeypatch.setattr(pixel_series,"extract_field_pixel_cube",fake_extract)
+    pixel_series.build(tmp_path/"zarr",roi_path,tmp_path/"out",calibration_end_date="2025-01-01")
+    assert captured["min_calibration_dates"]==pixel_series.CALIBRATION_MIN_DUAL_DATES

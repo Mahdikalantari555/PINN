@@ -11,23 +11,23 @@ Status: **model-core and synthetic harness implemented; physical kernel remains 
 - Differentiable candidate RUE/APAR/temperature process kernel with mandatory explicit units, bounds, reference note and proxy conversion scale.
 - Process-guided transition: physical increment plus learned unresolved-process increment; negative increments are possible.
 - Observation likelihood, process-residual, dynamics and phenology regularization terms.
-- Phenology and anomaly heads; causal-prefix inference.
+- Phenology and anomaly heads; anomaly scores use prequential predictive innovations computed before assimilating the current observation.
 - Missing-observation and missing-forcing masks; incomplete APAR/temperature forcing disables the physical increment for that interval.
 - Synthetic generator with variable periodic behavior, regrowth/harvest-like events, synthetic anomalies, irregular cadence, sensor offsets, observation gaps and missing weather.
 - Data-only cycle-free, hybrid cycle-free, hybrid cycle-aware and cycle-dependent comparator modes.
 
 ## Local verification in the implementation container
 
-- `PYTHONPATH=. pytest -q`: **16 passed**.
-- `python -m cpgnet.benchmark --epochs 3`: finite outputs; loss decreased from 0.3559 to 0.2707 in the recorded run; 6,238 parameters; approximately 0.25 seconds CPU.
+- `PYTHONPATH=. pytest -q`: **17 passed**.
+- `python -m cpgnet.benchmark --epochs 3`: finite outputs; loss decreased from 0.3746 to 0.2988 in the recorded run; 6,239 parameters; approximately 0.25 seconds CPU.
 - Five-seed exploratory comparison, 8 epochs per model, seeds 3/7/17/29/41:
 
 | Variant | Mean synthetic anomaly AUPRC | SD | Mean management-event alarm rate* |
 |---|---:|---:|---:|
-| Data-only cycle-free | 0.2712 | 0.0423 | 0.0186 |
-| Hybrid cycle-free | 0.2938 | 0.0510 | 0.0277 |
-| Hybrid cycle-aware | 0.2766 | 0.0330 | 0.0095 |
-| Cycle-dependent comparator | 0.2606 | 0.0245 | 0.0182 |
+| Data-only cycle-free | 0.2721 | 0.0448 | 0.0186 |
+| Hybrid cycle-free | 0.2952 | 0.0498 | 0.0277 |
+| Hybrid cycle-aware | 0.2763 | 0.0364 | 0.0095 |
+| Cycle-dependent comparator | 0.2601 | 0.0217 | 0.0182 |
 
 *At a per-run threshold set to the 95th percentile of normal synthetic scores. This is a diagnostic of false alarms on simulated management events, not a calibrated operational false-positive rate.
 

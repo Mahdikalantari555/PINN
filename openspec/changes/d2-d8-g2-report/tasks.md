@@ -15,3 +15,4 @@
 - [x] 4.9d Implement a vectorized WISE-style green-up candidate detector and per-pixel A1-DOY/A2-DAE/A2-AGDD runner with held-out year, training-only baseline and no-extrapolation behavior.
 - [ ] 4.9e Validate WISE anchor coverage and cadence on actual KSC/MPC archive; assess crop-domain transfer and one-cycle-per-year assumption.
 - [ ] 4.9f Verify weather units/base temperature and run the complete archive pipeline; register a new benchmark and obtain owner review before any gate/verdict change.
+- [x] 4.9g Draft the separate pixel A1/A2 benchmark protocol; it is a preregistration draft, not an approved G2 gate: `Research/44_Pixel_A1_A2_Benchmark_Protocol.md`.

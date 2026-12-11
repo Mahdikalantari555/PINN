@@ -62,3 +62,19 @@ def test_pixel_cube_excludes_s30_when_training_overlap_is_unavailable(monkeypatc
     assert audit["s30_enabled"] is False
     assert cube["metadata"]["sensor_date_counts"]["L30"]==2
     assert cube["valid_count"].max()==1
+
+
+
+def test_l30_fallback_drops_s30_only_dates_from_axis_and_cadence(monkeypatch):
+    z=_fake_zarr()
+    s30=z["S30"]
+    s30["time"]=np.array(["2020-01-01","2020-01-06","2020-01-11"],dtype="datetime64[D]")
+    s30["data"]=np.concatenate([s30["data"][:1],s30["data"][:1],s30["data"][1:]],axis=0)
+    s30["fmask"]=np.concatenate([s30["fmask"][:1],s30["fmask"][:1],s30["fmask"][1:]],axis=0)
+    monkeypatch.setattr(pixel_series,"field_mask",lambda *a,**k: np.ones((5,5),dtype=bool))
+    cube=pixel_series.extract_field_pixel_cube(z,None,erode_m=0,min_valid_observations=2,
+        grid_shape=(5,5),calibration_end_date="2020-01-01",min_calibration_pairs=20)
+    assert cube["metadata"]["sensor_harmonization"]["s30_enabled"] is False
+    assert cube["dates"].tolist()==["2020-01-01","2020-01-11"]
+    assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
+    assert cube["metadata"]["cadence"]["n_dates_with_valid_pixels"]==2

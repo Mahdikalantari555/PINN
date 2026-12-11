@@ -57,7 +57,7 @@ def validate_stage0_report(report):
 
 def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0, a2_test_year=2025, a2_anchor_mode="retrospective_wise"):
     from synthetic_piml_lab.stage0_pixel_audit import audit
-    from local_tools import field_timeseries, stage1_tensor, pixel_series
+    from local_tools import field_timeseries, stage1_tensor, pixel_series, pixel_a2_review
     import pixel_a2_pipeline
     archive, zarr, roi = [Path(p).expanduser().resolve() for p in (archive, zarr, roi)]
     weather_dir, out_dir = Path(weather_dir).expanduser().resolve(), Path(out_dir).expanduser().resolve()
@@ -108,6 +108,8 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     a2_dir = out_dir / "pixel_a2"
     a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year, anchor_mode=a2_anchor_mode)
     a2_status = a2_manifest.get("status", "unknown")
+    review_path = out_dir / "pixel_a2_review.md"
+    review_path.write_text(pixel_a2_review.render(pixel_manifest,a2_manifest),encoding="utf-8")
     summary = {
         "status": "completed_review_required",
         "execution_status": "success",
@@ -117,6 +119,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "pixel_series_manifest": str(pixel_dir / "pixel_series_manifest.json"),
         "pixel_fields": len(pixel_manifest["fields"]),
         "pixel_a2_manifest": str(a2_dir / "pixel_a2_manifest.json"),
+        "pixel_a2_review": str(review_path),
         "pixel_a2_status": a2_status,
         "pixel_a2_anchor_mode": a2_anchor_mode,
         "pixel_a2_coverage": a2_manifest.get("coverage", {}),

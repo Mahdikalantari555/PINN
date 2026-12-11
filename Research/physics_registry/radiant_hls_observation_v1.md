@@ -1,6 +1,6 @@
 # radiant_hls_observation_v1 — sensor SRF + HLS solar/view geometry
 
-- Status: **researched** (inputs retrieved and validated; one open operator defect, D-ANGLE-1)
+- Status: **researched** (inputs retrieved and validated; D-ANGLE-1 applied with conditions 2026-12-11)
 - Owner / reviewer: implementing agent / independent `physics-auditor` verdict **outstanding**
 - Related model/task: RADIANT optical observation operator (`radiant.observations`, `radiant.model._optical_features`)
 - Last reviewed: 2026-12-11
@@ -221,7 +221,7 @@ normalization angle (only the MTL/NOAA cross-check above exists).
 - Test paths: `scratch/radiant_aux/tests/test_radiant_aux_inputs.py` (9 tests),
   `scratch/experimental_wcfm/radiant/tests/`.
 - Architecture record section: `ARCHITECTURE.md` (RADIANT components, D23).
-- Static/runtime audit result: not yet run for this change.
+- Static/runtime audit result: run 2026-12-11 by the independent `physics-auditor` on `fc289bc` — 0 HIGH in touched files; soil fix and train-only standardization verified independently; verdict **NOT READY** overall (blockers H1 sign criterion, H2 sensor/SRF routing — see Claim boundary).
 - Independent auditor verdict: **outstanding.**
 
 ## Claim boundary and unresolved questions
@@ -234,19 +234,23 @@ normalization angle (only the MTL/NOAA cross-check above exists).
   biophysical state, stress, salinity, water status, or yield. No such data exist
   here.
 - Open blockers:
-  - **D-ANGLE-1 (open).** HLS L30/S30 are NBAR, i.e. normalized to a **nadir view
-    direction**. `radiant/model.py::_optical_features` currently feeds the
-    *observed* VZA (5.6–7.4° in the archive) and observed relative azimuth
-    (46°–120° across dates for the same tile) into the PROSAIL BRDF term. Against
-    an NBAR target this is a model–observation mismatch: the data have had the
-    view-angle effect removed, so the forward model would predict a directional
-    dependence the target does not contain, and the residual would be absorbed by
-    a free parameter. Correct handling: evaluate the operator in NBAR geometry
-    (`tto = 0`, `ψ = 0`, `tts = SZA`, the last being within < 0.5° of the
-    product's tile-mean normalization angle), and keep the observed VZA/VAA/SAA
-    in the token as recorded metadata. This changes a physical operator, so it
-    needs the auditor verdict before implementation; it is **not applied in code yet**.
+  - **D-ANGLE-1 (applied 2026-12-11).** HLS L30/S30 are NBAR, i.e. normalized to a **nadir view direction**. The original mismatch: `radiant/model.py::_optical_features` fed the *observed* VZA (5.6–7.4° in the archive) and observed relative azimuth (46°–120° across dates for the same tile) into the PROSAIL BRDF term, while the product had removed the view-angle effect. Correct handling (applied in the `TokenBatch` builder, `radiant/tokens.py`): evaluate the operator in NBAR geometry (`tto = 0`, `psi = 0`, `tts = SZA` from the per-pixel angle layer; the product's tile-mean normalization angle differs by < 0.5° over this subset — an approximation, recorded). Observed VZA/VAA/SAA are preserved in token metadata as recorded data. Approved with conditions by the independent `physics-auditor` (2026-12-11, verdict NOT READY overall for other blockers): conditions are an NBAR-submanifold (tto=0, psi=0) gate evaluation before unlocking, and labelling the residual c-factor-vs-SAIL difference as operator approximation (BRDF-model error), not emulator error.
   - Primary SRF files not retrieved (mirror used).
+  - **H2 (auditor HIGH, 2026-12-11) — sensor/SRF routing unsound for real
+    training.** `model.py` applies a single optical decoder to all tokens and
+    never consults `sensor_id`/`platform`; the token distinguishes only
+    product (L30/S30), not platform (L8 vs L9, S2A/B/C); S2 emulators are
+    gated at 10 bands while tokens emit the shared 6. Any real wiring done
+    this way applies a wrong SRF to at least one sensor family. Fix design:
+    platform id in the token (from MTL `platform`), per-platform decoder
+    bank, and S2 shared-6-band SRFs gated explicitly. Blocks real-training
+    wiring; not yet implemented.
+  - **Locked deployment constants (auditor M1).** `model.py` fixes
+    `soil_brightness=1.0`, `ant=0`, `alpha=40`, `hspot=0.01` and
+    `psoil=0.5` for every pixel/time; at low LAI soil dominates reflectance,
+    so soil mismatch is absorbed by biased traits. Needs a per-pixel soil
+    trait with bounded prior or a documented sensitivity ablation before
+    any L2 real-data claim.
   - VAA for the same tile flips between ≈275° and ≈106° across dates
     (across-swath orbit drift); this is genuine product content, not a retrieval
     error, and it is exactly why the NBAR treatment in D-ANGLE-1 matters.
@@ -260,5 +264,11 @@ normalization angle (only the MTL/NOAA cross-check above exists).
 - 2026-12-11 (later) — soil parameterization defect fixed: scalar `rsoil0`
   (flat grey soil) replaced by the PROSAIL-standard brightness × dry/wet-mix
   spectrum; the interim 0.9 cap is retracted (it had a counterexample).
-  R0 emulator gates run for all five sensors: **BLOCKED** on unchanged
-  thresholds (see Falsification table).
+  R0 emulator gates run for all five sensors: v1 **BLOCKED** on unchanged
+  thresholds; v2 **passes RMSE/correlation/relMAE**, BLOCKED solely on the
+  unweighted sign criterion (see Falsification table).
+- 2026-12-12 — owner decisions recorded: magnitude-gated sign agreement
+  approved (spec amendment, to implement + re-gate); independent
+  `physics-auditor` verdict on `fc289bc`: **NOT READY** (H1 sign criterion,
+  H2 sensor/SRF routing, M1–M6 recorded above; D-ANGLE-1 approved with
+  conditions). Session closed with training still gate-blocked.

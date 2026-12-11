@@ -106,13 +106,23 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [ ] Resolve global physics-integrity stop: existing HIGH R3 at `scratch/train_residual.py:136`; do not alter unrelated code without scope.
 - [ ] Obtain independent physics-auditor review before any model training/acceptance; targeted RADIANT audit is clean but not independent.
 - [ ] Owner approve scope, spatial groups, embargo, cloud-scene policy, cloud degradation / kill thresholds, SRF artifacts and Stage-1/2 provenance before R0–R5. *(2026-12-10 partial: `Research/41_` records fail-closed scope + group+year-disjoint split only; embargo/cloud policy, thresholds, SRF files, `u2` dossier and MTL incidence remain open — real training stays blocked.)*
-- [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass. *(2026-12-11: executed for all five sensors. v1 BLOCKED on RMSE+gradient; v2 (standardized inputs, hidden 256×3, 300 epochs) PASSES per-band RMSE (max 0.0041), gradient correlation (0.999+) and relMAE (≤0.0091) on unchanged thresholds, but stays BLOCKED solely on the unweighted ≥0.95 sign-agreement sub-criterion (0.751–0.785) — unreachable as implemented: 35% of FD entries are near-zero noise and `ant` has identically zero PROSPECT-5 gradient (ceiling ≈0.933). Needs owner/spec decision; do not lower silently. SRF assets, 632/632 angle assets, per-pixel `TokenBatch` builder and soil-parameterization fix done — `Research/physics_registry/radiant_hls_observation_v1.md`, reports `scratch/results/radiant_r0_optical/{,v2/}`.)*
+- [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass. *(2026-12-11: executed for all five sensors. v1 BLOCKED on RMSE+gradient; v2 (standardized inputs, hidden 256×3, 300 epochs) PASSES per-band RMSE (max 0.0041), gradient correlation (0.999+) and relMAE (≤0.0091) on unchanged thresholds, but stays BLOCKED solely on the unweighted ≥0.95 sign-agreement sub-criterion (0.751–0.785) — unreachable as implemented: 35% of FD entries are near-zero noise and `ant` has identically zero PROSPECT-5 gradient (ceiling ≈0.933). Owner decision 2026-12-12: sign criterion magnitude-gated (count only |ref| ≥ 1e-3); implement + re-gate (v3) pending. SRF assets, 632/632 angle assets, per-pixel `TokenBatch` builder and soil-parameterization fix done — `Research/physics_registry/radiant_hls_observation_v1.md`, reports `scratch/results/radiant_r0_optical/{,v2/}`.)*
 - [ ] Complete R1 water conservation/monotonicity/long-horizon stability/identifiability and R2 signed-event/contamination recovery metrics on disjoint approved twin seeds.
 - [ ] Complete R3 causal invariance, 64-pixel bounded CPU smoke, objective logs/ablation matrix; ask owner to authorize any longer run.
 - [ ] Complete/decide R4 WCM and thermal ablations; thermal remains disabled unless corrected LST+weather contract is approved.
 - [ ] Mount approved, hash-verified real inputs and preregister train/validation/calibration/locked-test spatial-temporal split; compare calendar interpolation and persistence in same harness; demonstrate measurable paired improvement on genuine holdout or reject model. No synthetic result substitutes.
 - [ ] R6 conformal calibration/FDR only after R0–R5 and owner authorization; field claims still require Stage-3 independent labels.
 - [ ] Commit the RADIANT package only after integrity review and scope/gate status are resolved; preserve `81462d8` as the separate prior-work commit.
+
+### 2026-12-12 session-close addendum (open items)
+
+- [ ] Implement magnitude-gated sign agreement in `finite_difference_gradient_correlation` (gate on |ref| ≥ 1e-3; report ungated sign + excluded fraction) + unit test; re-run R0 gates v3.
+- [ ] Resolve auditor H2: platform id in token (MTL `platform`), per-platform decoder bank, S2 shared-6-band SRF reconciliation (6-band tokens vs 10-band S2 emulators).
+- [ ] Resolve auditor M4 token fixes: S30-no-SZA fail-closed, band CRS/transform comparison, FMASK bit handling (bit 0 reserved/cirrus, mask bit 4 snow/ice), explicit `group_ids`, dual-sensor same-day collapse, weather provenance, dead `_pad_sequences` removal.
+- [ ] u2 re-fetch (owner decision 2026-12-12): Stage-1 wind with `wind_speed_unit=ms` + `wind_speed_10m_mean`, provenance recorded, derive u2 = 0.7479 × 10 m daily mean; FAO-56 ET0 cross-check.
+- [ ] Locked `RadiantSplit` manifest draft (defaults train 2020–2023, val 2024, test 2025, `owner_authorized=false`) + same-harness baselines (calendar MAE 0.0191635 recorded in `done.md`).
+- [ ] Commit sign-analysis script + output JSON in `scratch/radiant_aux/` (auditor M5).
+- [ ] Re-run independent `physics-auditor` after all fixes; only then revisit real-training wiring.
 
 ## Hard Guards
 

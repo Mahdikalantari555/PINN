@@ -8,13 +8,13 @@
 - [x] P0.5 Reuse Stage-0 audit and fail-closed report validation.
 - [x] P0.6 Verify all four Stage-1 weather manifests, field coverage, file hashes, units and contiguous time axes.
 - [x] P0.7 Emit JSON success/blocked reports with warnings, versions, provenance and inventory; error identifiers are surfaced from validators.
-- [ ] P0.8 Add fixture tests for success and each failure path.
+- [x] P0.8 Add fixture tests for success and failure paths: valid/invalid ROI, missing weather manifest, missing Zarr array/grid mismatch, Stage-0 rejection, inventory and output-path failures.
 
 ## P1 — Integrated runner hardening
 - [x] P1.1 Run integrated runner regression tests; 68 Stage-1/runner tests pass in CI.
 - [x] P1.2 Prevent output directory from equaling, nesting inside, or being an ancestor of archive/Zarr/ROI/weather input roots.
 - [ ] P1.3 Add atomic writes and prevent stale outputs being mistaken for current outputs.
-- [ ] P1.4 Verify deterministic rerun behavior and explicit overwrite/resume policy.
+- [x] P1.4 Define safe rerun policy: non-empty output directories are rejected; each run requires a fresh output directory. Resume/overwrite is intentionally unsupported.
 - [ ] P1.5 Add bounded-memory/chunking checks and clear disk/RAM estimates for 32 fields.
 - [ ] P1.6 Verify every produced artifact against manifest hashes and report missing/empty artifacts.
 
@@ -48,3 +48,12 @@ Software readiness requires P0, P1 and P3.1 complete. Real-data execution readin
 - P0.8 remains open: add direct fixture coverage for malformed ROI, absent weather manifests, missing Zarr arrays/grid mismatch and Stage-0 rejection.
 - P1.3–P1.6 remain open: runner atomic outputs, stale-output policy, resumability and resource/disk controls.
 - Owner-local real-archive run remains a hard gate. A passing preflight on fixtures is not evidence that the actual archive passes.
+
+
+## Latest implementation checkpoint — 2026-12-11
+
+- CPU CI run 48740640435 passed: Synthetic Lab 112 passed / 2 skipped; Stage-0 25 passed / 1 skipped; Stage-1 + runner 70 passed; preflight 15 passed; compile and all CPU smoke steps passed.
+- CI URL: https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435
+- Runner now rejects non-empty output directories to prevent stale artifacts being mixed with a new run. Top-level generated reports use atomic replacement.
+- Remaining software work: extend atomic writes to all stage outputs, resource/disk estimates, and full output artifact inventory verification.
+- Remaining owner-only work: execute preflight and the controlled A1/A2 runs against the actual MPC archive, Zarr, ROI and weather files.

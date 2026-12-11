@@ -159,12 +159,17 @@ def _mock_preflight_inputs(tmp_path, monkeypatch, weather_field=184):
 
 def test_run_preflight_passes_all_mocked_contracts(tmp_path, monkeypatch):
     archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
-    result = preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+    result = preflight.run_preflight(
+        archive, zarr_path, roi_path, weather_dir, expected_fields=1, output_root=tmp_path / "outputs"
+    )
     assert result["status"] == "preflight_passed"
     assert result["read_only"] is True
     assert result["stage1_fields_verified"] == 1
     assert result["zarr"]["grid_shape"] == [100, 164]
     assert result["archive"]["S1"]["scene_count"] == 1
+    assert result["resources"]["estimated_peak_ram_bytes"] > 0
+    assert result["resources"]["estimated_output_bytes"] > 0
+    assert result["resources"]["free_disk_bytes"] > 0
 
 
 def test_run_preflight_blocks_weather_roi_field_mismatch(tmp_path, monkeypatch):

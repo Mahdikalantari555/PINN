@@ -13,10 +13,10 @@
 ## P1 — Integrated runner hardening
 - [x] P1.1 Run integrated runner regression tests; 68 Stage-1/runner tests pass in CI.
 - [x] P1.2 Prevent output directory from equaling, nesting inside, or being an ancestor of archive/Zarr/ROI/weather input roots.
-- [x] P1.3 Add reusable atomic writers for CSV/JSON/Markdown/NPZ outputs across all stages; stale-output prevention is enforced by requiring an empty output directory. CI run 48742212274 passed before the final Zarr-axis regression additions.
+- [x] P1.3 Add reusable atomic writers for CSV/JSON/Markdown/NPZ outputs across all stages; stale-output prevention is enforced by requiring an empty output directory. CI run 48742539184 passed.
 - [x] P1.4 Define safe rerun policy: non-empty output directories are rejected; each run requires a fresh output directory. Resume/overwrite is intentionally unsupported.
 - [ ] P1.5 Add bounded-memory/chunking checks. [x] Add conservative per-field RAM and output-size estimates plus available-RAM/free-disk diagnostics to preflight; estimates still need validation against actual KSC ROI/Zarr.
-- [x] P1.6 Verify per-field pixel/A2 artifacts against manifest SHA-256, verify stage outputs are non-empty, and emit artifact_inventory.json. CI run 48742212274 passed before the final Zarr-axis regression additions.
+- [x] P1.6 Verify per-field pixel/A2 artifacts against manifest SHA-256, verify stage outputs are non-empty, and emit artifact_inventory.json. CI run 48742539184 passed.
 
 ## P2 — Scientific archive diagnostics (no threshold tuning)
 - [ ] P2.1 Execute first real Stage-0 audit and inspect HLS/S1 inventory, grids, QA, nodata and radiometry.
@@ -68,3 +68,5 @@ Software readiness requires P0, P1 and P3.1 complete. Real-data execution readin
 - CPU CI run 48742036930 was queued/in progress at checkpoint; do not mark this pass green until final conclusion is success.
 
 - Resource estimate correction: use the sum of L30 and S30 acquisition counts as a conservative upper bound for the union date axis, not the larger sensor count.
+
+- Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184): 112 Synthetic Lab passed / 2 skipped; 25 Stage-0 passed / 1 skipped; 72 Stage-1/runner passed; 17 preflight passed; compile and all CPU smoke steps passed.

@@ -125,3 +125,5 @@ Adopted owner preference: use **atomic, logically grouped commits** rather than 
 - Five-seed synthetic results show only a modest, variable AUPRC advantage for hybrid cycle-free; no claim of superiority, real-field skill, or cross-crop transfer.
 - 2025 remains sealed. No MPC adapter or real archive run has been implemented.
 - Main open tasks live in todo.md; implementation evidence in Research/44_CPGNet_Implementation_Report.md; equations and defects in ARCHITECTURE.md.
+
+- Added array-level CPGNet adapter for QA-masked/harmonized HLS and S1 pixel chunks. It aligns irregular acquisitions, applies APAR/temperature interval forcing once per unique date, and emits masks/sensor IDs. It is not a Zarr/ROI/weather loader and does not derive APAR/fAPAR; actual MPC integration remains open.

@@ -10,6 +10,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from wise_emergence import detect_greenups_matrix, detect_greenups_online_matrix
 from phenology_aligned_baseline import fit_aligned_baseline, score_aligned_baseline
+from local_tools.common import atomic_savez_compressed, write_json
 
 
 def _anchor_config(mode):
@@ -254,19 +255,19 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                                  min_training_years=min_training_years,
                                  max_cycle_days=max_cycle_days,anchor_mode=anchor_mode)
             path=out/f"field_{fid}_a2_scores.npz"
-            np.savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
+            atomic_savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
                 score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
                 score_dae_ou=result["score_dae_ou"],score_agdd_ou=result["score_agdd_ou"],
                 residual_doy=result["residual_doy"],residual_dae=result["residual_dae"],
                 residual_agdd=result["residual_agdd"])
             diagnostic_path=out/f"field_{fid}_a2_diagnostics.json"
-            diagnostic_path.write_text(json.dumps({
+            write_json(diagnostic_path, {
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "candidate_events":result["candidate_events"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
                 "event_counts":result["event_counts"],"multi_event_pixels":result["multi_event_pixels"],
                 "score_coverage":result["score_coverage"],
-                "skipped":result["skipped"]},indent=2)+"\n")
+                "skipped":result["skipped"]})
             summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
                               "diagnostics_file":diagnostic_path.name,
                               "diagnostics_sha256":_sha256(diagnostic_path),
@@ -294,7 +295,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                                else "past_only_trailing_polynomial_anchor; scores begin at confirmation"),
               "anchor_config":_anchor_config(anchor_mode),
               "claim_level":"synthetic-tested method pipeline; phenology-anchor transfer and archive outputs not validated"}
-    (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    write_json(out/"pixel_a2_manifest.json", manifest)
     return manifest
 
 

@@ -180,3 +180,22 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Fmask cloud and QA-nodata observations are excluded; masked NaN fills do not leak into valid FVC estimates.
 - NumPy CI [48628496923](https://github.com/Mahdikalantari555/PINN/actions/runs/48628496923): **PASS**, 105 passed / 2 skipped; compile and CLI smokes passed. Static audit 0 HIGH, 1 MEDIUM, 0 waived.
 - This is an interface regression only. The adapter still requires Stage-0 inspection of actual KSC archive metadata before real-data use.
+
+
+## 2026-12-11 — Real MPC readiness hardening (branch `codex/real-data-readiness`)
+
+- Added `scratch/local_tools/preflight_local_pipeline.py` and fixture coverage for archive inventory, ROI validity/CRS/IDs, HLS Zarr arrays/grid, Stage-0 fail-closed checks, four weather manifests and source/output safety.
+- Added atomic output utilities in `scratch/local_tools/common.py` and applied them to field-series CSVs, pixel cubes, Stage-1 NPZ/QA/manifest, A2 score cubes/diagnostics/manifest, and top-level runner reports.
+- Integrated runner now rejects non-empty output directories, checks artifact existence/non-empty size and manifest SHA-256 values, and emits `artifact_inventory.json`.
+- Preflight reports conservative estimated peak RAM/output size plus available RAM/free disk; estimate assumptions still require comparison with actual KSC ROI/Zarr and first controlled run.
+- Converted weather manifest validation's `SystemExit` into a structured preflight blocker.
+- Added OpenSpec `openspec/changes/real-mpc-readiness/`; updated `Research/43_A2_AGDD_DAE_Prototype.md` and `todo.md`.
+- CI baseline [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed before the latest hardening pass. Latest hardening changes still require a fresh green CI run.
+- No real MPC archive was accessed; no A2 scientific validation or readiness claim is made.
+
+
+- Follow-up hardening: preflight now validates Zarr optical band counts, data/Fmask dimensional agreement, Fmask grid alignment, and strictly increasing unique per-sensor acquisition dates. Resource estimates use the conservative L30+S30 union-date upper bound.
+- The complete atomic-output/artifact-inventory/resource-estimate pass passed CPU CI [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274): Synthetic Lab 112 passed / 2 skipped; Stage-0 25 passed / 1 skipped; Stage-1/runner 72 passed; preflight 15 passed; compile and CPU smoke passed.
+- Additional Zarr time-axis/Fmask-grid tests were committed after that run; a final CI pass for the latest branch head remains required.
+
+- Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. Includes strict Zarr time-axis uniqueness and Fmask-grid regression tests.

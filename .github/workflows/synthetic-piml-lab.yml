@@ -42,6 +42,8 @@ on:
       - "scratch/synthetic_piml_lab/stage0_pixel_audit.py"
       - "scratch/local_tools/common.py"
       - "scratch/local_tools/run_local_pipeline.py"
+      - "scratch/local_tools/preflight_local_pipeline.py"
+      - "scratch/local_tools/test_preflight_local_pipeline.py"
       - "scratch/fixtures/stage0_sample/**"
       - ".github/workflows/synthetic-piml-lab.yml"
   pull_request:
@@ -65,6 +67,8 @@ on:
       - "scratch/local_tools/field_timeseries.py"
       - "scratch/local_tools/common.py"
       - "scratch/local_tools/run_local_pipeline.py"
+      - "scratch/local_tools/preflight_local_pipeline.py"
+      - "scratch/local_tools/test_preflight_local_pipeline.py"
       - "scratch/fixtures/stage0_sample/**"
       - ".github/workflows/synthetic-piml-lab.yml"
   workflow_dispatch:
@@ -100,8 +104,10 @@ jobs:
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage0_fixture.py scratch/test_stage0_pixel_audit.py
       - name: Run Stage-1 and diagnostic input contract tests
         run: PYTHONPATH=scratch python -m pytest -q scratch/test_stage1_tensor.py scratch/test_local_pipeline.py scratch/test_field_timeseries.py scratch/test_d2_d8_harness.py scratch/test_a2_agdd_baseline.py scratch/test_phenology_aligned_baseline.py scratch/test_wise_emergence.py scratch/test_pixel_series.py scratch/test_pixel_a2_pipeline.py scratch/test_pixel_a2_review.py
+      - name: Run MPC preflight helper tests
+        run: PYTHONPATH=scratch python -m pytest -q scratch/local_tools/test_preflight_local_pipeline.py
       - name: Compile changed local pipeline modules
-        run: python -m py_compile scratch/phenology_aligned_baseline.py scratch/wise_emergence.py scratch/pixel_a2_pipeline.py scratch/local_tools/pixel_series.py scratch/local_tools/pixel_a2_review.py scratch/local_tools/run_local_pipeline.py scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py
+        run: python -m py_compile scratch/local_tools/preflight_local_pipeline.py scratch/local_tools/test_preflight_local_pipeline.py scratch/phenology_aligned_baseline.py scratch/wise_emergence.py scratch/pixel_a2_pipeline.py scratch/local_tools/pixel_series.py scratch/local_tools/pixel_a2_review.py scratch/local_tools/run_local_pipeline.py scratch/local_tools/field_timeseries.py scratch/local_tools/stage1_tensor.py
       - name: Compile synthetic lab
         run: python -m compileall -q scratch/synthetic_piml_lab
       - name: Deterministic simulator smoke

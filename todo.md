@@ -311,3 +311,6 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Verify HLS extractor against the actual owner Zarr metadata/QA/scene values; no real archive was opened in this environment.
 - [ ] Implement and validate Stage-1 weather manifest alignment and Sentinel-1 RTC file ingestion.
 - [ ] Add owner-machine path/ROI orchestration, then run only after independent physics-auditor approval.
+
+- [ ] Verify actual local S1 RTC Zarr/COG metadata (dtype, scale, offset, NoData, projection and grid) and wire its reader/resampling to the HLS 30 m grid.
+- [ ] Implement Stage-1 weather manifest loader and validate interval coverage/units; APAR/fAPAR operator remains unapproved.

@@ -207,3 +207,14 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Additional Zarr time-axis/Fmask-grid tests were committed after that run; a final CI pass for the latest branch head remains required.
 
 - Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. Includes strict Zarr time-axis uniqueness and Fmask-grid regression tests.
+
+
+## 2026-12-12 — CPGNet model core and synthetic laboratory (software status only)
+
+- [x] Add sensor-aware masked encoder, interval-aware GRU state transition, latent proxy state, continuous phenology head and anomaly ranking output under `cpgnet/`.
+- [x] Add candidate differentiable RUE/APAR kernel with mandatory explicit units, parameter bounds, reference note and fixed proxy conversion scale. **Not approved for real MPC training.**
+- [x] Separate prior prediction from current-observation assimilation; anomaly innovation is computed prequentially before updating the hidden state.
+- [x] Add missing observation/forcing masks, sensor IDs, cycle-free / cycle-aware / cycle-dependent comparator modes and independent NumPy synthetic generator.
+- [x] Add CPU tests and synthetic comparison harness; local verification in the implementation container: 17 passed, compileall passed, CPU smoke benchmark finite.
+- [x] Record five-seed exploratory comparison and scientific limitations in `Research/44_CPGNet_Implementation_Report.md`.
+- **Not completed:** MPC archive adapter, real archive execution, physics-kernel approval, uncertainty/parameter recovery, cross-crop validation. No real-data or stress-accuracy claim is supported.

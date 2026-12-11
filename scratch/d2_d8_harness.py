@@ -632,7 +632,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
     weight is a near-monotone time ramp that cannot discriminate stress from phenology
     shifts (it inflates the phenology-shift negative arm). It is retained for real-field
     evaluation where s_fao56 varies with actual rainfall events.
-    Fits use student-t IRLS + alpha~N(1.0, 0.15). A2 comparator unchanged.
+    Fits use student-t IRLS + alpha~N(1.0, 0.15). legacy magnitude comparator unchanged; protocol A2 (multi-year AGDD/DAE-aligned empirical residual) is not implemented here.
     """
     rng = np.random.default_rng(seed)
     n = 240
@@ -667,7 +667,8 @@ def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
                     truth = np.zeros(n, int)
                     truth[onset] = 1
                 obs = np.clip(obs, 0.011, 0.989)
-                # A2 baseline: z-score of B vs pre-onset mean/std (no physics)
+                # Legacy magnitude-only comparator. This is NOT protocol A2:
+                # no multi-year DOY/AGDD alignment and no OU residual model.
                 pre = obs[:onset]
                 a2 = np.abs(obs - np.mean(pre)) / max(np.std(pre), 1e-6)
                 # PISSM-Full: standardized causal residual from prefix fit
@@ -736,7 +737,8 @@ def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
                    ((thermal_rel == thermal_rel and thermal_rel >= THRESHOLDS["G5_MDM_gain_min"]) or
                     (thermal_gain == thermal_gain and thermal_gain >= -THRESHOLDS["G5_ddelay_max"])))
     return {"rows": rows, "MDM_mad": mad, "seed": seed, "n_trials_per_cell": n_trials,
-            "A2_reference": "B z-score vs pre-onset baseline (stage-aligned comparator)",
+            "A2_reference": "legacy magnitude-only |B - pre-onset mean| / pre-onset std",
+            "A2_protocol_status": "NOT_IMPLEMENTED: this is not multi-year AGDD/DAE-aligned A2 and has no OU residual model; AC-20 comparisons are diagnostic-only, not protocol-compliant",
             "AC20": {"dAUPRC": dauprc, "ddelay_pissm_minus_a2": ddelay,
                      "threshold": {"dAUPRC_min": THRESHOLDS["AC20_dAUPRC_min"],
                                    "ddelay_max": THRESHOLDS["AC20_ddelay_max"]},

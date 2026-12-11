@@ -51,3 +51,13 @@ def test_soil_brightness_is_bounded_per_pixel_and_differentiable():
     assert raw.grad is not None
     assert torch.isfinite(raw.grad[..., 17]).all()
     assert torch.any(raw.grad[..., 17] != 0)
+
+
+def test_c5_split_contract_detects_overlap_and_accepts_disjoint_keys():
+    from scratch.audit.physics_contract import split_disjoint
+    train = {("farm-a", 12, "2023-06-01"), ("farm-b", 4, "2023-06-17")}
+    heldout = {("farm-c", 7, "2025-07-01")}
+    ok, message = split_disjoint(train, heldout)
+    assert ok and "0 overlapping" in message
+    bad, message = split_disjoint(train, {("farm-a", 12, "2023-06-01")})
+    assert not bad and "1 overlapping" in message

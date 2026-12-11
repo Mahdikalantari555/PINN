@@ -136,6 +136,26 @@ def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields):
     }
 
 
+def _write_report_atomic(report_path, payload):
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = report_path.with_name(report_path.name + ".tmp")
+    try:
+        temporary.write_text(payload + "\n", encoding="utf-8")
+        temporary.replace(report_path)
+    finally:
+        if temporary.exists():
+            temporary.unlink()
+
+
+def _validate_report_destination(report_path, inputs):
+    resolved = report_path.expanduser().resolve()
+    for source in inputs:
+        source = source.expanduser().resolve()
+        if source == resolved or source in resolved.parents:
+            raise ValueError(f"REPORT_PATH_OVERLAPS_INPUT: report must be outside source inputs: {source}")
+    return resolved
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", required=True)
@@ -143,27 +163,46 @@ def main(argv=None):
     parser.add_argument("--roi", required=True)
     parser.add_argument("--weather-dir", required=True)
     parser.add_argument("--expected-fields", type=int, default=32)
-    parser.add_argument("--report", help="Optional JSON report path; source inputs remain read-only.")
+    parser.add_argument("--report", help="Optional JSON report path outside all source input roots.")
     args = parser.parse_args(argv)
+
+    archive = Path(args.archive).expanduser().resolve()
+    zarr_path = Path(args.zarr).expanduser().resolve()
+    roi_path = Path(args.roi).expanduser().resolve()
+    weather_dir = Path(args.weather_dir).expanduser().resolve()
+    report_path = None
     try:
         if args.expected_fields < 1:
             raise ValueError("EXPECTED_FIELDS_INVALID: must be >= 1")
-        result = run_preflight(
-            Path(args.archive).expanduser().resolve(), Path(args.zarr).expanduser().resolve(),
-            Path(args.roi).expanduser().resolve(), Path(args.weather_dir).expanduser().resolve(),
-            args.expected_fields,
-        )
-        payload = json.dumps(result, indent=2, ensure_ascii=False, default=str)
         if args.report:
-            report = Path(args.report).expanduser().resolve()
-            report.parent.mkdir(parents=True, exist_ok=True)
-            report.write_text(payload + "\n", encoding="utf-8")
+            report_path = _validate_report_destination(
+                Path(args.report), (archive, zarr_path, roi_path, weather_dir)
+            )
+        result = run_preflight(archive, zarr_path, roi_path, weather_dir, args.expected_fields)
+        payload = json.dumps(result, indent=2, ensure_ascii=False, default=str)
+        if report_path:
+            _write_report_atomic(report_path, payload)
         print(payload)
         return 0
     except Exception as exc:
-        print(f"[PREFLIGHT_BLOCKED] {type(exc).__name__}: {exc}", file=sys.stderr)
+        blocked = {
+            "status": "preflight_blocked",
+            "read_only": True,
+            "created_utc": datetime.now(timezone.utc).isoformat(),
+            "error": {"type": type(exc).__name__, "message": str(exc)},
+            "inputs": {
+                "archive": str(archive), "zarr": str(zarr_path),
+                "roi": str(roi_path), "weather_dir": str(weather_dir),
+            },
+        }
+        payload = json.dumps(blocked, indent=2, ensure_ascii=False)
+        if report_path:
+            try:
+                _write_report_atomic(report_path, payload)
+            except Exception as report_exc:
+                print(f"[PREFLIGHT_REPORT_WRITE_FAILED] {type(report_exc).__name__}: {report_exc}", file=sys.stderr)
+        print(payload, file=sys.stderr)
         return 2
-
 
 if __name__ == "__main__":
     raise SystemExit(main())

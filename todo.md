@@ -316,3 +316,5 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Implement Stage-1 weather manifest loader and validate interval coverage/units; APAR/fAPAR operator remains unapproved.
 
 - [x] CPGNet HLS/S1 array adapters passed GitHub Actions run 48881040364: 30 tests; static audit 0 findings across 10 files; CPU smoke finite.
+
+- [ ] Resolve the single-global-RUE assumption: evaluate a bounded hierarchical or field-conditioned effective-efficiency parameterization without crop-ID input; test identifiability before cross-crop claims. Published LUE is vegetation/crop dependent.

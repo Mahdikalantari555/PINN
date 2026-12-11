@@ -171,3 +171,17 @@ def test_phenology_alignment_suppresses_phase_shift_false_alarm(tmp_path, monkey
     agdd_score=np.nanmedian(result["score_agdd"][heldout])
     assert doy>dae*1.5
     assert doy>agdd_score*1.5
+
+
+
+def test_process_field_rejects_duplicate_pixel_dates(tmp_path):
+    import pytest
+    dates=np.array(["2020-03-01","2020-03-01","2020-03-11"],dtype="datetime64[D]")
+    cube=tmp_path/"field_184_pixels.npz"
+    np.savez_compressed(cube,dates=dates.astype(str),pixel_rc=np.array([[0,0]]),
+                        ndvi=np.ones((3,1))*.2,evi2=np.ones((3,1))*.3)
+    daily_dates=np.arange(np.datetime64("2020-01-01"),np.datetime64("2026-01-01"),
+                          dtype="datetime64[D]")
+    arrays={"f184_daily_dates":daily_dates.astype(str),"f184_agdd":np.arange(len(daily_dates),dtype=float)}
+    with pytest.raises(ValueError,match="unique and sorted"):
+        pipeline.process_field(cube,arrays,184,test_year=2025)

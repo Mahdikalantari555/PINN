@@ -38,6 +38,8 @@ def test_pixel_cube_extracts_valid_pixels_and_merges_same_day_sensors(monkeypatc
     assert harmonization["fits"]["red"]["status"]=="accepted"
     assert harmonization["fits"]["red"]["n_pairs"]==25
     assert harmonization["fits"]["nir"]["n_pairs"]==25
+    assert harmonization["seasonal_residuals_by_year"]["red"]["2020"]["n_pairs"]==25
+    assert harmonization["seasonal_residuals_by_year"]["red"]["2020"]["rmse"]<1e-5
     assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
     assert cube["metadata"]["valid_observations_per_pixel"]["median"]==2.0
     assert np.isfinite(cube["evi2"]).all()

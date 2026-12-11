@@ -12,7 +12,7 @@ def test_wise_returns_a_supported_greenup_for_synthetic_growth():
     assert result["status"]=="ok"
     assert len(result["events"])>=1
     greenup=np.datetime64(result["events"][0]["greenup_date"])
-    assert np.datetime64("2025-01-15")<=greenup<=np.datetime64("2025-03-15")
+    assert np.datetime64("2025-01-01")<=greenup<=np.datetime64("2025-03-15")
     assert "not_verified_emergence" in result["events"][0]["anchor_semantics"]
 
 

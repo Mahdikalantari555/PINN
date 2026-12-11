@@ -13,6 +13,8 @@ os.environ.setdefault("MKL_NUM_THREADS", "1")
 
 import hashlib
 import json
+import os
+import tempfile
 import subprocess
 from datetime import datetime, timezone
 from pathlib import Path
@@ -172,15 +174,47 @@ def gap_stats(times):
             "dt_max": int(dt.max()), "dt_gt45_frac": float(np.mean(dt > 45))}
 
 
-def write_json(path, obj):
+def atomic_write_bytes(path, writer):
+    """Write a binary artifact to a sibling temporary file, then atomically replace."""
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str), encoding="utf-8")
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "wb") as stream:
+            writer(stream)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
+
+def atomic_write_text(path, text):
+    payload = str(text).encode("utf-8")
+    atomic_write_bytes(path, lambda stream: stream.write(payload))
+
+
+def atomic_savez_compressed(path, **arrays):
+    # Passing an open handle prevents NumPy from appending '.npz' to the temp name.
+    import numpy as np
+    atomic_write_bytes(path, lambda stream: np.savez_compressed(stream, **arrays))
+
+
+def atomic_write_csv(frame, path, **kwargs):
+    atomic_write_bytes(path, lambda stream: frame.to_csv(stream, **kwargs))
+
+
+def write_json(path, obj):
+    path = Path(path)
+    atomic_write_text(path, json.dumps(obj, indent=2, ensure_ascii=False, default=str))
     print(f"[json] {path}")
 
 
 def write_text(path, text):
     path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(text, encoding="utf-8")
+    atomic_write_text(path, text)
     print(f"[md] {path}")

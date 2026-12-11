@@ -103,6 +103,7 @@ This verifies code contracts on synthetic fixtures only. It does **not** validat
 - Execute the integrated pipeline on the actual 996-scene MPC archive and inspect the pixel-cube, cadence, WISE-anchor and per-arm coverage reports.
 - Validate the WISE-style smoother and event thresholds on representative KSC pixel trajectories; document where it fails.
 - Verify Stage-1 temperature units, 9 °C base-temperature suitability and AGDD coverage/rebasing.
+- Audit per-field S30-to-L30 calibration support, coefficients, RMSE and fallback frequency on the real archive; the synthetic tests do not establish that each KSC field has enough overlap.
 - Confirm the one-cycle-per-calendar-year assumption or implement explicit multiple-cycle support.
 - Register a new A1/A2-vs-M0 benchmark before comparing scores or changing any scientific verdict.
 

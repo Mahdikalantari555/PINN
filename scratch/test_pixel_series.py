@@ -28,6 +28,8 @@ def test_pixel_cube_extracts_valid_pixels_and_merges_same_day_sensors(monkeypatc
     assert cube["ndvi"].shape==(2,25)
     assert cube["evi2"].shape==(2,25)
     assert cube["metadata"]["n_pixels_retained"]==25
+    assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
+    assert cube["metadata"]["valid_observations_per_pixel"]["median"]==2.0
     assert np.isfinite(cube["evi2"]).all()
     # L30 and S30 identical valid values; cloud in S30 is masked, not counted.
     assert cube["valid_count"][1,0]==1

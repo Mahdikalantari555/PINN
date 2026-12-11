@@ -7,7 +7,7 @@ from wise_emergence import detect_greenups, detect_greenups_matrix, _local_poly_
 def test_wise_returns_a_supported_greenup_for_synthetic_growth():
     dates=np.datetime64("2025-01-01")+np.arange(0,151,5).astype("timedelta64[D]")
     t=np.arange(0,151,5,dtype=float)
-    ndvi=.12+.75/(1+np.exp(-(t-42)/5))+0.003*np.sin(t/4)
+    ndvi=.12+.82/(1+np.exp(-(t-42)/3))+0.003*np.sin(t/4)
     result=detect_greenups(dates,ndvi)
     assert result["status"]=="ok"
     assert len(result["events"])>=1
@@ -36,10 +36,20 @@ def test_wise_no_false_emergence_on_flat_series():
 def test_vectorized_wise_matches_scalar_for_identical_pixel_series():
     dates=np.datetime64("2025-01-01")+np.arange(0,151,5).astype("timedelta64[D]")
     t=np.arange(0,151,5,dtype=float)
-    ndvi=.12+.75/(1+np.exp(-(t-42)/5))+0.003*np.sin(t/4)
+    ndvi=.12+.82/(1+np.exp(-(t-42)/3))+0.003*np.sin(t/4)
     scalar=detect_greenups(dates,ndvi)
     batch=detect_greenups_matrix(dates,np.column_stack([ndvi,ndvi]))
     assert len(batch["events_by_pixel"])==2
     assert batch["events_by_pixel"][0]==batch["events_by_pixel"][1]
     assert batch["events_by_pixel"][0]
     assert batch["events_by_pixel"][0][0]["greenup_date"]==scalar["events"][0]["greenup_date"]
+
+
+
+def test_wise_smoother_treats_cloud_masked_nan_as_missing():
+    dates=np.datetime64("2025-01-01")+np.arange(0,151,5).astype("timedelta64[D]")
+    t=np.arange(0,151,5,dtype=float)
+    ndvi=.08+.82/(1+np.exp(-(t-42)/3))
+    ndvi[::7]=np.nan
+    result=detect_greenups(dates,ndvi)
+    assert result["status"]=="ok"

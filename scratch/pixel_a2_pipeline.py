@@ -108,7 +108,12 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
         multi_event_pixels[year]=int(sum(len(events)>1 for events in result["events_by_pixel"]))
         for px,events in enumerate(result["events_by_pixel"]):
             if events:
-                chosen=max(events,key=lambda e:e["momentum"])
+                if anchor_mode=="online_trailing":
+                    # The first confirmed event is irrevocable; selecting the
+                    # strongest event from the full year would leak future events.
+                    chosen=min(events,key=lambda e:e["confirmation_date"])
+                else:
+                    chosen=max(events,key=lambda e:e["momentum"])
                 anchors[year][px]=np.datetime64(chosen["greenup_date"],"D")
                 anchor_meta[year][px]={"greenup_date":chosen["greenup_date"],
                                        "confirmation_date":chosen["confirmation_date"],

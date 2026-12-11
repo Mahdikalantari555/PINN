@@ -68,7 +68,19 @@ The integrated local pipeline now writes:
 
 The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. They are not yet a validated map product.
 
-## 5. Acceptance criteria still open
+## 5. Synthetic verification
+
+The implementation at commit `8544cbd96fb97372a43c787bd15954471fe50cd9` passed GitHub Actions run [48722351736](https://github.com/Mahdikalantari555/PINN/actions/runs/48722351736):
+
+- Stage-1 and diagnostic contracts: 47 passed.
+- Synthetic PIML lab: 112 passed, 2 skipped.
+- Stage-0 fixtures: 25 passed, 1 skipped.
+- All subsequent CPU smoke steps completed successfully.
+- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, and local-runner integration.
+
+This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive.
+
+## 6. Acceptance criteria still open
 
 - Execute the integrated pipeline on the actual 996-scene MPC archive and inspect the pixel-cube, cadence, WISE-anchor and per-arm coverage reports.
 - Validate the WISE-style smoother and event thresholds on representative KSC pixel trajectories; document where it fails.

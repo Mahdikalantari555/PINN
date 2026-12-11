@@ -141,17 +141,14 @@ Environment and command (run from the repository root on the workstation):
 
 Then run preflight:
 
-    python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --report scratch/results/preflight/preflight.json
+    python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --output-root scratch/results --report scratch/results/preflight/preflight.json
 
-The report path must be outside all source input roots. The integrated runner also rejects non-empty output directories; use a fresh, unique --out-dir for every run rather than overwriting old artifacts. Exit code 0 means only
+The report path and `--output-root` must be outside all source input roots. The report includes estimated peak RAM, estimated output bytes, available RAM and free disk; these are conservative planning estimates, not hard guarantees. The integrated runner also rejects non-empty output directories; use a fresh, unique `--out-dir` for every run rather than overwriting old artifacts. A successful runner emits `artifact_inventory.json` with verified paths, sizes and SHA-256 hashes for stage outputs. Exit code 0 means only
 that the input contracts passed; exit code 2 means preflight is blocked. The
 blocked report includes the error class and message when a report path was
 provided. The command does not download data, create pixel cubes, train models,
 or alter the archive.
 
-**Status:** initial implementation and expanded mocked contract tests pass CPU CI on branch
-codex/real-data-readiness (run 48740640435: 15 preflight tests, 70 Stage-1/runner tests, all other CPU checks green). The command is ready for a cautious
-owner-machine preflight, but actual GeoPandas/Zarr/archive/weather integration is
-not yet verified. Stage-0 is an I/O-heavy full archive audit and is currently repeated by the integrated runner after preflight. Resolve every preflight blocker before invoking the full runner. Preflight
+**Status:** preflight now includes conservative peak-RAM/free-disk estimates; the runner writes stage outputs atomically, rejects stale output folders, verifies field artifacts against their hashes, and emits `artifact_inventory.json`. The expanded CI run for these latest changes is pending. Actual GeoPandas/Zarr/archive/weather integration is not yet verified. Stage-0 is an I/O-heavy full archive audit and is currently repeated by the integrated runner after preflight. Resolve every preflight blocker before invoking the full runner. Preflight
 success does not replace the first controlled real-archive run or the mandatory
 A2 anchor/coverage/scientific review.

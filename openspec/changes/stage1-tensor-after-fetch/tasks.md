@@ -28,3 +28,6 @@ PYTHONPATH=scratch python -X utf8 -m local_tools.run_local_pipeline \\
 
 The weather directory must already contain the four verified batch manifests:
 `archive_era5`, `archive_era5_land`, `archive_ecmwf_ifs`, and `previous_runs_ecmwf_ifs`. This runner does not call Open-Meteo or modify source data. Outputs are written under `scratch/results/local_run/`. Success summary: `local_pipeline_summary.json`. A successful run verifies input integrity only; it is not model training, stress detection, or scientific validation.
+
+
+- [x] 1.11 Wire the Stage-0 fail-closed validator into the actual orchestrator; reject missing product scans, S1 provenance gaps, incomplete per-scene band comparisons, and absent Zarr comparisons before extraction. Preserve the Stage-0 JSON report even when validation fails. Add an integration test proving downstream extraction does not start after a failed Stage-0 gate.

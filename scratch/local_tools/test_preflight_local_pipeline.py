@@ -265,7 +265,7 @@ def test_run_preflight_blocks_missing_weather_manifest(tmp_path, monkeypatch):
     archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
     (weather_dir / "archive_era5_batch_manifest.json").unlink()
     monkeypatch.setattr(stage1_tensor, "verify_fetch_manifests", real_verify)
-    with pytest.raises(SystemExit, match="missing batch manifest"):
+    with pytest.raises(ValueError, match="STAGE1_MANIFEST_INVALID"):
         preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
 
 

@@ -37,13 +37,12 @@ def _local_poly_daily(dates, values, *, max_window_days=45, min_samples=4, degre
     target=np.arange(day[0],day[-1]+1)
     out=np.full(len(target),np.nan)
     for k,t in enumerate(target):
-        radius=1
-        while radius<=max_window_days:
-            idx=np.flatnonzero(np.abs(day-t)<=radius)
-            valid=np.isfinite(values[idx])
-            if valid.sum()>=min_samples: break
-            radius+=1
+        distance=np.abs(day-t)
+        finite_idx=np.flatnonzero(np.isfinite(values))
+        radius=int(np.partition(distance[finite_idx],min_samples-1)[min_samples-1])
         if radius>max_window_days: continue
+        idx=np.flatnonzero(distance<=radius)
+        valid=np.isfinite(values[idx])
         x=(day[idx][valid]-t).astype(float)/radius
         y=values[idx][valid]
         deg=min(int(degree),len(x)-1)
@@ -128,19 +127,13 @@ def _local_poly_daily_matrix(dates, values, *, max_window_days=45, min_samples=4
     finite=np.isfinite(y)
     eye=np.eye(degree+1)
     for k,t in enumerate(target):
-        selected=np.zeros((nobs,npx),dtype=bool)
-        radius_px=np.zeros(npx,dtype=float)
-        done=np.zeros(npx,dtype=bool)
-        for radius in range(1,max_window_days+1):
-            in_window=np.abs(day-t)<=radius
-            counts=finite[in_window].sum(axis=0)
-            newly=(~done)&(counts>=min_samples)
-            if newly.any():
-                selected[:,newly]=in_window[:,None]&finite[:,newly]
-                radius_px[newly]=float(radius)
-                done[newly]=True
-            if done.all(): break
+        distance=np.abs(day-t)
+        distance_matrix=np.where(finite,distance[:,None],max_window_days+1)
+        radius_px=np.partition(distance_matrix,min_samples-1,axis=0)[min_samples-1,:].astype(float)
+        done=radius_px<=max_window_days
         if not done.any(): continue
+        selected=finite&(distance[:,None]<=radius_px[None,:])&done[None,:]
+        radius_px[~done]=1.0
         x=(day[:,None]-t)/np.maximum(radius_px[None,:],1.0)
         X=np.stack([x**p for p in range(degree+1)],axis=2)
         def solve(mask, eligible):

@@ -53,6 +53,7 @@ def test_field_timeseries_refuses_empty_extraction(tmp_path, monkeypatch):
     z = _mock_zarr()
     roi = pd.DataFrame({"OGC_FID": [184], "geometry": ["mock-polygon"]})
     monkeypatch.setattr(ft, "open_zarr", lambda path: z)
+    monkeypatch.setattr(ft, "validate_zarr_grid", lambda zarr: (5, 5))
     monkeypatch.setattr(ft, "load_roi", lambda path: roi)
     monkeypatch.setattr(ft, "field_mask", lambda geom, erode_m, shape: np.zeros(shape, dtype=bool))
     import pytest

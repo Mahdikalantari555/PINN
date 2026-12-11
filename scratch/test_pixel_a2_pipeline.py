@@ -188,3 +188,35 @@ def test_process_field_rejects_duplicate_pixel_dates(tmp_path):
     arrays={"f184_daily_dates":daily_dates.astype(str),"f184_agdd":np.arange(len(daily_dates),dtype=float)}
     with pytest.raises(ValueError,match="unique and sorted"):
         pipeline.process_field(cube,arrays,184,test_year=2025)
+
+
+
+def test_online_anchor_mode_scores_only_after_confirmation(tmp_path,monkeypatch):
+    dates=[]; ndvi=[]; evi=[]
+    for year in range(2020,2026):
+        d=np.datetime64(f"{year}-03-01")+np.arange(0,210,10).astype("timedelta64[D]")
+        dae=np.arange(0,210,10,dtype=float)
+        v=.12+.60/(1+np.exp(-(dae-45)/13))+.004*np.sin(dae/7+year)
+        dates.extend(d.tolist()); ndvi.extend(v.tolist()); evi.extend(v.tolist())
+    dates=np.asarray(dates,dtype="datetime64[D]")
+    cube=tmp_path/"field_184_pixels.npz"
+    np.savez_compressed(cube,dates=dates.astype(str),pixel_rc=np.array([[4,5]],dtype=np.int16),
+        ndvi=np.asarray(ndvi,float)[:,None],evi2=np.asarray(evi,float)[:,None])
+    daily_dates=np.arange(np.datetime64("2020-01-01"),np.datetime64("2026-01-01"),
+                          dtype="datetime64[D]")
+    arrays={"f184_daily_dates":daily_dates.astype(str),"f184_agdd":np.arange(len(daily_dates),dtype=float)*5.0}
+
+    def fake_online(dates_arg,matrix,**kwargs):
+        year=str(np.asarray(dates_arg,dtype="datetime64[D]")[0])[:4]
+        event={"greenup_date":f"{year}-03-01","confirmation_date":f"{year}-03-21",
+               "momentum":.025,"anchor_semantics":"causal_trailing_polynomial_greenup_proxy_not_verified_emergence",
+               "anchor_mode":"online_trailing"}
+        return {"events_by_pixel":[[event] for _ in range(matrix.shape[1])]}
+    monkeypatch.setattr(pipeline,"detect_greenups_online_matrix",fake_online)
+    result=pipeline.process_field(cube,arrays,184,test_year=2025,anchor_mode="online_trailing")
+    assert result["anchor_mode"]=="online_trailing"
+    assert result["fit_counts"]["agdd"]==1
+    scored_dates=result["dates"][np.isfinite(result["score_agdd"][:,0])]
+    assert len(scored_dates)>0
+    assert scored_dates.min()>=np.datetime64("2025-03-21")
+    assert result["anchor_metadata"]["2025"][0]["confirmation_date"]=="2025-03-21"

@@ -62,6 +62,26 @@ def test_field_timeseries_refuses_empty_extraction(tmp_path, monkeypatch):
                  "--out-dir", str(tmp_path)])
 
 
+def test_validate_zarr_grid_accepts_zarr_v3_arrays_without_len():
+    from local_tools.common import validate_zarr_grid
+
+    class ArrayV3:
+        """zarr 3.x Array exposes .shape but no __len__ (regression guard)."""
+        def __init__(self, shape):
+            self.shape = shape
+
+    z = {
+        "L30": {"data": ArrayV3((2, 7, 100, 164)), "fmask": ArrayV3((2, 100, 164)), "time": ArrayV3((2,))},
+        "S30": {"data": ArrayV3((2, 10, 100, 164)), "fmask": ArrayV3((2, 100, 164)), "time": ArrayV3((2,))},
+    }
+    assert validate_zarr_grid(z) == (100, 164)
+
+    z["L30"]["time"] = ArrayV3((3,))
+    import pytest
+    with pytest.raises(ValueError, match="time length does not match"):
+        validate_zarr_grid(z)
+
+
 def test_validate_zarr_grid_rejects_spatial_shape_drift():
     from local_tools.common import validate_zarr_grid
 

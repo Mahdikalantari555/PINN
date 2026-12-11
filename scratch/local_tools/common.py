@@ -47,8 +47,12 @@ def validate_zarr_grid(z):
         expected_mask = (data_shape[0], data_shape[2], data_shape[3])
         if mask_shape != expected_mask:
             raise ValueError(f"{sensor}/fmask shape {mask_shape} does not match {expected_mask}")
-        if "time" in z[sensor] and len(z[sensor]["time"]) != data_shape[0]:
-            raise ValueError(f"{sensor}/time length does not match data time axis")
+        if "time" in z[sensor]:
+            time_array = z[sensor]["time"]
+            # zarr 3.x Array has .shape but no __len__; plain sequences have the reverse.
+            time_len = time_array.shape[0] if hasattr(time_array, "shape") else len(time_array)
+            if time_len != data_shape[0]:
+                raise ValueError(f"{sensor}/time length does not match data time axis")
         observed[sensor] = data_shape[-2:]
     if observed["L30"] != observed["S30"]:
         raise ValueError(f"L30/S30 spatial grid mismatch: {observed}")

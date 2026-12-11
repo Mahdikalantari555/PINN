@@ -19,9 +19,13 @@ This protocol is separate from historical D7/D8 AC-20. It must not retroactively
 | A2-AGDD | Multi-year AGDD-aligned EVI2 baseline | Absolute residual / training between-year spread | Thermal-time anomaly |
 | A2-DAE-OU | OU innovation layer on A2-DAE residuals | Causal standardized innovation | Project extension; secondary result |
 | A2-AGDD-OU | OU innovation layer on A2-AGDD residuals | Causal standardized innovation | Project extension; secondary result |
-| M0/PISSM | Frozen physics-informed comparator | Existing registered score | Do not refit or alter frozen parameters during this benchmark |
+| M0/PISSM | Frozen physics-informed comparator | Existing registered score | Include in a direct ranking only after common pixel support and observation-scale comparability are demonstrated; otherwise report separately |
 
 Raw signed residuals must always be retained. OU scores are reported separately and must never replace the primary A1/A2 raw-residual scores.
+
+### Comparability gate for M0/PISSM
+
+A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived biomass proxy and field-level weather/forcing. These are not automatically the same observation scale or spatial support. Until a training-only, auditable common representation is validated, A1/A2 and M0/PISSM must be reported in separate panels; no direct rank or superiority claim is allowed. The legacy D7/D8 AC-20 comparator is also not a substitute for this common-support comparison.
 
 ## 3. Data and provenance contract
 
@@ -56,7 +60,7 @@ Raw signed residuals must always be retained. OU scores are reported separately 
 
 The benchmark must reuse the existing registered injection definitions where possible and register any new arm before execution.
 
-Positive injections:
+Positive injections (apply to the EVI2 pixel series before scoring; preserve an untouched copy):
 - gradual growth suppression after green-up;
 - abrupt persistent growth shock;
 - one-date transient disturbance;
@@ -98,4 +102,4 @@ Report per-pixel coverage and per-field summaries before any spatial aggregation
 7. Register frozen thresholds and the benchmark before any gate result is interpreted.
 8. Obtain owner review before changing G2 or permitting G3.
 
-No superiority claim is allowed from synthetic CI alone. Synthetic tests validate software contracts; they do not establish crop-domain validity or real-world stress detection.
+No superiority claim is allowed from synthetic CI alone. Synthetic tests validate software contracts; they do not establish crop-domain validity or real-world stress detection. The first benchmark release must also show that A2-DAE/A2-AGDD reduce false alarms on a phase-shift-only negative control relative to A1-DOY.

@@ -307,3 +307,7 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 - [ ] Add path/ROI orchestration and verify the HLS extractor against actual archive metadata, QA and per-scene values.
 - [ ] Implement Stage-1 weather manifest loader and Sentinel-1 RTC file reader; no real MPC archive integration is complete.
+
+- [ ] Verify HLS extractor against the actual owner Zarr metadata/QA/scene values; no real archive was opened in this environment.
+- [ ] Implement and validate Stage-1 weather manifest alignment and Sentinel-1 RTC file ingestion.
+- [ ] Add owner-machine path/ROI orchestration, then run only after independent physics-auditor approval.

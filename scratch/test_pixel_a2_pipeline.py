@@ -225,3 +225,16 @@ def test_online_anchor_mode_scores_only_after_confirmation(tmp_path,monkeypatch)
     assert result["anchor_metadata"]["2025"][0]["confirmation_date"]=="2025-03-21"
     assert result["anchor_metadata"]["2025"][0]["momentum"]==.015
     assert result["multi_event_pixels"]["2025"]==1
+
+
+
+def test_cycle_records_never_absorb_next_calendar_year_observations():
+    dates=np.array(["2025-03-01","2025-12-20","2026-01-05","2026-03-01"],dtype="datetime64[D]")
+    evi=np.array([.2,.7,.1,.2],dtype=float)
+    daily_dates=np.arange(np.datetime64("2025-01-01"),np.datetime64("2027-01-01"),
+                          dtype="datetime64[D]")
+    agdd=np.arange(len(daily_dates),dtype=float)*5
+    anchors={"2025":np.datetime64("2025-03-01"),"2026":np.datetime64("2026-03-01")}
+    records=pipeline._records_for_pixel(dates,np.ones(4),evi,anchors,daily_dates,agdd,
+                                        min_observations=2)
+    assert records["dae"]["2025"]["dates"].max()==np.datetime64("2025-12-20")

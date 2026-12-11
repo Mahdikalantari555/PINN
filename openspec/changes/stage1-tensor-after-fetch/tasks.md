@@ -7,3 +7,24 @@
 - [x] 1.6 QA report: coverage table, Δt distribution on joined rows, dual-collapse audit; pytest green. — `tensor_qa.md`; 27 pytest passed with `RuntimeWarning` as error.
 - [ ] 1.7 Hand off to `d2-d8-g2-report`; update root OpenSpec `tasks.md` only after review.
 - [x] 1.8 Harden tensor input integrity: contiguous/unique daily and hourly axes, exact manifest bounds, variable lengths/units, cross-field forecast-boundary consistency, no duplicate date/sensor observations, finite complete forecast leads, bounded valid_frac, and hashed field-timeseries provenance. Synthetic tests run in CPU CI; the local extraction must be rerun once to emit csv_sha256 in run_manifest.json.
+
+
+- [x] 1.9 Add a single-command local orchestrator for Stage-0 pixel audit, field time-series extraction, Stage-1 tensor assembly, and output hash/shape checks. — `scratch/local_tools/run_local_pipeline.py`; orchestration mock test added.
+- [ ] 1.10 Owner runs the documented command on the real MPC archive and confirms the 996-scene scan, full Zarr/source comparison, 32-field extraction, and Stage-1 tensor QA. Mock/CI tests are not a substitute for this local run.
+
+## Owner hand-off (run only after pulling latest main)
+
+Activate the existing geospatial environment (must provide numpy, pandas, rasterio, geopandas, shapely, zarr, xarray, and pytest), then run from the repository root:
+
+```bash
+PYTHONPATH=scratch python -X utf8 -m local_tools.run_local_pipeline \\
+  --archive "$HOME/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025" \\
+  --zarr "$HOME/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr" \\
+  --roi "$HOME/RS/Thesis/Data/RoI/Farms_subset.geojson" \\
+  --weather-dir scratch/results/weather_stage1 \\
+  --out-dir scratch/results/local_run \\
+  --expected-fields 32
+```
+
+The weather directory must already contain the four verified batch manifests:
+`archive_era5`, `archive_era5_land`, `archive_ecmwf_ifs`, and `previous_runs_ecmwf_ifs`. This runner does not call Open-Meteo or modify source data. Outputs are written under `scratch/results/local_run/`. Success summary: `local_pipeline_summary.json`. A successful run verifies input integrity only; it is not model training, stress detection, or scientific validation.

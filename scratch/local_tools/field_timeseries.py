@@ -13,7 +13,7 @@ import numpy as np
 
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                         evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file,
+                         evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
                          qa_invalid, rendvi, savi, utc_now, write_json)
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -22,8 +22,8 @@ except ImportError:
                         qa_invalid, rendvi, savi, utc_now, write_json)
 
 
-def field_series(z, roi_row, bands, sensor_idx, erode_m=60.0):
-    mask = field_mask(roi_row.geometry, erode_m=erode_m)
+def field_series(z, roi_row, bands, sensor_idx, erode_m=60.0, grid_shape=None):
+    mask = field_mask(roi_row.geometry, erode_m=erode_m, shape=grid_shape)
     n_px = int(mask.sum())
     if n_px < 9:
         return None
@@ -107,6 +107,7 @@ def main(argv=None):
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     z = open_zarr(args.zarr)
+    grid_shape = validate_zarr_grid(z)
     roi = load_roi(args.roi)
     sel = roi
     if args.fields:
@@ -118,7 +119,7 @@ def main(argv=None):
     for _, row in sel.iterrows():
         fid = int(row["OGC_FID"])
         for sensor, bands in (("L30", L30_BANDS), ("S30", S30_BANDS)):
-            rows = field_series(z, row, bands, sensor, args.erode_m)
+            rows = field_series(z, row, bands, sensor, args.erode_m, grid_shape=grid_shape)
             if rows is None:
                 print(f"[skip] field {fid} {sensor}: <9 px after erosion")
                 continue

@@ -29,5 +29,7 @@ jobs:
           python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run CPGNet tests
         run: PYTHONPATH=. pytest -q tests/cpgnet
+      - name: Physics integrity static audit
+        run: python -X utf8 scratch/audit/physics_audit.py cpgnet/*.py --fail-on HIGH
       - name: Run synthetic smoke benchmark
         run: PYTHONPATH=. python -m cpgnet.benchmark --epochs 3

@@ -314,3 +314,5 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 - [ ] Verify actual local S1 RTC Zarr/COG metadata (dtype, scale, offset, NoData, projection and grid) and wire its reader/resampling to the HLS 30 m grid.
 - [ ] Implement Stage-1 weather manifest loader and validate interval coverage/units; APAR/fAPAR operator remains unapproved.
+
+- [x] CPGNet HLS/S1 array adapters passed GitHub Actions run 48881040364: 30 tests; static audit 0 findings across 10 files; CPU smoke finite.

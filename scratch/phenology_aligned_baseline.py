@@ -55,11 +55,13 @@ def _interpolate(record, grid):
 def _baseline(records, years, grid, min_support):
     curves=np.array([_interpolate(records[y],grid) for y in years])
     count=np.isfinite(curves).sum(axis=0)
-    mean=np.full(len(grid),np.nan); spread=np.full(len(grid),np.nan)
-    for i in np.flatnonzero(count>=min_support):
-        vals=curves[:,i]; vals=vals[np.isfinite(vals)]
-        mean[i]=float(np.mean(vals))
-        spread[i]=float(np.std(vals,ddof=1)) if len(vals)>1 else np.nan
+    safe_count=np.maximum(count,1)
+    mean=np.nansum(curves,axis=0)/safe_count
+    centered=np.where(np.isfinite(curves),curves-mean[None,:],0.0)
+    spread=np.sqrt(np.sum(centered**2,axis=0)/np.maximum(count-1,1))
+    unsupported=count<min_support
+    mean[unsupported]=np.nan
+    spread[unsupported]=np.nan
     return mean,spread,count
 
 

@@ -13,10 +13,10 @@
 ## P1 — Integrated runner hardening
 - [x] P1.1 Run integrated runner regression tests; 68 Stage-1/runner tests pass in CI.
 - [x] P1.2 Prevent output directory from equaling, nesting inside, or being an ancestor of archive/Zarr/ROI/weather input roots.
-- [ ] P1.3 Add atomic writes and prevent stale outputs being mistaken for current outputs.
+- [x] P1.3 Add reusable atomic writers for CSV/JSON/Markdown/NPZ outputs across all stages; stale-output prevention is enforced by requiring an empty output directory. Latest code is awaiting CI.
 - [x] P1.4 Define safe rerun policy: non-empty output directories are rejected; each run requires a fresh output directory. Resume/overwrite is intentionally unsupported.
-- [ ] P1.5 Add bounded-memory/chunking checks and clear disk/RAM estimates for 32 fields.
-- [ ] P1.6 Verify every produced artifact against manifest hashes and report missing/empty artifacts.
+- [ ] P1.5 Add bounded-memory/chunking checks. [x] Add conservative per-field RAM and output-size estimates plus available-RAM/free-disk diagnostics to preflight; estimates still need validation against actual KSC ROI/Zarr.
+- [x] P1.6 Verify per-field pixel/A2 artifacts against manifest SHA-256, verify stage outputs are non-empty, and emit artifact_inventory.json. Latest code is awaiting CI.
 
 ## P2 — Scientific archive diagnostics (no threshold tuning)
 - [ ] P2.1 Execute first real Stage-0 audit and inspect HLS/S1 inventory, grids, QA, nodata and radiometry.
@@ -57,3 +57,12 @@ Software readiness requires P0, P1 and P3.1 complete. Real-data execution readin
 - Runner now rejects non-empty output directories to prevent stale artifacts being mixed with a new run. Top-level generated reports use atomic replacement.
 - Remaining software work: extend atomic writes to all stage outputs, resource/disk estimates, and full output artifact inventory verification.
 - Remaining owner-only work: execute preflight and the controlled A1/A2 runs against the actual MPC archive, Zarr, ROI and weather files.
+
+
+## Implementation checkpoint — 2026-12-11 (second hardening pass)
+
+- Atomic writes now cover field CSVs, pixel cubes, Stage-1 tensor/QA/manifest, A2 score cubes/diagnostics/manifest, and runner reports.
+- Runner verifies pixel/A2 manifest file hashes and all major stage artifacts before writing success summary; emits a SHA-256 inventory.
+- Preflight reports estimated per-field peak RAM, total pixel output size, available RAM and free disk; this is a conservative estimate and must be compared with the first real run.
+- Weather-manifest SystemExit is converted into a structured preflight blocker instead of an uncaught traceback.
+- CPU CI run 48742036930 was queued/in progress at checkpoint; do not mark this pass green until final conclusion is success.

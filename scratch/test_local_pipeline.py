@@ -73,7 +73,8 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     monkeypatch.setattr(stage1_tensor, "build", fake_build)
     result = runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
 
-    assert result["status"] == "success"
+    assert result["status"] == "completed_review_required"
+    assert result["execution_status"] == "success"
     assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
     assert (out / "pixel_series" / "pixel_series_manifest.json").is_file()
     assert (out / "pixel_a2" / "pixel_a2_manifest.json").is_file()

@@ -26,58 +26,133 @@ def _dates(values, sensor):
     return out
 
 
-def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observations=8,
-                             grid_shape=None, reflectance_scale=1.0):
-    """Return one field's [date,pixel] NDVI/EVI2 cube, combining same-day sensors.
+def _robust_affine(source,target,*,min_pairs=500,max_iter=6):
+    """Fit target ~= slope*source + intercept using training-only Huber IRLS."""
+    x=np.asarray(source,float).ravel(); y=np.asarray(target,float).ravel()
+    valid=np.isfinite(x)&np.isfinite(y)
+    x=x[valid]; y=y[valid]
+    if len(x)<min_pairs:
+        return None
+    X=np.column_stack((x,np.ones_like(x)))
+    beta=np.linalg.lstsq(X,y,rcond=None)[0]
+    for _ in range(max_iter):
+        residual=y-X@beta
+        center=float(np.median(residual))
+        scale=1.4826*float(np.median(np.abs(residual-center)))
+        if not np.isfinite(scale) or scale<1e-8: break
+        u=np.abs(residual-center)/(1.345*scale)
+        weights=np.ones_like(u)
+        tail=u>1.0
+        weights[tail]=1.0/u[tail]
+        lhs=X.T@(weights[:,None]*X)
+        rhs=X.T@(weights*y)
+        beta=np.linalg.solve(lhs+np.eye(2)*1e-10,rhs)
+    residual=y-X@beta
+    rmse=float(np.sqrt(np.mean(residual**2)))
+    slope,intercept=map(float,beta)
+    if not (0.5<=slope<=1.5) or not np.isfinite(rmse) or rmse>0.08:
+        return None
+    return {"slope":slope,"intercept":intercept,"n_pairs":int(len(x)),"rmse":rmse}
 
-    The reflectance scale is explicit and recorded; default 1.0 matches the current
-    field-timeseries implementation. QA-invalid pixels are excluded before indices.
+
+def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observations=8,
+                             grid_shape=None, reflectance_scale=1.0,
+                             calibration_end_date="2025-01-01",min_calibration_pairs=500):
+    """Extract pixel indices after training-period S30-to-L30 red/NIR harmonization.
+
+    S30 is mapped to the L30 reflectance domain using same-day, same-pixel clear
+    observations strictly before calibration_end_date. If support is insufficient
+    or the affine fit is implausible, S30 is excluded rather than silently blended.
     """
     if reflectance_scale<=0 or not np.isfinite(reflectance_scale):
-        raise ValueError("reflectance_scale must be finite and positive")
-    if grid_shape is None:
-        grid_shape=validate_zarr_grid(z)
+        raise ValueError("reflectance scale must be finite and positive")
+    cutoff=np.datetime64(calibration_end_date,"D")
+    if np.isnat(cutoff): raise ValueError("calibration_end_date must be a valid date")
+    if min_calibration_pairs<20: raise ValueError("min_calibration_pairs must be >= 20")
+    if grid_shape is None: grid_shape=validate_zarr_grid(z)
     mask=field_mask(geometry,erode_m=erode_m,shape=grid_shape)
     rr,cc=np.where(mask)
     if len(rr)<9: raise ValueError("fewer than nine field pixels remain after erosion")
-    all_dates=[]
+
     sensor_records={}
+    all_dates=[]
     for sensor,bands in (("L30",L30_BANDS),("S30",S30_BANDS)):
         if sensor not in z: raise ValueError(f"Zarr missing {sensor}")
-        group=z[sensor]
-        data=group["data"]; fmask=group["fmask"]
-        required=("red","nir08")
-        missing=[b for b in required if b not in bands]
-        if missing: raise ValueError(f"{sensor} missing required bands {missing}")
+        group=z[sensor]; data=group["data"]; fmask=group["fmask"]
+        for band in ("red","nir08"):
+            if band not in bands: raise ValueError(f"{sensor} missing required band {band}")
         dates=_dates(group["time"][:],sensor)
         if data.shape[0]!=len(dates) or fmask.shape[0]!=len(dates):
             raise ValueError(f"{sensor}: date/data/Fmask lengths differ")
-        sensor_records[sensor]=(data,fmask,dates,bands.index("red"),bands.index("nir08"))
+        sensor_records[sensor]={"data":data,"fmask":fmask,"dates":dates,
+                                "red_idx":bands.index("red"),"nir_idx":bands.index("nir08")}
         all_dates.extend(dates.tolist())
+
     dates=np.array(sorted(set(all_dates)),dtype="datetime64[D]")
     date_index={d:i for i,d in enumerate(dates)}
     shape=(len(dates),len(rr))
+    obs={}
+    for sensor,rec in sensor_records.items():
+        red=np.full(shape,np.nan,dtype=np.float32)
+        nir=np.full(shape,np.nan,dtype=np.float32)
+        valid=np.zeros(shape,dtype=bool)
+        for ti,day in enumerate(rec["dates"]):
+            di=date_index[day]
+            r=np.asarray(rec["data"][ti,rec["red_idx"],:,:],dtype=np.float32)[rr,cc]*reflectance_scale
+            n=np.asarray(rec["data"][ti,rec["nir_idx"],:,:],dtype=np.float32)[rr,cc]*reflectance_scale
+            qa=np.asarray(rec["fmask"][ti,:,:])[rr,cc]
+            good=(~qa_invalid(qa,include_water=True)&np.isfinite(r)&np.isfinite(n)&
+                  (r>0)&(n>0)&(r<2)&(n<2))
+            red[di,good]=r[good]; nir[di,good]=n[good]; valid[di,good]=True
+        obs[sensor]={"red":red,"nir":nir,"valid":valid}
+
+    # Estimate sensor transfer on pre-test same-day pixel pairs only. No held-out
+    # acquisition contributes to the calibration coefficients.
+    common=np.intersect1d(sensor_records["L30"]["dates"],sensor_records["S30"]["dates"])
+    train_common=common[common<cutoff]
+    l30_map={d:i for i,d in enumerate(dates)}
+    calibration={}
+    for band in ("red","nir"):
+        src=[]; dst=[]
+        for day in train_common:
+            i=l30_map[day]
+            valid=obs["L30"]["valid"][i]&obs["S30"]["valid"][i]
+            if valid.any():
+                src.append(obs["S30"][band][i,valid])
+                dst.append(obs["L30"][band][i,valid])
+        fit=None
+        if src:
+            fit=_robust_affine(np.concatenate(src),np.concatenate(dst),min_pairs=min_calibration_pairs)
+        calibration[band]=fit
+
+    s30_enabled=all(calibration[b] is not None for b in ("red","nir"))
+    if s30_enabled:
+        for band in ("red","nir"):
+            fit=calibration[band]
+            values=obs["S30"][band]
+            valid=obs["S30"]["valid"]
+            values[valid]=fit["slope"]*values[valid]+fit["intercept"]
+        transformed_valid=obs["S30"]["valid"]
+        transformed=(obs["S30"]["red"]>0)&(obs["S30"]["nir"]>0)&(obs["S30"]["red"]<2)&(obs["S30"]["nir"]<2)
+        obs["S30"]["valid"]=transformed_valid&transformed
+    else:
+        # Keep the more stable reference sensor only; never mix uncalibrated indices.
+        obs.pop("S30")
+
     ndvi_sum=np.zeros(shape,dtype=np.float64); evi2_sum=np.zeros(shape,dtype=np.float64)
     counts=np.zeros(shape,dtype=np.uint8)
-    for sensor,(data,fmask,sd,ri,ni) in sensor_records.items():
-        for ti,day in enumerate(sd):
-            di=date_index[day]
-            red=np.asarray(data[ti,ri,:,:],dtype=np.float32)[rr,cc]*reflectance_scale
-            nir=np.asarray(data[ti,ni,:,:],dtype=np.float32)[rr,cc]*reflectance_scale
-            qa=np.asarray(fmask[ti,:,:])[rr,cc]
-            valid=(~qa_invalid(qa,include_water=True)&np.isfinite(red)&np.isfinite(nir)&
-                   (red>0)&(nir>0)&(red<2)&(nir<2))
-            if not valid.any(): continue
-            nd=np.full(len(rr),np.nan,dtype=np.float32)
-            ev=np.full(len(rr),np.nan,dtype=np.float32)
-            den=nir+red
-            ok=valid&(np.abs(den)>1e-9)
-            nd[ok]=(nir[ok]-red[ok])/den[ok]
-            ev[valid]=evi2(red[valid],nir[valid])
-            good=valid&np.isfinite(nd)&np.isfinite(ev)
-            ndvi_sum[di,good]+=nd[good]
-            evi2_sum[di,good]+=ev[good]
-            counts[di,good]+=1
+    for sensor,rec in obs.items():
+        valid=rec["valid"]
+        red=rec["red"]; nir=rec["nir"]
+        den=nir+red
+        good=valid&np.isfinite(red)&np.isfinite(nir)&(np.abs(den)>1e-9)
+        nd=np.full(shape,np.nan,dtype=np.float32); ev=np.full(shape,np.nan,dtype=np.float32)
+        nd[good]=(nir[good]-red[good])/den[good]
+        ev[good]=evi2(red[good],nir[good])
+        good&=np.isfinite(nd)&np.isfinite(ev)
+        ndvi_sum[good]+=nd[good]; evi2_sum[good]+=ev[good]
+        counts[good]+=1
+
     valid_counts=np.sum(counts>0,axis=0)
     keep=valid_counts>=int(min_valid_observations)
     gap_days=np.diff(dates.astype("datetime64[D]").astype(int))
@@ -90,24 +165,26 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
     ndvi=np.divide(ndvi_sum,counts,out=np.full(shape,np.nan),where=counts>0).astype(np.float32)[:,keep]
     ev=np.divide(evi2_sum,counts,out=np.full(shape,np.nan),where=counts>0).astype(np.float32)[:,keep]
     rc=np.column_stack((rr[keep],cc[keep])).astype(np.int16)
-    return {"dates":dates.astype("datetime64[D]").astype(str),
-            "pixel_rc":rc,"pixel_id":(rc[:,0].astype(np.int32)*grid_shape[1]+rc[:,1]),
+    return {"dates":dates.astype("datetime64[D]").astype(str),"pixel_rc":rc,
+            "pixel_id":(rc[:,0].astype(np.int32)*grid_shape[1]+rc[:,1]),
             "ndvi":ndvi,"evi2":ev,"valid_count":counts[:,keep],
             "metadata":{"n_pixels_roi":int(len(rr)),"n_pixels_retained":int(keep.sum()),
-                        "n_dates":int(len(dates)),"cadence":cadence,
-                        "valid_observations_per_pixel":{"q05":float(np.percentile(valid_counts[keep],5)),
-                                                        "median":float(np.median(valid_counts[keep])),
-                                                        "q95":float(np.percentile(valid_counts[keep],95))},
-                        "sensor_date_counts":{s:int(len(v[2])) for s,v in sensor_records.items()},
-                        "erode_m":float(erode_m),"reflectance_scale":float(reflectance_scale),
-                        "index_definition":"NDVI=(NIR-RED)/(NIR+RED); EVI2=2.5*(NIR-RED)/(NIR+2.4*RED+1)",
-                        "same_day_sensor_merge":"arithmetic mean over valid L30/S30 pixel observations",
-                        "qa":"exclude Fmask fill, cloud, cloud-adjacent, shadow, snow and water",
-                        "grid_shape":list(grid_shape)}}
-
+                "n_dates":int(len(dates)),"cadence":cadence,
+                "valid_observations_per_pixel":{"q05":float(np.percentile(valid_counts[keep],5)),
+                    "median":float(np.median(valid_counts[keep])),"q95":float(np.percentile(valid_counts[keep],95))},
+                "sensor_date_counts":{s:int(len(v["dates"])) for s,v in sensor_records.items()},
+                "sensor_harmonization":{"reference":"L30","calibration_cutoff":str(cutoff),
+                    "s30_enabled":bool(s30_enabled),"fits":calibration,
+                    "method":"same-day same-pixel Huber affine S30-to-L30 fit on training dates only",
+                    "fallback":"exclude S30 when either band fit lacks support or fails plausibility"},
+                "erode_m":float(erode_m),"reflectance_scale":float(reflectance_scale),
+                "index_definition":"NDVI=(NIR-RED)/(NIR+RED); EVI2=2.5*(NIR-RED)/(NIR+2.4*RED+1)",
+                "same_day_sensor_merge":"arithmetic mean after training-only S30-to-L30 red/NIR harmonization",
+                "qa":"exclude Fmask fill, cloud, cloud-adjacent, shadow, snow and water",
+                "grid_shape":list(grid_shape)}}
 
 def build(zarr_path,roi_path,out_dir,*,fields=None,erode_m=60.0,min_valid_observations=8,
-          reflectance_scale=1.0):
+          reflectance_scale=1.0,calibration_end_date="2025-01-01",min_calibration_pairs=500):
     z=open_zarr(zarr_path); grid=validate_zarr_grid(z); roi=load_roi(roi_path)
     if fields is not None:
         wanted={int(x) for x in fields}
@@ -119,7 +196,9 @@ def build(zarr_path,roi_path,out_dir,*,fields=None,erode_m=60.0,min_valid_observ
         fid=int(row["OGC_FID"])
         cube=extract_field_pixel_cube(z,row.geometry,erode_m=erode_m,
                                       min_valid_observations=min_valid_observations,
-                                      grid_shape=grid,reflectance_scale=reflectance_scale)
+                                      grid_shape=grid,reflectance_scale=reflectance_scale,
+                                      calibration_end_date=calibration_end_date,
+                                      min_calibration_pairs=min_calibration_pairs)
         path=out/f"field_{fid}_pixels.npz"
         np.savez_compressed(path,dates=cube["dates"],pixel_rc=cube["pixel_rc"],
                             pixel_id=cube["pixel_id"],ndvi=cube["ndvi"],evi2=cube["evi2"],

@@ -142,7 +142,7 @@ def fit_aligned_baseline(series_by_year, *, train_years, alignment,
 
 
 def score_aligned_baseline(model, record, *, year):
-    """Score one held-out pixel season. No evaluation values enter the fitted baseline."""
+    """Score one held-out pixel season; raw anomaly and OU extension stay separate."""
     if str(year) in model.train_years: raise ValueError("held-out year overlaps training years")
     dates=np.asarray(record["dates"],dtype="datetime64[D]")
     x=np.asarray(record["coordinate"],float); y=np.asarray(record["values"],float)
@@ -155,7 +155,8 @@ def score_aligned_baseline(model, record, *, year):
     spread=np.interp(x,model.grid,np.nan_to_num(model.between_year_scale,nan=0.0),left=np.nan,right=np.nan)
     residual=y-expected
     z=np.divide(residual,spread,out=np.full(len(y),np.nan),where=np.isfinite(spread)&(spread>1e-8))
-    score=np.full(len(y),np.nan)
+    raw_score=np.abs(z)
+    ou_score=np.full(len(y),np.nan)
     if model.tau_days is not None and model.ou_sigma is not None:
         prev_r=prev_date=None
         for i in range(len(y)):
@@ -167,10 +168,8 @@ def score_aligned_baseline(model, record, *, year):
                 phi=np.exp(-dt/model.tau_days)
                 innovation=residual[i]-phi*prev_r
                 var=model.ou_sigma**2*max(1.-phi*phi,1e-6)
-            score[i]=abs(innovation)/np.sqrt(var)
+            ou_score[i]=abs(innovation)/np.sqrt(var)
             prev_r,prev_date=residual[i],dates[i]
-    else:
-        score=np.abs(z)
     return {"dates":dates,"expected":expected,"residual":residual,
-            "between_year_z":z,"ou_innovation_score":score,
-            "alignment":model.alignment,"year":str(year)}
+            "between_year_z":z,"raw_residual_score":raw_score,
+            "ou_innovation_score":ou_score,"alignment":model.alignment,"year":str(year)}

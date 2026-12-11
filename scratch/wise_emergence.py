@@ -79,15 +79,23 @@ def detect_greenups(dates, ndvi, *, max_window_days=45, min_samples=4,
         if confirm-last<min_event_separation_days: continue
         candidates=div_cross[(div_cross<confirm)&(div_cross>max(last,0))]
         if len(candidates)==0: continue
-        # The earliest divergence transition in the confirmed uptrend is the candidate.
-        green=int(candidates[-1])
-        if green<7 or not np.isfinite(vi[green-7:green+1]).all(): continue
-        sma_now=float(np.mean(vi[green-6:green+1]))
-        sma_prev=float(np.mean(vi[green-7:green]))
-        if sma_now<=sma_prev: continue
-        end=confirm+1
-        pos=np.maximum(macd[green:end],0.0)
-        momentum=float(np.sum(pos)/max(1,end-green))
+        # Refine the divergence transition to the first point that also passes
+        # the published 7-day VI-increase test.
+        green=None
+        for crossing in candidates:
+            for candidate in range(int(crossing),int(confirm)):
+                if candidate<7 or not np.isfinite(vi[candidate-7:candidate+1]).all():
+                    continue
+                sma_now=float(np.mean(vi[candidate-6:candidate+1]))
+                sma_prev=float(np.mean(vi[candidate-7:candidate]))
+                if sma_now>sma_prev:
+                    green=candidate
+                    break
+            if green is not None: break
+        if green is None: continue
+        # Momentum is accumulated through the latest available date in this season.
+        pos=np.maximum(macd[green:],0.0)
+        momentum=float(np.sum(pos)/max(1,len(macd)-green))
         if momentum<momentum_threshold: continue
         events.append({"greenup_date":str(day[green]),"greenup_index":green,
                        "confirmation_date":str(day[confirm]),"momentum":momentum,
@@ -184,11 +192,18 @@ def detect_greenups_matrix(dates, ndvi_matrix, **kwargs):
             if confirm-last<min_sep: continue
             candidates=dc[(dc<confirm)&(dc>max(last,0))]
             if not len(candidates): continue
-            green=int(candidates[-1])
-            if green<7 or not np.isfinite(v[green-7:green+1]).all(): continue
-            if np.mean(v[green-6:green+1])<=np.mean(v[green-7:green]): continue
-            pos=np.maximum(m[green:confirm+1],0.0)
-            momentum=float(np.sum(pos)/max(1,confirm+1-green))
+            green=None
+            for crossing in candidates:
+                for candidate in range(int(crossing),int(confirm)):
+                    if candidate<7 or not np.isfinite(v[candidate-7:candidate+1]).all():
+                        continue
+                    if np.mean(v[candidate-6:candidate+1])>np.mean(v[candidate-7:candidate]):
+                        green=candidate
+                        break
+                if green is not None: break
+            if green is None: continue
+            pos=np.maximum(m[green:],0.0)
+            momentum=float(np.sum(pos)/max(1,len(m)-green))
             if momentum<momentum_threshold: continue
             events.append({"greenup_date":str(day[green]),"greenup_index":green,
                            "confirmation_date":str(day[confirm]),"momentum":momentum,

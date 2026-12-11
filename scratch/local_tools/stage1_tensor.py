@@ -90,9 +90,17 @@ def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
         if not mp.exists():
             raise SystemExit(f"[FATAL] missing batch manifest: {mp}")
         bm = json.loads(mp.read_text())
-        if bm.get("n_locations") != expected_fields or len(bm.get("records", [])) != expected_fields:
+        records = bm.get("records", [])
+        if bm.get("n_locations") != expected_fields or len(records) != expected_fields:
             raise SystemExit(f"[FATAL] {pname}: expected {expected_fields} records, got {bm.get('n_locations')}")
-        for r in bm["records"]:
+        record_ids = [int(r["field"]) for r in records]
+        if len(set(record_ids)) != len(record_ids):
+            raise SystemExit(f"[FATAL] {pname}: duplicate field IDs in batch manifest")
+        if fields is None:
+            current_ids = set(record_ids)
+            if by_field and current_ids != set(by_field):
+                raise SystemExit(f"[FATAL] {pname}: field IDs differ from previously verified passes")
+        for r in records:
             fid = int(r["field"])
             if fields is not None and fid not in fields:
                 continue
@@ -123,10 +131,9 @@ def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
                 if not isinstance(unit_label, str) or not unit_label.strip():
                     raise SystemExit(f"[FATAL] {pname} field {fid}: missing/empty unit for {var}")
             by_field.setdefault(fid, {})[pname] = dict(r, file=str(fp), payload=payload)
-    missing = [fid for fid in (fields or range(1, 1000))
-               if fid in by_field and len(by_field[fid]) != len(PASSES)]
+    missing = [fid for fid, passes in by_field.items() if len(passes) != len(PASSES)]
     if fields is not None:
-        missing = [fid for fid in fields if len(by_field.get(fid, {})) != len(PASSES)]
+        missing.extend(fid for fid in fields if fid not in by_field)
     if missing:
         raise SystemExit(f"[FATAL] fields with incomplete passes: {missing}")
     return by_field

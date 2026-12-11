@@ -270,7 +270,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
               "temporal_mode":("retrospective_full_calendar_year_wise_anchor; not online"
                                if anchor_mode=="retrospective_wise"
                                else "past_only_trailing_polynomial_anchor; scores begin at confirmation"),
-              "claim_level":"synthetic-tested method pipeline; WISE anchor transfer and archive outputs not validated"}
+              "claim_level":"synthetic-tested method pipeline; phenology-anchor transfer and archive outputs not validated"}
     (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     return manifest
 

@@ -88,9 +88,9 @@ The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline ex
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48724012267](https://github.com/Mahdikalantari555/PINN/actions/runs/48724012267), on commit `9f82e66ea1e14bb97b2a85061ab8dbcc6aa1e2ac`:
+The implementation passed GitHub Actions run [48724337545](https://github.com/Mahdikalantari555/PINN/actions/runs/48724337545), on commit `696864708dccccabed9c6cac10c9a5c8468305da`:
 
-- Stage-1 and diagnostic contracts: 50 passed.
+- Stage-1 and diagnostic contracts: 50 passed (including separate raw-residual and OU-extension score checks).
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
 - All subsequent CPU smoke steps completed successfully.

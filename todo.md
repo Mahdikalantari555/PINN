@@ -301,3 +301,6 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Invoke independent read-only physics-auditor review; automated CI does not replace scientific review.
 
 - [ ] Build and validate the actual read-only Zarr/ROI/weather loader on owner machine; current adapter accepts prepared arrays only and does not decode HLS QA, Sentinel-1 RTC or derive APAR/fAPAR.
+
+- [x] CPGNet array-level HLS/S1 adapter CI passed (run 48880229059): 23 tests; static audit 0 findings across 8 files; synthetic CPU smoke passed.
+- [ ] Independent read-only physics-auditor review remains mandatory before any training command or real-data metric.

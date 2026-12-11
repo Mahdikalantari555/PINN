@@ -9,6 +9,9 @@
 - [ ] 4.7 Generate `Research/21_G2_Feasibility_Report.md` from the **full 32-field run** (owner-executed command in `todo.md` Priority 2). Generator `scratch/report_g2.py` verified on smoke; artifact is produced by the full run, not by the agent.
 - [ ] 4.8 Owner G2 meeting; record verdict in `Research/20_`-style note (accept/reject/blocked) and ledgers. No G3 action.
 
-- [ ] 4.9 Implement the registered A2 comparator as a multi-year, training-fold-only AGDD/DAE-aligned empirical expected-growth surface with causal residual scoring and an explicit OU residual model. Do not relabel the legacy pre-onset magnitude z-score as A2; do not reuse the existing AC-20 scores as evidence for the registered comparison. Requires a newly registered benchmark before any verdict run.
-
-- [ ] 4.9b Resolve the A2 coordinate discrepancy (`DOY-V` in §8 versus `DAE` in §15), verify the cited method, and implement a pixel-level data adapter with independently verified emergence anchors and auditable AGDD. Prototype `scratch/a2_agdd_baseline.py` is not accepted as protocol-complete.
+- [ ] 4.9 Implement and validate the registered pixel-level A1/A2 baseline arms on the real MPC archive; retain training-fold-only fitting, raw residuals, and the separately labelled OU innovation extension. Do not reuse historical AC-20 scores. Requires a newly registered benchmark before any verdict run.
+- [x] 4.9b Resolve the coordinate ambiguity: DOY, DAE and AGDD are distinct alignment arms; A2 is split into A2-DAE and A2-AGDD. OU is a PINN-project extension, not a Zhao et al. method claim. Evidence and implementation boundary: `Research/43_A2_AGDD_DAE_Prototype.md`.
+- [x] 4.9c Implement read-only pixel-level L30/S30 extraction with per-pixel QA, sensor/date merge, manifests and hashes; integrate into local Stage-0/Stage-1 runner.
+- [x] 4.9d Implement a vectorized WISE-style green-up candidate detector and per-pixel A1-DOY/A2-DAE/A2-AGDD runner with held-out year, training-only baseline and no-extrapolation behavior.
+- [ ] 4.9e Validate WISE anchor coverage and cadence on actual KSC/MPC archive; assess crop-domain transfer and one-cycle-per-year assumption.
+- [ ] 4.9f Verify weather units/base temperature and run the complete archive pipeline; register a new benchmark and obtain owner review before any gate/verdict change.

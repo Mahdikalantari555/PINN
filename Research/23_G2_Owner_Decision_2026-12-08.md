@@ -55,3 +55,20 @@ Per frozen protocol (`Research/15_` §5.5): if `D3` coverage falls outside `[88%
 ## Record
 
 - 2026-12-08 — owner said "آره ثبت کن" in the project session after the full-run evidence summary; recorded here by the agent. This note is the G2 verdict; it supersedes any earlier "pending" framing. `G3` not authorized by this record.
+
+
+## 6. Post-decision audit note — comparator implementation discrepancy (2026-12-11)
+
+A later code-to-protocol audit found that the D7/D8 harness's variable named `a2` is computed as
+`abs(obs - mean(pre-onset obs)) / std(pre-onset obs)`. This is a magnitude-only pre-onset z-score.
+It is **not** the registered A2 defined in `Research/06_Design_Spec_v2_Identifiable_Physics_Guided_Baseline.md`
+§8/§15: a multi-year AGDD/DAE-aligned empirical expected-growth baseline with pixel-level residuals.
+The harness also does not implement the OU residual model in that comparator.
+
+This discrepancy does **not** reverse or erase the 2026-12-08 owner verdict: PISSM-Full remains
+NOT PASSED and G3 remains FORBIDDEN. It does mean the historical AC-20 comparison cannot be
+presented as a valid comparison against protocol A2. The previously observed slower PISSM alert
+relative to the simple magnitude comparator remains descriptive evidence, but the registered
+A2 superiority claim is untested. Any re-evaluation requires implementation of the actual A2,
+training-fold-only fitting, causal scoring, a new benchmark registration, and a fresh run; no
+thresholds are changed by this note.

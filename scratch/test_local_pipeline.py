@@ -13,7 +13,7 @@ def _sha(path):
 def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, monkeypatch):
     archive, zarr, roi, weather, out = [tmp_path / x for x in ("archive", "data.zarr", "farms.geojson", "weather", "out")]
     archive.mkdir(); zarr.mkdir(); weather.mkdir(); roi.write_text("{}")
-    from local_tools import field_timeseries, stage1_tensor
+    from local_tools import field_timeseries, stage1_tensor, pixel_series
     for name in stage1_tensor.PASSES:
         (weather / f"{name}_batch_manifest.json").write_text("{}")
 
@@ -53,12 +53,20 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
                             f184_label=np.array(["causal_nowcast_early"]))
         return {"output_sha256": _sha(tensor)}
 
+    def fake_pixels(zarr_path, roi_path, out_dir, **kwargs):
+        out_dir = Path(out_dir); out_dir.mkdir(parents=True)
+        manifest = {"read_only": True, "fields": [{"field": 184}]}
+        (out_dir / "pixel_series_manifest.json").write_text(json.dumps(manifest))
+        return manifest
+
+    monkeypatch.setattr(pixel_series, "build", fake_pixels)
     monkeypatch.setattr(field_timeseries, "main", fake_timeseries)
     monkeypatch.setattr(stage1_tensor, "build", fake_build)
     result = runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
 
     assert result["status"] == "success"
     assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
+    assert (out / "pixel_series" / "pixel_series_manifest.json").is_file()
     assert (out / "timeseries" / "run_manifest.json").is_file()
     assert (out / "stage1_tensor" / "tensor.npz").is_file()
     assert json.loads((out / "local_pipeline_summary.json").read_text())["claim_level"].startswith("Stage-0/Stage-1")

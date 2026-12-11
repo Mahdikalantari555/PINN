@@ -131,7 +131,9 @@ def test_full_pixel_a2_runner_writes_hashed_outputs_and_manifest(tmp_path, monke
     monkeypatch.setattr(pipeline,"detect_greenups_matrix",fake_wise)
     out=tmp_path/"a2_output"
     manifest=pipeline.run(pixel_dir,tensor,out,test_year=2025)
-    assert manifest["status"]=="success"
+    assert manifest["status"]=="finite_scores_present_review_required"
+    assert manifest["archive_acceptance"].startswith("NOT_EVALUATED")
+    assert manifest["coverage"]["pixel_fraction"]==1.0
     item=manifest["fields"][0]
     assert item["fit_counts"]["agdd"]==1
     assert item["score_coverage"]["agdd"]["pixels"]==1

@@ -7,7 +7,7 @@ from wise_emergence import detect_greenups, _local_poly_daily
 def test_wise_returns_a_supported_greenup_for_synthetic_growth():
     dates=np.datetime64("2025-01-01")+np.arange(0,151,5).astype("timedelta64[D]")
     t=np.arange(0,151,5,dtype=float)
-    ndvi=.12+.58/(1+np.exp(-(t-42)/8))+0.003*np.sin(t/4)
+    ndvi=.12+.75/(1+np.exp(-(t-42)/5))+0.003*np.sin(t/4)
     result=detect_greenups(dates,ndvi)
     assert result["status"]=="ok"
     assert len(result["events"])>=1

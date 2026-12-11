@@ -14,6 +14,8 @@ def _sha256(path):
 
 def validate_stage0_report(report):
     """Fail closed on incomplete source/Zarr coverage or within-scene grid errors."""
+    if report.get("read_only") is not True:
+        raise RuntimeError("Stage-0 report is not explicitly marked read-only")
     products = report.get("products", {})
     for product in ("L30", "S30", "S1"):
         item = products.get(product)
@@ -42,7 +44,10 @@ def validate_stage0_report(report):
         if int(item.get("n_compared", 0)) != int(item.get("n_time_slices", -1)):
             raise RuntimeError(f"Stage-0 Zarr group {group} was not fully compared across time")
         for scene in item.get("checks", []):
-            for band in scene.get("bands", []):
+            bands = scene.get("bands", [])
+            if not bands:
+                raise RuntimeError(f"Stage-0 scene has no band comparisons: {group} {scene.get('date')}")
+            for band in bands:
                 if band.get("status") != "compared" or int(band.get("n_total_px", 0)) <= 0:
                     raise RuntimeError(
                         f"Stage-0 incomplete Zarr comparison: {group} {scene.get('date')} {band.get('band')}"

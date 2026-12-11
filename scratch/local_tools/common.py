@@ -19,9 +19,44 @@ from pathlib import Path
 
 import numpy as np
 
-# Grid/transform must match cycles/local_zarr_qc.py (HLS 100x164, EPSG:32639)
+# Spatial reference contract verified in Research/16_Local_Zarr_QC_Report.md.
+# The Zarr arrays expose only _ARRAY_DIMENSIONS (no CRS/transform), so the affine
+# cannot be inferred from Zarr. Keep this explicit and fail closed on shape drift.
 LOCAL_GRID_SHAPE = (100, 164)
 LOCAL_TRANSFORM_AFFINE = (30.0, 0.0, 237678.54041693156, 0.0, -30.0, 3435895.7293585395)
+LOCAL_GRID_CRS = "EPSG:32639"
+
+
+def validate_zarr_grid(z):
+    """Validate HLS array dimensions against the only available geospatial contract.
+
+    Returns the spatial shape used by field masks. This is deliberately not an
+    auto-reprojection: the local Zarr has no CRS/transform metadata to derive a
+    replacement affine from.
+    """
+    observed = {}
+    for sensor in ("L30", "S30"):
+        if sensor not in z or "data" not in z[sensor] or "fmask" not in z[sensor]:
+            raise ValueError(f"Zarr is missing {sensor}/data or {sensor}/fmask")
+        data_shape = tuple(z[sensor]["data"].shape)
+        mask_shape = tuple(z[sensor]["fmask"].shape)
+        if len(data_shape) != 4:
+            raise ValueError(f"{sensor}/data must have (time, band, y, x) dimensions; got {data_shape}")
+        expected_mask = (data_shape[0], data_shape[2], data_shape[3])
+        if mask_shape != expected_mask:
+            raise ValueError(f"{sensor}/fmask shape {mask_shape} does not match {expected_mask}")
+        if "time" in z[sensor] and len(z[sensor]["time"]) != data_shape[0]:
+            raise ValueError(f"{sensor}/time length does not match data time axis")
+        observed[sensor] = data_shape[-2:]
+    if observed["L30"] != observed["S30"]:
+        raise ValueError(f"L30/S30 spatial grid mismatch: {observed}")
+    if observed["L30"] != LOCAL_GRID_SHAPE:
+        raise ValueError(
+            f"Zarr spatial shape {observed['L30']} differs from the audited grid "
+            f"{LOCAL_GRID_SHAPE}; the Zarr has no georeferencing metadata, so refusing "
+            "to apply the fixed EPSG:32639 affine"
+        )
+    return observed["L30"]
 
 DEFAULT_ZARR = "/home/mahdi/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr"
 DEFAULT_ROI = "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson"

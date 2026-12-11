@@ -10,3 +10,5 @@
 - [ ] 4.8 Owner G2 meeting; record verdict in `Research/20_`-style note (accept/reject/blocked) and ledgers. No G3 action.
 
 - [ ] 4.9 Implement the registered A2 comparator as a multi-year, training-fold-only AGDD/DAE-aligned empirical expected-growth surface with causal residual scoring and an explicit OU residual model. Do not relabel the legacy pre-onset magnitude z-score as A2; do not reuse the existing AC-20 scores as evidence for the registered comparison. Requires a newly registered benchmark before any verdict run.
+
+- [ ] 4.9b Resolve the A2 coordinate discrepancy (`DOY-V` in §8 versus `DAE` in §15), verify the cited method, and implement a pixel-level data adapter with independently verified emergence anchors and auditable AGDD. Prototype `scratch/a2_agdd_baseline.py` is not accepted as protocol-complete.

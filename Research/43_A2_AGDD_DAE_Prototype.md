@@ -3,7 +3,7 @@
 Date: 2026-12-11  
 Status: **implemented as a synthetic-tested local pipeline; not yet validated on the MPC archive**
 
-Latest code verification: [GitHub Actions run 48735985859](https://github.com/Mahdikalantari555/PINN/actions/runs/48735985859) — 112 synthetic-lab tests, 25 Stage-0 tests, and 62 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
+Latest code verification: [GitHub Actions run 48736925967](https://github.com/Mahdikalantari555/PINN/actions/runs/48736925967) — 112 synthetic-lab tests, 25 Stage-0 tests, and 65 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
 
 ## 1. Corrected scientific interpretation
 
@@ -98,13 +98,13 @@ The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline ex
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48735985859](https://github.com/Mahdikalantari555/PINN/actions/runs/48735985859), on commit `63a5f2cb`:
+The implementation passed GitHub Actions run [48736925967](https://github.com/Mahdikalantari555/PINN/actions/runs/48736925967), on commit `1f43e610`:
 
-- Stage-1 and diagnostic contracts: 62 passed (including separate raw-residual/OU score checks, training-only S30-to-L30 calibration, calibration rejection/fallback, per-year residual diagnostics, phase-shift negative control, and online-anchor prefix-invariance/confirmation gating).
+- Stage-1 and diagnostic contracts: 65 passed (including separate raw-residual/OU score checks, training-only S30-to-L30 calibration, calibration rejection/fallback, per-year residual diagnostics, phase-shift negative control, online-anchor prefix-invariance/confirmation gating, and non-gating archive-review report generation).
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
 - All CPU smoke steps completed successfully.
-- Tests cover retrospective WISE scalar/vector parity, online past-only smoothing and prefix invariance, confirmation-gated online A2 scoring, missing/cloud observations, flat-series rejection, per-pixel QA extraction, training-only sensor calibration and L30 fallback cadence, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, coverage-review status, and the phenology-shift negative control.
+- Tests cover retrospective WISE scalar/vector parity, online past-only smoothing and prefix invariance, confirmation-gated online A2 scoring, first-confirmed anchor selection, annual cycle boundaries, missing/cloud observations, flat-series rejection, per-pixel QA extraction, training-only sensor calibration and L30 fallback cadence, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, coverage-review status, and the archive-review report.
 
 This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts, selected-anchor coverage, pixels with multiple events and finite held-out score coverage so these can be audited in the first real-archive run.
 

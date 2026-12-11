@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from wise_emergence import detect_greenups, _local_poly_daily
+from wise_emergence import detect_greenups, detect_greenups_matrix, _local_poly_daily
 
 
 def test_wise_returns_a_supported_greenup_for_synthetic_growth():
@@ -30,3 +30,16 @@ def test_wise_no_false_emergence_on_flat_series():
     result=detect_greenups(dates,np.full(len(dates),.25))
     assert result["status"]=="no_supported_greenup"
     assert result["events"]==[]
+
+
+
+def test_vectorized_wise_matches_scalar_for_identical_pixel_series():
+    dates=np.datetime64("2025-01-01")+np.arange(0,151,5).astype("timedelta64[D]")
+    t=np.arange(0,151,5,dtype=float)
+    ndvi=.12+.75/(1+np.exp(-(t-42)/5))+0.003*np.sin(t/4)
+    scalar=detect_greenups(dates,ndvi)
+    batch=detect_greenups_matrix(dates,np.column_stack([ndvi,ndvi]))
+    assert len(batch["events_by_pixel"])==2
+    assert batch["events_by_pixel"][0]==batch["events_by_pixel"][1]
+    assert batch["events_by_pixel"][0]
+    assert batch["events_by_pixel"][0][0]["greenup_date"]==scalar["events"][0]["greenup_date"]

@@ -14,6 +14,7 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     archive, zarr, roi, weather, out = [tmp_path / x for x in ("archive", "data.zarr", "farms.geojson", "weather", "out")]
     archive.mkdir(); zarr.mkdir(); weather.mkdir(); roi.write_text("{}")
     from local_tools import field_timeseries, stage1_tensor, pixel_series
+    import pixel_a2_pipeline
     for name in stage1_tensor.PASSES:
         (weather / f"{name}_batch_manifest.json").write_text("{}")
 
@@ -59,6 +60,14 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
         (out_dir / "pixel_series_manifest.json").write_text(json.dumps(manifest))
         return manifest
 
+    def fake_a2(pixel_dir, tensor_path, out_dir, **kwargs):
+        out_dir = Path(out_dir); out_dir.mkdir(parents=True)
+        manifest = {"status": "blocked_no_eligible_agdd_pixels",
+                    "fields": [{"field": 184, "fit_counts": {"agdd": 0}}]}
+        (out_dir / "pixel_a2_manifest.json").write_text(json.dumps(manifest))
+        return manifest
+
+    monkeypatch.setattr(pixel_a2_pipeline, "run", fake_a2)
     monkeypatch.setattr(pixel_series, "build", fake_pixels)
     monkeypatch.setattr(field_timeseries, "main", fake_timeseries)
     monkeypatch.setattr(stage1_tensor, "build", fake_build)
@@ -67,6 +76,7 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     assert result["status"] == "success"
     assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
     assert (out / "pixel_series" / "pixel_series_manifest.json").is_file()
+    assert (out / "pixel_a2" / "pixel_a2_manifest.json").is_file()
     assert (out / "timeseries" / "run_manifest.json").is_file()
     assert (out / "stage1_tensor" / "tensor.npz").is_file()
     assert json.loads((out / "local_pipeline_summary.json").read_text())["claim_level"].startswith("Stage-0/Stage-1")

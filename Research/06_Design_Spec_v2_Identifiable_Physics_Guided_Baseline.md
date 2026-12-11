@@ -283,9 +283,16 @@ observation gaps.
 observed $y$. Huber downweights the *influence* of an extreme observation on the fitted $B$;
 the residual itself remains in the score. This is why M0 uses Huber, not MSE.
 
-**Optional comparator:** the multi-year AGDD-aligned empirical baseline of Zhao et al. (2025)
-(`b_c(DOY-V, AGDD)`, pixel-level residual before spatial aggregation) stays as arm A2. It is a
-reference, not a component of M0.
+**Optional empirical comparators (pixel-first):** Zhao et al. (2025) report three distinct
+alignment coordinates for EVI2 anomalies: calendar day-of-year (DOY), days after emergence
+(DAE), and accumulated growing degree days (AGDD). They must not be conflated into one
+two-dimensional coordinate. A1 is the multi-year DOY-aligned baseline. A2 is split into
+A2-DAE and A2-AGDD so that phenological-time alignment and thermal-time alignment are tested
+separately. Each year contributes one baseline trajectory per pixel; residuals are computed
+at the pixel level before any spatial aggregation. The original paper describes multi-year
+averaged EVI2 baselines; an OU innovation score is a PINN-project extension and must be
+reported separately from the paper-faithful raw anomaly. These comparators are references,
+not components of M0.
 
 ---
 

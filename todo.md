@@ -23,8 +23,8 @@
 - [x] Document preflight command, output-directory policy and scientific acceptance boundary in `Research/43_A2_AGDD_DAE_Prototype.md`.
 
 ### Exact next-agent sequence
-1. [ ] Wait for the latest CPU CI run associated with the current branch head; inspect all failed steps/logs and fix failures before any owner run.
-2. [ ] Run changed-module compile and full fixture suite locally in `geo`; verify atomic NPZ/CSV behavior and artifact inventory integration.
+1. [x] Latest-head CPU CI passed (run 48742539184); inspect failures — none — and retain the actual-archive gate.
+2. [x] GitHub CPU CI compiled changed modules and passed full fixtures, including atomic NPZ/CSV and artifact-inventory integration. [ ] Owner may optionally repeat in local `geo` environment.
 3. [ ] Inspect resource-estimate assumptions against actual ROI field areas and Zarr date counts; treat estimates as planning diagnostics, not guaranteed peak usage.
 4. [ ] Owner-only: run preflight against the actual MPC archive, Zarr, `Farms_subset.geojson`, and Stage-1 weather directory. Save the JSON report outside all input roots.
 5. [ ] Resolve every preflight blocker. Do not start the integrated runner if any contract check fails.
@@ -35,7 +35,7 @@
 
 ### Latest CI checkpoint
 - Baseline [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 70 Stage-1/runner, 15 preflight. The expanded hardening run [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274) also passed: 112 (+2 skipped), 25 (+1 skipped), 72 Stage-1/runner, 15 preflight; compile and CPU smoke passed.
-- After run 48742212274 passed, additional Zarr time-axis uniqueness and Fmask-grid regression tests were added, and the resource estimate was corrected to use the L30+S30 union-date upper bound. A fresh CI run for the latest branch head is required.
+- Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and CPU smoke passed. Zarr time-axis uniqueness/Fmask-grid checks and the L30+S30 union-date RAM estimate are included.
 - Actual MPC archive, Zarr, GeoJSON and weather manifests have NOT been tested by CI or this environment.
 
 ---

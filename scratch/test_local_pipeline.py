@@ -121,3 +121,23 @@ def test_runner_enforces_stage0_gate_before_extraction(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError, match="did not audit any L30 scenes"):
         runner.run_pipeline(archive, zarr, roi, weather, tmp_path / "out", expected_fields=1)
     assert (tmp_path / "out" / "stage0_pixel_audit.json").is_file()
+
+
+
+def test_runner_rejects_output_directory_inside_source_archive(tmp_path):
+    import pytest
+    archive = tmp_path / "archive"
+    archive.mkdir()
+    with pytest.raises(ValueError, match="Output directory overlaps source input"):
+        runner.run_pipeline(
+            archive, tmp_path / "zarr", tmp_path / "roi.geojson",
+            tmp_path / "weather", archive / "generated-output", expected_fields=1,
+        )
+    assert not (archive / "generated-output").exists()
+
+
+def test_output_location_rejects_parent_of_source_input(tmp_path):
+    source = tmp_path / "archive"
+    source.mkdir()
+    with pytest.raises(ValueError, match="Output directory overlaps source input"):
+        runner.validate_output_location(tmp_path, (source,))

@@ -13,12 +13,12 @@ import numpy as np
 
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                         evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
+                         atomic_write_csv, evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
                          qa_invalid, rendvi, savi, utc_now, write_json)
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                        evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
+                        atomic_write_csv, evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
                         qa_invalid, rendvi, savi, utc_now, write_json)
 
 
@@ -138,9 +138,9 @@ def main(argv=None):
             "erosion distance, Zarr bands, and QA masks; refusing to emit an empty CSV."
         )
     csv_path = out_dir / "field_timeseries.csv"
-    df.to_csv(csv_path, index=False)
+    atomic_write_csv(df, csv_path, index=False)
     summary_path = out_dir / "field_summary.csv"
-    pd.DataFrame(summary).to_csv(summary_path, index=False)
+    atomic_write_csv(pd.DataFrame(summary), summary_path, index=False)
     write_json(out_dir / "run_manifest.json", {
         "created_utc": utc_now(), "git_sha": git_sha(), "zarr": args.zarr, "roi": args.roi,
         "erode_m": args.erode_m, "fields": sorted(df["field"].unique().tolist()) if len(df) else [],

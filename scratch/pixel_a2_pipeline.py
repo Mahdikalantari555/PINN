@@ -126,9 +126,15 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
                     out[f"residual_{alignment}"][j,px]=resid
             fit_counts[alignment]+=1
     anchor_counts={y:int(np.isfinite(anchors[y]).sum()) for y in years}
+    score_coverage={}
+    for arm in ("doy","dae","agdd"):
+        finite=np.isfinite(out[f"score_{arm}"])
+        score_coverage[arm]={"pixels":int(np.any(finite,axis=0).sum()),
+                             "pixel_dates":int(finite.sum()),
+                             "heldout_dates":int(np.any(finite,axis=1).sum())}
     return {"pixel_rc":pixel_rc,"dates":dates,**out,
             "fit_counts":fit_counts,"anchor_counts":anchor_counts,"event_counts":event_counts,
-            "skipped":skipped,
+            "score_coverage":score_coverage,"skipped":skipped,
             "anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
             "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
 
@@ -193,17 +199,18 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             diagnostic_path.write_text(json.dumps({
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
-                "event_counts":result["event_counts"],"skipped":result["skipped"]},indent=2)+"\n")
+                "event_counts":result["event_counts"],"score_coverage":result["score_coverage"],
+                "skipped":result["skipped"]},indent=2)+"\n")
             summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
                               "diagnostics_file":diagnostic_path.name,
                               "diagnostics_sha256":_sha256(diagnostic_path),
                               "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
-                              "event_counts":result["event_counts"],"skipped":result["skipped"],
-                              "n_pixels":int(len(result["pixel_rc"])),
+                              "event_counts":result["event_counts"],"score_coverage":result["score_coverage"],
+                              "skipped":result["skipped"],"n_pixels":int(len(result["pixel_rc"])),
                               "training_years":result["training_years"],"test_year":result["test_year"],
                               "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
-    n_agdd=sum(x["fit_counts"]["agdd"] for x in summaries)
-    manifest={"status":"success" if n_agdd>0 else "blocked_no_eligible_agdd_pixels",
+    n_agdd_scored=sum(x["score_coverage"]["agdd"]["pixels"] for x in summaries)
+    manifest={"status":"success" if n_agdd_scored>0 else "blocked_no_finite_agdd_scores",
               "test_year":int(test_year),"fields":summaries,"provenance":provenance,
               "alignments":{"doy":"multi-year DOY raw residual z-score (primary)",
                             "dae":"multi-year DAE raw residual z-score (primary); OU innovation (extension)",

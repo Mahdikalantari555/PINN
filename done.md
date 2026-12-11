@@ -226,3 +226,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] GitHub Actions CPGNet CPU workflow passed (run 48879644353): 19 pytest tests, static physics audit across 7 files with 0 findings, synthetic smoke finite (loss 0.37462 to 0.29884, 6,239 parameters, 0.222 s).
 
 - [x] Add array-level HLS/S1 sequence adapter with irregular-date alignment, same-day modality ordering, forcing applied once per date, missing-forcing masks and pixel-chunk support; 4 adapter tests included (23 total local tests).
+
+- [x] Final CPGNet CI after array-level HLS/S1 adapter: run 48880229059 passed 23 tests, static audit 0 findings across 8 Python files, and CPU synthetic smoke (6,239 params, finite outputs).

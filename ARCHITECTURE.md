@@ -101,13 +101,13 @@ This file records cross-cutting architecture decisions and verified design bound
 
 ### Data flow
 
-1. Per-observation optical/SAR feature vector + sensor-stream ID + feature/observation masks.
-2. Sensor embedding and masked observation encoder.
-3. Interval-aware GRU prior transition driven by elapsed days and interval forcing.
-4. Prequential observation distribution is emitted from the prior state **before** current-observation assimilation; the innovation contributes to the anomaly-ranking score.
-5. Current observation updates the hidden state only when its observation mask is valid.
-6. State outputs: bounded normalized development proxy b in [0,1], interval rate proxy v, continuous learned descriptor phi, unresolved latent q. None is measured biomass, crop stage, or soil water.
-7. Phenology descriptors and anomaly ranking are emitted separately. External cycle features are accepted only in the explicit cycle-dependent benchmark arm.
+1. Array-level adapter (cpgnet/data.py) aligns already-prepared HLS/S1 pixel chunks, collapses HLS L30/S30 before this stage, and applies interval forcing once per unique date. It does not read Zarr or derive APAR/fAPAR.\n2. Per-observation optical/SAR feature vector + sensor-stream ID + feature/observation masks.
+3. Sensor embedding and masked observation encoder.
+4. Interval-aware GRU prior transition driven by elapsed days and interval forcing.
+5. Prequential observation distribution is emitted from the prior state **before** current-observation assimilation; the innovation contributes to the anomaly-ranking score.
+6. Current observation updates the hidden state only when its observation mask is valid.
+7. State outputs: bounded normalized development proxy b in [0,1], interval rate proxy v, continuous learned descriptor phi, unresolved latent q. None is measured biomass, crop stage, or soil water.
+8. Phenology descriptors and anomaly ranking are emitted separately. External cycle features are accepted only in the explicit cycle-dependent benchmark arm.
 
 ### Candidate process relation and units
 

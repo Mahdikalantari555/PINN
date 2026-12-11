@@ -137,6 +137,7 @@ def test_runner_rejects_output_directory_inside_source_archive(tmp_path):
 
 
 def test_output_location_rejects_parent_of_source_input(tmp_path):
+    import pytest
     source = tmp_path / "archive"
     source.mkdir()
     with pytest.raises(ValueError, match="Output directory overlaps source input"):

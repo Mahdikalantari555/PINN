@@ -31,6 +31,7 @@ def render(pixel_manifest, a2_manifest):
         f"- Archive acceptance: `{a2_manifest.get('archive_acceptance','NOT_REPORTED')}`",
         f"- Test year: {a2_manifest.get('test_year','—')}",
         f"- Anchor mode: `{a2_manifest.get('temporal_mode','not_reported')}`",
+        f"- Anchor config: `{a2_manifest.get('anchor_config',{}).get('detector','not_reported')}`; smoother: `{a2_manifest.get('anchor_config',{}).get('smoother','not_reported')}`; score start: `{a2_manifest.get('anchor_config',{}).get('a2_score_start','not_reported')}`",
         f"- Fields with finite AGDD scores: {coverage.get('fields_with_agdd_scores','—')} / {coverage.get('total_fields','—')}",
         f"- Scored AGDD pixels: {coverage.get('agdd_scored_pixels','—')} / {coverage.get('total_pixels','—')} ({_fmt(coverage.get('pixel_fraction'))})",
         "",

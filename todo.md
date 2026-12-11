@@ -304,3 +304,6 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 - [x] CPGNet array-level HLS/S1 adapter CI passed (run 48880229059): 23 tests; static audit 0 findings across 8 files; synthetic CPU smoke passed.
 - [ ] Independent read-only physics-auditor review remains mandatory before any training command or real-data metric.
+
+- [ ] Add path/ROI orchestration and verify the HLS extractor against actual archive metadata, QA and per-scene values.
+- [ ] Implement Stage-1 weather manifest loader and Sentinel-1 RTC file reader; no real MPC archive integration is complete.

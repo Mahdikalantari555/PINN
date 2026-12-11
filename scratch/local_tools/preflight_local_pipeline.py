@@ -88,7 +88,7 @@ def _available_memory_bytes():
 
 def _resource_estimate(roi_info, zarr_info, output_root):
     max_field_pixels = max(int(area / 900.0) for area in roi_info['field_area_m2'])
-    max_dates = max(zarr_info[sensor]['time_count'] for sensor in ('L30', 'S30'))
+    max_dates = sum(zarr_info[sensor]['time_count'] for sensor in ('L30', 'S30'))
     estimated_peak_ram = int(max_field_pixels * max_dates * 64 * 2)
     total_pixels = sum(int(area / 900.0) for area in roi_info['field_area_m2'])
     estimated_output = int(total_pixels * max_dates * 40 * 1.5)
@@ -128,10 +128,28 @@ def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields, ou
         for key in ("data", "fmask", "time"):
             if key not in group:
                 raise ValueError(f"ZARR_ARRAY_MISSING: {sensor}/{key}")
+        data_shape = tuple(int(v) for v in group["data"].shape)
+        fmask_shape = tuple(int(v) for v in group["fmask"].shape)
+        time_values = group["time"][:]
+        try:
+            time_axis = __import__("numpy").asarray(time_values).astype("datetime64[D]")
+        except (TypeError, ValueError) as exc:
+            raise ValueError(f"ZARR_TIME_INVALID: {sensor} time axis is not parseable") from exc
+        if len(time_axis) == 0 or __import__("numpy").isnat(time_axis).any():
+            raise ValueError(f"ZARR_TIME_INVALID: {sensor} time axis is empty or contains NaT")
+        if __import__("numpy").any(__import__("numpy").diff(time_axis).astype("timedelta64[D]").astype(int) <= 0):
+            raise ValueError(f"ZARR_TIME_ORDER_INVALID: {sensor} time axis must be strictly increasing and unique")
+        minimum_bands = 7 if sensor == "L30" else 10
+        if len(data_shape) != 4 or data_shape[1] < minimum_bands:
+            raise ValueError(f"ZARR_DATA_SHAPE_INVALID: {sensor} expected [time,band,y,x] with >= {minimum_bands} bands")
+        if len(fmask_shape) != 3 or data_shape[0] != len(time_axis) or fmask_shape[0] != len(time_axis):
+            raise ValueError(f"ZARR_TIME_SHAPE_MISMATCH: {sensor} data/Fmask/time axes disagree")
+        if data_shape[-2:] != fmask_shape[-2:]:
+            raise ValueError(f"ZARR_FMASK_GRID_MISMATCH: {sensor} data and Fmask grids differ")
         zarr_info[sensor] = {
-            "data_shape": list(group["data"].shape), "fmask_shape": list(group["fmask"].shape),
-            "time_count": int(len(group["time"])), "date_min": str(group["time"][0]),
-            "date_max": str(group["time"][-1]),
+            "data_shape": list(data_shape), "fmask_shape": list(fmask_shape),
+            "time_count": int(len(time_axis)), "date_min": str(time_axis[0]),
+            "date_max": str(time_axis[-1]),
         }
 
     stage0 = audit(archive, zarr_path)

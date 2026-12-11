@@ -1,38 +1,42 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-11 (real-MPC readiness implementation checkpoint)
+**Updated:** 2026-12-11 (real-MPC readiness hardening pass)
 
-**Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization GRANTED 2026-12-07; `G2` owner decision RECORDED 2026-12-08). Claim ceiling L2.  
-**Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
+**Scope:** Research-only; G0 approved, G1 diagnostic authorization granted, G2 owner decision recorded. Claim ceiling L2.  
+**Rule:** Completed tasks move to `done.md`; never claim real-data or scientific acceptance from synthetic tests.
 
-## Real MPC A1/A2 Readiness — Active Agent Handoff (2026-12-11)
+## Real MPC A1/A2 Readiness — Active Agent Handoff
 
-**OpenSpec:** openspec/changes/real-mpc-readiness/  
-**Branch:** codex/real-data-readiness  
-**Claim boundary:** input/software readiness only; A2/Wise KSC transfer remains unvalidated; L2 ceiling unchanged.
+**OpenSpec:** `openspec/changes/real-mpc-readiness/`  
+**Branch:** `codex/real-data-readiness`  
+**PR:** [#10 — draft](https://github.com/Mahdikalantari555/PINN/pull/10)  
+**Claim boundary:** input/software readiness only; A2/Wise transfer on KSC remains unvalidated.
 
 ### Completed in this branch
-- [x] Created OpenSpec proposal, design and task ledger for real MPC readiness.
-- [x] Added initial read-only preflight CLI: scratch/local_tools/preflight_local_pipeline.py.
-- [x] Added initial fixture tests: scratch/local_tools/test_preflight_local_pipeline.py.
-- [x] Added test/compile steps and path filters to .github/workflows/synthetic-piml-lab.yml.
+- [x] Add standalone read-only preflight for MPC L30/S30/S1 inventory, ROI, Zarr, Stage-0 and four Stage-1 weather manifests.
+- [x] Add valid/invalid ROI, weather, Zarr, Stage-0 and path-safety fixture tests.
+- [x] Add source/output overlap guards and reject non-empty output directories.
+- [x] Add reusable atomic writers for CSV, compressed NPZ, JSON and Markdown outputs across the local pipeline.
+- [x] Verify per-field pixel and A2 artifacts against manifest SHA-256; verify non-empty stage outputs.
+- [x] Emit `artifact_inventory.json` with verified paths, sizes and hashes.
+- [x] Add RAM/free-disk estimates to preflight and convert weather-manifest `SystemExit` into a structured blocker.
+- [x] Document preflight command, output-directory policy and scientific acceptance boundary in `Research/43_A2_AGDD_DAE_Prototype.md`.
 
-### Next agent — continue in this exact order
-1. [x] Implement preflight checks for OGC_FID, weather field IDs/manifests, Zarr, Stage-0, safe report destination and atomic report writes. [ ] Verify actual ROI schema and weather manifest paths on owner machine.
-2. [x] CI py_compile and 9 preflight tests pass; full CI run 48739960272 is green.
-3. [ ] Add direct preflight tests for malformed ROI, missing weather manifests, Zarr missing arrays/grid mismatch and Stage-0 rejection using temporary fixtures/mocks.
-4. [x] Add preflight tests/compile step to the CPU workflow and verify YAML/path filters in the passing CI run.
-5. [x] Add source/output path-overlap guard, atomic top-level reports and non-empty output-directory rejection (CI-verified). [ ] Extend atomic writes to all stage outputs and add complete artifact inventory checks.
-6. [x] Full CPU CI passed: https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435 (112+2 skipped; 25+1 skipped; 70 Stage-1/runner; 15 preflight). [ ] Keep real-data acceptance separate.
-7. [x] Add the preflight command and readiness boundary to Research/43_A2_AGDD_DAE_Prototype.md. [ ] Expand environment/dependency setup and real-run acceptance checklist.
-8. [ ] Owner-only: execute preflight on the real MPC archive; fix every blocker; then run retrospective WISE in a fresh output directory and online trailing in a separate directory. Do not fabricate these results or commit private data.
-9. [ ] Review anchor coverage, sensor calibration support, AGDD units/coverage, one-cycle-per-year assumption, finite held-out scores and archive acceptance. Keep scientific verdict NOT_EVALUATED until registered review.
-10. [ ] Update openspec/changes/real-mpc-readiness/tasks.md, todo.md and done.md with verified outcomes. If stopping, leave the exact next action here.
+### Exact next-agent sequence
+1. [ ] Wait for the latest CPU CI run associated with the current branch head; inspect all failed steps/logs and fix failures before any owner run.
+2. [ ] Run changed-module compile and full fixture suite locally in `geo`; verify atomic NPZ/CSV behavior and artifact inventory integration.
+3. [ ] Inspect resource-estimate assumptions against actual ROI field areas and Zarr date counts; treat estimates as planning diagnostics, not guaranteed peak usage.
+4. [ ] Owner-only: run preflight against the actual MPC archive, Zarr, `Farms_subset.geojson`, and Stage-1 weather directory. Save the JSON report outside all input roots.
+5. [ ] Resolve every preflight blocker. Do not start the integrated runner if any contract check fails.
+6. [ ] Run retrospective WISE in a fresh output directory; then run online trailing in a different fresh directory.
+7. [ ] Review Stage-0, cadence, L30/S30 calibration, WISE anchor/event coverage, AGDD units/coverage, multiple-cycle fields, finite held-out scores and artifact hashes.
+8. [ ] Keep scientific acceptance as NOT_EVALUATED until the registered review is complete. Do not tune thresholds from the held-out year.
+9. [ ] Record real-run evidence and limitations in `done.md`, `Research/43_` and this file. Never commit private archive data or generated owner-local outputs.
 
-**CI checkpoint 2026-12-11:** latest run 48740640435 passed: 112 Synthetic Lab tests (+2 skipped), 25 Stage-0 tests (+1 skipped), 70 Stage-1/runner tests, 15 preflight tests, compile checks and CPU smoke steps. Earlier CI runs exposed import-path, assertion, mock-indexing and fixture-contract defects; all were fixed and the latest run passed. **Known limitation:** only mocked/fixture inputs were exercised; the repository still has no access to the owner's local MPC archive, Zarr, GeoJSON or weather files.
-
-11. [x] Add direct preflight tests for malformed/valid ROI, missing weather manifests, missing Zarr arrays/grid mismatch and Stage-0 rejection; CI run 48740640435 passes.
-12. [ ] Finish P1.3–P1.6: extend atomic writes to every stage artifact, complete artifact inventory/hash verification, bounded-memory and disk-space diagnostics.
+### Latest CI checkpoint
+- Earlier baseline run [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 70 Stage-1/runner, 15 preflight; compile and CPU smoke passed.
+- New atomic-writer/artifact-inventory/resource-estimate code has been pushed. The first run [48742036930](https://github.com/Mahdikalantari555/PINN/actions/runs/48742036930) was cancelled during workflow concurrency/replacement, not reported as a test failure. A fresh run for the final branch head is required.
+- Actual MPC archive, Zarr, GeoJSON and weather manifests have NOT been tested by CI or this environment.
 
 ---
 

@@ -1,6 +1,6 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-11
+**Updated:** 2026-12-11 (real-MPC readiness implementation checkpoint)
 
 **Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization GRANTED 2026-12-07; `G2` owner decision RECORDED 2026-12-08). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
@@ -18,18 +18,21 @@
 - [x] Added test/compile steps and path filters to .github/workflows/synthetic-piml-lab.yml.
 
 ### Next agent — continue in this exact order
-1. [ ] Inspect and fix preflight edge cases: verify OGC_FID contract against actual ROI schema; verify weather manifest paths/field IDs; ensure report output cannot be written inside source roots; add atomic report writing.
-2. [ ] Run py_compile and the five new pytest tests locally/CI; repair all failures before proceeding.
+1. [x] Implement preflight checks for OGC_FID, weather field IDs/manifests, Zarr, Stage-0, safe report destination and atomic report writes. [ ] Verify actual ROI schema and weather manifest paths on owner machine.
+2. [x] CI py_compile and 9 preflight tests pass; full CI run 48739960272 is green.
 3. [ ] Add preflight tests for valid/invalid ROI, valid/missing weather manifests, Zarr missing arrays/grid mismatch, Stage-0 fail-closed behavior using temporary fixtures/mocks.
 4. [ ] Extend the existing CPU workflow with all new tests; verify workflow YAML and PR path filters.
-5. [ ] Harden run_local_pipeline.py: forbid output path overlap with source roots; define safe rerun/overwrite semantics; atomic summary/manifest writes; ensure stale artifacts cannot survive a failed run and look current.
-6. [ ] Run existing full synthetic/Stage-0/Stage-1 suite and capture exact CI run URL + counts. Do not claim real-data readiness from fixture tests alone.
+5. [x] Add source/output path-overlap guard to run_local_pipeline.py and regression tests (CI-verified). [ ] Still harden rerun/overwrite semantics, atomic summary/manifest writes and stale-artifact handling.
+6. [x] Full CPU CI passed: https://github.com/Mahdikalantari555/PINN/actions/runs/48739960272 (112+2 skipped; 25+1 skipped; 68; 9 preflight). [ ] Keep real-data acceptance separate.
 7. [ ] Review and update Research/43_A2_AGDD_DAE_Prototype.md with preflight command, environment requirements and acceptance checklist.
 8. [ ] Owner-only: execute preflight on the real MPC archive; fix every blocker; then run retrospective WISE in a fresh output directory and online trailing in a separate directory. Do not fabricate these results or commit private data.
 9. [ ] Review anchor coverage, sensor calibration support, AGDD units/coverage, one-cycle-per-year assumption, finite held-out scores and archive acceptance. Keep scientific verdict NOT_EVALUATED until registered review.
 10. [ ] Update openspec/changes/real-mpc-readiness/tasks.md, todo.md and done.md with verified outcomes. If stopping, leave the exact next action here.
 
-**Known limitation:** the current preflight is an initial implementation, not yet validated. The repository has no access to the owner's local MPC files; a real archive run is an external owner-machine gate.
+**CI checkpoint 2026-12-11:** run 48739960272 passed: 112 Synthetic Lab tests (+2 skipped), 25 Stage-0 tests (+1 skipped), 68 Stage-1/runner tests, 9 preflight tests, compile checks and CPU smoke steps. First two CI attempts exposed an import-path bug and missing pytest/mock-indexing defects; all were fixed and the final run passed. **Known limitation:** only mocked/fixture inputs were exercised; the repository still has no access to the owner's local MPC archive, Zarr, GeoJSON or weather files.
+
+11. [ ] Add direct preflight tests for malformed GeoJSON, missing weather manifests, missing Zarr arrays/grid mismatch and Stage-0 rejection.
+12. [ ] Finish P1.3–P1.6: atomic runner writes, safe reruns/resume, stale artifact detection, bounded memory and disk-space diagnostics.
 
 ---
 
@@ -50,7 +53,7 @@
 
 1. **Supervisor Meeting & Consultation Capture:** Interim synthetic summary ready in `scratch/results/scratch_report.md` + minimal synthetic figures in `scratch/results/figures/synthetic/` (2026-12-07, `[design-only]`); review `Papers/supervisor_consultation.html` visually in browser, conduct supervisor meeting, export feedback `.txt`, and adjust any `PISSM` / `Stage 1` priorities per supervisor guidance. Local read-only raw-channel figures (`scratch/pissm_visualize.py --zarr ...`) require the local `geo` env and the G1 decision before interpretation.
 2. **Full D2–D8 32-field re-run — DONE 2026-12-08 (supersedes the stale pre-fix `Research/21_`):** G1 Option A granted 2026-12-07 (`Research/20_`). Re-ran the current harness (FAO-56 forcing default, student-t IRLS, per-cycle rebase, harvest-masked D5) from cwd `/home/mahdi/RS/Thesis/PINN`, `geo` env, `OMP/OPENBLAS/MKL_NUM_THREADS=1`, `--d3-trials 30 --inject-trials 8`; 47 pytest passed first, 41.31 s wall, 32/32 fields, git HEAD `82f3367` with working-tree report/harness fixes (see `done.md`). Outputs: `scratch/results/local_run/d2_d8/d2_d8_evidence.json` (git-ignored) + regenerated `Research/21_G2_Feasibility_Report.md` (tracked; **G2 owner decision pending**). Machine gates: D2 FAIL (max ident |ρ|=0.930; dominated by γ_sen–φ_sen, not κ–α), D3 FAIL (coverage 1.000 > 0.98), D5/G4 FAIL (FAR 0.595, masked; 0.601 unmasked), D7/D8 FAIL (ΔAUPRC −0.138; Δdelay +12.92 d), G5 FAIL; D4/D6/AC-16 PASS(owner to ratify). Thresholds unchanged; no verdict. **Do NOT treat reduced κ/α fits as evidence** (product-identifiable only); Q1–Q4 remain in `Research/19_`; earlier than `2025-10-01` stays `absent` for `true_forecast_risk`.
-3. **Owner G2 decision (`OpenSpec 5.7`, OPEN):** read the **fresh** `Research/21_` (generated 2026-12-08 from git HEAD `82f3367`) and the evidence JSON, ratify or reject each `gate=PASS(owner to ratify)` / `FAIL` in a signed note (`Research/20_`-style), apply frozen fallbacks (`DOY/AGDD + OU` → `A2`) where gates fail, and record in ledgers. Note the D7/D8 AC-20 AUPRC saturation caveat now in `Research/21_ §6` before using ΔAUPRC. No `G3` action. See `§B` below for the implemented harness coverage and the two intentional omissions (internal Stage-1 EnKF and ≥2-pass comparators are not supervisor-facing).
+3. **Owner G2 decision — DONE 2026-12-08:** signed decision is recorded in `Research/23_G2_Owner_Decision_2026-12-08.md`; PISSM-Full was not admitted, DOY/AGDD + OU → A2 is the frozen fallback, G3 remains forbidden, and the L2 claim ceiling is unchanged. Do not reopen this decision in the real-MPC readiness change.
 
 ---
 

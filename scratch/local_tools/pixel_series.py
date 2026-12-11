@@ -130,9 +130,10 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             if valid.any():
                 src.append(obs["S30"][band][i,valid])
                 dst.append(obs["L30"][band][i,valid])
-        fit=None
         if src:
             fit=_robust_affine(np.concatenate(src),np.concatenate(dst),min_pairs=min_calibration_pairs)
+        else:
+            fit={"status":"insufficient_pairs","n_pairs":0}
         calibration[band]=fit
 
     s30_enabled=all(calibration[b]["status"]=="accepted" for b in ("red","nir"))

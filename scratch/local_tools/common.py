@@ -77,8 +77,8 @@ SHARED_OPTICAL = ["blue", "green", "red", "nir08", "swir16", "swir22"]
 def shared_source_band(sensor, canonical_band):
     if sensor not in ("L30", "S30"):
         raise ValueError(f"unknown HLS sensor {sensor!r}")
-    if canonical_band not in SHARED_OPTICAL:
-        raise ValueError(f"unknown canonical HLS band {canonical_band!r}")
+    if not isinstance(canonical_band, str) or not canonical_band:
+        raise ValueError("canonical band name must be non-empty")
     return "nir08a" if sensor == "S30" and canonical_band == "nir08" else canonical_band
 
 

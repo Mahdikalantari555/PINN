@@ -222,7 +222,7 @@ normalization angle (only the MTL/NOAA cross-check above exists).
   `scratch/experimental_wcfm/radiant/tests/`.
 - Architecture record section: `ARCHITECTURE.md` (RADIANT components, D23).
 - Static/runtime audit result: run 2026-12-11 by the independent `physics-auditor` on `fc289bc` — 0 HIGH in touched files; soil fix and train-only standardization verified independently; verdict **NOT READY** overall (blockers H1 sign criterion, H2 sensor/SRF routing — see Claim boundary).
-- Independent auditor verdict: **outstanding.**
+- Independent auditor verdict (2026-12-11, commit `fc289bc`): **NOT READY**. The D-ANGLE-1 geometry convention was accepted conditionally; H1 magnitude-gated sign amendment is now implemented on branch `fix/radiant-h1-token-contract` but has not yet been rerun through R0 or independently audited. H2 platform/SRF routing and the remaining M1–M6 items remain open.
 
 ## Claim boundary and unresolved questions
 
@@ -236,15 +236,14 @@ normalization angle (only the MTL/NOAA cross-check above exists).
 - Open blockers:
   - **D-ANGLE-1 (applied 2026-12-11).** HLS L30/S30 are NBAR, i.e. normalized to a **nadir view direction**. The original mismatch: `radiant/model.py::_optical_features` fed the *observed* VZA (5.6–7.4° in the archive) and observed relative azimuth (46°–120° across dates for the same tile) into the PROSAIL BRDF term, while the product had removed the view-angle effect. Correct handling (applied in the `TokenBatch` builder, `radiant/tokens.py`): evaluate the operator in NBAR geometry (`tto = 0`, `psi = 0`, `tts = SZA` from the per-pixel angle layer; the product's tile-mean normalization angle differs by < 0.5° over this subset — an approximation, recorded). Observed VZA/VAA/SAA are preserved in token metadata as recorded data. Approved with conditions by the independent `physics-auditor` (2026-12-11, verdict NOT READY overall for other blockers): conditions are an NBAR-submanifold (tto=0, psi=0) gate evaluation before unlocking, and labelling the residual c-factor-vs-SAIL difference as operator approximation (BRDF-model error), not emulator error.
   - Primary SRF files not retrieved (mirror used).
-  - **H2 (auditor HIGH, 2026-12-11) — sensor/SRF routing unsound for real
-    training.** `model.py` applies a single optical decoder to all tokens and
-    never consults `sensor_id`/`platform`; the token distinguishes only
-    product (L30/S30), not platform (L8 vs L9, S2A/B/C); S2 emulators are
-    gated at 10 bands while tokens emit the shared 6. Any real wiring done
-    this way applies a wrong SRF to at least one sensor family. Fix design:
-    platform id in the token (from MTL `platform`), per-platform decoder
-    bank, and S2 shared-6-band SRFs gated explicitly. Blocks real-training
-    wiring; not yet implemented.
+  - **H2 (auditor HIGH, 2026-12-11) — original finding and code-level remediation (2026-12-12).
+    The original implementation used one optical decoder for all platforms and mismatched 10-band MSI SRFs with six-band tokens. Code-level repair is now implemented on this branch:
+    - TokenBatch.platform_id is populated from MTL platform metadata and validated against L30/S30 product identity.
+    - RADIANTModel routes optical tokens through a five-key platform decoder bank (L8/L9/S2A/S2B/S2C); missing, mismatched, or ungated decoders fail closed.
+    - SpectralResponse.select_bands and the R0 runner select the six canonical HLS bands for every sensor. For S2, canonical NIR is B8A (nir08a), not broad B08 (nir08).
+    - R0 checkpoints are written only after a passing gate and include platform, selected band order, dimensions, and source SRF SHA-256. Real training requires all five passing platform checkpoints.
+    - Same-day L30/S30 acquisitions remain separate sensor-specific tokens; duplicate same-platform/day scenes are rejected rather than averaged.
+    Still blocked: five-sensor R0 v3 rerun with local SRF assets, real archive integration, and independent auditor re-review.
   - **Locked deployment constants (auditor M1).** `model.py` fixes
     `soil_brightness=1.0`, `ant=0`, `alpha=40`, `hspot=0.01` and
     `psoil=0.5` for every pixel/time; at low LAI soil dominates reflectance,
@@ -272,3 +271,18 @@ normalization angle (only the MTL/NOAA cross-check above exists).
   `physics-auditor` verdict on `fc289bc`: **NOT READY** (H1 sign criterion,
   H2 sensor/SRF routing, M1–M6 recorded above; D-ANGLE-1 approved with
   conditions). Session closed with training still gate-blocked.
+
+
+## H1 amendment implementation (2026-12-12)
+
+- Sign agreement now uses only finite derivative entries with `|reference derivative| >= 1e-3`, per owner decision.
+- Correlation and relative MAE continue to use all finite, numerically nonzero entries; their thresholds are unchanged.
+- Reports now include eligible/excluded counts, excluded fraction, and the exact threshold.
+- This is a measurement-definition amendment, not a threshold relaxation. The five-sensor R0 v3 run is still required before the optical gate can pass.
+
+
+## HLS common-band correspondence (2026-12-12)
+
+The canonical six-band token order is blue, green, red, nir08, swir16, swir22. HLS defines Landsat OLI B05 as the narrow NIR counterpart to Sentinel-2 MSI B8A; broad MSI B08 is a separate band and must not occupy the shared NIR slot. The archive's nir08a file is therefore selected for S30 and mapped into the canonical nir08 tensor channel. Sources: NASA HLS spectral bands (https://hls.gsfc.nasa.gov/spectral-bands/) and the HLS User Guide V2.0, Table 3 (https://lpdaac.usgs.gov/documents/1698/HLS_User_Guide_V2.pdf).
+
+This code-level mapping is fixture-tested but still needs confirmation against the owner's real MPC MTL/archive sample before real training.

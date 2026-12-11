@@ -8,6 +8,8 @@ from .config import RadiantConfig
 from .data import TokenBatch,validate_token_batch
 from .physics import decode_traits,initial_state,rollout,wcm_backscatter
 
+PLATFORM_DECODER_KEYS = {0: "L8_OLI", 1: "L9_OLI", 2: "S2A_MSI", 3: "S2B_MSI", 4: "S2C_MSI"}
+
 
 @dataclass
 class RadiantOutput:
@@ -102,6 +104,48 @@ class RADIANTModel(nn.Module):
         # PROSAIL reference feature order: N,Cab,Car,Cbrown,Cw,Cm,LAI,LIDFa,hspot,TTS,TTO,psi,ant,alpha,soil_brightness.
         return torch.stack((n,Cab,car,cbrown,Cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,soil_brightness),dim=-1)
 
+    def _decode_optical(self, features, batch):
+        """Route each optical token to its platform-specific, gate-passed SRF emulator."""
+        if batch.platform_id is None:
+            raise ValueError("optical observation operator requires per-token platform_id")
+        platform = torch.as_tensor(batch.platform_id, dtype=torch.long, device=features.device)
+        token_mask = torch.as_tensor(batch.token_mask, dtype=torch.bool, device=features.device)
+        sensor = torch.as_tensor(batch.sensor_id, dtype=torch.long, device=features.device)
+        optical_mask = token_mask & (sensor != 2)  # S1 has no optical decoder.
+        output = features.new_zeros((*features.shape[:2], self._n_bands))
+        active_ids = torch.unique(platform[optical_mask]).tolist() if optical_mask.any() else []
+        if not active_ids:
+            return output
+        if isinstance(self.optical_decoder, nn.ModuleDict):
+            for platform_id in active_ids:
+                key = PLATFORM_DECODER_KEYS.get(int(platform_id))
+                if key is None or key not in self.optical_decoder:
+                    raise RuntimeError(f"no R0 decoder registered for platform_id={platform_id}")
+                decoder = self.optical_decoder[key]
+                if getattr(decoder, "platform_id", None) != int(platform_id):
+                    raise RuntimeError(f"{key}: decoder/platform identity mismatch")
+                if not getattr(decoder, "radiant_gate_passed", False):
+                    raise RuntimeError(f"{key}: R0 PROSAIL gates have not passed")
+                selected = optical_mask & (platform == int(platform_id))
+                prediction = decoder(features[selected])
+                if prediction.ndim != 2 or prediction.shape[-1] != self._n_bands:
+                    raise ValueError(f"{key}: decoder must emit exactly {self._n_bands} shared HLS bands")
+                output[selected] = prediction
+            return output
+        if len(active_ids) != 1:
+            raise RuntimeError("mixed-platform optical batch requires a platform-specific decoder bank")
+        platform_id = int(active_ids[0])
+        if getattr(self.optical_decoder, "platform_id", None) != platform_id:
+            raise RuntimeError("single optical decoder platform does not match batch platform_id")
+        if not getattr(self.optical_decoder, "radiant_gate_passed", False):
+            raise RuntimeError("R0 PROSAIL emulator gates have not passed; optical physics loss is blocked")
+        selected = optical_mask
+        prediction = self.optical_decoder(features[selected])
+        if prediction.ndim != 2 or prediction.shape[-1] != self._n_bands:
+            raise ValueError(f"optical decoder must emit exactly {self._n_bands} shared HLS bands")
+        output[selected] = prediction
+        return output
+
     def forward(self,batch:TokenBatch,*,temperature=None):
         validate_token_batch(batch,require_s1=self.config.sar_enabled,require_incidence=self.config.sar_enabled)
         token_h,pooled=self.encoder(batch)
@@ -125,11 +169,9 @@ class RADIANTModel(nn.Module):
         contamination_prob=torch.sigmoid(contamination_logits)
         optical=None
         if self.optical_decoder is not None:
-            if not getattr(self.optical_decoder,"radiant_gate_passed",False):
-                raise RuntimeError("R0 PROSAIL emulator gates have not passed; optical physics loss is blocked")
             if batch.sun_zenith_deg is None or batch.view_zenith_deg is None or batch.relative_azimuth_deg is None:
                 raise ValueError("optical observation operator requires solar/view/relative-azimuth angles")
-            optical=self.optical_decoder(self._optical_features(states,traits,batch))
+            optical=self._decode_optical(self._optical_features(states,traits,batch),batch)
         sar=None
         if self.config.sar_enabled:
             idx=torch.as_tensor(batch.day_index,dtype=torch.long,device=pooled.device).clamp(0,states.shape[1]-1)

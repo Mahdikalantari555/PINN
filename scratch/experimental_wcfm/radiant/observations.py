@@ -19,6 +19,19 @@ class SpectralResponse:
         if not np.isfinite(r).all() or np.any(r<0) or np.any(r.sum(axis=1)<=0): raise ValueError("invalid SRF response")
         if not self.source: raise ValueError("SRF source/provenance required")
         object.__setattr__(self,"wavelengths_nm",wl); object.__setattr__(self,"response",r/r.sum(axis=1,keepdims=True))
+    def select_bands(self, band_names):
+        """Return a strict ordered subset; missing/duplicate bands are errors."""
+        names = tuple(str(name) for name in band_names)
+        if not names or len(set(names)) != len(names):
+            raise ValueError("selected SRF bands must be non-empty and unique")
+        lookup = {name: i for i, name in enumerate(self.band_names)}
+        missing = [name for name in names if name not in lookup]
+        if missing:
+            raise ValueError(f"SRF is missing required shared HLS band(s): {missing}")
+        indices = [lookup[name] for name in names]
+        return SpectralResponse(self.wavelengths_nm, names, self.response[indices],
+                                f"{self.source}; selected={','.join(names)}")
+
     @classmethod
     def from_npz(cls,path):
         z=np.load(path,allow_pickle=False)
@@ -186,8 +199,20 @@ def authorize_emulator_gates(model,rmse_report,gradient_report):
     return model.radiant_gate_passed
 
 
-def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step=1e-3,seed=0):
-    """Compare emulator autograd vs central finite-difference PROSAIL derivatives."""
+def finite_difference_gradient_correlation(
+    model, x, oracle_fn, *, n_samples=16, step=1e-3, seed=0,
+    min_reference_magnitude=1e-3,
+):
+    """Compare emulator gradients with central-FD PROSAIL gradients.
+
+    Correlation and relative MAE use every finite, numerically nonzero entry.
+    Sign agreement is evaluated only where the reference derivative magnitude
+    reaches the owner-approved 1e-3 threshold, preventing finite-difference
+    noise and structurally-zero PROSPECT parameters from dominating the sign
+    statistic. Exclusions are reported explicitly; no gate threshold is relaxed.
+    """
+    if not np.isfinite(min_reference_magnitude) or min_reference_magnitude <= 0:
+        raise ValueError("min_reference_magnitude must be finite and positive")
     rng=np.random.default_rng(seed); xa=np.asarray(x,dtype=np.float32)
     if xa.ndim!=2 or xa.shape[1]!=15 or len(xa)<2: raise ValueError("gradient fixture must be [N>=2,15]")
     base=xa[rng.choice(len(xa),size=min(n_samples,len(xa)),replace=False)]
@@ -198,15 +223,26 @@ def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step
     for j in range(xa.shape[1]):
         xp=base.copy(); xm=base.copy(); xp[:,j]+=step; xm[:,j]-=step
         grad_ref[:,j,:]=(np.asarray(oracle_fn(xp))-np.asarray(oracle_fn(xm)))/(2*step)
-    a=grad_model.ravel(); b=grad_ref.ravel(); valid=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
-    corr=float(np.corrcoef(a[valid],b[valid])[0,1]) if valid.sum()>2 and np.std(a[valid])>0 and np.std(b[valid])>0 else float("nan")
-    mae=float(np.mean(np.abs(a[valid]-b[valid]))) if valid.any() else float("inf")
-    ref_rms=float(np.sqrt(np.mean(b[valid]**2))) if valid.any() else 0.0
+    a=grad_model.ravel(); b=grad_ref.ravel()
+    finite=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
+    corr=float(np.corrcoef(a[finite],b[finite])[0,1]) if finite.sum()>2 and np.std(a[finite])>0 and np.std(b[finite])>0 else float("nan")
+    mae=float(np.mean(np.abs(a[finite]-b[finite]))) if finite.any() else float("inf")
+    ref_rms=float(np.sqrt(np.mean(b[finite]**2))) if finite.any() else 0.0
     relative_mae=mae/max(ref_rms,1e-12)
-    sign_agreement=float(np.mean(np.sign(a[valid])==np.sign(b[valid]))) if valid.any() else 0.0
-    passed=bool(np.isfinite(corr) and corr>=.95 and sign_agreement>=.95 and relative_mae<=.20)
-    return {"gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
-            "sign_agreement":sign_agreement,"finite_entries":int(valid.sum()),"passed":passed}
+    sign_eligible=finite&(np.abs(b)>=float(min_reference_magnitude))
+    sign_agreement=float(np.mean(np.sign(a[sign_eligible])==np.sign(b[sign_eligible]))) if sign_eligible.any() else 0.0
+    excluded=int(finite.sum()-sign_eligible.sum())
+    passed=bool(np.isfinite(corr) and corr>=.95 and sign_eligible.any()
+                 and sign_agreement>=.95 and relative_mae<=.20)
+    return {
+        "gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
+        "sign_agreement":sign_agreement,"finite_entries":int(finite.sum()),
+        "sign_eligible_entries":int(sign_eligible.sum()),
+        "sign_excluded_entries":excluded,
+        "sign_excluded_fraction":float(excluded/finite.sum()) if finite.any() else 1.0,
+        "sign_reference_magnitude_threshold":float(min_reference_magnitude),
+        "passed":passed,
+    }
 
 
 def robust_student_t_nll(residual,scale,df=4.0):
@@ -222,3 +258,48 @@ def mix_contamination(clean,cloud_spectrum,cloud_prob,shadow_prob,dust_amplitude
     dust=0 if dust_amplitude is None else dust_amplitude.unsqueeze(-1)
     clear=(1-s)*clean+s*(.2*clean)
     return ((1-c)*clear+c*cloud_spectrum+dust).clamp(0,1)
+
+
+PLATFORM_DECODER_KEYS = {
+    0: "L8_OLI", 1: "L9_OLI", 2: "S2A_MSI", 3: "S2B_MSI", 4: "S2C_MSI",
+}
+PLATFORM_SRF_BANDS = {
+    "L8_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "L9_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "S2A_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2B_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2C_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+}
+
+
+def load_optical_decoder_bank(checkpoint_paths, *, map_location="cpu"):
+    """Load only gate-passed, six-band, platform-matched R0 checkpoints."""
+    bank = nn.ModuleDict()
+    for sensor_key, checkpoint_path in checkpoint_paths.items():
+        if sensor_key not in PLATFORM_SRF_BANDS:
+            raise ValueError(f"unknown optical sensor key {sensor_key!r}")
+        checkpoint = torch.load(checkpoint_path, map_location=map_location, weights_only=True)
+        expected_platform = next(pid for pid, key in PLATFORM_DECODER_KEYS.items()
+                                 if key == sensor_key)
+        if checkpoint.get("gate_passed") is not True:
+            raise RuntimeError(f"{sensor_key}: checkpoint has no passing R0 gate")
+        if checkpoint.get("sensor_key") != sensor_key or checkpoint.get("platform_id") != expected_platform:
+            raise ValueError(f"{sensor_key}: checkpoint platform identity mismatch")
+        if tuple(checkpoint.get("band_names", ())) != PLATFORM_SRF_BANDS[sensor_key]:
+            raise ValueError(f"{sensor_key}: checkpoint shared-band order mismatch")
+        if checkpoint.get("n_bands") != 6 or checkpoint.get("n_features") != 15:
+            raise ValueError(f"{sensor_key}: checkpoint dimensions are incompatible")
+        srf_hash = checkpoint.get("srf_sha256")
+        if not isinstance(srf_hash, str) or len(srf_hash) != 64 or any(
+            ch not in "0123456789abcdefABCDEF" for ch in srf_hash
+        ):
+            raise ValueError(f"{sensor_key}: checkpoint lacks a valid SRF SHA-256 provenance hash")
+        decoder = OpticalEmulator(n_bands=6, hidden=int(checkpoint["hidden"]),
+                                  n_features=15, depth=int(checkpoint["depth"]))
+        decoder.load_state_dict(checkpoint["state_dict"], strict=True)
+        decoder.radiant_gate_passed = True
+        decoder.platform_id = expected_platform
+        decoder.sensor_key = sensor_key
+        decoder.radiant_band_names = tuple(checkpoint["band_names"])
+        bank[sensor_key] = decoder
+    return bank

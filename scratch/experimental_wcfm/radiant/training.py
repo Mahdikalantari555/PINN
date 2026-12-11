@@ -96,7 +96,19 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
         raise RuntimeError("real-data training requires owner authorization, input hashes and a locked split manifest")
     torch.manual_seed(seed); np.random.seed(seed); torch.set_num_threads(cfg.num_threads)
     if model.parameter_count()>cfg.max_parameters: raise ValueError("RADIANT parameter budget exceeded")
-    if model.optical_decoder is None or not getattr(model.optical_decoder,"radiant_gate_passed",False):
+    decoder = model.optical_decoder
+    required_platform_decoders = {"L8_OLI", "L9_OLI", "S2A_MSI", "S2B_MSI", "S2C_MSI"}
+    if decoder is None:
+        raise RuntimeError("R0 PROSAIL emulator must pass before training RADIANT")
+    if isinstance(decoder, torch.nn.ModuleDict):
+        if not len(decoder) or any(not getattr(item, "radiant_gate_passed", False)
+                                   for item in decoder.values()):
+            raise RuntimeError("every registered platform decoder must pass its R0 PROSAIL gate")
+        if run_kind == "real" and set(decoder.keys()) != required_platform_decoders:
+            raise RuntimeError("real-data training requires all five platform-specific R0 decoders")
+    elif run_kind == "real":
+        raise RuntimeError("real-data training requires the complete five-platform decoder bank")
+    elif not getattr(decoder, "radiant_gate_passed", False):
         raise RuntimeError("R0 PROSAIL emulator must pass before training RADIANT")
     if iter(train_batches) is train_batches or iter(val_batches) is val_batches:
         raise ValueError("train/validation inputs must be re-iterable chunk sources, not one-shot generators")

@@ -18,7 +18,7 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] **HLS angle assets fetched**: 632/632 scenes (L30 315 + S30 317), 0 failed, `scratch/radiant_aux/angles/` (gitignored; `angles_manifest.json` inside). Cross-checks: SAA vs MTL Δ0.02°; SZA/SAA vs NOAA ≤0.41°. `fetch_hls_angles.py` now idempotent with `--resume`.
 - [x] **Per-pixel `TokenBatch` builder** (`radiant/tokens.py` + 10 tests): 6 shared NBAR bands + `fmask` QA + geometry + caller weather; fail-closed (no imputation, unit contract enforced). **D-ANGLE-1 applied in builder**: token carries NBAR normalization geometry (VZA=0, rel-az=0, SZA from layer); observed angles preserved in metadata. Real-scene integration: 3 scenes → valid TokenBatch, 19 140/19 250 clear px/scene. **D-ANGLE-1 auditor verdict (2026-12-11, independent audit of `fc289bc`): convention approved with conditions** (NBAR treatment tto=0, psi=0 with observed angles preserved in metadata; conditions: NBAR-submanifold gate evaluation before unlocking, SZA approximation <0.5° recorded, c-factor-vs-SAIL residual labelled as operator approximation).
 - [x] **`u2` dossier written** (`Research/physics_registry/stage1_wind_u2_v1.md`): current Stage-1 wind is `wind_speed_10m_max` km/h — wrong statistic AND unit vs FAO-56 `u2` (daily mean m/s at 2 m = 0.7479 × 10 m mean). Fix needs a Stage-1 re-fetch (owner scope); RADIANT weather blocker is real.
-- Not done / still blocked: R0 sign criterion (owner decision), locked `RadiantSplit` manifest + same-harness baselines (owner scope: groups/embargo/cloud policy), independent `physics-auditor` READY TO TRAIN verdict, `u2` re-fetch. **RADIANT real training remains blocked by its own gates.**
+- Not done / still blocked: five-sensor R0 v3 rerun with the new six-band SRF mapping, actual 32-field u2 re-fetch and provenance/ET0 cross-check, M1–M3/M5–M6 closure, independent physics-auditor READY TO TRAIN verdict, and locked real-data RadiantSplit calibration/spatial protocol. **RADIANT real training remains blocked by its own gates.**
 
 ## 2026-12-11 — Real MPC archive: preflight + retrospective WISE execution (G1, owner-authorized)
 
@@ -229,3 +229,15 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Additional Zarr time-axis/Fmask-grid tests were committed after that run; a final CI pass for the latest branch head remains required.
 
 - Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. Includes strict Zarr time-axis uniqueness and Fmask-grid regression tests.
+
+
+## RADIANT repair checkpoint — 2026-12-12
+
+- Implemented H1 magnitude-gated gradient sign criterion (|reference derivative| >= 1e-3) with explicit eligible/excluded counts; other gate thresholds are unchanged.
+- Corrected HLS Fmask semantics and fail-closed checks for S30 SZA, raster CRS/transform/dimensions, explicit group IDs, weather provenance, and same-day duplicate handling.
+- Corrected S30 shared NIR from broad B08 to narrow B8A (nir08a) in tokenization and field time-series extraction.
+- Added per-platform MTL IDs, five-platform decoder routing, shared-six-band SRF selection, gated checkpoint export/loader, and real-training guard requiring all five passing platform decoders.
+- Corrected Stage-1 wind request to daily 10 m mean in m/s and FAO-56 u2 derivation.
+- Added non-authorized RadiantSplit draft and leakage-safe calendar/persistence baselines.
+- CI on the preceding implementation tree: RADIANT 70 tests passed, package compile and R0 runner compile passed, synthetic twin smoke passed, independent scalar-ledger audit passed; Stage-1 contract tests passed (24 tests).
+- Still pending: real SRF R0 v3 rerun, actual 32-field weather re-fetch, real MPC archive confirmation, M1–M3/M5–M6 closure, independent physics re-audit, and locked real-data split.

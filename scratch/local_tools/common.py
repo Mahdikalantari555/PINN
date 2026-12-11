@@ -70,7 +70,16 @@ DEFAULT_OUT = Path("scratch/results/local_run")
 
 L30_BANDS = ["blue", "green", "red", "nir08", "swir16", "swir22", "lwir11"]
 S30_BANDS = ["blue", "green", "red", "nir08", "nir08a", "rededge05", "rededge06", "rededge07", "swir16", "swir22"]
+# Canonical HLS shared band names; S30 NIR maps to B8A (nir08a), not B08.
 SHARED_OPTICAL = ["blue", "green", "red", "nir08", "swir16", "swir22"]
+
+
+def shared_source_band(sensor, canonical_band):
+    if sensor not in ("L30", "S30"):
+        raise ValueError(f"unknown HLS sensor {sensor!r}")
+    if canonical_band not in SHARED_OPTICAL:
+        raise ValueError(f"unknown canonical HLS band {canonical_band!r}")
+    return "nir08a" if sensor == "S30" and canonical_band == "nir08" else canonical_band
 
 
 def utc_now():
@@ -124,10 +133,11 @@ def qa_invalid(fmask, include_water=True):
         | (((fmask >> 1) & 1) != 0)   # cloud
         | (((fmask >> 2) & 1) != 0)   # cloud adjacent
         | (((fmask >> 3) & 1) != 0)   # cloud shadow
-        | (((fmask >> 5) & 1) != 0)   # snow
+        | (((fmask >> 4) & 1) != 0)   # snow/ice
     )
     if include_water:
-        inv |= (((fmask >> 4) & 1) != 0)
+        # Water is bit 5 in the HLS Fmask contract; snow/ice (bit 4) is always masked.
+        inv |= (((fmask >> 5) & 1) != 0)
     return inv
 
 

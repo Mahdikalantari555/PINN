@@ -37,12 +37,14 @@ jobs:
           key: ${{ runner.os }}-pip-py311-cpu-v1
       - name: Install CPU test dependencies
         run: |
-          python -m pip install --disable-pip-version-check numpy pytest scipy
+          python -m pip install --disable-pip-version-check numpy pytest scipy rasterio
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run RADIANT tests
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
       - name: Compile RADIANT package
         run: python -m compileall -q scratch/experimental_wcfm/radiant
+      - name: Compile R0 optical gate runner
+        run: python -m py_compile scratch/radiant_aux/run_optical_gates.py
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
       - name: Independent scalar-ledger audit

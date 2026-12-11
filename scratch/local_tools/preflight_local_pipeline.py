@@ -9,6 +9,11 @@ import sys
 from datetime import datetime, timezone
 from pathlib import Path
 
+# Make the sibling scratch packages importable when invoked as a script from any cwd.
+SCRATCH_ROOT = Path(__file__).resolve().parents[1]
+if str(SCRATCH_ROOT) not in sys.path:
+    sys.path.insert(0, str(SCRATCH_ROOT))
+
 PRODUCTS = ("L30", "S30", "S1")
 WEATHER_PASSES = ("archive_era5", "archive_era5_land", "archive_ecmwf_ifs", "previous_runs_ecmwf_ifs")
 

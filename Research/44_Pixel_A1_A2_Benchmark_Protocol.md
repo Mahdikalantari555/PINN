@@ -45,7 +45,8 @@ A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived 
 - A2-DAE uses days after a WISE-style satellite green-up proxy.
 - A2-AGDD uses cumulative growing degree days rebased to the same green-up proxy.
 - The green-up proxy is not a verified crop-emergence date. Record candidate event date, confirmation date, momentum, annual event count and selected-anchor coverage.
-- The current WISE-style implementation processes the complete calendar-year series and uses post-candidate season momentum; it is retrospective, not an online anchor. Sequential OU scoring after this anchor does not make the anchor causal. Do not claim operational early warning or causal detection delay from this mode. A separate past-only anchor mode is required for those claims.
+- The default WISE-style implementation processes the complete calendar-year series and uses post-candidate season momentum; it is retrospective, not an online anchor. Sequential OU scoring after this anchor does not make the anchor causal.
+- An optional `online_trailing` project extension now uses past-only trailing smoothing and scores A2 only from the confirmation date onward. It is not the published WISE algorithm and must be evaluated as a separate arm. Do not claim operational early warning until its KSC anchor coverage, cadence sensitivity and detection behavior are validated.
 - The current implementation retains the strongest candidate event per pixel/calendar year. This is a declared single-dominant-cycle assumption, not a universal crop rule. If multiple events are common, the benchmark is blocked until cycle identity is explicitly resolved.
 - AGDD uses the current Stage-1 base temperature (9 °C) and daily weather source. Its crop-specific suitability and weather completeness must be audited before interpretation.
 
@@ -105,6 +106,6 @@ Report per-pixel coverage and per-field summaries before any spatial aggregation
 7. Re-run with registered seeds and spatial blocks; publish all failures and coverage exclusions.
 8. Register frozen thresholds and the benchmark before any gate result is interpreted.
 9. Obtain owner review before changing G2 or permitting G3.
-10. Do not use the retrospective WISE-anchor output for operational early-warning claims; validate a separate past-only anchor mode first.
+10. Do not use retrospective WISE-anchor output for operational early-warning claims. Validate `online_trailing` separately on KSC and compare methods only on common supported dates.
 
 No superiority claim is allowed from synthetic CI alone. Synthetic tests validate software contracts; they do not establish crop-domain validity or real-world stress detection. The first benchmark release must also show that A2-DAE/A2-AGDD reduce false alarms on a phase-shift-only negative control relative to A1-DOY.

@@ -37,20 +37,18 @@ def _validate_series(series_by_year):
             raise ValueError(f"{year}: dates must be unique")
         if np.any(np.diff(x)<0):
             raise ValueError(f"{year}: alignment coordinate must be non-decreasing")
-        # Collapse repeated coordinates (e.g. zero daily GDD increments) without
-        # giving repeated acquisitions at one thermal coordinate extra weight.
-        ux,inv=np.unique(x,return_inverse=True)
-        if len(ux)<3: raise ValueError(f"{year}: fewer than three unique alignment coordinates")
-        uy=np.array([np.mean(y[inv==i]) for i in range(len(ux))])
-        clean[str(year)]={"dates":dates,"coordinate":ux,"values":uy}
+        if len(np.unique(x))<3: raise ValueError(f"{year}: fewer than three unique alignment coordinates")
+        clean[str(year)]={"dates":dates,"coordinate":x,"values":y}
     return clean
 
 
 def _interpolate(record, grid):
     x,y=record["coordinate"],record["values"]
+    ux,inv=np.unique(x,return_inverse=True)
+    uy=np.array([np.mean(y[inv==i]) for i in range(len(ux))])
     out=np.full(len(grid),np.nan)
-    keep=(grid>=x[0])&(grid<=x[-1])
-    out[keep]=np.interp(grid[keep],x,y)
+    keep=(grid>=ux[0])&(grid<=ux[-1])
+    out[keep]=np.interp(grid[keep],ux,uy)
     return out
 
 

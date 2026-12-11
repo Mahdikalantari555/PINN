@@ -3,7 +3,7 @@
 Date: 2026-12-11  
 Status: **implemented as a synthetic-tested local pipeline; not yet validated on the MPC archive**
 
-Latest code verification: [GitHub Actions run 48734167606](https://github.com/Mahdikalantari555/PINN/actions/runs/48734167606) — 112 synthetic-lab tests, 25 Stage-0 tests, and 54 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
+Latest code verification: [GitHub Actions run 48735413505](https://github.com/Mahdikalantari555/PINN/actions/runs/48735413505) — 112 synthetic-lab tests, 25 Stage-0 tests, and 58 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
 
 ## 1. Corrected scientific interpretation
 
@@ -94,13 +94,13 @@ The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline ex
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48725076156](https://github.com/Mahdikalantari555/PINN/actions/runs/48725076156), on commit `a664d15b8100bece92387513e7cccd4e007ca325`:
+The implementation passed GitHub Actions run [48735413505](https://github.com/Mahdikalantari555/PINN/actions/runs/48735413505), on commit `900356e6`:
 
-- Stage-1 and diagnostic contracts: 51 passed (including separate raw-residual/OU score checks and a phase-shift-only negative control where DAE/AGDD alignment reduces false alarms relative to DOY).
+- Stage-1 and diagnostic contracts: 58 passed (including separate raw-residual/OU score checks, training-only S30-to-L30 calibration, calibration rejection/fallback, per-year residual diagnostics, and phase-shift negative control).
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
-- All subsequent CPU smoke steps completed successfully.
-- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, and the phenology-shift negative control.
+- All CPU smoke steps completed successfully.
+- Tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, training-only sensor calibration and L30 fallback cadence, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, coverage-review status, and the phenology-shift negative control.
 
 This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts, selected-anchor coverage, pixels with multiple events and finite held-out score coverage so these can be audited in the first real-archive run.
 

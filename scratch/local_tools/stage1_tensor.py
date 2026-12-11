@@ -25,10 +25,10 @@ from pathlib import Path
 import numpy as np
 
 try:
-    from .common import git_sha, sha256_file, utc_now, write_json
+    from .common import atomic_savez_compressed, write_text, git_sha, sha256_file, utc_now, write_json
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-    from common import git_sha, sha256_file, utc_now, write_json
+    from common import atomic_savez_compressed, write_text, git_sha, sha256_file, utc_now, write_json
 
 PASSES = ("archive_era5", "archive_era5_land", "archive_ecmwf_ifs", "previous_runs_ecmwf_ifs")
 TB, TOPT, TCEIL = 9.0, 32.0, 45.0  # Keating cardinal temperatures (Research/14_)
@@ -304,7 +304,7 @@ def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
     out_dir = Path(out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     npz = out_dir / "tensor.npz"
-    np.savez_compressed(npz, **arrays)
+    atomic_savez_compressed(npz, **arrays)
     manifest = {
         "created_utc": utc_now(), "git_sha": git_sha(), "python": sys.version.split()[0],
         "command": " ".join(sys.argv), "env": {k: os.environ.get(k) for k in
@@ -333,7 +333,7 @@ def build(csv_path, weather_dir, out_dir, fields=None, expected_fields=32):
     for r in qa:
         lines.append(f"| {r['field']} | {r['n_daily']} | {r['n_obs']} | {r['n_dual']} | "
                      f"{r['n_obs_pre_boundary']} | {r['fc_first_date']} | {r['fc_last_date']} |")
-    (out_dir / "tensor_qa.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    write_text(out_dir / "tensor_qa.md", "\n".join(lines) + "\n")
     print(f"[tensor] {npz} ({len(fids)} fields, {len(arrays)} arrays)")
     print(f"[tensor] manifest {out_dir / 'tensor_manifest.json'}; QA {out_dir / 'tensor_qa.md'}")
     return manifest

@@ -4,19 +4,19 @@
 - [x] P0.1 Implement standalone preflight CLI for archive/Zarr/ROI/weather roots. (CI-verified on fixtures; real archive not run.)
 - [x] P0.2 Validate L30/S30/S1 product directories and inventory scene counts/date ranges.
 - [x] P0.3 Implement GeoJSON parse, CRS, unique OGC_FID, expected field count and valid/non-empty geometry checks. (Real ROI schema still owner-verified.)
-- [x] P0.4 Validate Zarr read-only open, required L30/S30 arrays, dimensions and audited EPSG:32639 grid contract.
+- [x] P0.4 Validate Zarr read-only open, required L30/S30 arrays, band/time dimensions, strictly increasing unique time axes, Fmask grid match and audited EPSG:32639 grid contract.
 - [x] P0.5 Reuse Stage-0 audit and fail-closed report validation.
 - [x] P0.6 Verify all four Stage-1 weather manifests, field coverage, file hashes, units and contiguous time axes.
 - [x] P0.7 Emit JSON success/blocked reports with warnings, versions, provenance and inventory; error identifiers are surfaced from validators.
-- [x] P0.8 Add fixture tests for success and failure paths: valid/invalid ROI, missing weather manifest, missing Zarr array/grid mismatch, Stage-0 rejection, inventory and output-path failures.
+- [x] P0.8 Add fixture tests for success and failure paths: valid/invalid ROI, missing weather manifest, missing Zarr array/grid/time-axis/Fmask-grid mismatch, Stage-0 rejection, inventory and output-path failures.
 
 ## P1 — Integrated runner hardening
 - [x] P1.1 Run integrated runner regression tests; 68 Stage-1/runner tests pass in CI.
 - [x] P1.2 Prevent output directory from equaling, nesting inside, or being an ancestor of archive/Zarr/ROI/weather input roots.
-- [x] P1.3 Add reusable atomic writers for CSV/JSON/Markdown/NPZ outputs across all stages; stale-output prevention is enforced by requiring an empty output directory. Latest code is awaiting CI.
+- [x] P1.3 Add reusable atomic writers for CSV/JSON/Markdown/NPZ outputs across all stages; stale-output prevention is enforced by requiring an empty output directory. CI run 48742212274 passed before the final Zarr-axis regression additions.
 - [x] P1.4 Define safe rerun policy: non-empty output directories are rejected; each run requires a fresh output directory. Resume/overwrite is intentionally unsupported.
 - [ ] P1.5 Add bounded-memory/chunking checks. [x] Add conservative per-field RAM and output-size estimates plus available-RAM/free-disk diagnostics to preflight; estimates still need validation against actual KSC ROI/Zarr.
-- [x] P1.6 Verify per-field pixel/A2 artifacts against manifest SHA-256, verify stage outputs are non-empty, and emit artifact_inventory.json. Latest code is awaiting CI.
+- [x] P1.6 Verify per-field pixel/A2 artifacts against manifest SHA-256, verify stage outputs are non-empty, and emit artifact_inventory.json. CI run 48742212274 passed before the final Zarr-axis regression additions.
 
 ## P2 — Scientific archive diagnostics (no threshold tuning)
 - [ ] P2.1 Execute first real Stage-0 audit and inspect HLS/S1 inventory, grids, QA, nodata and radiometry.
@@ -66,3 +66,5 @@ Software readiness requires P0, P1 and P3.1 complete. Real-data execution readin
 - Preflight reports estimated per-field peak RAM, total pixel output size, available RAM and free disk; this is a conservative estimate and must be compared with the first real run.
 - Weather-manifest SystemExit is converted into a structured preflight blocker instead of an uncaught traceback.
 - CPU CI run 48742036930 was queued/in progress at checkpoint; do not mark this pass green until final conclusion is success.
+
+- Resource estimate correction: use the sum of L30 and S30 acquisition counts as a conservative upper bound for the union date axis, not the larger sensor count.

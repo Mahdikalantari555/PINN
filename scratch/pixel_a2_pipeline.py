@@ -267,7 +267,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
                 "event_counts":result["event_counts"],"multi_event_pixels":result["multi_event_pixels"],
                 "score_coverage":result["score_coverage"],
-                "skipped":result["skipped"]},indent=2)+"\n")
+                "skipped":result["skipped"]})
             summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
                               "diagnostics_file":diagnostic_path.name,
                               "diagnostics_sha256":_sha256(diagnostic_path),
@@ -295,7 +295,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                                else "past_only_trailing_polynomial_anchor; scores begin at confirmation"),
               "anchor_config":_anchor_config(anchor_mode),
               "claim_level":"synthetic-tested method pipeline; phenology-anchor transfer and archive outputs not validated"}
-    (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    write_json(out/"pixel_a2_manifest.json", manifest)
     return manifest
 
 

@@ -192,3 +192,8 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Added OpenSpec `openspec/changes/real-mpc-readiness/`; updated `Research/43_A2_AGDD_DAE_Prototype.md` and `todo.md`.
 - CI baseline [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed before the latest hardening pass. Latest hardening changes still require a fresh green CI run.
 - No real MPC archive was accessed; no A2 scientific validation or readiness claim is made.
+
+
+- Follow-up hardening: preflight now validates Zarr optical band counts, data/Fmask dimensional agreement, Fmask grid alignment, and strictly increasing unique per-sensor acquisition dates. Resource estimates use the conservative L30+S30 union-date upper bound.
+- The complete atomic-output/artifact-inventory/resource-estimate pass passed CPU CI [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274): Synthetic Lab 112 passed / 2 skipped; Stage-0 25 passed / 1 skipped; Stage-1/runner 72 passed; preflight 15 passed; compile and CPU smoke passed.
+- Additional Zarr time-axis/Fmask-grid tests were committed after that run; a final CI pass for the latest branch head remains required.

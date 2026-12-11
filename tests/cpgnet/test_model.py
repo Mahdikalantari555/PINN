@@ -78,3 +78,13 @@ def test_missing_physics_forcing_does_not_create_residual():
     d,x,f,dt,om,fm,ff=inputs(); ff[:,:,:2]=False
     out=CPGNet(4,16,CFG)(x,f,dt,om,fm,forcing_mask=ff,sensor_ids=torch.tensor(d.sensor_ids))
     assert torch.all(out.physics_residual==0)
+
+
+def test_current_observation_does_not_leak_into_its_own_prediction():
+    d,x,f,dt,om,fm,ff=inputs(); m=CPGNet(4,16,CFG).eval()
+    changed=x.clone(); changed[:,5,:]+=5.0
+    with torch.no_grad():
+        a=m(x,f,dt,om,fm,forcing_mask=ff,sensor_ids=torch.tensor(d.sensor_ids))
+        b=m(changed,f,dt,om,fm,forcing_mask=ff,sensor_ids=torch.tensor(d.sensor_ids))
+    assert torch.allclose(a.observation_mean[:,5],b.observation_mean[:,5],atol=1e-6)
+    assert not torch.allclose(a.observation_mean[:,6],b.observation_mean[:,6],atol=1e-6)

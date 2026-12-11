@@ -63,3 +63,18 @@ def test_baseline_rejects_non_monotonic_agdd():
     records["2020"]["coordinate"][5]=-10
     with pytest.raises(ValueError,match="non-decreasing"):
         fit_aligned_baseline(records,train_years=["2020","2021","2022"],alignment="agdd")
+
+
+
+def test_heldout_score_rejects_duplicate_dates_and_nonmonotonic_phase_axis():
+    records=_records()
+    model,_=fit_aligned_baseline(records,train_years=["2020","2021","2022","2023","2024"],
+                                 alignment="agdd",fit_ou=False)
+    rec={k:np.asarray(v).copy() for k,v in records["2025"].items()}
+    rec["coordinate"][10]=rec["coordinate"][9]-1
+    with pytest.raises(ValueError,match="non-decreasing"):
+        score_aligned_baseline(model,rec,year="2025")
+    rec={k:np.asarray(v).copy() for k,v in records["2025"].items()}
+    rec["dates"][10]=rec["dates"][9]
+    with pytest.raises(ValueError,match="unique"):
+        score_aligned_baseline(model,rec,year="2025")

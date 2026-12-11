@@ -56,7 +56,7 @@ def validate_stage0_report(report):
 
 def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0):
     from synthetic_piml_lab.stage0_pixel_audit import audit
-    from local_tools import field_timeseries, stage1_tensor
+    from local_tools import field_timeseries, stage1_tensor, pixel_series
     archive, zarr, roi = [Path(p).expanduser().resolve() for p in (archive, zarr, roi)]
     weather_dir, out_dir = Path(weather_dir).expanduser().resolve(), Path(out_dir).expanduser().resolve()
     for label, path in (("archive", archive), ("zarr", zarr), ("ROI", roi), ("weather directory", weather_dir)):
@@ -76,6 +76,11 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     # Persist diagnostics even when the fail-closed gate rejects the archive.
     stage0_path.write_text(json.dumps(stage0, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     validate_stage0_report(stage0)
+    pixel_dir = out_dir / "pixel_series"
+    pixel_manifest = pixel_series.build(zarr, roi, pixel_dir, fields=None,
+                                         erode_m=erode_m)
+    if not pixel_manifest.get("read_only") or len(pixel_manifest.get("fields", [])) != expected_fields:
+        raise RuntimeError("pixel-level extraction manifest is incomplete or not read-only")
     ts_dir = out_dir / "timeseries"
     field_timeseries.main(["--zarr", str(zarr), "--roi", str(roi), "--erode-m", str(erode_m), "--out-dir", str(ts_dir)])
     csv_path, provenance_path = ts_dir / "field_timeseries.csv", ts_dir / "run_manifest.json"
@@ -102,6 +107,8 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "claim_level": "Stage-0/Stage-1 input integrity only; no model or stress validation",
         "archive": str(archive), "zarr": str(zarr), "roi": str(roi), "weather_dir": str(weather_dir),
         "expected_fields": expected_fields, "stage0_report": str(stage0_path),
+        "pixel_series_manifest": str(pixel_dir / "pixel_series_manifest.json"),
+        "pixel_fields": len(pixel_manifest["fields"]),
         "timeseries_csv": str(csv_path), "timeseries_sha256": provenance["csv_sha256"],
         "tensor": str(tensor_path), "tensor_sha256": manifest["output_sha256"],
         "tensor_manifest": str(tensor_dir / "tensor_manifest.json"),

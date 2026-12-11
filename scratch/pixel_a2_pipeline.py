@@ -243,6 +243,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
               "alignments":{"doy":"multi-year DOY raw residual z-score (primary)",
                             "dae":"multi-year DAE raw residual z-score (primary); OU innovation (extension)",
                             "agdd":"multi-year AGDD raw residual z-score (primary); OU innovation (extension)"},
+              "temporal_mode":"retrospective_full_calendar_year_wise_anchor; not an online early-warning run",
               "claim_level":"synthetic-tested method pipeline; WISE anchor transfer and archive outputs not validated"}
     (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     return manifest

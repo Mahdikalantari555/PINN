@@ -30,7 +30,7 @@ def test_split_rejects_overlap_and_unapproved_test():
 def test_soil_water_parameters_are_ordered_and_differentiable():
     import torch
     from radiant.physics import decode_traits
-    raw=torch.randn(4096,17,requires_grad=True)
+    raw=torch.randn(4096,18,requires_grad=True)
     traits=decode_traits(raw)
     assert torch.all(traits["theta_wp"] >= 0.04)
     assert torch.all(traits["theta_wp"] <= 0.22)
@@ -38,3 +38,16 @@ def test_soil_water_parameters_are_ordered_and_differentiable():
     assert torch.all(traits["theta_fc"] < 0.42)
     (traits["theta_fc"].mean()+traits["theta_wp"].mean()).backward()
     assert raw.grad is not None and torch.isfinite(raw.grad).all()
+
+
+def test_soil_brightness_is_bounded_per_pixel_and_differentiable():
+    import torch
+    from radiant.physics import decode_traits
+    raw = torch.randn(128, 18, requires_grad=True)
+    traits = decode_traits(raw)
+    soil = traits["soil_brightness"]
+    assert torch.all(soil >= 0.5) and torch.all(soil <= 2.0)
+    soil.mean().backward()
+    assert raw.grad is not None
+    assert torch.isfinite(raw.grad[..., 17]).all()
+    assert torch.any(raw.grad[..., 17] != 0)

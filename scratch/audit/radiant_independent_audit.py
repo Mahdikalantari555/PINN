@@ -99,7 +99,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--json", default=None)
     args = ap.parse_args()
-    traits = decode_traits(torch.zeros(3, 17))
+    traits = decode_traits(torch.zeros(3, 18))
     initial = initial_state(torch.zeros(3, 4), traits)
     initial[:, 0] = torch.tensor([6000., 500., 200.])
     initial[:, 6] = torch.tensor([3000., 100., 2800.])

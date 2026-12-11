@@ -72,7 +72,7 @@ class RADIANTModel(nn.Module):
         self.optical_decoder=optical_decoder
         d=self.config.d_model
         self.encoder=TimeAwareEncoder(n_bands,n_qa,7,d,self.config.encoder_layers)
-        self.trait_head=nn.Sequential(nn.Linear(d,d),nn.GELU(),nn.Linear(d,17))
+        self.trait_head=nn.Sequential(nn.Linear(d,d),nn.GELU(),nn.Linear(d,18))
         self.initial_head=nn.Linear(d,4)
         self.contamination_head=nn.Sequential(nn.Linear(d,d//2),nn.GELU(),nn.Linear(d//2,3))
         self.event_head=nn.Sequential(nn.Linear(d+7,d),nn.GELU(),nn.Linear(d,len(("planting","canopy_removal","irrigation","flood","unknown"))))
@@ -92,7 +92,7 @@ class RADIANTModel(nn.Module):
         zeros=torch.zeros_like(B)
         n=expanded("leaf_n"); car=expanded("car"); cbrown=expanded("cbrown")
         cm=expanded("cm"); lidfa=expanded("lidfa"); hspot=torch.full_like(B,.01)
-        ant=zeros; alpha=torch.full_like(B,40.0); soil_brightness=torch.full_like(B,1.0)
+        ant=zeros; alpha=torch.full_like(B,40.0); soil_brightness=expanded("soil_brightness")
         tts=getattr(batch,"sun_zenith_deg",None)
         tto=getattr(batch,"view_zenith_deg",None); psi=getattr(batch,"relative_azimuth_deg",None)
         if tts is None: tts=torch.full_like(B,30.)

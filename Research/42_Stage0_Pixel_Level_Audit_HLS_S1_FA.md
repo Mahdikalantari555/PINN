@@ -431,3 +431,14 @@ This runs the full read-only Stage-0 pixel audit (including all-time/all-band Za
 ## 18. Stage-0 gate enforcement correction
 
 A code review found that the fail-closed validator existed but was not invoked by the one-command runner. This has been corrected: the runner now persists the raw Stage-0 report for diagnostics, then validates it before field extraction. It requires explicit read-only status, non-empty L30/S30/S1 scans, no within-scene band grid/CRS mismatch, complete S1 radiometry/orbit metadata, and complete all-time/all-band Zarr comparisons. An integration regression test confirms that extraction is not entered when Stage-0 fails. This is a software-contract correction; the actual MPC archive still has to pass locally.
+
+
+## 19. Stage-1 → diagnostic hand-off hardening (2026-12-11)
+
+A second audit found that the diagnostic loader trusted the NPZ without checking its sidecar, and the D2–D8 harness could be pointed at a CSV unrelated to the tensor. The loader now verifies the tensor SHA-256 against `tensor_manifest.json`, checks non-empty unique field IDs, sorted/unique time axes, and per-channel axis lengths, and retains the optional S30 RENDVI channel. Before diagnostics, the harness also verifies that the observation CSV SHA-256 and its `run_manifest.json` hash are exactly those recorded by Stage-1. These checks do not alter model equations, frozen thresholds, or the 2026-12-08 G2 rejection.
+
+The Zarr's recorded attributes contain only `_ARRAY_DIMENSIONS`; they do not carry a CRS or affine transform. Therefore the field extractor cannot honestly infer georeferencing from Zarr metadata. The audited EPSG:32639 affine remains an explicit source-grid contract, but the code now checks L30/S30 data and Fmask dimensions and rejects any spatial-shape drift before applying that affine. This is intentionally fail-closed, not automatic reprojection.
+
+**Verification:** GitHub Actions run [48719239265](https://github.com/Mahdikalantari555/PINN/actions/runs/48719239265), commit `6965e8c7008d9c9066570c1708f354248f27dbcf`, success. Synthetic PIML: 112 passed / 2 skipped; Stage-0: 25 passed / 1 skipped; Stage-1 + diagnostic contracts: 30 passed. Total: **167 passed, 3 skipped**.
+
+**Boundary:** this proves software contracts against synthetic/mock inputs only. It does not prove that the local MPC archive has the expected grid, that all 996 scenes pass Stage-0, or that PISSM-Full is scientifically valid. G2 remains NOT PASSED; the authorized research fallback remains DOY/AGDD + OU → A2, with L2 claim ceiling and G3 forbidden.

@@ -61,6 +61,11 @@ def render(pixel_manifest, a2_manifest):
         for band,fit in (("red",red),("nir",nir)):
             if fit and fit.get("status") not in (None,"accepted"):
                 warnings.append(f"Field {fid}: {band} calibration status is {fit.get('status')}.")
+        seasonal=harmon.get("seasonal_residuals_by_year",{})
+        for band,years in seasonal.items():
+            for year,diag in years.items():
+                if diag.get("rmse") is not None and float(diag["rmse"])>0.05:
+                    warnings.append(f"Field {fid}: {band} seasonal residual RMSE exceeds 0.05 in {year}.")
         if isinstance(multi,(int,float)) and multi>0:
             warnings.append(f"Field {fid}: {multi} pixel(s) have multiple green-up events in {test_year}.")
         if isinstance(anchors,(int,float)) and isinstance(px.get("n_pixels_retained"),(int,float)):

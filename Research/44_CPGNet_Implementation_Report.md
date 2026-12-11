@@ -68,3 +68,7 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
 - GitHub Actions run 48881040364 completed successfully: 30 tests, static audit, and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.294 s CPU.
 - The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.
+
+## Additional crop-agnostic limitation
+
+The current candidate kernel contains one global learned RUE coefficient shared by the model. This is a deliberately small within-domain research baseline, not a crop-universal efficiency model. FAO WaPOR describes LUE as land-cover-specific; NASA MOD17 and the independent Blatchford et al. review also document vegetation/crop dependence. A hierarchical or field-conditioned effective-efficiency prior may be needed for cross-domain transfer, but it must be identifiable and independently calibrated; adding a flexible per-pixel RUE head without constraints would merely absorb unexplained errors.

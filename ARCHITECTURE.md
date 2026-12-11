@@ -139,7 +139,7 @@ Observation loss uses masked prequential Gaussian likelihood. Physics loss penal
 | CPG-05 | OPEN | HLS/S1 array extractors exist, but no path/ROI orchestration, Stage-1 weather loader, or S1 RTC file reader/resampler | Complete read-only archive loader and validate against actual Zarr/RTC/weather inputs |
 | CPG-06 | OPEN | Predictive uncertainty not calibrated | Coverage/reliability tests on held-out synthetic mechanisms and real evidence |
 | CPG-07 | OPEN | No independent crop domains | Leave-one-crop-domain-out evaluation before generalization claims |
-| CPG-08 | OPEN | Independent physics-auditor review not performed | Auditor verdict before training/reporting |
+| CPG-08 | OPEN | Independent physics-auditor review not performed | Auditor verdict before training/reporting |\n| CPG-09 | OPEN | Current candidate kernel uses one global learned RUE coefficient | Evaluate a bounded hierarchical/field-conditioned efficiency prior with identifiability tests; do not claim universal RUE |
 
 ### Change log
 

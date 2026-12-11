@@ -89,3 +89,47 @@ def test_a2_input_provenance_rejects_field_mismatch(tmp_path):
         "fields":[185],"output_sha256":sha(tensor)}))
     with pytest.raises(ValueError,match="field IDs"):
         pipeline.validate_inputs(pixel_dir,tensor)
+
+
+
+def test_full_pixel_a2_runner_writes_hashed_outputs_and_manifest(tmp_path, monkeypatch):
+    import hashlib
+    import json
+    from pathlib import Path
+    pixel_dir=tmp_path/"pixels"; pixel_dir.mkdir()
+    dates=[]; ndvi=[]; evi=[]
+    for year in range(2020,2026):
+        d=np.datetime64(f"{year}-03-01")+np.arange(0,210,10).astype("timedelta64[D]")
+        dae=np.arange(0,210,10,dtype=float)
+        v=.12+.60/(1+np.exp(-(dae-45)/13))+.004*np.sin(dae/7+year)
+        if year==2025: v=v-.10*np.clip((dae-100)/25,0,1)
+        dates.extend(d.tolist()); ndvi.extend(v.tolist()); evi.extend(v.tolist())
+    dates=np.asarray(dates,dtype="datetime64[D]")
+    cube=pixel_dir/"field_184_pixels.npz"
+    np.savez_compressed(cube,dates=dates.astype(str),pixel_rc=np.array([[4,5]],dtype=np.int16),
+                        ndvi=np.asarray(ndvi,float)[:,None],evi2=np.asarray(evi,float)[:,None])
+    daily_dates=np.arange(np.datetime64("2020-01-01"),np.datetime64("2026-01-01"),
+                          dtype="datetime64[D]")
+    tensor=tmp_path/"stage1_tensor.npz"
+    np.savez_compressed(tensor,f184_daily_dates=daily_dates.astype(str),
+                        f184_agdd=np.arange(len(daily_dates),dtype=float)*5.0)
+    sha=lambda p: hashlib.sha256(Path(p).read_bytes()).hexdigest()
+    (pixel_dir/"pixel_series_manifest.json").write_text(json.dumps({
+        "read_only":True,"fields":[{"field":184,"file":cube.name,"sha256":sha(cube)}]}))
+    (tmp_path/"tensor_manifest.json").write_text(json.dumps({
+        "fields":[184],"output_sha256":sha(tensor)}))
+
+    def fake_wise(dates_arg,matrix,**kwargs):
+        year=str(np.asarray(dates_arg,dtype="datetime64[D]")[0])[:4]
+        event={"greenup_date":f"{year}-03-01","confirmation_date":f"{year}-03-21",
+               "momentum":.025,"anchor_semantics":"remote_sensing_greenup_proxy_not_verified_emergence"}
+        return {"events_by_pixel":[[event] for _ in range(matrix.shape[1])]}
+    monkeypatch.setattr(pipeline,"detect_greenups_matrix",fake_wise)
+    out=tmp_path/"a2_output"
+    manifest=pipeline.run(pixel_dir,tensor,out,test_year=2025)
+    assert manifest["status"]=="success"
+    item=manifest["fields"][0]
+    assert item["fit_counts"]["agdd"]==1
+    assert sha(out/item["file"])==item["sha256"]
+    assert sha(out/item["diagnostics_file"])==item["diagnostics_sha256"]
+    assert (out/"pixel_a2_manifest.json").is_file()

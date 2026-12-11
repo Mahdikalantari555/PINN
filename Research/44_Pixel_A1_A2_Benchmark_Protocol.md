@@ -33,8 +33,10 @@ A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived 
 - Use only the audited UTM 39N grid and its registered affine. Do not infer georeferencing from Zarr dimensions.
 - HLS reflectance values in the current Zarr are already stored as DN × 1e-4; do not apply the scale factor a second time.
 - Exclude fill, cloud, cloud-adjacent, shadow, snow and water pixels before calculating NDVI/EVI2.
-- Same-day L30/S30 pixel indices are combined only after per-sensor QA.
-- Record pixel cube, tensor, ROI, weather and output hashes; retain git SHA, software versions, dates, band definitions, QA policy and grid contract.
+- Before index calculation, map S30 red/NIR into the L30 reflectance domain using same-day, same-pixel clear pairs strictly before the held-out year. Fit per-field robust affine transforms on training dates only.
+- If either band has fewer than 500 paired training pixels or fails the registered slope/RMSE plausibility checks, exclude S30 for that field and use the L30-only date axis; do not blend uncalibrated sensors or retain empty S30-only dates.
+- Same-day L30/S30 observations may be averaged only after successful training-only harmonization and per-sensor QA.
+- Record calibration cutoff, pair counts, slopes, intercepts, RMSE, fallback frequency, pixel cube, tensor, ROI, weather and output hashes; retain git SHA, software versions, dates, band definitions, QA policy and grid contract.
 - No weather fetch is performed inside the diagnostic runner. The Stage-1 weather batch manifest must exist and pass its own provenance checks.
 
 ## 4. Temporal alignment and emergence
@@ -95,11 +97,12 @@ Report per-pixel coverage and per-field summaries before any spatial aggregation
 
 1. Run Stage-0 and Stage-1 gates successfully on the actual archive.
 2. Audit cadence and pixel QA coverage; reject unsupported pixels rather than silently filling long gaps.
-3. Review WISE candidate anchors and multiple-event frequency on representative KSC trajectories.
-4. Verify weather units, daily coverage, base temperature and AGDD rebasing.
-5. Run every baseline and M0 on identical held-out pixels, dates, injections and negative controls.
-6. Re-run with registered seeds and spatial blocks; publish all failures and coverage exclusions.
-7. Register frozen thresholds and the benchmark before any gate result is interpreted.
-8. Obtain owner review before changing G2 or permitting G3.
+3. Audit per-field S30-to-L30 training-only calibration support, coefficients and residuals by season; verify the fallback rate before using merged observations.
+4. Review WISE candidate anchors and multiple-event frequency on representative KSC trajectories.
+5. Verify weather units, daily coverage, base temperature and AGDD rebasing.
+6. Run every baseline and M0 on identical held-out pixels, dates, injections and negative controls.
+7. Re-run with registered seeds and spatial blocks; publish all failures and coverage exclusions.
+8. Register frozen thresholds and the benchmark before any gate result is interpreted.
+9. Obtain owner review before changing G2 or permitting G3.
 
 No superiority claim is allowed from synthetic CI alone. Synthetic tests validate software contracts; they do not establish crop-domain validity or real-world stress detection. The first benchmark release must also show that A2-DAE/A2-AGDD reduce false alarms on a phase-shift-only negative control relative to A1-DOY.

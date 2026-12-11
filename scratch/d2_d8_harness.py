@@ -164,6 +164,26 @@ def load_tensor(path):
     out["boundary"] = str(out[fields[0]]["label"][0])
     return out
 
+
+def validate_observation_pair(tensor_path, csv_path):
+    """Ensure the diagnostic CSV is exactly the observation source hashed by Stage-1."""
+    tensor_path, csv_path = Path(tensor_path), Path(csv_path)
+    tensor_manifest_path = tensor_path.parent / "tensor_manifest.json"
+    csv_manifest_path = csv_path.parent / "run_manifest.json"
+    if not tensor_manifest_path.is_file() or not csv_manifest_path.is_file():
+        raise ValueError("missing tensor or observation CSV provenance manifest")
+    tensor_manifest = json.loads(tensor_manifest_path.read_text(encoding="utf-8"))
+    csv_manifest = json.loads(csv_manifest_path.read_text(encoding="utf-8"))
+    csv_hash = sha256_file(csv_path)
+    manifest_hash = sha256_file(csv_manifest_path)
+    if csv_manifest.get("csv_sha256") != csv_hash:
+        raise ValueError("observation CSV SHA256 does not match run_manifest.json")
+    if tensor_manifest.get("observations_sha256") != csv_hash:
+        raise ValueError("observation CSV does not match the source hashed by Stage-1 tensor")
+    if tensor_manifest.get("observations_run_manifest_sha256") != manifest_hash:
+        raise ValueError("observation run manifest does not match the provenance recorded by Stage-1")
+    return {"csv_sha256": csv_hash, "run_manifest_sha256": manifest_hash}
+
 def field_cycles(rec, min_days=45):
     """Candidate cycles from collapsed tensor obs (dates relative to first date)."""
     times = np.array(rec["obs_dates"], dtype="datetime64[D]")
@@ -762,6 +782,7 @@ def run(args):
     csv_path = Path(args.csv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
+    validate_observation_pair(tensor_path, csv_path)
     tensor = load_tensor(tensor_path)
     fields = tensor["fields"][:args.fields] if args.fields else tensor["fields"]
     splits = split_manager(fields, tensor)

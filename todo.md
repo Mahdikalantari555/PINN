@@ -296,3 +296,6 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Implement read-only MPC tensor adapter; preserve 2025 as sealed temporal holdout.
 - [ ] Run archive tests only after physical forcing/data contracts are verified and G1 authorization is confirmed.
 - [ ] External crop-domain evaluation before any crop-generalization claim.
+
+- [x] CPGNet automated CPU CI passed (run 48879644353): 19 tests, exact repository static physics audit with 0 findings, synthetic smoke finite.
+- [ ] Invoke independent read-only physics-auditor review; automated CI does not replace scientific review.

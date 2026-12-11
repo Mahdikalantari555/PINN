@@ -407,3 +407,22 @@ PYTHONPATH=scratch /home/mahdi/micromamba/envs/geo/bin/python -X utf8 \
 - Stage-1 tensor tests: 11 passed.
 - Changed local modules passed `py_compile`; all configured simulator/model smoke steps completed successfully.
 - This verifies repository code and synthetic contracts only. It does **not** rerun the 996-scene local archive scan, revalidate the real Zarr against every source scene, or authorize G2/G3.
+
+
+## 17. One-command local hand-off
+
+The repository now provides `scratch/local_tools/run_local_pipeline.py`. After pulling `main`, activating the geospatial Python environment, and confirming the four Stage-1 weather batch manifests exist, run from the repository root:
+
+```bash
+PYTHONPATH=scratch python -X utf8 -m local_tools.run_local_pipeline \\
+  --archive "$HOME/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025" \\
+  --zarr "$HOME/RS/Thesis/Data/Processed/satellite/hls_farms_subset_2020_2025.zarr" \\
+  --roi "$HOME/RS/Thesis/Data/RoI/Farms_subset.geojson" \\
+  --weather-dir scratch/results/weather_stage1 \\
+  --out-dir scratch/results/local_run \\
+  --expected-fields 32
+```
+
+This runs the full read-only Stage-0 pixel audit (including all-time/all-band Zarr comparison), extracts field-level HLS time series with hashed provenance, builds Stage-1 tensors from the four existing verified weather batch manifests, and verifies output hashes and required tensor arrays. It does not fetch weather. Outputs are under the ignored `scratch/results/local_run/` directory.
+
+**Acceptance boundary:** mock orchestration tests and CPU CI validate the code path and contracts. Only the owner's real local run can confirm that the actual archive, Zarr, ROI and weather files satisfy them. This is input-pipeline verification, not a crop-stress model result or scientific validation.

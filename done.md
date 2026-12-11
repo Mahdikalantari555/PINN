@@ -18,7 +18,7 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] **HLS angle assets fetched**: 632/632 scenes (L30 315 + S30 317), 0 failed, `scratch/radiant_aux/angles/` (gitignored; `angles_manifest.json` inside). Cross-checks: SAA vs MTL Δ0.02°; SZA/SAA vs NOAA ≤0.41°. `fetch_hls_angles.py` now idempotent with `--resume`.
 - [x] **Per-pixel `TokenBatch` builder** (`radiant/tokens.py` + 10 tests): 6 shared NBAR bands + `fmask` QA + geometry + caller weather; fail-closed (no imputation, unit contract enforced). **D-ANGLE-1 applied in builder**: token carries NBAR normalization geometry (VZA=0, rel-az=0, SZA from layer); observed angles preserved in metadata. Real-scene integration: 3 scenes → valid TokenBatch, 19 140/19 250 clear px/scene. **D-ANGLE-1 auditor verdict (2026-12-11, independent audit of `fc289bc`): convention approved with conditions** (NBAR treatment tto=0, psi=0 with observed angles preserved in metadata; conditions: NBAR-submanifold gate evaluation before unlocking, SZA approximation <0.5° recorded, c-factor-vs-SAIL residual labelled as operator approximation).
 - [x] **`u2` dossier written** (`Research/physics_registry/stage1_wind_u2_v1.md`): current Stage-1 wind is `wind_speed_10m_max` km/h — wrong statistic AND unit vs FAO-56 `u2` (daily mean m/s at 2 m = 0.7479 × 10 m mean). Fix needs a Stage-1 re-fetch (owner scope); RADIANT weather blocker is real.
-- Not done / still blocked: five-sensor R0 v3 rerun with the new six-band SRF mapping, actual 32-field u2 re-fetch and provenance/ET0 cross-check, M1–M3/M5–M6 closure, independent physics-auditor READY TO TRAIN verdict, and locked real-data RadiantSplit calibration/spatial protocol. **RADIANT real training remains blocked by its own gates.**
+- Not done / still blocked: five-sensor R0 v3 rerun with the new six-band SRF mapping, actual 32-field u2 re-fetch and provenance/ET0 cross-check, real low-LAI soil-identifiability validation, actual five-sensor sign-summary outputs, independent physics-auditor READY TO TRAIN verdict, and locked real-data RadiantSplit calibration/spatial protocol. **RADIANT real training remains blocked by its own gates.**
 
 ## 2026-12-11 — Real MPC archive: preflight + retrospective WISE execution (G1, owner-authorized)
 
@@ -239,5 +239,16 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Added per-platform MTL IDs, five-platform decoder routing, shared-six-band SRF selection, gated checkpoint export/loader, and real-training guard requiring all five passing platform decoders.
 - Corrected Stage-1 wind request to daily 10 m mean in m/s and FAO-56 u2 derivation.
 - Added non-authorized RadiantSplit draft and leakage-safe calendar/persistence baselines.
-- CI on the preceding implementation tree: RADIANT 70 tests passed, package compile and R0 runner compile passed, synthetic twin smoke passed, independent scalar-ledger audit passed; Stage-1 contract tests passed (24 tests).
-- Still pending: real SRF R0 v3 rerun, actual 32-field weather re-fetch, real MPC archive confirmation, M1–M3/M5–M6 closure, independent physics re-audit, and locked real-data split.
+- CI on the preceding implementation tree: RADIANT 76 tests passed, package and R0/sign-summary runner compile passed, synthetic twin smoke passed, independent scalar-ledger audit passed; Stage-1 contract tests passed (24 tests).
+- Still pending: real SRF R0 v3 rerun, actual 32-field weather re-fetch, real MPC archive confirmation, low-LAI soil-identifiability validation, actual five-sensor sign-summary outputs, independent physics re-audit, and locked real-data split.
+
+
+## Current code-level audit closure — 2026-12-12
+
+- H1/H2/M4 code repairs implemented and covered by tests.
+- M1: bounded per-pixel soil brightness [0.5, 2.0] with prior (mean 1.0, scale 0.35); real identifiability still pending.
+- M2: git SHA, status hash, diff/untracked-content hash recorded; real runs reject dirty trees.
+- M3: architecture, physics registry, TODO and completion ledger reconciled; original audit is clearly marked historical NOT READY.
+- M5: per-sensor R0 reports and five-sensor sign-summary script preserve the approved 1e-3 threshold and eligible/excluded counts; real report JSON pending R0 v3.
+- M6: C5 test covers both disjoint and overlapping group-key cases.
+- Real training remains blocked pending R0 v3, actual weather re-fetch, archive confirmation, real split lock and independent re-audit.

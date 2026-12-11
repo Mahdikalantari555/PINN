@@ -1,10 +1,29 @@
 #!/usr/bin/env python
 """One-command local Stage-0 + field-series + Stage-1 input pipeline."""
 from __future__ import annotations
-import argparse, hashlib, json, sys
+import argparse, hashlib, json, os, sys, tempfile
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 import numpy as np
+
+def atomic_write_text(path, text):
+    """Atomically replace a generated text artifact without touching source inputs."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    fd, temporary = tempfile.mkstemp(prefix=f".{path.name}.", suffix=".tmp", dir=path.parent)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as stream:
+            stream.write(text)
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(temporary, path)
+    except Exception:
+        try:
+            os.unlink(temporary)
+        except FileNotFoundError:
+            pass
+        raise
+
 
 def _sha256(path):
     h = hashlib.sha256()
@@ -89,7 +108,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     stage0_path = out_dir / "stage0_pixel_audit.json"
     stage0 = audit(archive, zarr)
     # Persist diagnostics even when the fail-closed gate rejects the archive.
-    stage0_path.write_text(json.dumps(stage0, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    atomic_write_text(stage0_path, json.dumps(stage0, indent=2, sort_keys=True) + "\n")
     validate_stage0_report(stage0)
     pixel_dir = out_dir / "pixel_series"
     pixel_manifest = pixel_series.build(zarr, roi, pixel_dir, fields=None,
@@ -122,7 +141,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year, anchor_mode=a2_anchor_mode)
     a2_status = a2_manifest.get("status", "unknown")
     review_path = out_dir / "pixel_a2_review.md"
-    review_path.write_text(pixel_a2_review.render(pixel_manifest,a2_manifest),encoding="utf-8")
+    atomic_write_text(review_path, pixel_a2_review.render(pixel_manifest,a2_manifest))
     summary = {
         "status": "completed_review_required",
         "execution_status": "success",
@@ -147,7 +166,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "tensor_manifest": str(tensor_dir / "tensor_manifest.json"),
         "tensor_qa": str(tensor_dir / "tensor_qa.md"),
     }
-    (out_dir / "local_pipeline_summary.json").write_text(json.dumps(summary, indent=2) + "\n", encoding="utf-8")
+    atomic_write_text(out_dir / "local_pipeline_summary.json", json.dumps(summary, indent=2) + "\n")
     return summary
 
 def main(argv=None):

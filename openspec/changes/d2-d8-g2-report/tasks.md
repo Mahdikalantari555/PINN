@@ -18,5 +18,5 @@
 - [ ] 4.9f Verify weather units/base temperature and run the complete archive pipeline; register a new benchmark and obtain owner review before any gate/verdict change.
 - [x] 4.9g Draft the separate pixel A1/A2 benchmark protocol; it is a preregistration draft, not an approved G2 gate: `Research/44_Pixel_A1_A2_Benchmark_Protocol.md`.
 
-- [x] 4.9h Implement a separate past-only trailing-polynomial/MACD green-up mode, confirmation-gated A2 scoring, and synthetic prefix-invariance tests. This is a PINN-project extension, not published WISE.
+- [x] 4.9h Implement a separate past-only trailing-polynomial/MACD green-up mode, irrevocable first-confirmed anchor selection, confirmation-gated A2 scoring, and synthetic prefix-invariance tests. This is a PINN-project extension, not published WISE.
 - [ ] 4.9i Validate online anchor coverage, cadence sensitivity, and detection behavior on the actual KSC archive before operational early-warning claims.

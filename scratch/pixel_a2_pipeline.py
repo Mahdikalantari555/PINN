@@ -75,10 +75,12 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
 
     anchors={y:np.full(ndvi.shape[1],np.datetime64("NaT","D"),dtype="datetime64[D]") for y in years}
     anchor_meta={y:[None]*ndvi.shape[1] for y in years}
+    event_counts={y:0 for y in years}
     for year in years:
         idx=np.flatnonzero(_year_of(dates)==year)
         if len(idx)<4: continue
         result=detect_greenups_matrix(dates[idx],ndvi[idx,:])
+        event_counts[year]=int(sum(len(events) for events in result["events_by_pixel"]))
         for px,events in enumerate(result["events_by_pixel"]):
             if events:
                 chosen=max(events,key=lambda e:e["momentum"])
@@ -122,7 +124,8 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
             fit_counts[alignment]+=1
     anchor_counts={y:int(np.isfinite(anchors[y]).sum()) for y in years}
     return {"pixel_rc":pixel_rc,"dates":dates,**out,
-            "fit_counts":fit_counts,"anchor_counts":anchor_counts,"skipped":skipped,
+            "fit_counts":fit_counts,"anchor_counts":anchor_counts,"event_counts":event_counts,
+            "skipped":skipped,
             "anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
             "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
 
@@ -186,12 +189,13 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             diagnostic_path.write_text(json.dumps({
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
-                "skipped":result["skipped"]},indent=2)+"\n")
+                "event_counts":result["event_counts"],"skipped":result["skipped"]},indent=2)+"\n")
 summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
                               "diagnostics_file":diagnostic_path.name,
                               "diagnostics_sha256":_sha256(diagnostic_path),
                               "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
-                              "skipped":result["skipped"],"n_pixels":int(len(result["pixel_rc"])),
+                              "event_counts":result["event_counts"],"skipped":result["skipped"],
+                              "n_pixels":int(len(result["pixel_rc"])),
                               "training_years":result["training_years"],"test_year":result["test_year"],
                               "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
     n_agdd=sum(x["fit_counts"]["agdd"] for x in summaries)

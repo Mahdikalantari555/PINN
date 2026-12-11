@@ -1,6 +1,7 @@
 """Pixel-level phenology-aligned empirical benchmark (A1, A2-DAE, A2-AGDD)."""
 from __future__ import annotations
 import argparse
+import hashlib
 import json
 import sys
 from pathlib import Path
@@ -125,9 +126,38 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
             "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
 
 
+def _sha256(path):
+    h=hashlib.sha256()
+    with Path(path).open("rb") as stream:
+        for chunk in iter(lambda:stream.read(1<<20),b""): h.update(chunk)
+    return h.hexdigest()
+
+
+def validate_inputs(pixel_dir,tensor_path):
+    pixel_dir=Path(pixel_dir); tensor_path=Path(tensor_path)
+    pm=pixel_dir/"pixel_series_manifest.json"
+    tm=tensor_path.parent/"tensor_manifest.json"
+    if not pm.is_file() or not tm.is_file():
+        raise ValueError("pixel-series or Stage-1 tensor manifest is missing")
+    pixel_manifest=json.loads(pm.read_text())
+    tensor_manifest=json.loads(tm.read_text())
+    if pixel_manifest.get("read_only") is not True:
+        raise ValueError("pixel-series manifest is not marked read-only")
+    if tensor_manifest.get("output_sha256")!=_sha256(tensor_path):
+        raise ValueError("Stage-1 tensor SHA256 does not match its manifest")
+    for item in pixel_manifest.get("fields",[]):
+        path=pixel_dir/item["file"]
+        if not path.is_file() or _sha256(path)!=item["sha256"]:
+            raise ValueError(f"pixel cube missing or SHA256 mismatch: {path}")
+    return {"pixel_manifest_sha256":_sha256(pm),"tensor_manifest_sha256":_sha256(tm),
+            "tensor_sha256":_sha256(tensor_path),"pixel_cube_count":len(pixel_manifest.get("fields",[]))}
+
+
 def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observations=8,
         min_training_years=3,max_cycle_days=365):
-    pixel_dir=Path(pixel_dir); out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
+    pixel_dir=Path(pixel_dir); tensor_path=Path(tensor_path)
+    provenance=validate_inputs(pixel_dir,tensor_path)
+    out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
     with np.load(tensor_path,allow_pickle=False) as arrays:
         available=sorted(int(k[1:k.index("_")]) for k in arrays.files
                          if k.startswith("f") and k.endswith("_daily_dates"))
@@ -152,7 +182,9 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             (out/f"field_{fid}_a2_diagnostics.json").write_text(json.dumps({
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "fit_counts":result["fit_counts"],"skipped":result["skipped"]},indent=2)+"\n")
-    manifest={"test_year":int(test_year),"fields":summaries,
+    n_agdd=sum(x["fit_counts"]["agdd"] for x in summaries)
+    manifest={"status":"success" if n_agdd>0 else "blocked_no_eligible_agdd_pixels",
+              "test_year":int(test_year),"fields":summaries,"provenance":provenance,
               "alignments":{"doy":"multi-year DOY raw anomaly z-score",
                             "dae":"multi-year DAE OU-innovation score (project extension)",
                             "agdd":"multi-year AGDD OU-innovation score (project extension)"},

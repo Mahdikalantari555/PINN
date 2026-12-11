@@ -145,6 +145,10 @@ def validate_inputs(pixel_dir,tensor_path):
         raise ValueError("pixel-series manifest is not marked read-only")
     if tensor_manifest.get("output_sha256")!=_sha256(tensor_path):
         raise ValueError("Stage-1 tensor SHA256 does not match its manifest")
+    pixel_fields={int(x["field"]) for x in pixel_manifest.get("fields",[])}
+    tensor_fields={int(x) for x in tensor_manifest.get("fields",[])}
+    if not pixel_fields or pixel_fields!=tensor_fields:
+        raise ValueError("pixel cube field IDs do not exactly match Stage-1 tensor fields")
     for item in pixel_manifest.get("fields",[]):
         path=pixel_dir/item["file"]
         if not path.is_file() or _sha256(path)!=item["sha256"]:

@@ -51,7 +51,7 @@ No APAR/fAPAR observation operator or temperature-response curve is approved for
 2. A defensible temperature-response function and its crop/domain limits must be selected.
 3. Latent-state/process conversion scale needs independent calibration or a clearly normalized proxy interpretation; absolute biomass/RUE claims are prohibited.
 4. Current MPC weather variables and time aggregation must be audited for forcing compatibility. No direct soil/plant water observations are available, so no water-stress attribution.
-5. A tested adapter is still needed for the local HLS L30/S30, S1 RTC, ROI and weather archive; current code accepts prepared tensors only.
+5. The array-level adapter is implemented, but a tested read-only Zarr/ROI/Stage-1 weather loader and actual Sentinel-1 RTC reader remain absent; current code accepts prepared per-sensor chunks only.
 6. 2025 must remain sealed for final temporal evaluation. Do not fit transforms, thresholds or hyperparameters on 2025.
 7. Cross-crop generalization cannot be tested with only the current KSC farm subset absent verified independent crop domains.
 
@@ -64,6 +64,6 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 
 - Local compileall: passed.
 - Local tests: 23 passed, including C1–C5 runtime-contract and multisensor-adapter coverage.
-- Local static audit replica over cpgnet/*.py: 0 HIGH / 0 MEDIUM findings. The exact repository static audit is configured in GitHub Actions and its CI result remains pending.
+- Exact repository static audit in GitHub Actions run 48880229059: 0 findings, 0 HIGH, 0 MEDIUM, 0 waived across 8 CPGNet Python files.
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
-- GitHub Actions run 48879644353 completed successfully: tests, static audit and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.222 s CPU.\n- The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.
+- GitHub Actions run 48880229059 completed successfully: 23 tests, static audit, and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.269 s CPU.\n- The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.

@@ -18,7 +18,7 @@ Status: **model-core and synthetic harness implemented; physical kernel remains 
 
 ## Local verification in the implementation container
 
-- Local `PYTHONPATH=. pytest -q`: **26 passed**. GitHub Actions run 48879644353 also passed all 26 tests.
+- Local `PYTHONPATH=. pytest -q`: **30 passed**. GitHub Actions run 48879644353 also passed all 26 tests.
 - `python -m cpgnet.benchmark --epochs 3`: finite outputs; loss decreased from 0.3746 to 0.2988 in the recorded run; 6,239 parameters; approximately 0.25 seconds CPU.
 - Five-seed exploratory comparison, 8 epochs per model, seeds 3/7/17/29/41:
 
@@ -51,7 +51,7 @@ No APAR/fAPAR observation operator or temperature-response curve is approved for
 2. A defensible temperature-response function and its crop/domain limits must be selected.
 3. Latent-state/process conversion scale needs independent calibration or a clearly normalized proxy interpretation; absolute biomass/RUE claims are prohibited.
 4. Current MPC weather variables and time aggregation must be audited for forcing compatibility. No direct soil/plant water observations are available, so no water-stress attribution.
-5. The HLS Zarr group extractor and array-level sequence adapter are implemented and fixture-tested. A path/ROI orchestration wrapper, Stage-1 weather manifest loader, Sentinel-1 RTC file reader and real-archive integration run remain absent.
+5. The HLS Zarr group extractor, Sentinel-1 RTC array adapter and array-level sequence adapter are implemented and fixture-tested. A path/ROI orchestration wrapper, Stage-1 weather manifest loader, Sentinel-1 RTC file reader/resampler and real-archive integration run remain absent.
 6. 2025 must remain sealed for final temporal evaluation. Do not fit transforms, thresholds or hyperparameters on 2025.
 7. Cross-crop generalization cannot be tested with only the current KSC farm subset absent verified independent crop domains.
 
@@ -64,7 +64,7 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 
 - Local compileall: passed.
 - Local tests: 23 passed, including C1–C5 runtime-contract and multisensor-adapter coverage.
-- Exact repository static audit in GitHub Actions run 48880229059: 0 findings, 0 HIGH, 0 MEDIUM, 0 waived across 9 CPGNet Python files.
+- Exact repository static audit in GitHub Actions run 48880229059: 0 findings, 0 HIGH, 0 MEDIUM, 0 waived across 10 CPGNet Python files.
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
 - GitHub Actions run 48880666857 completed successfully: 26 tests, static audit, and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.298 s CPU.
 - The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.

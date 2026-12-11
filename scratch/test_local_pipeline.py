@@ -142,3 +142,14 @@ def test_output_location_rejects_parent_of_source_input(tmp_path):
     source.mkdir()
     with pytest.raises(ValueError, match="Output directory overlaps source input"):
         runner.validate_output_location(tmp_path, (source,))
+
+
+
+def test_atomic_write_text_replaces_file_without_leaving_temp_artifacts(tmp_path):
+    target = tmp_path / "reports" / "summary.json"
+    runner.atomic_write_text(target, '{"status":"first"}\n')
+    assert target.read_text(encoding="utf-8") == '{"status":"first"}\n'
+    runner.atomic_write_text(target, '{"status":"second"}\n')
+    assert target.read_text(encoding="utf-8") == '{"status":"second"}\n'
+    assert list(target.parent.glob("*.tmp")) == []
+    assert list(target.parent.glob(".*.tmp")) == []

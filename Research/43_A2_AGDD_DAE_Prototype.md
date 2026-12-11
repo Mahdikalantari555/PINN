@@ -88,13 +88,13 @@ The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline ex
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48724337545](https://github.com/Mahdikalantari555/PINN/actions/runs/48724337545), on commit `696864708dccccabed9c6cac10c9a5c8468305da`:
+The implementation passed GitHub Actions run [48724624167](https://github.com/Mahdikalantari555/PINN/actions/runs/48724624167), on commit `5198e2868cd06e1c294d69a56f6c59a143c7c7a2`:
 
-- Stage-1 and diagnostic contracts: 50 passed (including separate raw-residual and OU-extension score checks).
+- Stage-1 and diagnostic contracts: 51 passed (including separate raw-residual/OU score checks and a phase-shift-only negative control where DAE/AGDD alignment reduces false alarms relative to DOY).
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
 - All subsequent CPU smoke steps completed successfully.
-- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, and full local-runner integration.
+- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, full local-runner integration, and the phenology-shift negative control.
 
 This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts and selected-anchor coverage so these can be audited in the first real-archive run.
 

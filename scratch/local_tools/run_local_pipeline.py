@@ -100,6 +100,14 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         raise ValueError("archive, zarr, and weather paths must be directories")
     if expected_fields < 1:
         raise ValueError("expected_fields must be >= 1")
+    if out_dir.exists():
+        if not out_dir.is_dir():
+            raise ValueError(f"Output path exists but is not a directory: {out_dir}")
+        if any(out_dir.iterdir()):
+            raise FileExistsError(
+                f"Output directory is not empty: {out_dir}. Use a fresh --out-dir; "
+                "automatic overwrite/resume is intentionally disabled."
+            )
     missing = [str(weather_dir / f"{p}_batch_manifest.json") for p in stage1_tensor.PASSES
                if not (weather_dir / f"{p}_batch_manifest.json").is_file()]
     if missing:

@@ -7,11 +7,15 @@ from __future__ import annotations
 import numpy as np
 
 
-def _ema(x, span):
+def _ema(x, span, *, reset_after_missing=45):
     x=np.asarray(x,float); out=np.full(x.shape,np.nan)
-    alpha=2.0/(float(span)+1.0); state=np.nan
+    alpha=2.0/(float(span)+1.0); state=np.nan; missing=0
     for i,v in enumerate(x):
-        if not np.isfinite(v): continue
+        if not np.isfinite(v):
+            missing+=1
+            if missing>reset_after_missing: state=np.nan
+            continue
+        missing=0
         state=v if not np.isfinite(state) else alpha*v+(1-alpha)*state
         out[i]=state
     return out
@@ -66,20 +70,20 @@ def detect_greenups(dates, ndvi, *, max_window_days=45, min_samples=4,
     # A missing stretch is not silently interpolated for trend confirmation.
     events=[]
     up=np.flatnonzero((macd[1:]>macd_threshold)&(macd[:-1]<=macd_threshold))+1
+    div_cross=np.flatnonzero((div[1:]>macd_div_threshold)&
+                             (div[:-1]<=macd_div_threshold))+1
     last=-10**9
     for confirm in up:
         if confirm-last<min_event_separation_days: continue
-        candidates=np.flatnonzero((np.arange(len(div))<confirm)&
-                                  (np.arange(len(div))>max(last,0))&
-                                  (div>macd_div_threshold))
+        candidates=div_cross[(div_cross<confirm)&(div_cross>max(last,0))]
         if len(candidates)==0: continue
-        # Earliest positive divergence in the current uptrend.
+        # The earliest divergence transition in the confirmed uptrend is the candidate.
         green=int(candidates[0])
         if green<7 or not np.isfinite(vi[green-7:green+1]).all(): continue
         sma_now=float(np.mean(vi[green-6:green+1]))
         sma_prev=float(np.mean(vi[green-7:green]))
         if sma_now<=sma_prev: continue
-        end=min(len(macd),confirm+30)
+        end=confirm+1
         pos=np.maximum(macd[green:end],0.0)
         momentum=float(np.sum(pos)/max(1,end-green))
         if momentum<momentum_threshold: continue

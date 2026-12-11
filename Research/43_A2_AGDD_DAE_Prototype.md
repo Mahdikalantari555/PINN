@@ -71,7 +71,7 @@ The article's abstract and institutional metadata confirm these three arms and t
 The integrated local pipeline now writes:
 
 - `pixel_series/pixel_series_manifest.json`
-- `pixel_a2/pixel_a2_manifest.json`
+- `pixel_a2/pixel_a2_manifest.json` — includes the exact anchor detector parameters, event-selection rule, temporal mode and score-start boundary
 - `pixel_a2_review.md` — compact non-gating summary of calibration, cadence, anchor and score coverage
 - `pixel_a2/field_<id>_a2_scores.npz` (primary `score_doy/dae/agdd`; separate `score_dae_ou/score_agdd_ou`; signed residual arrays)
 - `pixel_a2/field_<id>_a2_diagnostics.json` (all WISE candidates, selected anchors and coverage counts)

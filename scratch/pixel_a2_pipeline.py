@@ -16,7 +16,8 @@ def _anchor_config(mode):
     common={"max_window_days":45,"min_samples":4,"polynomial_degree":2,
             "macd_fast_span":5,"macd_slow_span":10,"macd_divergence_ema_span":5,
             "macd_threshold":0.01,"macd_divergence_threshold":0.0,
-            "greenup_rise_test_days":7,"momentum_threshold":0.01,
+            "greenup_rise_test_days":7,"greenup_rise_rule":"mean(current_7d)>mean(previous_7d)",
+            "momentum_threshold":0.01,
             "minimum_event_separation_days":45}
     if mode=="retrospective_wise":
         return {**common,"detector":"retrospective_wise_style",

@@ -11,6 +11,12 @@ def _fmt(value, digits=3):
         return "—"
 
 
+def _fit_label(fit):
+    if not fit:
+        return "—"
+    return f"{fit.get('status','—')}:{fit.get('n_pairs','—')}/{_fmt(fit.get('rmse'))}"
+
+
 def render(pixel_manifest, a2_manifest):
     pixels={int(x["field"]):x for x in pixel_manifest.get("fields",[])}
     models={int(x["field"]):x for x in a2_manifest.get("fields",[])}
@@ -30,7 +36,7 @@ def render(pixel_manifest, a2_manifest):
         "",
         "## Per-field diagnostics",
         "",
-        "| Field | Pixels | Median revisit (d) | S30 | Red RMSE | NIR RMSE | AGDD scored | AGDD fraction | Anchors (test year) | Multi-event pixels |",
+        "| Field | Pixels | Median revisit (d) | S30 | Red fit (status:n/RMSE) | NIR fit (status:n/RMSE) | AGDD scored | AGDD fraction | Anchors (test year) | Multi-event pixels |",
         "|---:|---:|---:|:---:|---:|---:|---:|---:|---:|---:|",
     ]
     test_year=str(a2_manifest.get("test_year",""))
@@ -48,7 +54,7 @@ def render(pixel_manifest, a2_manifest):
         s30="yes" if harmon.get("s30_enabled") is True else ("no" if harmon.get("s30_enabled") is False else "—")
         lines.append("| {} | {} | {} | {} | {} | {} | {} | {} | {} | {} |".format(
             fid,px.get("n_pixels_retained","—"),_fmt(cadence.get("median_revisit_days"),1),
-            s30,_fmt(red.get("rmse")),_fmt(nir.get("rmse")),
+            s30,_fit_label(red),_fit_label(nir),
             score.get("pixels","—"),_fmt(score.get("pixel_fraction")),anchors,multi))
         if harmon.get("s30_enabled") is False:
             warnings.append(f"Field {fid}: S30 excluded; inspect per-band calibration status and pair counts.")
@@ -71,7 +77,7 @@ def render(pixel_manifest, a2_manifest):
         "",
         "## Interpretation boundary",
         "",
-        "- Review calibration support, seasonal residuals, valid-observation coverage, anchor dates, event multiplicity and score coverage before interpreting any map.",
+        "- Review calibration support, per-year training residuals in the pixel-series manifest, valid-observation coverage, anchor dates, event multiplicity and score coverage before interpreting any map.",
         "- A finite score or successful pipeline execution is not a scientific pass.",
         "- The default retrospective WISE mode is not an online early-warning detector. The optional past-only mode remains subject to real-archive validation.",
         "- No G2 verdict, G3 permission, or superiority claim is changed by this report.",

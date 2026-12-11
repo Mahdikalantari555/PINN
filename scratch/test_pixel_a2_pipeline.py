@@ -1,0 +1,52 @@
+import json
+import numpy as np
+
+import pixel_a2_pipeline as pipeline
+
+
+def test_process_field_runs_pixelwise_doy_dae_agdd_arms(tmp_path, monkeypatch):
+    dates=[]; ndvi=[]; evi=[]
+    for year in range(2020,2026):
+        d=np.datetime64(f"{year}-03-01")+np.arange(0,210,10).astype("timedelta64[D]")
+        dae=np.arange(0,210,10,dtype=float)
+        v=.12+.60/(1+np.exp(-(dae-45)/13))+.004*np.sin(dae/7+year)
+        if year==2025:
+            v=v-.10*np.clip((dae-100)/25,0,1)
+        dates.extend(d.tolist()); evi.extend(v.tolist()); ndvi.extend(v.tolist())
+    dates=np.asarray(dates,dtype="datetime64[D]")
+    ndvi=np.asarray(ndvi,float)[:,None]; evi=np.asarray(evi,float)[:,None]
+    cube=tmp_path/"field_184_pixels.npz"
+    np.savez_compressed(cube,dates=dates.astype(str),pixel_rc=np.array([[4,5]],dtype=np.int16),
+                        ndvi=ndvi,evi2=evi)
+    daily_dates=np.arange(np.datetime64("2020-01-01"),np.datetime64("2026-01-01"),
+                          dtype="datetime64[D]")
+    agdd=np.arange(len(daily_dates),dtype=float)*5.0
+    arrays={"f184_daily_dates":daily_dates.astype(str),"f184_agdd":agdd}
+
+    def fake_wise(dates_arg, matrix, **kwargs):
+        year=str(np.asarray(dates_arg,dtype="datetime64[D]")[0])[:4]
+        event={"greenup_date":f"{year}-03-01","confirmation_date":f"{year}-03-21",
+               "momentum":.025,"anchor_semantics":"remote_sensing_greenup_proxy_not_verified_emergence"}
+        return {"events_by_pixel":[[event] for _ in range(matrix.shape[1])]}
+    monkeypatch.setattr(pipeline,"detect_greenups_matrix",fake_wise)
+    result=pipeline.process_field(cube,arrays,184,test_year=2025)
+    assert result["fit_counts"]=={"doy":1,"dae":1,"agdd":1}
+    assert np.isfinite(result["score_agdd"]).any()
+    assert np.nanmedian(result["residual_agdd"][-5:]) < np.nanmedian(result["residual_agdd"][:5])
+
+
+def test_process_field_rejects_nonmonotonic_weather_axis(tmp_path,monkeypatch):
+    cube=tmp_path/"field_184_pixels.npz"
+    dates=np.datetime64("2020-03-01")+np.arange(0,100,10).astype("timedelta64[D]")
+    np.savez_compressed(cube,dates=dates.astype(str),pixel_rc=np.array([[0,0]]),
+                        ndvi=np.ones((10,1))*.2,evi2=np.ones((10,1))*.3)
+    daily_dates=np.arange(np.datetime64("2020-01-01"),np.datetime64("2026-01-01"),
+                          dtype="datetime64[D]")
+    agdd=np.arange(len(daily_dates),dtype=float)
+    agdd[10]=0
+    arrays={"f184_daily_dates":daily_dates.astype(str),"f184_agdd":agdd}
+    monkeypatch.setattr(pipeline,"detect_greenups_matrix",
+                        lambda d,m,**k:{"events_by_pixel":[[] for _ in range(m.shape[1])]})
+    import pytest
+    with pytest.raises(ValueError,match="not monotonic"):
+        pipeline.process_field(cube,arrays,184,test_year=2025)

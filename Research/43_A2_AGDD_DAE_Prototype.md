@@ -1,27 +1,83 @@
-# A2 AGDD/DAE empirical comparator — implementation note
+# Phenology-aligned empirical baselines — implementation and evidence boundary
 
 Date: 2026-12-11  
-Status: **research prototype; not yet protocol-complete or connected to the G2 harness**
+Status: **implemented as a synthetic-tested local pipeline; not yet validated on the MPC archive**
 
-## What was implemented
+## 1. Corrected scientific interpretation
 
-- `scratch/a2_agdd_baseline.py` implements a one-pixel empirical expected-growth surface using two explicit coordinates: accumulated growing degree days (AGDD) and days after emergence (DAE).
-- The surface uses a compact Gaussian neighbourhood and weighted median, with robust scaling estimated from training years only.
-- Training residuals are cross-fitted by leaving one training year out. The OU timescale and stationary residual scale are estimated from those cross-fitted residuals using irregular acquisition intervals.
-- Held-out scoring uses causal OU innovations. The evaluation years cannot overlap training years, and the scoring function never refits on evaluation observations.
-- `scratch/test_a2_agdd_baseline.py` uses six synthetic seasons and checks anomaly response, train/test separation, minimum year support, non-negative phase coordinates, and the single-pixel input contract.
+Zhao et al. (2025), *Improving crop condition monitoring using phenologically aligned vegetation index anomalies — A case study in central Iowa*, DOI [10.1016/j.jag.2025.104526](https://doi.org/10.1016/j.jag.2025.104526), report three distinct EVI2 anomaly alignments:
 
-## Important boundaries — do not claim these are solved
+- DOY: calendar day-of-year.
+- DAE: days after emergence.
+- AGDD: accumulated growing degree days, with the time axis aligned at the emergence date.
 
-1. **DAE anchor:** DAE must be days after an independently verified emergence date. The current Stage-1 field tensor does not contain a verified emergence anchor. A candidate SAVI cycle start is not automatically emergence and must not be substituted.
-2. **Pixel-level input:** The current Stage-1 tensor is field-level/ROI-aggregated. The registered A2 description requires pixel-level residuals before spatial aggregation. This prototype accepts one pixel series; there is no pixel-level archive adapter yet.
-3. **DOY-V discrepancy:** The design spec §8 describes `b_c(DOY-V, AGDD)`, while §15 names the A2 arm as AGDD/DAE-aligned. These are not assumed equivalent. The exact coordinate definition must be resolved against the cited Zhao et al. method before claiming exact reproduction.
-4. **Weather provenance:** AGDD must be computed from documented daily temperature inputs, base temperature, and emergence anchor, with provenance and missing-day policy. The prototype consumes AGDD; it does not fetch weather or compute AGDD.
-5. **No gate promotion:** This implementation is not inserted into D7/D8 and does not change historical AC-20 values, frozen thresholds, the G2 owner verdict, or the G3 prohibition.
+Therefore DOY, DAE and AGDD are not interchangeable coordinates and should not be combined into a single two-dimensional feature space. The benchmark now names the empirical arms A1-DOY, A2-DAE and A2-AGDD.
 
-## Next acceptance criteria
+The article's abstract and institutional metadata confirm these three arms and the use of remote-sensing-derived emergence for DAE/AGDD. The accessible source material does not expose enough detail to claim a bit-for-bit reproduction of every interpolation and normalization choice. The implementation below is consequently a transparent, paper-informed implementation, not a claim of exact reproduction.
 
-- Verify the exact Zhao et al. (2025) definitions of DOY-V, DAE, AGDD, baseline fitting and residual construction.
-- Decide whether the project can lawfully/technically retain pixel-level HLS trajectories through the pipeline; if not, define a clearly named field-level analogue rather than claiming pixel-level A2.
-- Add an independently sourced emergence/planting anchor and auditable AGDD construction.
-- Only then add a separate A2 arm to a newly registered benchmark, fit it inside each training fold, and compare it with M0 on held-out fields/years.
+## 2. Implemented modules
+
+### Pixel input extraction
+
+- `scratch/local_tools/pixel_series.py` extracts per-pixel NDVI and EVI2 from the read-only L30/S30 Zarr.
+- Fmask fill, cloud, cloud-adjacent, shadow, snow and water pixels are excluded.
+- Same-day L30/S30 observations are averaged only over valid per-pixel sensor observations.
+- Field geometry, erosion, audited grid, CRS and affine are reused from the existing local-tools contract.
+- Each field cube and manifest are hash-recorded. Reflectance scale is explicit (default 1.0, matching the existing field-series implementation); values outside the physical reflectance range are rejected rather than silently rescaled.
+
+### Emergence/green-up candidate
+
+- `scratch/wise_emergence.py` provides scalar and vectorized WISE-style green-up detection.
+- The HLS WISE parameterization is based on Gao et al. (2021): local polynomial daily reconstruction with ±45-day window and at least four clear observations, MACD(5,10), MACD-divergence EMA(5), MACD threshold 0.01, divergence threshold 0, seven-day VI-rise check and momentum threshold 0.01.
+- The implementation is deliberately labelled WISE-style: its local weighted polynomial smoother is not yet a line-for-line reproduction of the published modified Savitzky–Golay implementation.
+- Output is a **remote-sensing green-up proxy**, never a verified field emergence date. The original HLS WISE study reports field-scale green-up about three days later than observed emergence on average (MAD about seven days, RMSE about nine days); these values are not assumed to transfer to KSC.
+
+### Multi-year baseline and OU extension
+
+- `scratch/phenology_aligned_baseline.py` fits one pixel's multi-year expected EVI2 curve on a common supported coordinate grid.
+- Each training year contributes one interpolated curve, so a year with denser acquisitions does not dominate the baseline.
+- The expected curve is the arithmetic multi-year mean; residuals are computed before spatial aggregation.
+- Training residuals are cross-fitted by leaving one training year out.
+- The OU timescale and stationary residual scale are fitted only from cross-fitted training residuals. OU innovation scoring is a **PINN-project extension**, not attributed to Zhao et al.; raw EVI2 residuals are retained and reported separately.
+- Evaluation years are disjoint from training years. No extrapolation beyond common training support is allowed.
+
+### End-to-end runner
+
+- `scratch/pixel_a2_pipeline.py` runs A1-DOY, A2-DAE and A2-AGDD for each pixel and writes held-out score/residual arrays plus anchor diagnostics.
+- `scratch/local_tools/run_local_pipeline.py` now runs pixel extraction and the pixel-level benchmark after Stage-0/Stage-1 integrity checks.
+- A zero-fit run is reported as `blocked_no_eligible_agdd_pixels`; it is not converted into a pass.
+
+## 3. Known scientific and operational limitations
+
+1. **Crop-domain transfer:** the published WISE HLS validation concerns corn and soybean in the U.S. Corn Belt. It is not validated for KSC crop calendars, management or crop types.
+2. **Cadence:** the published WISE configuration used routine HLS observations at roughly 3–4-day revisit. The MPC subset may be substantially sparser. The implementation fails to produce an anchor when local support is insufficient, but archive-level cadence and anchor coverage still require measurement.
+3. **Emergence semantics:** WISE detects satellite green-up, not physiological emergence. The resulting DAE is therefore days after a green-up proxy unless independently calibrated.
+4. **Cycle model:** one strongest green-up per calendar year is currently retained. Multiple ratoon/planting cycles in one year require an explicit multi-cycle key and must not be silently merged.
+5. **AGDD:** the current Stage-1 daily AGDD uses the project base temperature (9 °C) and is cumulative from the archive start. The pixel pipeline rebases it at the green-up date. Crop-specific validity of that base temperature and the daily weather provenance still need audit.
+6. **Exact paper reproduction:** the available abstract and secondary metadata confirm the three alignment arms but do not fully specify every binning, interpolation and scaling decision. This implementation is transparent and reproducible, but should not be called an exact Zhao et al. reproduction.
+7. **No G2 promotion:** historical AC-20 scores, frozen thresholds, the G2 owner verdict and the G3 prohibition remain unchanged. The new benchmark requires a separately registered evaluation and owner review.
+
+## 4. Local outputs
+
+The integrated local pipeline now writes:
+
+- `pixel_series/pixel_series_manifest.json`
+- `pixel_a2/pixel_a2_manifest.json`
+- `pixel_a2/field_<id>_a2_scores.npz`
+- `pixel_a2/field_<id>_a2_diagnostics.json`
+
+The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. They are not yet a validated map product.
+
+## 5. Acceptance criteria still open
+
+- Execute the integrated pipeline on the actual 996-scene MPC archive and inspect the pixel-cube, cadence, WISE-anchor and per-arm coverage reports.
+- Validate the WISE-style smoother and event thresholds on representative KSC pixel trajectories; document where it fails.
+- Verify Stage-1 temperature units, 9 °C base-temperature suitability and AGDD coverage/rebasing.
+- Confirm the one-cycle-per-calendar-year assumption or implement explicit multiple-cycle support.
+- Register a new A1/A2-vs-M0 benchmark before comparing scores or changing any scientific verdict.
+
+## References
+
+- Zhao, H., Gao, F., Anderson, M., Cirone, R., & Chang, G. J. (2025). *Improving crop condition monitoring using phenologically aligned vegetation index anomalies – A case study in central Iowa*. International Journal of Applied Earth Observation and Geoinformation, 139, 104526. [https://doi.org/10.1016/j.jag.2025.104526](https://doi.org/10.1016/j.jag.2025.104526)
+- Gao, F. et al. (2021). *Towards Routine Mapping of Crop Emergence within the Season Using the Harmonized Landsat and Sentinel-2 Dataset*. Remote Sensing, 13(24), 5074. [https://doi.org/10.3390/rs13245074](https://doi.org/10.3390/rs13245074)
+- Gao, F. et al. (2020). *A within-season approach for detecting early crop stage of corn and soybean using high temporal and spatial resolution imagery*. Remote Sensing of Environment, 242, 111752. [https://doi.org/10.1016/j.rse.2020.111752](https://doi.org/10.1016/j.rse.2020.111752)

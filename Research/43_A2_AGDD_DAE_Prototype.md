@@ -3,7 +3,7 @@
 Date: 2026-12-11  
 Status: **implemented as a synthetic-tested local pipeline; not yet validated on the MPC archive**
 
-Latest code verification: [GitHub Actions run 48733878321](https://github.com/Mahdikalantari555/PINN/actions/runs/48733878321) — 112 synthetic-lab tests, 25 Stage-0 tests, and 54 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
+Latest code verification: [GitHub Actions run 48734167606](https://github.com/Mahdikalantari555/PINN/actions/runs/48734167606) — 112 synthetic-lab tests, 25 Stage-0 tests, and 54 Stage-1/diagnostic tests passed; 3 tests skipped by design. This verifies fixtures and contracts, not the real MPC archive.
 
 ## 1. Corrected scientific interpretation
 

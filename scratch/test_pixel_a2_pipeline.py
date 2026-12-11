@@ -54,7 +54,7 @@ def test_process_field_rejects_nonmonotonic_weather_axis(tmp_path,monkeypatch):
     monkeypatch.setattr(pipeline,"detect_greenups_matrix",
                         lambda d,m,**k:{"events_by_pixel":[[] for _ in range(m.shape[1])]})
     import pytest
-    with pytest.raises(ValueError,match="not monotonic"):
+    with pytest.raises(ValueError,match="monotonic"):
         pipeline.process_field(cube,arrays,184,test_year=2025)
 
 

@@ -279,3 +279,20 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] Add synthetic contract tests for band mapping, scaling, fill handling, QA, thermal separation and fail-closed behavior.
 - [ ] Stage-0 read-only inspection of real KSC Zarr array aliases, scene identifiers, dtype, scale/offset and fill metadata.
 - [ ] Validate adapter output against sampled real-scene metadata and independent QA counts before any real-data model run.
+
+
+## CPGNet — New research track (2026-12-12)
+
+**OpenSpec:** `openspec/changes/cpgnet-crop-agnostic-growth/`  
+**Branch:** `research/cpgnet-crop-agnostic-pinn`  
+**PR:** [#11 — draft](https://github.com/Mahdikalantari555/PINN/pull/11)  
+**Status:** model core + synthetic harness implemented; candidate physics kernel not approved for MPC training; no real-data validation.
+
+### Remaining gates
+- [ ] Independent scientific review of the RUE/APAR dossier and dimensional assumptions.
+- [ ] Approve APAR/fAPAR observation operator and temperature response for MPC inputs.
+- [ ] Complete parameter/state identifiability and uncertainty calibration experiments.
+- [ ] Expand synthetic event catalogue and ablations; compare with A1/A2 under shared splits.
+- [ ] Implement read-only MPC tensor adapter; preserve 2025 as sealed temporal holdout.
+- [ ] Run archive tests only after physical forcing/data contracts are verified and G1 authorization is confirmed.
+- [ ] External crop-domain evaluation before any crop-generalization claim.

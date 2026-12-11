@@ -1,6 +1,6 @@
 # CPGNet: Crop-Agnostic Physics-Guided Growth Modeling and Anomaly Detection
 
-- Status: proposed; scientific formulation and implementation are not yet approved.
+- Status: model core and synthetic harness implemented; candidate physics kernel is not approved for MPC training; real-data integration/validation remain open.
 - Decision: dual output (latent phenology + growth anomaly); hybrid physics/data-driven learning.
 - Target branch: `research/cpgnet-crop-agnostic-pinn`
 - Scope: a new research track. Do not replace or alter the existing A1/A2, WISE, RADIANT, or PISSM paths.
@@ -171,7 +171,7 @@ Reconstruction loss or a small physics residual alone is not evidence of anomaly
 - Keep model code, data contracts and research baselines modular; do not alter A1/A2, WISE, RADIANT or PISSM in this change.
 - Do not call the latent state biomass, crop stage, water status or stress cause unless independently calibrated/validated.
 
-## 9. Acceptance criteria for this proposal
+## 9. Implementation status\n\nThe CPGNet model core, synthetic generator, four architecture modes, CPU tests and candidate RUE/APAR kernel are implemented under `cpgnet/`. See `Research/44_CPGNet_Implementation_Report.md`, `Research/physics_registry/cpgnet_rue_apar_candidate.md`, and `tasks.md`. The anomaly head now scores prequential innovations from the prior state before assimilating the current observation. The candidate physical kernel requires explicit units/configuration and remains disabled for production until scientific review.\n\n## 10. Acceptance criteria for this proposal
 
 This proposal is ready to move into implementation only when:
 1. M1 dossiers and independent review resolve the chosen physical kernel(s), units and data compatibility.

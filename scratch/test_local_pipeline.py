@@ -1,0 +1,57 @@
+import hashlib, json, sys
+from pathlib import Path
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from local_tools import run_local_pipeline as runner
+
+
+def _sha(path):
+    return hashlib.sha256(Path(path).read_bytes()).hexdigest()
+
+
+def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, monkeypatch):
+    archive, zarr, roi, weather, out = [tmp_path / x for x in ("archive", "data.zarr", "farms.geojson", "weather", "out")]
+    archive.mkdir(); zarr.mkdir(); weather.mkdir(); roi.write_text("{}")
+    from local_tools import field_timeseries, stage1_tensor
+    for name in stage1_tensor.PASSES:
+        (weather / f"{name}_batch_manifest.json").write_text("{}")
+
+    monkeypatch.setattr("synthetic_piml_lab.stage0_pixel_audit.audit",
+                        lambda a, z: {"read_only": True, "mock": True})
+
+    def fake_timeseries(argv):
+        out_dir = Path(argv[argv.index("--out-dir") + 1])
+        out_dir.mkdir(parents=True)
+        csv = out_dir / "field_timeseries.csv"
+        csv.write_text("field,date,sensor,SAVI,EVI2,NDMI,valid_frac,BT_K,RENDVI\n184,2020-01-01,L30,0.4,0.5,0.2,1.0,288.0,\n")
+        (out_dir / "run_manifest.json").write_text(json.dumps({
+            "csv_sha256": _sha(csv), "n_rows": 1, "fields": [184]
+        }))
+        return 0
+
+    def fake_build(csv_path, weather_dir, tensor_dir, fields=None, expected_fields=32):
+        tensor_dir = Path(tensor_dir); tensor_dir.mkdir(parents=True)
+        tensor = tensor_dir / "tensor.npz"
+        np.savez_compressed(tensor, fields=np.array([184]), f184_daily_dates=np.array(["2020-01-01"]),
+                            f184_obs_dates=np.array(["2020-01-01"]), f184_fc_dates=np.array(["2025-10-01"]),
+                            f184_label=np.array(["causal_nowcast_early"]))
+        return {"output_sha256": _sha(tensor)}
+
+    monkeypatch.setattr(field_timeseries, "main", fake_timeseries)
+    monkeypatch.setattr(stage1_tensor, "build", fake_build)
+    result = runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
+
+    assert result["status"] == "success"
+    assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
+    assert (out / "timeseries" / "run_manifest.json").is_file()
+    assert (out / "stage1_tensor" / "tensor.npz").is_file()
+    assert json.loads((out / "local_pipeline_summary.json").read_text())["claim_level"].startswith("Stage-0/Stage-1")
+
+
+def test_runner_fails_before_work_when_weather_manifests_missing(tmp_path):
+    archive, zarr, roi, weather = [tmp_path / x for x in ("archive", "data.zarr", "farms.geojson", "weather")]
+    archive.mkdir(); zarr.mkdir(); weather.mkdir(); roi.write_text("{}")
+    import pytest
+    with pytest.raises(FileNotFoundError, match="Missing weather batch manifests"):
+        runner.run_pipeline(archive, zarr, roi, weather, tmp_path / "out", expected_fields=1)

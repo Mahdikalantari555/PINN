@@ -228,3 +228,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Add array-level HLS/S1 sequence adapter with irregular-date alignment, same-day modality ordering, forcing applied once per date, missing-forcing masks and pixel-chunk support; 4 adapter tests included (23 total local tests).
 
 - [x] Final CPGNet CI after array-level HLS/S1 adapter: run 48880229059 passed 23 tests, static audit 0 findings across 8 Python files, and CPU synthetic smoke (6,239 params, finite outputs).
+
+- [x] Add read-only HLS L30/S30 Zarr group pixel extractor: QA masks, ROI pixel selection, common spectral indices, optional S30 red-edge, same-day fusion and strict scaled-reflectance contract. Synthetic fixture tests included; actual archive remains unverified.

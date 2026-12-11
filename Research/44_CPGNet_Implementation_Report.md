@@ -12,13 +12,13 @@ Status: **model-core and synthetic harness implemented; physical kernel remains 
 - Process-guided transition: physical increment plus learned unresolved-process increment; negative increments are possible.
 - Observation likelihood, process-residual, dynamics and phenology regularization terms.
 - Phenology and anomaly heads; anomaly scores use prequential predictive innovations computed before assimilating the current observation.
-- Missing-observation and missing-forcing masks; incomplete APAR/temperature forcing disables the physical increment for that interval.
+- Missing-observation and missing-forcing masks; incomplete APAR/temperature forcing disables the physical increment for that interval.\n- Array-level HLS + Sentinel-1 chunk adapter that aligns irregular sensor dates, applies interval forcing once per date, and prevents same-day double process increments.
 - Synthetic generator with variable periodic behavior, regrowth/harvest-like events, synthetic anomalies, irregular cadence, sensor offsets, observation gaps and missing weather.
 - Data-only cycle-free, hybrid cycle-free, hybrid cycle-aware and cycle-dependent comparator modes.
 
 ## Local verification in the implementation container
 
-- Local `PYTHONPATH=. pytest -q`: **19 passed**. GitHub Actions run 48879644353 also passed all 19 tests.
+- Local `PYTHONPATH=. pytest -q`: **23 passed**. GitHub Actions run 48879644353 also passed all 19 tests.
 - `python -m cpgnet.benchmark --epochs 3`: finite outputs; loss decreased from 0.3746 to 0.2988 in the recorded run; 6,239 parameters; approximately 0.25 seconds CPU.
 - Five-seed exploratory comparison, 8 epochs per model, seeds 3/7/17/29/41:
 
@@ -63,7 +63,7 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 ## Integrity gate status
 
 - Local compileall: passed.
-- Local tests: 19 passed, including C1–C5 runtime-contract coverage.
+- Local tests: 23 passed, including C1–C5 runtime-contract and multisensor-adapter coverage.
 - Local static audit replica over cpgnet/*.py: 0 HIGH / 0 MEDIUM findings. The exact repository static audit is configured in GitHub Actions and its CI result remains pending.
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
 - GitHub Actions run 48879644353 completed successfully: tests, static audit and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.222 s CPU.\n- The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.

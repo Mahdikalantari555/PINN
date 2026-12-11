@@ -21,7 +21,10 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
         "read_only": True, "mock": True,
         "products": {p: {"n_scene_dirs": 1, "grid_contract": {
             "n_scene_band_grid_mismatches": 0, "n_scene_band_crs_mismatches": 0
-        }} for p in ("L30", "S30", "S1")},
+        }, **({
+            "radiometry_metadata": {"n_scenes_with_complete_measure_and_scale": 1},
+            "orbit_pass": {"ascending_rel1": 1}
+        } if p == "S1" else {})} for p in ("L30", "S30", "S1")},
         "zarr_verbatim_check": {g: {
             "n_time_slices": 1, "n_compared": 1, "n_missing_or_ambiguous_source": 0,
             "checks": [{"date": "2020-01-01", "bands": [

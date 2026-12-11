@@ -10,6 +10,20 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 
+EXPECTED_BANDS = {
+    "L8_OLI": ["blue", "green", "red", "nir08", "swir16", "swir22"],
+    "L9_OLI": ["blue", "green", "red", "nir08", "swir16", "swir22"],
+    "S2A_MSI": ["blue", "green", "red", "nir08a", "swir16", "swir22"],
+    "S2B_MSI": ["blue", "green", "red", "nir08a", "swir16", "swir22"],
+    "S2C_MSI": ["blue", "green", "red", "nir08a", "swir16", "swir22"],
+}
+
+
+def _finite_or_none(value):
+    number = float(value)
+    return number if math.isfinite(number) else None
+
+
 REQUIRED_GRADIENT_FIELDS = (
     "gradient_correlation", "gradient_relative_mae", "sign_agreement",
     "finite_entries", "sign_eligible_entries", "sign_excluded_entries",
@@ -36,21 +50,28 @@ def summarize_report(path: Path) -> dict:
         raise ValueError(f"{path}: inconsistent finite/eligible/excluded entry counts")
     repro = report.get("reproducibility", {})
     sensor = repro.get("sensor")
-    if not sensor:
-        raise ValueError(f"{path}: missing reproducibility.sensor")
+    if sensor not in EXPECTED_BANDS:
+        raise ValueError(f"{path}: unknown reproducibility.sensor {sensor!r}")
+    if report.get("band_names") != EXPECTED_BANDS[sensor]:
+        raise ValueError(f"{path}: sensor shared-band order does not match canonical HLS order")
+    srf_hash = repro.get("srf_sha256")
+    if not isinstance(srf_hash, str) or len(srf_hash) != 64 or any(
+        ch not in "0123456789abcdefABCDEF" for ch in srf_hash
+    ):
+        raise ValueError(f"{path}: missing or invalid SRF SHA-256")
     return {
         "sensor": str(sensor),
         "status": report.get("status", "UNKNOWN"),
         "band_names": report.get("band_names", []),
-        "srf_sha256": repro.get("srf_sha256"),
-        "gradient_correlation": float(gradient["gradient_correlation"]),
-        "gradient_relative_mae": float(gradient["gradient_relative_mae"]),
-        "sign_agreement": float(gradient["sign_agreement"]),
+        "srf_sha256": srf_hash,
+        "gradient_correlation": _finite_or_none(gradient["gradient_correlation"]),
+        "gradient_relative_mae": _finite_or_none(gradient["gradient_relative_mae"]),
+        "sign_agreement": _finite_or_none(gradient["sign_agreement"]),
         "sign_reference_magnitude_threshold": threshold,
         "finite_entries": finite,
         "sign_eligible_entries": eligible,
         "sign_excluded_entries": excluded,
-        "sign_excluded_fraction": float(gradient["sign_excluded_fraction"]),
+        "sign_excluded_fraction": _finite_or_none(gradient["sign_excluded_fraction"]),
         "gradient_gate_passed": bool(gradient["passed"]),
         "report_sha256": hashlib.sha256(raw).hexdigest(),
         "report_path": str(path),

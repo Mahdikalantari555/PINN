@@ -43,8 +43,8 @@ jobs:
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
       - name: Compile RADIANT package
         run: python -m compileall -q scratch/experimental_wcfm/radiant
-      - name: Compile R0 optical gate runner
-        run: python -m py_compile scratch/radiant_aux/run_optical_gates.py
+      - name: Compile R0 optical gate and sign-summary runners
+        run: python -m py_compile scratch/radiant_aux/run_optical_gates.py scratch/radiant_aux/summarize_r0_signs.py
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
       - name: Independent scalar-ledger audit

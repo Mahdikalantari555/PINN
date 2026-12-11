@@ -123,6 +123,10 @@ def main(argv=None) -> int:
         }, checkpoint_path)
     print(f"[r0] {args.sensor} status={report['status']} "
           f"wall={wall/60:.1f} min -> {report_path}", flush=True)
+    report.setdefault("reproducibility", {})["decoder_checkpoint"] = (
+        str(checkpoint_path) if checkpoint_path.exists() else None
+    )
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
     if checkpoint_path.exists():
         print(f"[r0] gated decoder checkpoint -> {checkpoint_path}", flush=True)
     print(json.dumps({"rmse_gate": report.get("rmse_gate"),

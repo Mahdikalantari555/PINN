@@ -22,36 +22,40 @@ def _ema(x, span, *, reset_after_missing=45):
 
 
 def _local_poly_daily(dates, values, *, max_window_days=45, min_samples=4, degree=2):
+    """Daily local-polynomial gap fill with an adaptive ±window and spike rejection."""
     dates=np.asarray(dates,dtype="datetime64[D]")
     values=np.asarray(values,float)
     if dates.ndim!=1 or values.ndim!=1 or len(dates)!=len(values) or len(values)<min_samples:
         raise ValueError("WISE requires aligned one-dimensional dates/values and enough observations")
     if np.isnat(dates).any() or np.isinf(values).any() or np.isfinite(values).sum()<min_samples:
         raise ValueError("WISE input dates must be valid and observations must contain enough finite values")
+    if max_window_days<1 or min_samples<4:
+        raise ValueError("WISE window must be positive and minimum samples must be at least four")
     order=np.argsort(dates); dates=dates[order]; values=values[order]
     day=(dates-dates[0]).astype(int)
     if np.any(np.diff(day)<=0): raise ValueError("WISE dates must be unique")
     target=np.arange(day[0],day[-1]+1)
     out=np.full(len(target),np.nan)
     for k,t in enumerate(target):
-        idx=np.flatnonzero(np.abs(day-t)<=max_window_days)
-        valid=np.isfinite(values[idx])
-        if valid.sum()<min_samples: continue
-        x=(day[idx][valid]-t).astype(float)/max(1,max_window_days)
+        radius=1
+        while radius<=max_window_days:
+            idx=np.flatnonzero(np.abs(day-t)<=radius)
+            valid=np.isfinite(values[idx])
+            if valid.sum()>=min_samples: break
+            radius+=1
+        if radius>max_window_days: continue
+        x=(day[idx][valid]-t).astype(float)/radius
         y=values[idx][valid]
         deg=min(int(degree),len(x)-1)
-        w=np.maximum(1.0-np.abs(x)**3,1e-4)
-        coef=np.polyfit(x,y,deg,w=np.sqrt(w))
+        coef=np.polyfit(x,y,deg)
         residual=y-np.polyval(coef,x)
-        med=np.median(residual)
-        mad=1.4826*np.median(np.abs(residual-med))
-        if mad>1e-8:
-            keep=np.abs(residual-med)<=3.0*mad
+        err_sd=float(np.std(residual,ddof=1)) if len(residual)>1 else 0.0
+        if err_sd>1e-8:
+            keep=np.abs(residual-np.mean(residual))<=3.0*err_sd
             if keep.sum()>=min_samples:
-                coef=np.polyfit(x[keep],y[keep],min(deg,int(keep.sum())-1),w=np.sqrt(w[keep]))
+                coef=np.polyfit(x[keep],y[keep],min(deg,int(keep.sum())-1))
         out[k]=np.polyval(coef,0.0)
     return dates[0]+target.astype("timedelta64[D]"),out
-
 
 def detect_greenups(dates, ndvi, *, max_window_days=45, min_samples=4,
                     macd_threshold=0.01, macd_div_threshold=0.0,
@@ -106,52 +110,61 @@ def detect_greenups(dates, ndvi, *, max_window_days=45, min_samples=4,
             "status":"ok" if events else "no_supported_greenup"}
 
 def _local_poly_daily_matrix(dates, values, *, max_window_days=45, min_samples=4, degree=2):
-    """Vectorized local-polynomial daily reconstruction for [observation,pixel] NDVI."""
+    """Vectorized adaptive local-polynomial gap fill for [observation,pixel] NDVI."""
     dates=np.asarray(dates,dtype="datetime64[D]")
     y=np.asarray(values,float)
     if dates.ndim!=1 or y.ndim!=2 or y.shape[0]!=len(dates):
         raise ValueError("matrix WISE expects dates[n_obs] and values[n_obs,n_pixels]")
     if len(dates)<min_samples or np.isnat(dates).any() or np.isinf(y).any():
         raise ValueError("matrix WISE dates or observations are invalid")
+    if max_window_days<1 or min_samples<4:
+        raise ValueError("WISE window must be positive and minimum samples must be at least four")
     order=np.argsort(dates); dates=dates[order]; y=y[order]
     day=(dates-dates[0]).astype(int)
     if np.any(np.diff(day)<=0): raise ValueError("WISE dates must be unique")
     target=np.arange(day[0],day[-1]+1)
-    npx=y.shape[1]; out=np.full((len(target),npx),np.nan)
+    nobs,npx=y.shape
+    out=np.full((len(target),npx),np.nan)
+    finite=np.isfinite(y)
     eye=np.eye(degree+1)
     for k,t in enumerate(target):
-        idx=np.flatnonzero(np.abs(day-t)<=max_window_days)
-        if len(idx)<min_samples: continue
-        deg=min(int(degree),len(idx)-1)
-        x=(day[idx]-t).astype(float)/max(1,max_window_days)
-        X=np.column_stack([x**p for p in range(deg+1)])
-        base_w=np.maximum(1.0-np.abs(x)**3,1e-4)
-        yy=y[idx]
-        valid=np.isfinite(yy)
-        eligible=valid.sum(axis=0)>=min_samples
-        if not eligible.any(): continue
-        def solve(mask):
-            w=mask*base_w[:,None]
-            A=np.einsum("mi,mj,mp->pij",X,X,w,optimize=True)
-            b=np.einsum("mi,mp,mp->pi",X,w,np.nan_to_num(yy),optimize=True)
+        selected=np.zeros((nobs,npx),dtype=bool)
+        radius_px=np.zeros(npx,dtype=float)
+        done=np.zeros(npx,dtype=bool)
+        for radius in range(1,max_window_days+1):
+            in_window=np.abs(day-t)<=radius
+            counts=finite[in_window].sum(axis=0)
+            newly=(~done)&(counts>=min_samples)
+            if newly.any():
+                selected[:,newly]=in_window[:,None]&finite[:,newly]
+                radius_px[newly]=float(radius)
+                done[newly]=True
+            if done.all(): break
+        if not done.any(): continue
+        x=(day[:,None]-t)/np.maximum(radius_px[None,:],1.0)
+        X=np.stack([x**p for p in range(degree+1)],axis=2)
+        def solve(mask, eligible):
+            w=mask.astype(float)
+            A=np.einsum("mpi,mpj,mp->pij",X,X,w,optimize=True)
+            b=np.einsum("mpi,mp,mp->pi",X,w,np.nan_to_num(y),optimize=True)
             A+=1e-10*eye[None,:,:]
-            coef=np.full((npx,deg+1),np.nan)
+            coef=np.full((npx,degree+1),np.nan)
             coef[eligible]=np.linalg.solve(A[eligible],b[eligible,:,None])[:,:,0]
             return coef
-        coef=solve(valid)
-        residual=yy-(X@np.nan_to_num(coef).T)
-        residual[~valid]=np.nan
-        med=np.nanmedian(residual,axis=0)
-        mad=1.4826*np.nanmedian(np.abs(residual-med[None,:]),axis=0)
-        keep=valid&((np.abs(residual-med[None,:])<=3*np.maximum(mad[None,:],1e-8))|
-                    (mad[None,:]<=1e-8))
-        enough=keep.sum(axis=0)>=min_samples
-        if enough.any():
-            eligible=enough
-            coef=solve(keep)
+        coef=solve(selected,done)
+        residual=y-np.einsum("mpi,pi->mp",X,np.nan_to_num(coef),optimize=True)
+        residual[~selected]=np.nan
+        count=selected.sum(axis=0)
+        mean=np.nansum(residual,axis=0)/np.maximum(count,1)
+        centered=np.where(selected,residual-mean[None,:],0.0)
+        err_sd=np.sqrt(np.sum(centered**2,axis=0)/np.maximum(count-1,1))
+        keep=selected&((np.abs(residual-mean[None,:])<=3.0*np.maximum(err_sd[None,:],1e-8))|
+                       (err_sd[None,:]<=1e-8))
+        refit=keep.sum(axis=0)>=min_samples
+        if refit.any():
+            coef[refit]=solve(keep,refit)[refit]
         out[k]=coef[:,0]
     return dates[0]+target.astype("timedelta64[D]"),out
-
 
 def _ema_matrix(x, span, *, reset_after_missing=45):
     x=np.asarray(x,float); out=np.full(x.shape,np.nan)

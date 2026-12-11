@@ -151,3 +151,28 @@ def test_load_tensor_rejects_misaligned_observation_channels(tmp_path):
     with pytest.raises(ValueError, match="NDMI length differs"):
         h.load_tensor(path)
 
+
+
+def test_observation_pair_requires_exact_stage1_csv_provenance(tmp_path):
+    import json
+    tensor_path = tmp_path / "tensor.npz"
+    tensor_path.write_bytes(b"placeholder")
+    csv_path = tmp_path / "field_timeseries.csv"
+    csv_path.write_text("field,date\\n184,2020-01-01\\n")
+    csv_manifest_path = tmp_path / "run_manifest.json"
+    csv_hash = h.sha256_file(csv_path)
+    csv_manifest_path.write_text(json.dumps({"csv_sha256": csv_hash, "n_rows": 1}))
+    tensor_manifest_path = tmp_path / "tensor_manifest.json"
+    tensor_manifest_path.write_text(json.dumps({
+        "observations_sha256": csv_hash,
+        "observations_run_manifest_sha256": h.sha256_file(csv_manifest_path),
+    }))
+    result = h.validate_observation_pair(tensor_path, csv_path)
+    assert result["csv_sha256"] == csv_hash
+
+    tensor_manifest_path.write_text(json.dumps({
+        "observations_sha256": "stale",
+        "observations_run_manifest_sha256": h.sha256_file(csv_manifest_path),
+    }))
+    with pytest.raises(ValueError, match="does not match the source hashed by Stage-1"):
+        h.validate_observation_pair(tensor_path, csv_path)

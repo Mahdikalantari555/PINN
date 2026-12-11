@@ -136,7 +136,10 @@ def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields, ou
 
     stage0 = audit(archive, zarr_path)
     validate_stage0_report(stage0)
-    weather = verify_fetch_manifests(weather_dir, expected_fields=expected_fields)
+    try:
+        weather = verify_fetch_manifests(weather_dir, expected_fields=expected_fields)
+    except SystemExit as exc:
+        raise ValueError(f"STAGE1_MANIFEST_INVALID: {exc}") from exc
     if set(weather) != set(roi_info["field_ids"]):
         raise ValueError("WEATHER_ROI_FIELD_MISMATCH: weather and ROI field IDs differ")
 
@@ -217,8 +220,8 @@ def main(argv=None):
                 Path(args.report), (archive, zarr_path, roi_path, weather_dir)
             )
         output_root = Path(args.output_root).expanduser().resolve()
-        if any(source == output_root or source in output_root.parents for source in
-               (archive, zarr_path, roi_path, weather_dir)):
+        if any(source == output_root or source in output_root.parents or output_root in source.parents
+               for source in (archive, zarr_path, roi_path, weather_dir)):
             raise ValueError("OUTPUT_ROOT_OVERLAPS_INPUT: choose a separate output filesystem path")
         result = run_preflight(archive, zarr_path, roi_path, weather_dir, args.expected_fields, output_root)
         payload = json.dumps(result, indent=2, ensure_ascii=False, default=str)

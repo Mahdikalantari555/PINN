@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import importlib.metadata
 import json
+import os
+import shutil
 import sys
 from datetime import datetime, timezone
 from pathlib import Path
@@ -69,10 +71,40 @@ def _validate_roi(path, expected_fields):
         "feature_count": int(len(roi)), "crs": str(roi.crs),
         "field_ids": [int(v) for v in ids.tolist()],
         "geometry_types": sorted({str(v) for v in roi.geometry.geom_type.unique()}),
+        "field_area_m2": [float(v) for v in roi.to_crs("EPSG:32639").geometry.area.tolist()],
     }
 
 
-def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields):
+def _available_memory_bytes():
+    try:
+        return int(os.sysconf('SC_AVPHYS_PAGES') * os.sysconf('SC_PAGE_SIZE'))
+    except (ValueError, OSError, AttributeError):
+        try:
+            import psutil
+            return int(psutil.virtual_memory().available)
+        except ImportError:
+            return None
+
+
+def _resource_estimate(roi_info, zarr_info, output_root):
+    max_field_pixels = max(int(area / 900.0) for area in roi_info['field_area_m2'])
+    max_dates = max(zarr_info[sensor]['time_count'] for sensor in ('L30', 'S30'))
+    estimated_peak_ram = int(max_field_pixels * max_dates * 64 * 2)
+    total_pixels = sum(int(area / 900.0) for area in roi_info['field_area_m2'])
+    estimated_output = int(total_pixels * max_dates * 40 * 1.5)
+    usage = shutil.disk_usage(output_root)
+    available_ram = _available_memory_bytes()
+    warnings = []
+    if available_ram is not None and estimated_peak_ram > available_ram * 0.70:
+        warnings.append('ESTIMATED_PEAK_RAM_EXCEEDS_70_PERCENT_AVAILABLE')
+    if usage.free < estimated_output * 1.5 + (2 << 30):
+        warnings.append('FREE_DISK_BELOW_ESTIMATED_OUTPUT_PLUS_2_GB_MARGIN')
+    return {'output_root': str(output_root.resolve()), 'free_disk_bytes': int(usage.free),
+            'available_ram_bytes': available_ram, 'max_field_pixels_estimate': max_field_pixels,
+            'max_sensor_dates': max_dates, 'estimated_peak_ram_bytes': estimated_peak_ram,
+            'estimated_output_bytes': estimated_output, 'warnings': warnings}
+
+def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields, output_root=Path('scratch/results')):
     from local_tools.common import open_zarr, validate_zarr_grid, sha256_file, git_sha
     from local_tools.stage1_tensor import verify_fetch_manifests
     from local_tools.run_local_pipeline import validate_stage0_report
@@ -108,6 +140,9 @@ def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields):
     if set(weather) != set(roi_info["field_ids"]):
         raise ValueError("WEATHER_ROI_FIELD_MISMATCH: weather and ROI field IDs differ")
 
+    output_root = Path(output_root).expanduser().resolve()
+    output_root.mkdir(parents=True, exist_ok=True)
+    resources = _resource_estimate(roi_info, zarr_info, output_root)
     return {
         "status": "preflight_passed", "read_only": True,
         "created_utc": datetime.now(timezone.utc).isoformat(), "git_sha": git_sha(),
@@ -128,10 +163,11 @@ def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields):
             "read_only": stage0.get("read_only"), "products": stage0.get("products", {}),
             "zarr_verbatim_check": stage0.get("zarr_verbatim_check", {}),
         },
-        "stage1_fields_verified": len(weather),
+        "stage1_fields_verified": len(weather), "resources": resources,
         "warnings": [
             "Preflight success is an input-contract result, not A2 scientific acceptance.",
             "WISE/AGDD anchor and held-out score coverage are assessed only after the pipeline run.",
+            *resources["warnings"],
         ],
     }
 
@@ -164,6 +200,8 @@ def main(argv=None):
     parser.add_argument("--weather-dir", required=True)
     parser.add_argument("--expected-fields", type=int, default=32)
     parser.add_argument("--report", help="Optional JSON report path outside all source input roots.")
+    parser.add_argument("--output-root", default="scratch/results",
+                        help="Filesystem location for the upcoming run; used for free-disk diagnostics.")
     args = parser.parse_args(argv)
 
     archive = Path(args.archive).expanduser().resolve()
@@ -178,7 +216,11 @@ def main(argv=None):
             report_path = _validate_report_destination(
                 Path(args.report), (archive, zarr_path, roi_path, weather_dir)
             )
-        result = run_preflight(archive, zarr_path, roi_path, weather_dir, args.expected_fields)
+        output_root = Path(args.output_root).expanduser().resolve()
+        if any(source == output_root or source in output_root.parents for source in
+               (archive, zarr_path, roi_path, weather_dir)):
+            raise ValueError("OUTPUT_ROOT_OVERLAPS_INPUT: choose a separate output filesystem path")
+        result = run_preflight(archive, zarr_path, roi_path, weather_dir, args.expected_fields, output_root)
         payload = json.dumps(result, indent=2, ensure_ascii=False, default=str)
         if report_path:
             _write_report_atomic(report_path, payload)

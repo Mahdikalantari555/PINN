@@ -58,6 +58,16 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
         pixel_rc=z["pixel_rc"]
         ndvi=z["ndvi"].astype(float)
         ev=z["evi2"].astype(float)
+    if dates.ndim!=1 or len(dates)==0 or np.isnat(dates).any() or np.any(np.diff(dates).astype("timedelta64[D]").astype(int)<=0):
+        raise ValueError(f"field {field_id}: pixel dates must be non-empty, valid, unique and sorted")
+    if ndvi.ndim!=2 or ev.ndim!=2 or ndvi.shape!=ev.shape or ndvi.shape!=(len(dates),len(pixel_rc)):
+        raise ValueError(f"field {field_id}: pixel index arrays must have matching [date,pixel] shapes")
+    if pixel_rc.ndim!=2 or pixel_rc.shape[1]!=2 or len(pixel_rc)==0 or np.any(pixel_rc<0):
+        raise ValueError(f"field {field_id}: pixel row/column coordinates are invalid")
+    if len(np.unique(pixel_rc,axis=0))!=len(pixel_rc):
+        raise ValueError(f"field {field_id}: duplicate pixel row/column coordinates")
+    if np.isinf(ndvi).any() or np.isinf(ev).any():
+        raise ValueError(f"field {field_id}: pixel index arrays contain infinite values")
     p=f"f{int(field_id)}_"
     daily_dates=tensor_arrays[p+"daily_dates"].astype("datetime64[D]")
     daily_agdd=tensor_arrays[p+"agdd"].astype(float)
@@ -65,8 +75,10 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
         raise ValueError(f"field {field_id}: invalid Stage-1 daily AGDD axis")
     if np.any(np.diff(daily_dates).astype("timedelta64[D]").astype(int)!=1):
         raise ValueError(f"field {field_id}: daily weather axis is not contiguous")
-    if np.any(np.diff(daily_agdd)<-1e-8):
-        raise ValueError(f"field {field_id}: cumulative AGDD is not monotonic")
+    if np.any(np.diff(daily_agdd)<-1e-8) or np.any(daily_agdd< -1e-8):
+        raise ValueError(f"field {field_id}: cumulative AGDD must be non-negative and monotonic")
+    if dates[0]<daily_dates[0] or dates[-1]>daily_dates[-1]:
+        raise ValueError(f"field {field_id}: pixel observation dates extend outside the Stage-1 weather axis")
     years=sorted(set(_year_of(dates).tolist()))
     test=str(test_year)
     train=[y for y in years if int(y)<int(test_year)]

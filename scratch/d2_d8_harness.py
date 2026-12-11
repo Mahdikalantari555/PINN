@@ -632,7 +632,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
     weight is a near-monotone time ramp that cannot discriminate stress from phenology
     shifts (it inflates the phenology-shift negative arm). It is retained for real-field
     evaluation where s_fao56 varies with actual rainfall events.
-    Fits use student-t IRLS + alpha~N(1.0, 0.15). legacy magnitude comparator unchanged; protocol A2 (multi-year AGDD/DAE-aligned empirical residual) is not implemented here.
+    Fits use student-t IRLS + alpha~N(1.0, 0.15). legacy magnitude comparator unchanged; protocol A2 is implemented in a separate pixel-level runner but is not integrated into this D7/D8 harness.
     """
     rng = np.random.default_rng(seed)
     n = 240
@@ -738,7 +738,7 @@ def d7_d8_injection_ladder(n_trials=8, seed=1, stress_gain=2.0):
                     (thermal_gain == thermal_gain and thermal_gain >= -THRESHOLDS["G5_ddelay_max"])))
     return {"rows": rows, "MDM_mad": mad, "seed": seed, "n_trials_per_cell": n_trials,
             "A2_reference": "legacy magnitude-only |B - pre-onset mean| / pre-onset std",
-            "A2_protocol_status": "NOT_IMPLEMENTED: this is not multi-year AGDD/DAE-aligned A2 and has no OU residual model; AC-20 comparisons are diagnostic-only, not protocol-compliant",
+            "A2_protocol_status": "NOT_INTEGRATED_IN_D7_D8: this harness still uses the legacy magnitude-only comparator; standalone pixel A1-DOY/A2-DAE/A2-AGDD code exists in scratch/pixel_a2_pipeline.py but is not yet archive-validated or registered as a new benchmark",
             "AC20": {"dAUPRC": dauprc, "ddelay_pissm_minus_a2": ddelay,
                      "threshold": {"dAUPRC_min": THRESHOLDS["AC20_dAUPRC_min"],
                                    "ddelay_max": THRESHOLDS["AC20_ddelay_max"]},

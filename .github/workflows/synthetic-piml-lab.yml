@@ -22,6 +22,7 @@ on:
       - "scratch/test_stage0_fixture.py"
       - "scratch/test_stage0_pixel_audit.py"
       - "scratch/test_stage1_tensor.py"
+      - "scratch/test_local_pipeline.py"
       - "scratch/local_tools/stage1_tensor.py"
       - "scratch/local_tools/field_timeseries.py"
       - "scratch/local_tools/common.py"

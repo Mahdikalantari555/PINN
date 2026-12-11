@@ -63,8 +63,9 @@ def test_injection_ladder_structure_small():
     r = h.d7_d8_injection_ladder(n_trials=2, seed=1)
     assert len(r["rows"]) == 6 * 4
     assert {"A2_reference", "A2_protocol_status", "AC20", "phenology_shift_negative_arm", "G5_thermal"} <= set(r)
-    assert "NOT_IMPLEMENTED" in r["A2_protocol_status"]
+    assert "NOT_INTEGRATED_IN_D7_D8" in r["A2_protocol_status"]
     assert "pre-onset mean" in r["A2_reference"]
+    assert "pixel_a2_pipeline.py" in r["A2_protocol_status"]
     assert 0.0 <= r["phenology_shift_negative_arm"]["FAR"] <= 1.0
 
 
@@ -90,7 +91,7 @@ def test_report_has_pending_verdict(tmp_path):
                   "n_confirmed_reset_controls": 10, "controls_with_alert": 0,
                   "far_definition": "window-level", "early_loss_suspect_rule": "flag"},
         "D7_D8": {"rows": [], "A2_reference": "legacy magnitude-only comparator",
-                  "A2_protocol_status": "NOT_IMPLEMENTED: multi-year AGDD/DAE A2 + OU absent",
+                  "A2_protocol_status": "NOT_INTEGRATED_IN_D7_D8: standalone pixel A1/A2 runner exists but benchmark is not registered",
                   "AC20": {"gate": "FAIL", "dAUPRC": 0.0, "ddelay_pissm_minus_a2": 0.0},
                   "phenology_shift_negative_arm": {"gate": "FAIL", "FAR": 0.0},
                   "G5_thermal": {"gate": "FAIL", "TOA_BT_proxy_delay_gain_days": 0.0,

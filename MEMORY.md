@@ -114,3 +114,14 @@ Adopted owner preference: use **atomic, logically grouped commits** rather than 
 - At session end, report implemented scope, tests and outcomes, commit hashes/messages, push status, and remaining tasks/blockers.
 - Keep unfinished work in `todo.md`; record completed work in `done.md` with date and artifact path.
 
+
+## 2026-12-12 — CPGNet research implementation
+
+- New track: CPGNet, hybrid physics-guided, crop-identity-free-by-design and cycle-independent temporal state model; separate from RADIANT and A1/A2/WISE/PISSM.
+- Implemented under cpgnet/: sensor-aware masked encoder, interval GRU, prior/prequential innovation score, latent phenology descriptors, anomaly ranking, candidate RUE/APAR kernel, synthetic generator and architecture comparisons.
+- Current outputs are normalized latent proxies; do not call them measured biomass, crop stage, soil water, or diagnosed stress.
+- Candidate RUE/APAR kernel is not approved for real MPC training. APAR/fAPAR operator and temperature response remain unapproved; RUE/fAPAR/radiation/proxy scale are potentially confounded.
+- Local software verification: 19 tests pass; compileall passes; static audit replica on CPGNet source reports zero findings (exact repo CI audit pending); CPU synthetic smoke finite.
+- Five-seed synthetic results show only a modest, variable AUPRC advantage for hybrid cycle-free; no claim of superiority, real-field skill, or cross-crop transfer.
+- 2025 remains sealed. No MPC adapter or real archive run has been implemented.
+- Main open tasks live in todo.md; implementation evidence in Research/44_CPGNet_Implementation_Report.md; equations and defects in ARCHITECTURE.md.

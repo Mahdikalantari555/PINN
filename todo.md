@@ -299,3 +299,5 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 - [x] CPGNet automated CPU CI passed (run 48879644353): 19 tests, exact repository static physics audit with 0 findings, synthetic smoke finite.
 - [ ] Invoke independent read-only physics-auditor review; automated CI does not replace scientific review.
+
+- [ ] Build and validate the actual read-only Zarr/ROI/weather loader on owner machine; current adapter accepts prepared arrays only and does not decode HLS QA, Sentinel-1 RTC or derive APAR/fAPAR.

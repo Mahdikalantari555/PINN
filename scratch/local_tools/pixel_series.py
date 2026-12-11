@@ -14,7 +14,7 @@ CALIBRATION_MAX_RMSE = 0.05
 
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                         evi2, field_mask, git_sha, load_roi, open_zarr, qa_invalid,
+                         atomic_savez_compressed, evi2, field_mask, git_sha, load_roi, open_zarr, qa_invalid,
                          sha256_file, utc_now, validate_zarr_grid, write_json)
 except ImportError:
     sys.path.insert(0,str(Path(__file__).resolve().parent))
@@ -253,7 +253,7 @@ def build(zarr_path,roi_path,out_dir,*,fields=None,erode_m=60.0,min_valid_observ
                                       min_calibration_pairs=min_calibration_pairs,
                                       min_calibration_dates=min_calibration_dates)
         path=out/f"field_{fid}_pixels.npz"
-        np.savez_compressed(path,dates=cube["dates"],pixel_rc=cube["pixel_rc"],
+        atomic_savez_compressed(path,dates=cube["dates"],pixel_rc=cube["pixel_rc"],
                             pixel_id=cube["pixel_id"],ndvi=cube["ndvi"],evi2=cube["evi2"],
                             valid_count=cube["valid_count"])
         records.append({"field":fid,"file":path.name,"sha256":sha256_file(path),**cube["metadata"]})

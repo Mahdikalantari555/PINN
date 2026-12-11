@@ -90,7 +90,7 @@ class RADIANTModel(nn.Module):
         zeros=torch.zeros_like(B)
         n=expanded("leaf_n"); car=expanded("car"); cbrown=expanded("cbrown")
         cm=expanded("cm"); lidfa=expanded("lidfa"); hspot=torch.full_like(B,.01)
-        ant=zeros; alpha=torch.full_like(B,40.0); rsoil0=torch.full_like(B,.5)
+        ant=zeros; alpha=torch.full_like(B,40.0); soil_brightness=torch.full_like(B,1.0)
         tts=getattr(batch,"sun_zenith_deg",None)
         tto=getattr(batch,"view_zenith_deg",None); psi=getattr(batch,"relative_azimuth_deg",None)
         if tts is None: tts=torch.full_like(B,30.)
@@ -99,8 +99,8 @@ class RADIANTModel(nn.Module):
         else: tto=torch.as_tensor(tto,device=device,dtype=dtype)
         if psi is None: psi=torch.zeros_like(B)
         else: psi=torch.as_tensor(psi,device=device,dtype=dtype)
-        # PROSAIL reference feature order: N,Cab,Car,Cbrown,Cw,Cm,LAI,LIDFa,hspot,TTS,TTO,psi,ant,alpha,rsoil0.
-        return torch.stack((n,Cab,car,cbrown,Cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0),dim=-1)
+        # PROSAIL reference feature order: N,Cab,Car,Cbrown,Cw,Cm,LAI,LIDFa,hspot,TTS,TTO,psi,ant,alpha,soil_brightness.
+        return torch.stack((n,Cab,car,cbrown,Cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,soil_brightness),dim=-1)
 
     def forward(self,batch:TokenBatch,*,temperature=None):
         validate_token_batch(batch,require_s1=self.config.sar_enabled,require_incidence=self.config.sar_enabled)

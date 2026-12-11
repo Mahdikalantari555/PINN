@@ -42,8 +42,19 @@ class SpectralResponse:
         return cls(np.asarray(wavelengths,dtype=float),bands,response,source)
 
 
+SOIL_MOISTURE_MIX=0.5  # psoil: dry/wet soil spectrum blend held at mid-mix
+
+
 def prosail_reference(features,srf:SpectralResponse):
-    """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable."""
+    """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable.
+
+    The last feature column is the PROSAIL soil **brightness factor** ``rsoil``,
+    not a reflectance. PROSAIL's ``rsoil0`` argument expects the full 2101-sample
+    soil spectrum; passing a scalar there (the previous behaviour) produced a flat
+    grey soil of that reflectance at every wavelength, which is not a soil and
+    drove NIR reflectance above 1. The soil spectrum is now the standard
+    brightness x dry/wet mixture, with ``psoil`` fixed at ``SOIL_MOISTURE_MIX``.
+    """
     try: import prosail
     except ImportError as exc: raise RuntimeError("install optional prosail package to use reference oracle") from exc
     x=np.asarray(features,dtype=float)
@@ -51,9 +62,11 @@ def prosail_reference(features,srf:SpectralResponse):
     if srf.wavelengths_nm[0]<400 or srf.wavelengths_nm[-1]>2500: raise ValueError("SRF outside PROSAIL 400-2500 nm grid")
     spec=[]
     for row in x:
-        n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0=row
+        n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,soil_brightness=row
+        if soil_brightness<=0: raise ValueError("soil brightness factor must be positive")
         y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
-            ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
+            ant=ant,alpha=alpha,prospect_version="5",factor="SDR",
+            rsoil=float(soil_brightness),psoil=SOIL_MOISTURE_MIX)
         sampled=np.interp(srf.wavelengths_nm,np.arange(400.,2501.),y)
         integrate=getattr(np,"trapezoid",None)
         if integrate is None: integrate=np.trapz
@@ -64,21 +77,45 @@ def prosail_reference(features,srf:SpectralResponse):
 
 
 class OpticalEmulator(nn.Module):
-    """Compact differentiable approximation to PROSAIL+SRF reflectance."""
-    def __init__(self,n_bands,hidden=96,n_features=15):
+    """Compact differentiable approximation to PROSAIL+SRF reflectance.
+
+    Inputs are standardized with per-feature buffers (identity until
+    ``train_optical_emulator`` fits them on the training split): the PROSAIL
+    design domain spans ~4 orders of magnitude across columns (``cw`` ~0.002-0.05
+    vs ``cab`` 5-80), and without standardization an MLP cannot fit the NIR/SWIR
+    response to the R0 gate tolerance. Standardization is part of the emulator,
+    so callers keep feeding raw PROSAIL features.
+    """
+    def __init__(self,n_bands,hidden=256,n_features=15,depth=3):
         super().__init__(); self.n_bands=int(n_bands); self.n_features=int(n_features)
-        self.net=nn.Sequential(nn.Linear(n_features,hidden),nn.SiLU(),nn.Linear(hidden,hidden),
-                               nn.SiLU(),nn.Linear(hidden,n_bands),nn.Sigmoid())
+        self.register_buffer("input_mean",torch.zeros(int(n_features)))
+        self.register_buffer("input_std",torch.ones(int(n_features)))
+        layers=[nn.Linear(n_features,int(hidden)),nn.SiLU()]
+        for _ in range(int(depth)-1):
+            layers+=[nn.Linear(int(hidden),int(hidden)),nn.SiLU()]
+        layers+=[nn.Linear(int(hidden),n_bands),nn.Sigmoid()]
+        self.net=nn.Sequential(*layers)
         self.radiant_gate_passed=False; self.radiant_rmse_gate_passed=False
     def forward(self,features):
         if features.shape[-1]!=self.n_features: raise ValueError("optical emulator feature dimension mismatch")
-        return self.net(features)
+        return self.net((features-self.input_mean)/self.input_std)
 
 
 def sample_prosail_features(n,seed=0):
-    """Bounded emulator-design draws; not locally calibrated physiological priors."""
+    """Bounded emulator-design draws; not locally calibrated physiological priors.
+
+    The last column is the PROSAIL soil **brightness factor** ``rsoil``
+    (dimensionless, 1.0 = the standard PROSAIL soil spectrum), bounded to the
+    range used in PROSAIL retrievals. It is not a reflectance: PROSAIL builds the
+    soil spectrum as ``rsoil * (psoil*rsoil1 + (1-psoil)*rsoil2)`` and this module
+    fixes ``psoil`` at 0.5 (see ``SOIL_MOISTURE_MIX``). With this
+    parameterization the integrated reflectance stays below 1 across the design
+    domain (max 0.687 over 6 000 random draws spanning every bound); the previous
+    scalar-``rsoil0`` form behaved as a flat grey soil and produced NIR > 1.
+    See Research/physics_registry/radiant_hls_observation_v1.md.
+    """
     rng=np.random.default_rng(seed); ranges=np.array([[1.,2.],[5,80],[2,20],[0,1],[.002,.05],[.003,.03],
-        [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.2,1.]],float)
+        [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.5,2.]],float)
     n=int(n)
     if n<1: raise ValueError("n must be positive")
     # Independent Latin-hypercube strata reduce blind spots in the 15-D
@@ -109,7 +146,12 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
     tr_keys=row_keys(xtr); val_keys=row_keys(xv); test_keys=row_keys(xt)
     if tr_keys & val_keys or tr_keys & test_keys or val_keys & test_keys:
         raise ValueError("train, validation, and test feature rows must be disjoint")
-    model=OpticalEmulator(ytr.shape[1]); opt=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-5)
+    model=OpticalEmulator(ytr.shape[1])
+    # Fit input standardization on the training split only (never on val/test).
+    with torch.no_grad():
+        model.input_mean.copy_(xtr.mean(dim=0)); model.input_std.copy_(xtr.std(dim=0).clamp_min(1e-6))
+    opt=torch.optim.AdamW(model.parameters(),lr=2e-3,weight_decay=1e-5)
+    sched=torch.optim.lr_scheduler.CosineAnnealingLR(opt,T_max=max(int(epochs),1))
     best=float("inf"); state=None; best_ep=0; stale=0; rng=np.random.default_rng(seed)
     for epoch in range(int(epochs)):
         model.train(); order=rng.permutation(len(xtr))
@@ -117,6 +159,7 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
             ix=order[start:start+batch_size]; pred=model(xtr[ix])
             loss=torch.nn.functional.huber_loss(pred,ytr[ix],delta=.02)
             opt.zero_grad(); loss.backward(); opt.step()
+        sched.step()
         model.eval()
         with torch.no_grad(): mae=float(torch.mean(torch.abs(model(xv)-yv)))
         if mae<best:

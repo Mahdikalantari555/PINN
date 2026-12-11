@@ -148,9 +148,13 @@ def score_aligned_baseline(model, record, *, year):
     x=np.asarray(record["coordinate"],float); y=np.asarray(record["values"],float)
     if dates.ndim!=1 or x.ndim!=1 or y.ndim!=1 or not(len(dates)==len(x)==len(y)):
         raise ValueError("evaluation arrays must be aligned one-dimensional arrays")
-    if len(y)==0 or np.isnat(dates).any() or not np.isfinite(x).all() or not np.isfinite(y).all():
-        raise ValueError("evaluation arrays must be finite and non-empty")
+    if len(y)<3 or np.isnat(dates).any() or not np.isfinite(x).all() or not np.isfinite(y).all():
+        raise ValueError("evaluation arrays must be finite and contain at least three observations")
     order=np.argsort(dates); dates,x,y=dates[order],x[order],y[order]
+    if np.any(np.diff(dates).astype("timedelta64[D]").astype(int)<=0):
+        raise ValueError("evaluation dates must be unique")
+    if np.any(np.diff(x)<0) or len(np.unique(x))<3:
+        raise ValueError("evaluation alignment coordinate must be non-decreasing with at least three unique values")
     expected=np.interp(x,model.grid,model.expected,left=np.nan,right=np.nan)
     spread=np.interp(x,model.grid,np.nan_to_num(model.between_year_scale,nan=0.0),left=np.nan,right=np.nan)
     residual=y-expected

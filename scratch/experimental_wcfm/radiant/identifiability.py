@@ -83,7 +83,7 @@ def fit_radiant_growth_parameters_to_twin(twin, pixel_index=0, *, max_nfev=300):
     if i<0 or i>=np.asarray(twin.truth["fapar"]).shape[0]:
         raise IndexError("pixel_index outside independent twin")
     weather=torch.as_tensor(np.asarray(twin.batch.weather[i:i+1,:,:6]),dtype=torch.float64)
-    traits0=decode_traits(torch.zeros(1,17,dtype=torch.float64))
+    traits0=decode_traits(torch.zeros(1,18,dtype=torch.float64))
     initial=initial_state(torch.zeros(1,4,dtype=torch.float64),traits0)
     initial[0,0]=float(twin.truth["biomass"][i,0])
     initial[0,3]=float(twin.truth["soil_water"][i,0])

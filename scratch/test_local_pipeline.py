@@ -60,7 +60,9 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
         (out_dir / "pixel_series_manifest.json").write_text(json.dumps(manifest))
         return manifest
 
+    a2_kwargs={}
     def fake_a2(pixel_dir, tensor_path, out_dir, **kwargs):
+        a2_kwargs.update(kwargs)
         out_dir = Path(out_dir); out_dir.mkdir(parents=True)
         manifest = {"status": "blocked_no_eligible_agdd_pixels",
                     "fields": [{"field": 184, "fit_counts": {"agdd": 0}}]}
@@ -71,10 +73,12 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     monkeypatch.setattr(pixel_series, "build", fake_pixels)
     monkeypatch.setattr(field_timeseries, "main", fake_timeseries)
     monkeypatch.setattr(stage1_tensor, "build", fake_build)
-    result = runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
+    result = runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1, a2_anchor_mode="online_trailing")
 
     assert result["status"] == "completed_review_required"
     assert result["execution_status"] == "success"
+    assert result["pixel_a2_anchor_mode"] == "online_trailing"
+    assert a2_kwargs["anchor_mode"] == "online_trailing"
     assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
     assert (out / "pixel_series" / "pixel_series_manifest.json").is_file()
     assert (out / "pixel_a2" / "pixel_a2_manifest.json").is_file()

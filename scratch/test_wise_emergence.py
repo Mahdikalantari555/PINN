@@ -20,9 +20,9 @@ def test_wise_refuses_sparse_or_duplicate_inputs():
     dates=np.datetime64("2025-01-01")+np.array([0,40,90]).astype("timedelta64[D]")
     with pytest.raises(ValueError,match="enough observations"):
         _local_poly_daily(dates,[.1,.2,.3])
-    dates=np.array(["2025-01-01","2025-01-01","2025-02-01"],dtype="datetime64[D]")
+    dates=np.array(["2025-01-01","2025-01-01","2025-02-01","2025-03-01"],dtype="datetime64[D]")
     with pytest.raises(ValueError,match="unique"):
-        _local_poly_daily(dates,[.1,.2,.3],min_samples=3)
+        _local_poly_daily(dates,[.1,.2,.3,.4],min_samples=4)
 
 
 def test_wise_no_false_emergence_on_flat_series():

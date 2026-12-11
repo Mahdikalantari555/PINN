@@ -234,7 +234,9 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
                 "grid_shape":list(grid_shape)}}
 
 def build(zarr_path,roi_path,out_dir,*,fields=None,erode_m=60.0,min_valid_observations=8,
-          reflectance_scale=1.0,calibration_end_date="2025-01-01",min_calibration_pairs=500):
+          reflectance_scale=1.0,calibration_end_date="2025-01-01",
+          min_calibration_pairs=CALIBRATION_MIN_PAIRS,
+          min_calibration_dates=CALIBRATION_MIN_DUAL_DATES):
     z=open_zarr(zarr_path); grid=validate_zarr_grid(z); roi=load_roi(roi_path)
     if fields is not None:
         wanted={int(x) for x in fields}

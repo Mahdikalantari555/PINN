@@ -136,6 +136,26 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
             fit={"status":"insufficient_pairs","n_pairs":0}
         calibration[band]=fit
 
+    seasonal_residuals={}
+    for band in ("red","nir"):
+        fit=calibration[band]
+        by_year={}
+        if "slope" in fit:
+            for day in train_common:
+                i=l30_map[day]
+                valid=obs["L30"]["valid"][i]&obs["S30"]["valid"][i]
+                if not valid.any(): continue
+                residual=(fit["slope"]*obs["S30"][band][i,valid]+fit["intercept"]-
+                          obs["L30"][band][i,valid])
+                year=str(day)[:4]
+                by_year.setdefault(year,[]).append(np.asarray(residual,float))
+        seasonal_residuals[band]={}
+        for year,parts in by_year.items():
+            values=np.concatenate(parts)
+            seasonal_residuals[band][year]={"n_pairs":int(len(values)),
+                "bias":float(np.mean(values)),"mae":float(np.mean(np.abs(values))),
+                "rmse":float(np.sqrt(np.mean(values**2)))}
+
     s30_enabled=all(calibration[b]["status"]=="accepted" for b in ("red","nir"))
     if s30_enabled:
         for band in ("red","nir"):
@@ -194,6 +214,7 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
                 "sensor_harmonization":{"reference":"L30","calibration_cutoff":str(cutoff),
                     "s30_enabled":bool(s30_enabled),"fits":calibration,
                     "n_training_dual_dates":int(len(train_common)),
+                    "seasonal_residuals_by_year":seasonal_residuals,
                     "method":"same-day same-pixel Huber affine S30-to-L30 fit on training dates only",
                     "min_pairs":int(min_calibration_pairs),"slope_bounds":list(CALIBRATION_SLOPE_BOUNDS),
                     "max_rmse":CALIBRATION_MAX_RMSE,

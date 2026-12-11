@@ -294,7 +294,7 @@ def detect_greenups_online_matrix(dates, ndvi_matrix, *, max_window_days=45,
                 for candidate in range(int(crossing),int(confirm)):
                     if candidate<7 or not np.isfinite(v[candidate-7:candidate+1]).all():
                         continue
-                    if v[candidate]>v[candidate-7]:
+                    if np.mean(v[candidate-6:candidate+1])>np.mean(v[candidate-7:candidate]):
                         green=candidate; break
                 if green is not None: break
             if green is None: continue

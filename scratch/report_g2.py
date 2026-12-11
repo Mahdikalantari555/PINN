@@ -136,8 +136,12 @@ def write_report(results, path):
         lines.append(f"| {r['level']} | {r['kind']} | {r['n_trials']} | {fmt(r['AUPRC_pissm'])} | "
                      f"{fmt(r['AUPRC_a2'])} | {fmt(r['dAUPRC'])} | {fmt(r['ddelay_pissm_minus_a2'])} | {fmt(r['FAR'])} |")
     lines.append("")
-    lines.append(f"- A2 reference: {d78['A2_reference']}. Thermal branch caveat: "
-                 f"{d78['G5_thermal']['caveat']}.")
+    lines.append(f"- Comparator actually used: {d78['A2_reference']}.")
+    lines.append(f"- A2 protocol status: {d78.get('A2_protocol_status', 'UNSPECIFIED')}.")
+    lines.append("- **Interpretation guard:** AC-20 values from this harness must not be cited as a "
+                 "comparison against the registered multi-year AGDD/DAE-aligned A2 until that "
+                 "baseline is implemented and evaluated in a newly registered benchmark.")
+    lines.append(f"- Thermal branch caveat: {d78['G5_thermal']['caveat']}.")
     lines.append(f"- Negative-arm FAR uses a threshold calibrated only on the water/heat arms "
                  f"(ref={d78['G5_thermal']['calibration_threshold_positive_arms']:.3f}); it is not "
                  "computed from the negative arm's own scores.")

@@ -10,6 +10,7 @@ import numpy as np
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 from wise_emergence import detect_greenups_matrix, detect_greenups_online_matrix
 from phenology_aligned_baseline import fit_aligned_baseline, score_aligned_baseline
+from local_tools.common import atomic_savez_compressed, write_json
 
 
 def _anchor_config(mode):
@@ -254,13 +255,13 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                                  min_training_years=min_training_years,
                                  max_cycle_days=max_cycle_days,anchor_mode=anchor_mode)
             path=out/f"field_{fid}_a2_scores.npz"
-            np.savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
+            atomic_savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
                 score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
                 score_dae_ou=result["score_dae_ou"],score_agdd_ou=result["score_agdd_ou"],
                 residual_doy=result["residual_doy"],residual_dae=result["residual_dae"],
                 residual_agdd=result["residual_agdd"])
             diagnostic_path=out/f"field_{fid}_a2_diagnostics.json"
-            diagnostic_path.write_text(json.dumps({
+            write_json(diagnostic_path, {
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "candidate_events":result["candidate_events"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],

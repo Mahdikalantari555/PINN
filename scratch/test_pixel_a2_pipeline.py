@@ -34,6 +34,7 @@ def test_process_field_runs_pixelwise_doy_dae_agdd_arms(tmp_path, monkeypatch):
     assert result["anchor_counts"]=={str(y):1 for y in range(2020,2026)}
     assert result["event_counts"]=={str(y):1 for y in range(2020,2026)}
     assert result["multi_event_pixels"]=={str(y):0 for y in range(2020,2026)}
+    assert result["candidate_events"]["2020"][0][0]["greenup_date"]=="2020-03-01"
     assert result["score_coverage"]["agdd"]["pixels"]==1
     assert np.isfinite(result["score_agdd"]).any()
     assert np.isfinite(result["score_agdd_ou"]).any()

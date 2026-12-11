@@ -186,3 +186,21 @@ def test_runner_refuses_nonempty_output_directory_to_prevent_stale_artifacts(tmp
         runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
     assert sentinel.read_text(encoding="utf-8") == "stale"
     assert not (out / "stage0_pixel_audit.json").exists()
+
+def test_common_atomic_npz_is_readable_and_leaves_no_temporary_files(tmp_path):
+    from local_tools.common import atomic_savez_compressed
+    target = tmp_path / "nested" / "cube.npz"
+    atomic_savez_compressed(target, values=np.arange(12, dtype=np.float32))
+    with np.load(target, allow_pickle=False) as data:
+        assert data["values"].tolist() == list(range(12))
+    assert list(target.parent.glob("*.tmp")) == []
+    assert list(target.parent.glob(".*.tmp")) == []
+
+
+def test_artifact_verifier_rejects_hash_mismatch(tmp_path):
+    import pytest
+    path = tmp_path / "artifact.bin"
+    path.write_bytes(b"actual")
+    with pytest.raises(RuntimeError, match="ARTIFACT_HASH_MISMATCH"):
+        runner._verify_artifact(path, "0" * 64, label="test artifact")
+

@@ -12,6 +12,35 @@ def _sha256(path):
             h.update(chunk)
     return h.hexdigest()
 
+def validate_stage0_report(report):
+    """Fail closed on incomplete source/Zarr coverage or within-scene grid errors."""
+    products = report.get("products", {})
+    for product in ("L30", "S30", "S1"):
+        item = products.get(product)
+        if not isinstance(item, dict) or int(item.get("n_scene_dirs", 0)) <= 0:
+            raise RuntimeError(f"Stage-0 did not audit any {product} scenes")
+        grid = item.get("grid_contract", {})
+        if int(grid.get("n_scene_band_grid_mismatches", 0)) or int(grid.get("n_scene_band_crs_mismatches", 0)):
+            raise RuntimeError(f"Stage-0 found within-scene band grid/CRS mismatches in {product}")
+    zarr_check = report.get("zarr_verbatim_check")
+    if not isinstance(zarr_check, dict):
+        raise RuntimeError("Stage-0 report lacks the requested Zarr/source comparison")
+    for group in ("L30", "S30"):
+        item = zarr_check.get(group)
+        if not isinstance(item, dict) or "error" in item:
+            raise RuntimeError(f"Stage-0 Zarr group {group} could not be audited: {item}")
+        if int(item.get("n_missing_or_ambiguous_source", 0)) != 0:
+            raise RuntimeError(f"Stage-0 Zarr group {group} has missing/ambiguous source scenes")
+        if int(item.get("n_compared", 0)) != int(item.get("n_time_slices", -1)):
+            raise RuntimeError(f"Stage-0 Zarr group {group} was not fully compared across time")
+        for scene in item.get("checks", []):
+            for band in scene.get("bands", []):
+                if band.get("status") != "compared" or int(band.get("n_total_px", 0)) <= 0:
+                    raise RuntimeError(
+                        f"Stage-0 incomplete Zarr comparison: {group} {scene.get('date')} {band.get('band')}"
+                    )
+
+
 def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0):
     from synthetic_piml_lab.stage0_pixel_audit import audit
     from local_tools import field_timeseries, stage1_tensor

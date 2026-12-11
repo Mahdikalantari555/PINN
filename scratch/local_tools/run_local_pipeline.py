@@ -55,12 +55,25 @@ def validate_stage0_report(report):
                     )
 
 
+def validate_output_location(out_dir, inputs):
+    """Reject output paths that overlap any declared source input."""
+    out_dir = Path(out_dir).expanduser().resolve()
+    for source in inputs:
+        source = Path(source).expanduser().resolve()
+        if out_dir == source or out_dir in source.parents or source in out_dir.parents:
+            raise ValueError(
+                f"Output directory overlaps source input: output={out_dir}, input={source}"
+            )
+    return out_dir
+
+
 def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, erode_m=60.0, a2_test_year=2025, a2_anchor_mode="retrospective_wise"):
     from synthetic_piml_lab.stage0_pixel_audit import audit
     from local_tools import field_timeseries, stage1_tensor, pixel_series, pixel_a2_review
     import pixel_a2_pipeline
     archive, zarr, roi = [Path(p).expanduser().resolve() for p in (archive, zarr, roi)]
-    weather_dir, out_dir = Path(weather_dir).expanduser().resolve(), Path(out_dir).expanduser().resolve()
+    weather_dir = Path(weather_dir).expanduser().resolve()
+    out_dir = validate_output_location(out_dir, (archive, zarr, roi, weather_dir))
     for label, path in (("archive", archive), ("zarr", zarr), ("ROI", roi), ("weather directory", weather_dir)):
         if not path.exists():
             raise FileNotFoundError(f"{label} does not exist: {path}")

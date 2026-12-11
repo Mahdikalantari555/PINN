@@ -19,7 +19,7 @@ try:
 except ImportError:
     sys.path.insert(0,str(Path(__file__).resolve().parent))
     from common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
-                        evi2, field_mask, git_sha, load_roi, open_zarr, qa_invalid,
+                        atomic_savez_compressed, evi2, field_mask, git_sha, load_roi, open_zarr, qa_invalid,
                         sha256_file, utc_now, validate_zarr_grid, write_json)
 
 

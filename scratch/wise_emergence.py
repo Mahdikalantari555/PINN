@@ -78,7 +78,7 @@ def detect_greenups(dates, ndvi, *, max_window_days=45, min_samples=4,
         candidates=div_cross[(div_cross<confirm)&(div_cross>max(last,0))]
         if len(candidates)==0: continue
         # The earliest divergence transition in the confirmed uptrend is the candidate.
-        green=int(candidates[0])
+        green=int(candidates[-1])
         if green<7 or not np.isfinite(vi[green-7:green+1]).all(): continue
         sma_now=float(np.mean(vi[green-6:green+1]))
         sma_prev=float(np.mean(vi[green-7:green]))
@@ -101,7 +101,7 @@ def _local_poly_daily_matrix(dates, values, *, max_window_days=45, min_samples=4
     y=np.asarray(values,float)
     if dates.ndim!=1 or y.ndim!=2 or y.shape[0]!=len(dates):
         raise ValueError("matrix WISE expects dates[n_obs] and values[n_obs,n_pixels]")
-    if len(dates)<min_samples or np.isnat(dates).any() or not np.isfinite(y[np.isfinite(y)]).all():
+    if len(dates)<min_samples or np.isnat(dates).any() or np.isinf(y).any():
         raise ValueError("matrix WISE dates or observations are invalid")
     order=np.argsort(dates); dates=dates[order]; y=y[order]
     day=(dates-dates[0]).astype(int)

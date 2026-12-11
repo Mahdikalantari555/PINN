@@ -93,30 +93,76 @@ def _label(passed, owner_ratify=True):
 
 
 def load_tensor(path):
-    d = np.load(path, allow_pickle=False)
-    fields = [int(x) for x in d["fields"]]
-    out = {"fields": fields, "boundary": str(d["f%d_label" % fields[0]][0])}
-    for fid in fields:
-        p = "f%d_" % fid
-        rec = {
-            "obs_dates": np.array([str(x)[:10] for x in d[p + "obs_dates"]]),
-            "savi": d[p + "SAVI"].astype(float),
-            "evi2": d[p + "EVI2"].astype(float),
-            "ndmi": d[p + "NDMI"].astype(float),
-            "valid_frac": d[p + "valid_frac"].astype(float),
-            "sources": np.array([str(x) for x in d[p + "sources"]]),
-            "sensor_count": d[p + "sensor_count"].astype(int),
-            "bt_k": d[p + "BT_K"].astype(float),
-            "label": np.array([str(x) for x in d[p + "label"]]),
-        }
-        for k in ("daily_dates", "et0", "precip", "tmean", "agdd"):
-            if p + k in d:
-                arr = d[p + k]
-                rec[k if k != "daily_dates" else "daily_dates"] = (
-                    np.array([str(x)[:10] for x in arr]) if k == "daily_dates" else arr.astype(float))
-        out[fid] = rec
-    return out
+    """Load Stage-1 arrays only after validating their sidecar and per-field axes."""
+    path = Path(path)
+    manifest_path = path.parent / "tensor_manifest.json"
+    if not manifest_path.is_file():
+        raise ValueError(f"missing Stage-1 tensor manifest: {manifest_path}")
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    actual_hash = sha256_file(path)
+    if manifest.get("output_sha256") != actual_hash:
+        raise ValueError("Stage-1 tensor SHA256 does not match tensor_manifest.json")
 
+    with np.load(path, allow_pickle=False) as d:
+        if "fields" not in d.files:
+            raise ValueError("Stage-1 tensor is missing fields array")
+        fields = [int(x) for x in d["fields"]]
+        if not fields or len(fields) != len(set(fields)):
+            raise ValueError("Stage-1 tensor fields must be non-empty and unique")
+        if sorted(fields) != fields:
+            raise ValueError("Stage-1 tensor fields must be sorted")
+        if manifest.get("fields") != fields:
+            raise ValueError("Stage-1 tensor fields disagree with tensor_manifest.json")
+
+        out = {"fields": fields}
+        for fid in fields:
+            p = f"f{fid}_"
+            required = ("obs_dates", "SAVI", "EVI2", "NDMI", "valid_frac",
+                        "sources", "sensor_count", "BT_K", "label", "daily_dates",
+                        "et0", "precip", "tmean", "agdd")
+            missing = [p + key for key in required if p + key not in d.files]
+            if missing:
+                raise ValueError(f"Stage-1 tensor field {fid} missing arrays: {missing}")
+            obs_dates = np.array([str(x)[:10] for x in d[p + "obs_dates"]])
+            daily_dates = np.array([str(x)[:10] for x in d[p + "daily_dates"]])
+            obs_n, daily_n = len(obs_dates), len(daily_dates)
+            if obs_n == 0 or daily_n == 0:
+                raise ValueError(f"Stage-1 tensor field {fid} has an empty time axis")
+            if len(set(obs_dates.tolist())) != obs_n or np.any(np.diff(obs_dates.astype("datetime64[D]")) <= np.timedelta64(0, "D")):
+                raise ValueError(f"Stage-1 tensor field {fid} obs_dates must be unique and increasing")
+            if len(set(daily_dates.tolist())) != daily_n or np.any(np.diff(daily_dates.astype("datetime64[D]")) <= np.timedelta64(0, "D")):
+                raise ValueError(f"Stage-1 tensor field {fid} daily_dates must be unique and increasing")
+            obs_keys = ("SAVI", "EVI2", "NDMI", "valid_frac", "sources",
+                        "sensor_count", "BT_K")
+            for key in obs_keys:
+                if len(d[p + key]) != obs_n:
+                    raise ValueError(f"Stage-1 tensor field {fid}: {key} length differs from obs_dates")
+            for key in ("et0", "precip", "tmean", "agdd", "label"):
+                if len(d[p + key]) != daily_n:
+                    raise ValueError(f"Stage-1 tensor field {fid}: {key} length differs from daily_dates")
+            rec = {
+                "obs_dates": obs_dates,
+                "savi": d[p + "SAVI"].astype(float),
+                "evi2": d[p + "EVI2"].astype(float),
+                "ndmi": d[p + "NDMI"].astype(float),
+                "valid_frac": d[p + "valid_frac"].astype(float),
+                "sources": np.array([str(x) for x in d[p + "sources"]]),
+                "sensor_count": d[p + "sensor_count"].astype(int),
+                "bt_k": d[p + "BT_K"].astype(float),
+                "label": np.array([str(x) for x in d[p + "label"]]),
+                "daily_dates": daily_dates,
+                "et0": d[p + "et0"].astype(float),
+                "precip": d[p + "precip"].astype(float),
+                "tmean": d[p + "tmean"].astype(float),
+                "agdd": d[p + "agdd"].astype(float),
+            }
+            if p + "RENDVI" in d.files:
+                if len(d[p + "RENDVI"]) != obs_n:
+                    raise ValueError(f"Stage-1 tensor field {fid}: RENDVI length differs from obs_dates")
+                rec["rendvi"] = d[p + "RENDVI"].astype(float)
+            out[fid] = rec
+    out["boundary"] = str(out[fields[0]]["label"][0])
+    return out
 
 def field_cycles(rec, min_days=45):
     """Candidate cycles from collapsed tensor obs (dates relative to first date)."""

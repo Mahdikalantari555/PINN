@@ -141,7 +141,7 @@ Environment and command (run from the repository root on the workstation):
 
 Then run preflight:
 
-    python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --output-root scratch/results --report scratch/results/preflight/preflight.json
+    python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --output-root scratch/preflight_root --report scratch/results/preflight/preflight.json
 
 The report path and `--output-root` must be outside all source input roots. The report validates per-sensor band/time dimensions, strictly increasing unique acquisition dates and data/Fmask grid agreement. It includes estimated peak RAM, estimated output bytes, available RAM and free disk; the date-axis estimate uses the sum of L30 and S30 counts as a conservative upper bound. These are planning estimates, not hard guarantees. The integrated runner also rejects non-empty output directories; use a fresh, unique `--out-dir` for every run rather than overwriting old artifacts. A successful runner emits `artifact_inventory.json` with verified paths, sizes and SHA-256 hashes for stage outputs. Exit code 0 means only
 that the input contracts passed; exit code 2 means preflight is blocked. The
@@ -152,3 +152,43 @@ or alter the archive.
 **Status:** preflight now includes conservative peak-RAM/free-disk estimates; the runner writes stage outputs atomically, rejects stale output folders, verifies field artifacts against their hashes, and emits `artifact_inventory.json`. Latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. The passing run includes Zarr date-axis uniqueness/Fmask-grid checks and the corrected L30+S30 union-date resource estimate. Actual GeoPandas/Zarr/archive/weather integration is not yet verified. Stage-0 is an I/O-heavy full archive audit and is currently repeated by the integrated runner after preflight. Resolve every preflight blocker before invoking the full runner. Preflight
 success does not replace the first controlled real-archive run or the mandatory
 A2 anchor/coverage/scientific review.
+
+## First real-archive execution (2026-12-11) — evidence, not acceptance
+
+Owner-authorized G1 execution on the actual MPC archive, HLS Zarr, `Farms_subset.geojson`
+and the four verified Stage-1 weather manifests. Preflight **PASSED** on 32/32 fields
+(`scratch/results/preflight/preflight.json`, git `bef01b0`). Two real blockers were found
+and fixed with regression tests: zarr 3.1.6 `Array` has no `__len__` (`bef01b0`), and the
+previous-runs per-lead leading edge is genuinely absent rather than a gap (`af8fa4f`).
+No physics, equation, threshold, or gate was changed.
+
+| Axis | Retrospective WISE | Online trailing |
+|---|---|---|
+| Output dir | `scratch/results/local_run_wise_retrospective_v2` | `scratch/results/local_run_online_trailing` |
+| Exit / wall / stderr | 0 / 794 s / empty | 0 / 958 s / empty |
+| Artifact integrity | `verified`, 106 artifacts | `verified`, 106 artifacts |
+| `pixel_a2_status` | `blocked_no_finite_agdd_scores` | `finite_scores_present_review_required` |
+| Held-out AGDD fields | 0 / 32 | **32 / 32** |
+| Held-out AGDD pixels | 0 / 4198 | **4189 / 4198 (99.79%)** |
+| Fits (DOY/DAE/AGDD) | 4198 / 0 / 0 | 4198 / 4197 / 4196 |
+| 2025 anchors / events | 0 / 0 | 4198 / 21991 |
+| Archive acceptance | `NOT_EVALUATED` | `NOT_EVALUATED` |
+
+**Retrospective blocker (not a code error).** MACD up-crossings exist in every year
+(field 184: 942 in 2020, 1213 in 2025), but the fixed `momentum_threshold=0.01` exceeds
+the later-year positive-MACD amplitude (field 184 max 0.0161 in 2020 vs 0.0063 in 2021
+and 0.0070 in 2025). Anchor counts by year: 2020=969, 2021=41, 2022=0, 2023=11,
+2024=0, 2025=0; `skipped.no_test_year_anchor=4198`. Lowering the threshold would tune
+on the held-out year and is **not authorized**; owner decision required.
+
+**Held-out score evidence (online arm).** Field 184 on the 111 dates of 2025:
+`score_agdd` finite 8385/14097 cells (min 4.0e−4, max 6.89, median 0.433);
+`score_agdd_ou` finite 8385/14097 (min 3.2e−7, max 4.47, median 0.560).
+These are diagnostic score magnitudes, **not** accuracy, skill, or stress evidence.
+
+**Open scientific risk (both arms require review).** `multi_event_pixels` in the online
+arm is 4187/4198 for 2025 (and 4198/4198 for 2020). A single dominant cycle per
+calendar year is therefore not supported by these detectors; Research/44 §4 declares
+that the benchmark is blocked until cycle identity is resolved. Nothing in this section
+promotes either arm to G2, L3, or an operational early-warning claim. Claim rung stays
+**L2 relative** at most, with archive acceptance `NOT_EVALUATED`.

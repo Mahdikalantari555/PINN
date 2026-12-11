@@ -31,8 +31,8 @@
 - [x] P3.1 Run clean-environment installation and full fixture/CI suite; latest-head CI 48742792755 passed.
 - [x] P3.2 Run preflight on owner machine and resolve every blocker. (2026-12-11: preflight PASSED on actual archive/Zarr/ROI/weather; blockers fixed in `bef01b0` and `af8fa4f` with regression tests.)
 - [x] P3.3 Run retrospective WISE into a fresh output directory (2026-12-11, `local_run_wise_retrospective_v2`): exit 0, 794 s, 106 verified artifacts. Scientifically blocked: no 2025 anchors → 0/4198 finite AGDD scores; momentum threshold 0.01 exceeds 2021–2025 MACD amplitude. No threshold changed.
-- [ ] P3.4 Run online trailing as a separate experiment/output directory (`local_run_online_trailing`, in progress).
-- [ ] P3.5 Review all reports; block runs with no finite held-out AGDD score coverage or inadequate anchor/calibration coverage. Retrospective arm is explicitly BLOCKED, not passed; online arm pending.
+- [x] P3.4 Run online trailing as a separate experiment/output directory (2026-12-11, `local_run_online_trailing`): exit 0, 958 s, 106 verified artifacts, `finite_scores_present_review_required`, AGDD 32/32 fields / 4189/4198 pixels.
+- [ ] P3.5 Review all reports; block runs with no finite held-out AGDD score coverage or inadequate anchor/calibration coverage. Retrospective arm BLOCKED (0 finite AGDD scores); online arm has finite coverage but archive acceptance remains `NOT_EVALUATED` and 4187/4198 multi-event pixels flag the single-cycle assumption. Do not promote either arm to scientific acceptance.
 - [ ] P3.6 Update Research/43 and done.md with real-archive evidence, limitations and exact artifact paths.
 - [ ] P3.7 Update todo.md with the next agent's exact next action whenever work pauses.
 

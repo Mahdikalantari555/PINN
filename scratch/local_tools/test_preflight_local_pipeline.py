@@ -40,7 +40,7 @@ def test_main_returns_blocked_for_missing_inputs(tmp_path, capsys):
     ])
     captured = capsys.readouterr()
     assert code == 2
-    assert "PREFLIGHT_BLOCKED" in captured.err
+    assert "preflight_blocked" in captured.err
     assert "INPUT_MISSING" in captured.err
 
 
@@ -136,6 +136,8 @@ def _mock_preflight_inputs(tmp_path, monkeypatch, weather_field=184):
             self.values = values
         def __len__(self):
             return len(self.values)
+        def __getitem__(self, index):
+            return self.values[index]
 
     zarr = {
         sensor: {

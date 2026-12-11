@@ -124,3 +124,29 @@ This verifies code contracts on synthetic fixtures only. It does **not** validat
 - Zhao, H., Gao, F., Anderson, M., Cirone, R., & Chang, G. J. (2025). *Improving crop condition monitoring using phenologically aligned vegetation index anomalies – A case study in central Iowa*. International Journal of Applied Earth Observation and Geoinformation, 139, 104526. [https://doi.org/10.1016/j.jag.2025.104526](https://doi.org/10.1016/j.jag.2025.104526)
 - Gao, F. et al. (2021). *Towards Routine Mapping of Crop Emergence within the Season Using the Harmonized Landsat and Sentinel-2 Dataset*. Remote Sensing, 13(24), 5074. [https://doi.org/10.3390/rs13245074](https://doi.org/10.3390/rs13245074)
 - Gao, F. et al. (2020). *A within-season approach for detecting early crop stage of corn and soybean using high temporal and spatial resolution imagery*. Remote Sensing of Environment, 242, 111752. [https://doi.org/10.1016/j.rse.2020.111752](https://doi.org/10.1016/j.rse.2020.111752)
+
+
+## 7. Operational preflight (implementation in progress)
+
+A separate read-only preflight command is being added under the OpenSpec change
+openspec/changes/real-mpc-readiness/. It checks the archive product inventory,
+GeoJSON field identities/geometries, the audited HLS Zarr grid, the Stage-0
+source/Zarr comparison, and all four Stage-1 weather manifests before pixel
+extraction begins.
+
+Initial command (run from the repository root after activating the project
+environment):
+
+    python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --report scratch/results/preflight/preflight.json
+
+The report path must be outside all source input roots. Exit code 0 means only
+that the input contracts passed; exit code 2 means preflight is blocked. The
+blocked report includes the error class and message when a report path was
+provided. The command does not download data, create pixel cubes, train models,
+or alter the archive.
+
+**Status:** implementation and fixture tests are under development on branch
+codex/real-data-readiness. Do not use this command for owner data until its
+CI tests pass and the OpenSpec tasks record the review as complete. Preflight
+success does not replace the first controlled real-archive run or the mandatory
+A2 anchor/coverage/scientific review.

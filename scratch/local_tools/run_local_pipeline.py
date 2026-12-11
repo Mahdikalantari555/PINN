@@ -22,6 +22,14 @@ def validate_stage0_report(report):
         grid = item.get("grid_contract", {})
         if int(grid.get("n_scene_band_grid_mismatches", 0)) or int(grid.get("n_scene_band_crs_mismatches", 0)):
             raise RuntimeError(f"Stage-0 found within-scene band grid/CRS mismatches in {product}")
+        if product == "S1":
+            radiometry = item.get("radiometry_metadata", {})
+            complete = int(radiometry.get("n_scenes_with_complete_measure_and_scale", 0))
+            orbit_count = sum(int(v) for v in item.get("orbit_pass", {}).values())
+            if complete != int(item["n_scene_dirs"]):
+                raise RuntimeError("Stage-0 S1 radiometry measure/scale provenance is incomplete")
+            if orbit_count != int(item["n_scene_dirs"]):
+                raise RuntimeError("Stage-0 S1 orbit metadata is incomplete")
     zarr_check = report.get("zarr_verbatim_check")
     if not isinstance(zarr_check, dict):
         raise RuntimeError("Stage-0 report lacks the requested Zarr/source comparison")

@@ -1,4 +1,4 @@
-"""Research A2 comparator: multi-year AGDD/DAE empirical surface with OU residuals."""
+"""LEGACY exploratory two-coordinate kernel prototype; NOT protocol A2.\n\nUse phenology_aligned_baseline.py for the pixel-level DOY/DAE/AGDD arms. This\nmodule is retained only for historical experiments and its regression tests.\n"""
 from __future__ import annotations
 from dataclasses import dataclass
 import numpy as np

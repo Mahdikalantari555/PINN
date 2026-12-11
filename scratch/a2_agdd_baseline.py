@@ -87,7 +87,7 @@ def fit_a2(dates, values, agdd, dae, years, *, train_years,
     values=_vec("values",values); agdd=_vec("agdd",agdd); dae=_vec("dae",dae)
     years=_vec("years",years,str); n=len(values)
     if not all(len(a)==n for a in (dates,agdd,dae,years)): raise ValueError("input lengths differ")
-    if n==0 or not all(np.isfinite(a).all() for a in (values,agdd,dae)): raise ValueError("inputs must be finite and non-empty")
+    if n==0 or np.isnat(dates).any() or not all(np.isfinite(a).all() for a in (values,agdd,dae)): raise ValueError("inputs must be finite, dates valid, and non-empty")
     if np.any(agdd<0) or np.any(dae<0): raise ValueError("AGDD and DAE must be non-negative")
     train_years=tuple(sorted(set(map(str,train_years))))
     if len(train_years)<3: raise ValueError("A2 requires at least three distinct training years")
@@ -116,7 +116,7 @@ def score_a2(model, dates, values, agdd, dae, years):
     agdd=_vec("agdd",agdd); dae=_vec("dae",dae); years=_vec("years",years,str); n=len(values)
     if not all(len(a)==n for a in (dates,agdd,dae,years)): raise ValueError("evaluation input lengths differ")
     if set(years)&set(model.train_years): raise ValueError("evaluation years overlap training years")
-    if not all(np.isfinite(a).all() for a in (values,agdd,dae)): raise ValueError("evaluation inputs must be finite")
+    if n==0 or np.isnat(dates).any() or not all(np.isfinite(a).all() for a in (values,agdd,dae)): raise ValueError("evaluation inputs must be finite, dates valid, and non-empty")
     pred=_predict((model.center,model.scale,model.train_x,model.train_y),
                   np.column_stack((agdd,dae)),model.bandwidth,model.max_neighbors,model.min_support)
     resid=values-pred; score=np.full(n,np.nan)

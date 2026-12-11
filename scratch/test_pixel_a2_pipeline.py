@@ -33,6 +33,7 @@ def test_process_field_runs_pixelwise_doy_dae_agdd_arms(tmp_path, monkeypatch):
     assert result["fit_counts"]=={"doy":1,"dae":1,"agdd":1}
     assert result["anchor_counts"]=={str(y):1 for y in range(2020,2026)}
     assert result["event_counts"]=={str(y):1 for y in range(2020,2026)}
+    assert result["score_coverage"]["agdd"]["pixels"]==1
     assert np.isfinite(result["score_agdd"]).any()
     assert np.isfinite(result["score_agdd_ou"]).any()
     heldout=np.flatnonzero(np.array([str(d)[:4]=="2025" for d in result["dates"]]))
@@ -131,6 +132,7 @@ def test_full_pixel_a2_runner_writes_hashed_outputs_and_manifest(tmp_path, monke
     assert manifest["status"]=="success"
     item=manifest["fields"][0]
     assert item["fit_counts"]["agdd"]==1
+    assert item["score_coverage"]["agdd"]["pixels"]==1
     assert sha(out/item["file"])==item["sha256"]
     assert sha(out/item["diagnostics_file"])==item["diagnostics_sha256"]
     assert (out/"pixel_a2_manifest.json").is_file()

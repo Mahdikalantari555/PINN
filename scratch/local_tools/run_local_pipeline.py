@@ -68,6 +68,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     out_dir.mkdir(parents=True, exist_ok=True)
     stage0_path = out_dir / "stage0_pixel_audit.json"
     stage0 = audit(archive, zarr)
+    validate_stage0_report(stage0)
     stage0_path.write_text(json.dumps(stage0, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     ts_dir = out_dir / "timeseries"
     field_timeseries.main(["--zarr", str(zarr), "--roi", str(roi), "--erode-m", str(erode_m), "--out-dir", str(ts_dir)])

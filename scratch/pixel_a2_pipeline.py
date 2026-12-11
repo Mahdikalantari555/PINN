@@ -1,0 +1,180 @@
+"""Pixel-level phenology-aligned empirical benchmark (A1, A2-DAE, A2-AGDD)."""
+from __future__ import annotations
+import argparse
+import json
+import sys
+from pathlib import Path
+import numpy as np
+
+sys.path.insert(0,str(Path(__file__).resolve().parent))
+from wise_emergence import detect_greenups_matrix
+from phenology_aligned_baseline import fit_aligned_baseline, score_aligned_baseline
+
+
+def _year_of(dates):
+    return (dates.astype("datetime64[Y]").astype(int)+1970).astype(str)
+
+
+def _records_for_pixel(dates, ndvi, evi2, anchors, daily_dates, daily_agdd,
+                       *, min_observations=8, max_cycle_days=365):
+    years=sorted(anchors)
+    records={"doy":{},"dae":{},"agdd":{}}
+    anchor_dates={y:anchors[y] for y in years if not np.isnat(anchors[y])}
+    for y in years:
+        year_idx=np.flatnonzero(_year_of(dates)==str(y))
+        valid=year_idx[np.isfinite(evi2[year_idx])]
+        if len(valid)>=min_observations:
+            ds=dates[valid]
+            year_start=np.datetime64(f"{y}-01-01","D")
+            doy=(ds-year_start).astype(int).astype(float)+1.0
+            records["doy"][str(y)]={"dates":ds,"coordinate":doy,"values":evi2[valid]}
+        anchor=anchor_dates.get(y)
+        if anchor is None: continue
+        next_anchors=[a for yy,a in anchor_dates.items() if yy>y and a>anchor]
+        cycle_end=anchor+np.timedelta64(max_cycle_days,"D")
+        if next_anchors: cycle_end=min(cycle_end,min(next_anchors))
+        idx=np.flatnonzero((dates>=anchor)&(dates<cycle_end)&np.isfinite(evi2))
+        if len(idx)<min_observations: continue
+        obs_dates=dates[idx]
+        dae=(obs_dates-anchor).astype("timedelta64[D]").astype(float)
+        daily_ord=daily_dates.astype("datetime64[D]").astype("int64")
+        obs_ord=obs_dates.astype("datetime64[D]").astype("int64")
+        anchor_ord=anchor.astype("datetime64[D]").astype("int64")
+        if anchor_ord<daily_ord[0] or anchor_ord>daily_ord[-1] or obs_ord.min()<daily_ord[0] or obs_ord.max()>daily_ord[-1]:
+            continue
+        agdd_anchor=float(np.interp(anchor_ord,daily_ord,daily_agdd))
+        agdd_obs=np.interp(obs_ord,daily_ord,daily_agdd)-agdd_anchor
+        agdd_obs=np.maximum(agdd_obs,0.0)
+        records["dae"][str(y)]={"dates":obs_dates,"coordinate":dae,"values":evi2[idx]}
+        records["agdd"][str(y)]={"dates":obs_dates,"coordinate":agdd_obs,"values":evi2[idx]}
+    return records
+
+
+def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
+                  min_observations=8,min_training_years=3,max_cycle_days=365):
+    with np.load(cube_path,allow_pickle=False) as z:
+        dates=z["dates"].astype("datetime64[D]")
+        pixel_rc=z["pixel_rc"]
+        ndvi=z["ndvi"].astype(float)
+        ev=z["evi2"].astype(float)
+    p=f"f{int(field_id)}_"
+    daily_dates=tensor_arrays[p+"daily_dates"].astype("datetime64[D]")
+    daily_agdd=tensor_arrays[p+"agdd"].astype(float)
+    if len(daily_dates)!=len(daily_agdd) or np.isnat(daily_dates).any() or not np.isfinite(daily_agdd).all():
+        raise ValueError(f"field {field_id}: invalid Stage-1 daily AGDD axis")
+    if np.any(np.diff(daily_dates).astype("timedelta64[D]").astype(int)!=1):
+        raise ValueError(f"field {field_id}: daily weather axis is not contiguous")
+    if np.any(np.diff(daily_agdd)<-1e-8):
+        raise ValueError(f"field {field_id}: cumulative AGDD is not monotonic")
+    years=sorted(set(_year_of(dates).tolist()))
+    test=str(test_year)
+    train=[y for y in years if int(y)<int(test_year)]
+    if len(train)<min_training_years:
+        raise ValueError(f"field {field_id}: fewer than {min_training_years} pre-test years")
+
+    anchors={y:np.full(ndvi.shape[1],np.datetime64("NaT","D"),dtype="datetime64[D]") for y in years}
+    anchor_meta={y:[None]*ndvi.shape[1] for y in years}
+    for year in years:
+        idx=np.flatnonzero(_year_of(dates)==year)
+        if len(idx)<4: continue
+        result=detect_greenups_matrix(dates[idx],ndvi[idx,:])
+        for px,events in enumerate(result["events_by_pixel"]):
+            if events:
+                chosen=max(events,key=lambda e:e["momentum"])
+                anchors[year][px]=np.datetime64(chosen["greenup_date"],"D")
+                anchor_meta[year][px]={"greenup_date":chosen["greenup_date"],
+                                       "confirmation_date":chosen["confirmation_date"],
+                                       "momentum":float(chosen["momentum"]),
+                                       "semantics":"remote_sensing_greenup_proxy_not_verified_emergence"}
+
+    n_dates,n_pixels=ev.shape
+    out={name:np.full((n_dates,n_pixels),np.nan,dtype=np.float32)
+         for name in ("score_doy","score_dae","score_agdd","residual_doy","residual_dae","residual_agdd")}
+    fit_counts={"doy":0,"dae":0,"agdd":0}
+    skipped={"no_test_year_anchor":0,"insufficient_training_cycles":0,"baseline_or_ou_fit":0}
+    for px in range(n_pixels):
+        px_anchors={y:anchors[y][px] for y in years}
+        recs=_records_for_pixel(dates,ndvi[:,px],ev[:,px],px_anchors,daily_dates,daily_agdd,
+                                min_observations=min_observations,max_cycle_days=max_cycle_days)
+        for alignment in ("doy","dae","agdd"):
+            records=recs[alignment]
+            train_available=[y for y in train if y in records]
+            if test not in records:
+                if alignment=="agdd": skipped["no_test_year_anchor"]+=1
+                continue
+            if len(train_available)<min_training_years:
+                if alignment=="agdd": skipped["insufficient_training_cycles"]+=1
+                continue
+            try:
+                model,_=fit_aligned_baseline(records,train_years=train_available,
+                                             alignment=alignment,fit_ou=(alignment!="doy"))
+                scored=score_aligned_baseline(model,records[test],year=test)
+            except ValueError:
+                if alignment=="agdd": skipped["baseline_or_ou_fit"]+=1
+                continue
+            pos={d:i for i,d in enumerate(dates)}
+            for d,score,resid in zip(scored["dates"],scored["ou_innovation_score"],scored["residual"]):
+                j=pos.get(d)
+                if j is not None:
+                    out[f"score_{alignment}"][j,px]=score
+                    out[f"residual_{alignment}"][j,px]=resid
+            fit_counts[alignment]+=1
+    return {"pixel_rc":pixel_rc,"dates":dates,**out,
+            "fit_counts":fit_counts,"skipped":skipped,
+            "anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
+            "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
+
+
+def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observations=8,
+        min_training_years=3,max_cycle_days=365):
+    pixel_dir=Path(pixel_dir); out=Path(out_dir); out.mkdir(parents=True,exist_ok=True)
+    with np.load(tensor_path,allow_pickle=False) as arrays:
+        available=sorted(int(k[1:k.index("_")]) for k in arrays.files
+                         if k.startswith("f") and k.endswith("_daily_dates"))
+        selected=available if fields is None else [int(x) for x in fields]
+        summaries=[]
+        for fid in selected:
+            cube=pixel_dir/f"field_{fid}_pixels.npz"
+            if not cube.is_file(): raise FileNotFoundError(f"missing pixel cube: {cube}")
+            result=process_field(cube,arrays,fid,test_year=test_year,
+                                 min_observations=min_observations,
+                                 min_training_years=min_training_years,
+                                 max_cycle_days=max_cycle_days)
+            path=out/f"field_{fid}_a2_scores.npz"
+            np.savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
+                score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
+                residual_doy=result["residual_doy"],residual_dae=result["residual_dae"],
+                residual_agdd=result["residual_agdd"])
+            summaries.append({"field":fid,"file":path.name,"fit_counts":result["fit_counts"],
+                              "skipped":result["skipped"],"n_pixels":int(len(result["pixel_rc"])),
+                              "training_years":result["training_years"],"test_year":result["test_year"],
+                              "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
+            (out/f"field_{fid}_a2_diagnostics.json").write_text(json.dumps({
+                "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
+                "fit_counts":result["fit_counts"],"skipped":result["skipped"]},indent=2)+"\n")
+    manifest={"test_year":int(test_year),"fields":summaries,
+              "alignments":{"doy":"multi-year DOY raw anomaly z-score",
+                            "dae":"multi-year DAE OU-innovation score (project extension)",
+                            "agdd":"multi-year AGDD OU-innovation score (project extension)"},
+              "claim_level":"synthetic-tested method pipeline; WISE anchor transfer and archive outputs not validated"}
+    (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
+    return manifest
+
+
+def main(argv=None):
+    ap=argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--pixel-dir",required=True); ap.add_argument("--tensor",required=True)
+    ap.add_argument("--out-dir",required=True); ap.add_argument("--test-year",type=int,default=2025)
+    ap.add_argument("--fields",default=None); ap.add_argument("--min-observations",type=int,default=8)
+    ap.add_argument("--min-training-years",type=int,default=3); ap.add_argument("--max-cycle-days",type=int,default=365)
+    a=ap.parse_args(argv)
+    fields=None if not a.fields else [int(x) for x in a.fields.split(",")]
+    try: result=run(a.pixel_dir,a.tensor,a.out_dir,test_year=a.test_year,fields=fields,
+                    min_observations=a.min_observations,min_training_years=a.min_training_years,
+                    max_cycle_days=a.max_cycle_days)
+    except Exception as exc:
+        print(f"[FATAL] {type(exc).__name__}: {exc}",file=sys.stderr); return 2
+    print(json.dumps({"fields":len(result["fields"]),"manifest":str(Path(a.out_dir)/"pixel_a2_manifest.json")},indent=2))
+    return 0
+
+if __name__=="__main__": raise SystemExit(main())

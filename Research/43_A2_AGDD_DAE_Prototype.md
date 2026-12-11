@@ -23,7 +23,7 @@ The article's abstract and institutional metadata confirm these three arms and t
 
 - `scratch/local_tools/pixel_series.py` extracts per-pixel NDVI and EVI2 from the read-only L30/S30 Zarr.
 - Fmask fill, cloud, cloud-adjacent, shadow, snow and water pixels are excluded.
-- S30 red/NIR are mapped into the L30 reflectance domain using same-day, same-pixel clear pairs strictly before the held-out year. A robust Huber affine fit is estimated per field and band; pair count and RMSE are recorded.
+- S30 red/NIR are mapped into the L30 reflectance domain using same-day, same-pixel clear pairs strictly before the held-out year. A robust Huber affine fit is estimated per field and band; pair count, slope, intercept, RMSE, MAE, bias and per-year training residuals are recorded.
 - If either band has fewer than 500 training pairs, a fitted slope falls outside [0.5, 1.5], or training-pair RMSE exceeds 0.05 reflectance units, S30 is excluded for that field. The date axis then reverts to L30 dates only, so empty S30-only dates cannot distort cadence or the WISE momentum window.
 - Same-day L30/S30 observations are averaged only after successful training-only harmonization and only over valid per-pixel observations.
 - Field geometry, erosion, audited grid, CRS and affine are reused from the existing local-tools contract.

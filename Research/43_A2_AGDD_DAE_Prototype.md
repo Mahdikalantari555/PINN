@@ -72,6 +72,7 @@ The integrated local pipeline now writes:
 
 - `pixel_series/pixel_series_manifest.json`
 - `pixel_a2/pixel_a2_manifest.json`
+- `pixel_a2_review.md` — compact non-gating summary of calibration, cadence, anchor and score coverage
 - `pixel_a2/field_<id>_a2_scores.npz` (primary `score_doy/dae/agdd`; separate `score_dae_ou/score_agdd_ou`; signed residual arrays)
 - `pixel_a2/field_<id>_a2_diagnostics.json` (all WISE candidates, selected anchors and coverage counts)
 
@@ -93,7 +94,7 @@ python scratch/local_tools/run_local_pipeline.py \
   --a2-anchor-mode online_trailing  # optional; default is retrospective_wise
 ```
 
-The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_coverage`, `pixel_a2_archive_acceptance`, `pixel_a2_agdd_fits`, per-year anchor/event coverage, multi-event pixel counts, finite score coverage and the A2 manifest. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
+The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_coverage`, `pixel_a2_archive_acceptance`, `pixel_a2_agdd_fits`, per-year anchor/event coverage, multi-event pixel counts, finite score coverage, `pixel_a2_review.md` and the A2 manifest. The review report is diagnostic only and never promotes a run to pass. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
 
 ## 5. Synthetic verification
 

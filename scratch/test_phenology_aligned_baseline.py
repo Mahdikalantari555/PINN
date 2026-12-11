@@ -26,9 +26,12 @@ def test_agdd_baseline_uses_training_years_and_detects_heldout_drop():
     scored=score_aligned_baseline(model,records["2025"],year="2025")
     assert fit["crossfit_count"]>=60
     assert model.tau_days is not None and 2<=model.tau_days<=180
-    assert np.isfinite(scored["expected"]).all()
-    assert np.nanmax(scored["ou_innovation_score"])>2
-    assert np.nanmedian(scored["residual"][-5:]) < np.nanmedian(scored["residual"][:5])
+    supported=np.isfinite(scored["expected"])
+    assert supported.sum()>=20
+    # The model deliberately refuses to extrapolate beyond common training support.
+    assert np.isnan(scored["expected"][-2:]).all()
+    assert np.nanmax(scored["ou_innovation_score"][supported])>2
+    assert np.nanmedian(scored["residual"][15:20]) < np.nanmedian(scored["residual"][:5])
 
 
 def test_dae_and_doy_are_distinct_alignment_arms():

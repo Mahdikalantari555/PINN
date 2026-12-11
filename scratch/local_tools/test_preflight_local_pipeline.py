@@ -141,7 +141,7 @@ def _mock_preflight_inputs(tmp_path, monkeypatch, weather_field=184):
 
     zarr = {
         sensor: {
-            "data": Array(shape=(1, 7, 100, 164)),
+            "data": Array(shape=(1, 7 if sensor == "L30" else 10, 100, 164)),
             "fmask": Array(shape=(1, 100, 164)),
             "time": Array(values=np.array(["2020-01-05"], dtype="datetime64[D]")),
         }
@@ -298,3 +298,27 @@ def test_run_preflight_blocks_stage0_integrity_failure(tmp_path, monkeypatch):
     monkeypatch.setattr(stage0_pixel_audit, "audit", lambda *a, **k: {"read_only": False})
     with pytest.raises(RuntimeError, match="not explicitly marked read-only"):
         preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+
+def test_run_preflight_rejects_duplicate_zarr_dates(tmp_path, monkeypatch):
+    from local_tools import common
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    zarr = common.open_zarr(zarr_path)
+    zarr["L30"]["time"].values = np.array(["2020-01-05", "2020-01-05"], dtype="datetime64[D]")
+    zarr["L30"]["data"].shape = (2, 7, 100, 164)
+    zarr["L30"]["fmask"].shape = (2, 100, 164)
+    with pytest.raises(ValueError, match="ZARR_TIME_ORDER_INVALID"):
+        preflight.run_preflight(
+            archive, zarr_path, roi_path, weather_dir, expected_fields=1, output_root=tmp_path / "out"
+        )
+
+
+def test_run_preflight_rejects_zarr_data_fmask_grid_mismatch(tmp_path, monkeypatch):
+    from local_tools import common
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    zarr = common.open_zarr(zarr_path)
+    zarr["S30"]["fmask"].shape = (1, 99, 164)
+    with pytest.raises(ValueError, match="ZARR_FMASK_GRID_MISMATCH"):
+        preflight.run_preflight(
+            archive, zarr_path, roi_path, weather_dir, expected_fields=1, output_root=tmp_path / "out"
+        )
+

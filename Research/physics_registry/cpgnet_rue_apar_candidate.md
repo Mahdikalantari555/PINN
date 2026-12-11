@@ -59,3 +59,13 @@ Before approval, record the units of PAR, fAPAR, APAR, RUE, time integration, pr
 ## Decision
 
 **Not approved for MPC training.** This dossier supports implementing a configurable candidate kernel and synthetic falsification tests only. Independent scientific review and archive-specific APAR/temperature calibration are still required.
+
+
+## Sources inspected and evidence extracted (2026-12-12)
+
+1. **FAO WaPOR Level-1 methodology, May 2017**, section 2.1.5, Eq. (25)–(26), pp. 24–25: NPP is represented as a product of shortwave radiation, PAR fraction, fAPAR, soil-moisture stress, land-cover-specific LUE and temperature/CO2/respiration factors. The document gives PAR fraction 0.48 as its adopted mean, identifies fAPAR as unitless absorbed PAR fraction, and states LUE is land-cover-specific. This supports separating APAR, LUE and environmental scalars; it does not support a universal crop-independent RUE.
+2. **FAO WaPOR Level-1 methodology**, section 2.2.4, pp. 46–49: fAPAR is the fraction of 400–700 nm PAR absorbed by the vegetation canopy; green fAPAR counts live leaves. WaPOR derives its fAPAR from NDVI through a direct relation to a global fAPAR product. This is not a validated HLS-specific fAPAR retrieval for KSC.
+3. **NASA MODIS MOD17 Algorithm Theoretical Basis Document v3.0 (1999)**, section 2.1, pp. 5–6: APAR-to-productivity relationships vary among vegetation types and growth conditions; the document describes differences in maximum conversion efficiency and separates gross production from autotrophic respiration. This argues against assuming one globally transferable RUE.
+4. **Blatchford et al. (2019), Remote Sensing of Environment 234, 111413**, DOI 10.1016/j.rse.2019.111413, section 2.2, Eq. (2)–(5): presents GPP as LUE × PAR × fAPAR with environmental scalars and notes LUEmax is crop-specific in agricultural applications. This is an independent review source supporting crop-specific efficiency and careful distinction among GPP, NPP, dry matter and yield.
+
+The original Monteith paper was not directly inspected in this pass; its role is supported here through the FAO/NASA documents and the independent review. This dossier is a candidate research record, not an approval.

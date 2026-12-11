@@ -78,8 +78,8 @@ having similar residuals.
 | Loss | $\mathcal{L}_{obs}+\lambda_g\mathcal{L}_{growth}+\lambda_b\mathcal{L}_{bound}$ | dimensionless $\lambda$ from a pre-registered grid |
 
 M0 is deliberately close to the existing `physics_hybrid` family but fixes the three defects:
-latent growth variable, causal phenology, sparse acquisition timing. A public baseline A0–A2
-(magnitude, DOY anomaly, AGDD-aligned anomaly) is always reported beside it.
+latent growth variable, causal phenology, sparse acquisition timing. A public baseline set A0, A1, A2-DAE and A2-AGDD
+(magnitude, DOY, DAE and AGDD alignment) is reported beside it.
 
 ### 3.2 M1 — optional HSMM state durations
 
@@ -404,7 +404,8 @@ seeds, wall time and peak RSS.
 |---|---|---|
 | A0 | DOY magnitude z-score | operational baseline, no phase |
 | A1 | multi-year DOY-aligned residual | historical baseline alone |
-| A2 | multi-year AGDD/DAE-aligned residual | phenological alignment alone |
+| A2-DAE | multi-year DAE-aligned residual | emergence-relative phenological alignment |
+| A2-AGDD | multi-year AGDD-aligned residual | thermal-time alignment |
 | **M0** | identifiable latent-B RUE + causal hazards + Huber residual | **primary baseline** |
 | M1 | M0 + segment HSMM durations (§7) | value of explicit duration modelling |
 | M2 | M0 + SSL expected trajectory | value of learned representation |
@@ -445,8 +446,10 @@ structure adds nothing beyond aligned empirical anomalies at L2.
 
 - Reviewer critique of v2 (2026-12-05, conversation record) and v1 (`PINN/05_...md`).
 - Spatial evidence: `../cycles/spatial_check_191_192.md`, `spatial_check_zoom_191/192.parquet`.
-- Zhao et al. (2025), *IJAEOG* 139:104526, doi:10.1016/j.jag.2025.104526 — phenological
-  alignment (DOY / DAE / AGDD), pixel-first residual, multi-year baseline.
+- Zhao et al. (2025), *IJAEOG* 139:104526, doi:10.1016/j.jag.2025.104526 — three distinct
+  EVI2 anomaly alignments (DOY / DAE / AGDD), remote-sensing-derived emergence for DAE/AGDD,
+  and multi-year baseline. The OU innovation layer is a project extension, not attributed
+  to Zhao et al.
 - FAO-56 sugarcane $K_c$ and stage lengths; Yan & Hunt cardinal temperature; RUE recurrence —
   `physics_hybrid/physics.py`, `04_Experiment_Basis.md` §4.1.
 - Ruff et al. (2021) anomaly detection review; AnomalyBERT/MIM-AD contamination handling;

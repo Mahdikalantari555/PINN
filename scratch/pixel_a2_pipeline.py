@@ -190,7 +190,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
                 "event_counts":result["event_counts"],"skipped":result["skipped"]},indent=2)+"\n")
-summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
+            summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
                               "diagnostics_file":diagnostic_path.name,
                               "diagnostics_sha256":_sha256(diagnostic_path),
                               "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],

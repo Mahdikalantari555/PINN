@@ -41,8 +41,11 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
         out_dir.mkdir(parents=True)
         csv = out_dir / "field_timeseries.csv"
         csv.write_text("field,date,sensor,SAVI,EVI2,NDMI,valid_frac,BT_K,RENDVI\n184,2020-01-01,L30,0.4,0.5,0.2,1.0,288.0,\n")
+        summary_csv = out_dir / "field_summary.csv"
+        summary_csv.write_text("field,sensor,n_scenes\n184,L30,1\n")
         (out_dir / "run_manifest.json").write_text(json.dumps({
-            "csv_sha256": _sha(csv), "n_rows": 1, "fields": [184]
+            "csv_sha256": _sha(csv), "summary_sha256": _sha(summary_csv),
+            "n_rows": 1, "fields": [184]
         }))
         return 0
 
@@ -52,11 +55,15 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
         np.savez_compressed(tensor, fields=np.array([184]), f184_daily_dates=np.array(["2020-01-01"]),
                             f184_obs_dates=np.array(["2020-01-01"]), f184_fc_dates=np.array(["2025-10-01"]),
                             f184_label=np.array(["causal_nowcast_early"]))
+        (tensor_dir / "tensor_manifest.json").write_text("{}")
+        (tensor_dir / "tensor_qa.md").write_text("# QA\n")
         return {"output_sha256": _sha(tensor)}
 
     def fake_pixels(zarr_path, roi_path, out_dir, **kwargs):
         out_dir = Path(out_dir); out_dir.mkdir(parents=True)
-        manifest = {"read_only": True, "fields": [{"field": 184}]}
+        cube = out_dir / "field_184_pixels.npz"
+        np.savez_compressed(cube, dates=np.array(["2020-01-01"]))
+        manifest = {"read_only": True, "fields": [{"field": 184, "file": cube.name, "sha256": _sha(cube)}]}
         (out_dir / "pixel_series_manifest.json").write_text(json.dumps(manifest))
         return manifest
 
@@ -64,8 +71,15 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     def fake_a2(pixel_dir, tensor_path, out_dir, **kwargs):
         a2_kwargs.update(kwargs)
         out_dir = Path(out_dir); out_dir.mkdir(parents=True)
+        score = out_dir / "field_184_a2_scores.npz"
+        np.savez_compressed(score, scores=np.array([np.nan]))
+        diagnostic = out_dir / "field_184_a2_diagnostics.json"
+        diagnostic.write_text("{}")
         manifest = {"status": "blocked_no_eligible_agdd_pixels",
-                    "fields": [{"field": 184, "fit_counts": {"agdd": 0}}]}
+                    "fields": [{"field": 184, "file": score.name, "sha256": _sha(score),
+                                "diagnostics_file": diagnostic.name, "diagnostics_sha256": _sha(diagnostic),
+                                "fit_counts": {"agdd": 0}, "score_coverage": {"agdd": {"pixels": 0, "total_pixels": 1}},
+                                "anchor_counts": {}, "event_counts": {}, "multi_event_pixels": {}}]}
         (out_dir / "pixel_a2_manifest.json").write_text(json.dumps(manifest))
         return manifest
 

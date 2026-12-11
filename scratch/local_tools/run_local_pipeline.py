@@ -109,7 +109,8 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     a2_manifest = pixel_a2_pipeline.run(pixel_dir, tensor_path, a2_dir, test_year=a2_test_year)
     a2_status = a2_manifest.get("status", "unknown")
     summary = {
-        "status": "success",
+        "status": "completed_review_required",
+        "execution_status": "success",
         "claim_level": "Stage-0/Stage-1 integrity plus synthetic-tested pixel A1/A2 diagnostics; no archive validation or stress claim",
         "archive": str(archive), "zarr": str(zarr), "roi": str(roi), "weather_dir": str(weather_dir),
         "expected_fields": expected_fields, "stage0_report": str(stage0_path),

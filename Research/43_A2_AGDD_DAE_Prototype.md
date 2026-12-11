@@ -87,13 +87,13 @@ The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline ex
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48723608694](https://github.com/Mahdikalantari555/PINN/actions/runs/48723608694), on commit `199883e41441c7b476b63bc76c41353319aba1a6`:
+The implementation passed GitHub Actions run [48724012267](https://github.com/Mahdikalantari555/PINN/actions/runs/48724012267), on commit `9f82e66ea1e14bb97b2a85061ab8dbcc6aa1e2ac`:
 
-- Stage-1 and diagnostic contracts: 49 passed.
+- Stage-1 and diagnostic contracts: 50 passed.
 - Synthetic PIML lab: 112 passed, 2 skipped.
 - Stage-0 fixtures: 25 passed, 1 skipped.
 - All subsequent CPU smoke steps completed successfully.
-- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, and local-runner integration.
+- New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, input provenance, hashed output artifacts, and full local-runner integration.
 
 This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts and selected-anchor coverage so these can be audited in the first real-archive run.
 

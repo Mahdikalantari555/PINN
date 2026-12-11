@@ -17,3 +17,5 @@
 - [ ] 4.9e1 Audit per-field training-only S30-to-L30 red/NIR calibration support, coefficients, RMSE and fallback frequency on the real archive; do not interpret mixed-sensor trends without this audit.
 - [ ] 4.9f Verify weather units/base temperature and run the complete archive pipeline; register a new benchmark and obtain owner review before any gate/verdict change.
 - [x] 4.9g Draft the separate pixel A1/A2 benchmark protocol; it is a preregistration draft, not an approved G2 gate: `Research/44_Pixel_A1_A2_Benchmark_Protocol.md`.
+
+- [ ] 4.9h Implement and separately validate a past-only online green-up anchor mode before making operational early-warning or detection-delay claims; current full-calendar-year WISE anchors are retrospective.

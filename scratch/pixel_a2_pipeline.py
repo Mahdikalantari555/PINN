@@ -32,9 +32,10 @@ def _records_for_pixel(dates, ndvi, evi2, anchors, daily_dates, daily_agdd,
             records["doy"][str(y)]={"dates":ds,"coordinate":doy,"values":evi2[valid]}
         anchor=anchor_dates.get(y)
         if anchor is None: continue
-        next_anchors=[a for yy,a in anchor_dates.items() if yy>y and a>anchor]
-        cycle_end=anchor+np.timedelta64(max_cycle_days,"D")
-        if next_anchors: cycle_end=min(cycle_end,min(next_anchors))
+        # A cycle record is confined to its anchor calendar year. This prevents
+        # future-year acquisitions/anchors from changing a held-out year's scores.
+        year_end=np.datetime64(f"{int(y)+1}-01-01","D")
+        cycle_end=min(anchor+np.timedelta64(max_cycle_days,"D"),year_end)
         idx=np.flatnonzero((dates>=anchor)&(dates<cycle_end)&np.isfinite(evi2))
         if require_confirmation:
             confirmation=(confirmations or {}).get(str(y),np.datetime64("NaT","D"))

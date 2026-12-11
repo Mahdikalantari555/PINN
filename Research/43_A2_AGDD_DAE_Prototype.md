@@ -145,8 +145,9 @@ blocked report includes the error class and message when a report path was
 provided. The command does not download data, create pixel cubes, train models,
 or alter the archive.
 
-**Status:** implementation and fixture tests are under development on branch
-codex/real-data-readiness. Do not use this command for owner data until its
-CI tests pass and the OpenSpec tasks record the review as complete. Preflight
+**Status:** initial implementation and mocked contract tests pass CPU CI on branch
+codex/real-data-readiness (run 48739960272). The command is ready for a cautious
+owner-machine preflight, but actual GeoPandas/Zarr/archive/weather integration is
+not yet verified. Resolve every preflight blocker before invoking the full runner. Preflight
 success does not replace the first controlled real-archive run or the mandatory
 A2 anchor/coverage/scientific review.

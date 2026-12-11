@@ -34,7 +34,7 @@ A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived 
 - HLS reflectance values in the current Zarr are already stored as DN × 1e-4; do not apply the scale factor a second time.
 - Exclude fill, cloud, cloud-adjacent, shadow, snow and water pixels before calculating NDVI/EVI2.
 - Before index calculation, map S30 red/NIR into the L30 reflectance domain using same-day, same-pixel clear pairs strictly before the held-out year. Fit per-field robust affine transforms on training dates only.
-- If either band has fewer than 500 paired training pixels, the fitted slope is outside [0.5, 1.5], or training-pair RMSE exceeds 0.05 reflectance units, exclude S30 for that field and use the L30-only date axis; do not blend uncalibrated sensors or retain empty S30-only dates.
+- If fewer than five pre-test dual-sensor dates or 500 paired training pixels are available, the fitted slope is outside [0.5, 1.5], or training-pair RMSE exceeds 0.05 reflectance units, exclude S30 for that field and use the L30-only date axis; do not blend uncalibrated sensors or retain empty S30-only dates.
 - Same-day L30/S30 observations may be averaged only after successful training-only harmonization and per-sensor QA.
 - Record calibration cutoff, pair counts, slopes, intercepts, RMSE, fallback frequency, pixel cube, tensor, ROI, weather and output hashes; retain git SHA, software versions, dates, band definitions, QA policy and grid contract.
 - No weather fetch is performed inside the diagnostic runner. The Stage-1 weather batch manifest must exist and pass its own provenance checks.

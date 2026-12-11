@@ -62,7 +62,9 @@ def test_d3_recovery_structure_small():
 def test_injection_ladder_structure_small():
     r = h.d7_d8_injection_ladder(n_trials=2, seed=1)
     assert len(r["rows"]) == 6 * 4
-    assert {"A2_reference", "AC20", "phenology_shift_negative_arm", "G5_thermal"} <= set(r)
+    assert {"A2_reference", "A2_protocol_status", "AC20", "phenology_shift_negative_arm", "G5_thermal"} <= set(r)
+    assert "NOT_IMPLEMENTED" in r["A2_protocol_status"]
+    assert "pre-onset mean" in r["A2_reference"]
     assert 0.0 <= r["phenology_shift_negative_arm"]["FAR"] <= 1.0
 
 
@@ -87,7 +89,8 @@ def test_report_has_pending_verdict(tmp_path):
         "D5_G4": {"gate": "FAIL", "FAR": 0.01, "alerts_per_field_season": 0.5,
                   "n_confirmed_reset_controls": 10, "controls_with_alert": 0,
                   "far_definition": "window-level", "early_loss_suspect_rule": "flag"},
-        "D7_D8": {"rows": [], "A2_reference": "x",
+        "D7_D8": {"rows": [], "A2_reference": "legacy magnitude-only comparator",
+                  "A2_protocol_status": "NOT_IMPLEMENTED: multi-year AGDD/DAE A2 + OU absent",
                   "AC20": {"gate": "FAIL", "dAUPRC": 0.0, "ddelay_pissm_minus_a2": 0.0},
                   "phenology_shift_negative_arm": {"gate": "FAIL", "FAR": 0.0},
                   "G5_thermal": {"gate": "FAIL", "TOA_BT_proxy_delay_gain_days": 0.0,
@@ -101,6 +104,8 @@ def test_report_has_pending_verdict(tmp_path):
     assert "G2: owner decision pending" in txt
     assert "G3 not authorized" in txt or "G3 remains forbidden" in txt
     assert "owner to ratify" in txt
+    assert "A2 protocol status" in txt
+    assert "not be cited as a comparison" in txt
 
 def _write_contract_tensor(tmp_path, *, bad_obs_length=False):
     path = tmp_path / "tensor.npz"

@@ -139,7 +139,7 @@ environment):
 
     python scratch/local_tools/preflight_local_pipeline.py --archive /path/to/mpc_clear_farms_subset_2020_2025 --zarr /path/to/hls_zarr --roi /path/to/Farms_subset.geojson --weather-dir /path/to/weather_stage1 --expected-fields 32 --report scratch/results/preflight/preflight.json
 
-The report path must be outside all source input roots. Exit code 0 means only
+The report path must be outside all source input roots. The integrated runner also rejects non-empty output directories; use a fresh, unique --out-dir for every run rather than overwriting old artifacts. Exit code 0 means only
 that the input contracts passed; exit code 2 means preflight is blocked. The
 blocked report includes the error class and message when a report path was
 provided. The command does not download data, create pixel cubes, train models,

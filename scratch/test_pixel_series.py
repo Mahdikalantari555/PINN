@@ -35,6 +35,7 @@ def test_pixel_cube_extracts_valid_pixels_and_merges_same_day_sensors(monkeypatc
     assert cube["metadata"]["n_pixels_retained"]==25
     harmonization=cube["metadata"]["sensor_harmonization"]
     assert harmonization["s30_enabled"] is True
+    assert harmonization["fits"]["red"]["status"]=="accepted"
     assert harmonization["fits"]["red"]["n_pairs"]==25
     assert harmonization["fits"]["nir"]["n_pairs"]==25
     assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
@@ -60,6 +61,8 @@ def test_pixel_cube_excludes_s30_when_training_overlap_is_unavailable(monkeypatc
         grid_shape=(5,5),calibration_end_date="2020-01-01",min_calibration_pairs=20)
     audit=cube["metadata"]["sensor_harmonization"]
     assert audit["s30_enabled"] is False
+    assert audit["fits"]["red"]["status"]=="insufficient_pairs"
+    assert audit["fits"]["red"]["n_pairs"]==0
     assert cube["metadata"]["sensor_date_counts"]["L30"]==2
     assert cube["valid_count"].max()==1
 
@@ -85,4 +88,4 @@ def test_robust_sensor_calibration_rejects_high_residual_transfer():
     rng=np.random.default_rng(42)
     source=np.linspace(.05,.8,1000)
     target=source+rng.normal(0,.10,size=len(source))
-    assert pixel_series._robust_affine(source,target,min_pairs=500) is None
+    assert pixel_series._robust_affine(source,target,min_pairs=500)["status"]=="rejected_rmse"

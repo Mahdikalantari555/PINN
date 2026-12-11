@@ -21,7 +21,7 @@ def _anchor_config(mode):
     if mode=="retrospective_wise":
         return {**common,"detector":"retrospective_wise_style",
             "smoother":"symmetric_local_polynomial_full_calendar_year",
-            "momentum_statistic":"mean_positive_macd_from_candidate_to_year_end",
+            "momentum_statistic":"mean_positive_macd_from_candidate_to_end_of_available_year_series",
             "event_selection":"maximum_momentum_per_calendar_year",
             "a2_score_start":"greenup_candidate_date"}
     if mode=="online_trailing":

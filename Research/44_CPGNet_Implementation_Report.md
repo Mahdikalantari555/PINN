@@ -66,5 +66,5 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 - Local tests: 23 passed, including C1–C5 runtime-contract and multisensor-adapter coverage.
 - Exact repository static audit in GitHub Actions run 48880229059: 0 findings, 0 HIGH, 0 MEDIUM, 0 waived across 10 CPGNet Python files.
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
-- GitHub Actions run 48880666857 completed successfully: 26 tests, static audit, and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.298 s CPU.
+- GitHub Actions run 48881040364 completed successfully: 30 tests, static audit, and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.294 s CPU.
 - The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.

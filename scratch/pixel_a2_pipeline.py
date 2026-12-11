@@ -145,10 +145,12 @@ def validate_inputs(pixel_dir,tensor_path):
         raise ValueError("pixel-series manifest is not marked read-only")
     if tensor_manifest.get("output_sha256")!=_sha256(tensor_path):
         raise ValueError("Stage-1 tensor SHA256 does not match its manifest")
-    pixel_fields={int(x["field"]) for x in pixel_manifest.get("fields",[])}
-    tensor_fields={int(x) for x in tensor_manifest.get("fields",[])}
-    if not pixel_fields or pixel_fields!=tensor_fields:
-        raise ValueError("pixel cube field IDs do not exactly match Stage-1 tensor fields")
+    pixel_field_list=[int(x["field"]) for x in pixel_manifest.get("fields",[])]
+    tensor_field_list=[int(x) for x in tensor_manifest.get("fields",[])]
+    pixel_fields=set(pixel_field_list); tensor_fields=set(tensor_field_list)
+    if (not pixel_fields or len(pixel_fields)!=len(pixel_field_list) or
+            len(tensor_fields)!=len(tensor_field_list) or pixel_fields!=tensor_fields):
+        raise ValueError("pixel cube field IDs must be unique and exactly match Stage-1 tensor fields")
     for item in pixel_manifest.get("fields",[]):
         path=pixel_dir/item["file"]
         if not path.is_file() or _sha256(path)!=item["sha256"]:
@@ -179,13 +181,17 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                 score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
                 residual_doy=result["residual_doy"],residual_dae=result["residual_dae"],
                 residual_agdd=result["residual_agdd"])
-            summaries.append({"field":fid,"file":path.name,"fit_counts":result["fit_counts"],
-                              "skipped":result["skipped"],"n_pixels":int(len(result["pixel_rc"])),
-                              "training_years":result["training_years"],"test_year":result["test_year"],
-                              "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
-            (out/f"field_{fid}_a2_diagnostics.json").write_text(json.dumps({
+            diagnostic_path=out/f"field_{fid}_a2_diagnostics.json"
+            diagnostic_path.write_text(json.dumps({
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
                 "fit_counts":result["fit_counts"],"skipped":result["skipped"]},indent=2)+"\n")
+            summaries.append({"field":fid,"file":path.name,"sha256":_sha256(path),
+                              "diagnostics_file":diagnostic_path.name,
+                              "diagnostics_sha256":_sha256(diagnostic_path),
+                              "fit_counts":result["fit_counts"],"skipped":result["skipped"],
+                              "n_pixels":int(len(result["pixel_rc"])),
+                              "training_years":result["training_years"],"test_year":result["test_year"],
+                              "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
     n_agdd=sum(x["fit_counts"]["agdd"] for x in summaries)
     manifest={"status":"success" if n_agdd>0 else "blocked_no_eligible_agdd_pixels",
               "test_year":int(test_year),"fields":summaries,"provenance":provenance,

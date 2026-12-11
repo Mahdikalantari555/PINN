@@ -168,6 +168,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     tensor_path = tensor_dir / "tensor.npz"
     if not tensor_path.is_file() or manifest.get("output_sha256") != _sha256(tensor_path):
         raise RuntimeError("Stage-1 tensor missing or output hash mismatch")
+    tensor_artifact = _verify_artifact(tensor_path, manifest.get("output_sha256"), label="Stage-1 tensor")
     tensor_manifest_path = tensor_dir / "tensor_manifest.json"
     tensor_manifest_artifact = _verify_artifact(tensor_manifest_path, label="Stage-1 manifest")
     tensor_qa_artifact = _verify_artifact(tensor_dir / "tensor_qa.md", label="Stage-1 QA")
@@ -199,8 +200,23 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     a2_manifest_artifact = _verify_artifact(a2_dir / "pixel_a2_manifest.json", label="A2 manifest")
     review_path = out_dir / "pixel_a2_review.md"
     atomic_write_text(review_path, pixel_a2_review.render(pixel_manifest,a2_manifest))
+    stage0_artifact = _verify_artifact(stage0_path, label="Stage-0 audit")
+    review_artifact = _verify_artifact(review_path, label="A2 review")
+    artifacts = ([stage0_artifact, pixel_manifest_artifact, *pixel_artifacts,
+                  field_csv_artifact, field_summary_artifact, provenance_artifact,
+                  tensor_artifact, tensor_manifest_artifact, tensor_qa_artifact,
+                  *a2_artifacts, a2_manifest_artifact, review_artifact])
+    inventory_path = out_dir / "artifact_inventory.json"
+    atomic_write_text(inventory_path, json.dumps({
+        "schema_version": 1, "status": "verified",
+        "artifacts": artifacts,
+        "verification": "all listed files exist, are non-empty, and manifest-declared hashes match",
+    }, indent=2, sort_keys=True) + "\\n")
+    inventory_artifact = _verify_artifact(inventory_path, label="artifact inventory")
     summary = {
         "status": "completed_review_required",
+        "artifact_inventory": str(inventory_path),
+        "artifact_inventory_sha256": inventory_artifact["sha256"],
         "execution_status": "success",
         "claim_level": "Stage-0/Stage-1 integrity plus synthetic-tested pixel A1/A2 diagnostics; no archive validation or stress claim",
         "archive": str(archive), "zarr": str(zarr), "roi": str(roi), "weather_dir": str(weather_dir),

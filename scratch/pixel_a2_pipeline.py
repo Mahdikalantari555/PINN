@@ -92,7 +92,7 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
 
     n_dates,n_pixels=ev.shape
     out={name:np.full((n_dates,n_pixels),np.nan,dtype=np.float32)
-         for name in ("score_doy","score_dae","score_agdd","residual_doy","residual_dae","residual_agdd")}
+         for name in ("score_doy","score_dae","score_agdd","score_dae_ou","score_agdd_ou","residual_doy","residual_dae","residual_agdd")}
     fit_counts={"doy":0,"dae":0,"agdd":0}
     skipped={"no_test_year_anchor":0,"insufficient_training_cycles":0,"baseline_or_ou_fit":0}
     for px in range(n_pixels):
@@ -116,10 +116,13 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
                 if alignment=="agdd": skipped["baseline_or_ou_fit"]+=1
                 continue
             pos={d:i for i,d in enumerate(dates)}
-            for d,score,resid in zip(scored["dates"],scored["ou_innovation_score"],scored["residual"]):
+            for d,raw_score,ou_score,resid in zip(scored["dates"],scored["raw_residual_score"],
+                                                    scored["ou_innovation_score"],scored["residual"]):
                 j=pos.get(d)
                 if j is not None:
-                    out[f"score_{alignment}"][j,px]=score
+                    out[f"score_{alignment}"][j,px]=raw_score
+                    if alignment in ("dae","agdd"):
+                        out[f"score_{alignment}_ou"][j,px]=ou_score
                     out[f"residual_{alignment}"][j,px]=resid
             fit_counts[alignment]+=1
     anchor_counts={y:int(np.isfinite(anchors[y]).sum()) for y in years}
@@ -183,6 +186,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             path=out/f"field_{fid}_a2_scores.npz"
             np.savez_compressed(path,dates=result["dates"].astype(str),pixel_rc=result["pixel_rc"],
                 score_doy=result["score_doy"],score_dae=result["score_dae"],score_agdd=result["score_agdd"],
+                score_dae_ou=result["score_dae_ou"],score_agdd_ou=result["score_agdd_ou"],
                 residual_doy=result["residual_doy"],residual_dae=result["residual_dae"],
                 residual_agdd=result["residual_agdd"])
             diagnostic_path=out/f"field_{fid}_a2_diagnostics.json"
@@ -201,9 +205,9 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
     n_agdd=sum(x["fit_counts"]["agdd"] for x in summaries)
     manifest={"status":"success" if n_agdd>0 else "blocked_no_eligible_agdd_pixels",
               "test_year":int(test_year),"fields":summaries,"provenance":provenance,
-              "alignments":{"doy":"multi-year DOY raw anomaly z-score",
-                            "dae":"multi-year DAE OU-innovation score (project extension)",
-                            "agdd":"multi-year AGDD OU-innovation score (project extension)"},
+              "alignments":{"doy":"multi-year DOY raw residual z-score (primary)",
+                            "dae":"multi-year DAE raw residual z-score (primary); OU innovation (extension)",
+                            "agdd":"multi-year AGDD raw residual z-score (primary); OU innovation (extension)"},
               "claim_level":"synthetic-tested method pipeline; WISE anchor transfer and archive outputs not validated"}
     (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     return manifest

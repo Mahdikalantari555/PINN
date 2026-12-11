@@ -101,3 +101,53 @@ def test_report_has_pending_verdict(tmp_path):
     assert "G2: owner decision pending" in txt
     assert "G3 not authorized" in txt or "G3 remains forbidden" in txt
     assert "owner to ratify" in txt
+
+def _write_contract_tensor(tmp_path, *, bad_obs_length=False):
+    path = tmp_path / "tensor.npz"
+    fields = np.array([184], dtype=int)
+    arrays = {
+        "fields": fields,
+        "f184_obs_dates": np.array(["2020-01-01", "2020-01-17"]),
+        "f184_SAVI": np.array([0.2, 0.3]),
+        "f184_EVI2": np.array([0.25, 0.35]),
+        "f184_NDMI": np.array([0.1, 0.2]),
+        "f184_valid_frac": np.array([0.9, 0.8]),
+        "f184_sources": np.array(["L30", "S30"]),
+        "f184_sensor_count": np.array([1, 1]),
+        "f184_BT_K": np.array([290.0, np.nan]),
+        "f184_RENDVI": np.array([np.nan, 0.4]),
+        "f184_daily_dates": np.array(["2020-01-01", "2020-01-02", "2020-01-03"]),
+        "f184_et0": np.array([2.0, 2.1, 2.2]),
+        "f184_precip": np.array([0.0, 1.0, 0.0]),
+        "f184_tmean": np.array([20.0, 21.0, 22.0]),
+        "f184_agdd": np.array([11.0, 23.0, 36.0]),
+        "f184_label": np.array(["causal_nowcast_early"] * 3),
+    }
+    if bad_obs_length:
+        arrays["f184_NDMI"] = np.array([0.1])
+    np.savez_compressed(path, **arrays)
+    manifest = {"fields": [184], "output_sha256": h.sha256_file(path)}
+    (tmp_path / "tensor_manifest.json").write_text(__import__("json").dumps(manifest))
+    return path
+
+
+def test_load_tensor_checks_manifest_and_preserves_rededge(tmp_path):
+    path = _write_contract_tensor(tmp_path)
+    data = h.load_tensor(path)
+    assert data["fields"] == [184]
+    assert data[184]["rendvi"][1] == pytest.approx(0.4)
+    assert len(data[184]["daily_dates"]) == 3
+
+
+def test_load_tensor_rejects_hash_mismatch(tmp_path):
+    path = _write_contract_tensor(tmp_path)
+    (tmp_path / "tensor_manifest.json").write_text('{"fields":[184],"output_sha256":"wrong"}')
+    with pytest.raises(ValueError, match="SHA256"):
+        h.load_tensor(path)
+
+
+def test_load_tensor_rejects_misaligned_observation_channels(tmp_path):
+    path = _write_contract_tensor(tmp_path, bad_obs_length=True)
+    with pytest.raises(ValueError, match="NDMI length differs"):
+        h.load_tensor(path)
+

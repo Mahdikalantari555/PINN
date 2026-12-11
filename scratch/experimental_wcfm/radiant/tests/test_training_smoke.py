@@ -26,3 +26,19 @@ def test_one_epoch_writes_reproducibility_artifacts(tmp_path):
     assert (tmp_path/"run_manifest.json").exists()
     assert (tmp_path/"training_log.json").exists()
     assert (tmp_path/"checkpoints"/"best.pt").exists()
+
+
+def test_real_training_refuses_dirty_git_tree(monkeypatch, tmp_path):
+    from radiant import training
+    from radiant.model import RADIANTModel
+    monkeypatch.setattr(training, "_git_provenance", lambda: {
+        "git_sha": "abc123", "working_tree_dirty": True,
+        "git_status_sha256": "1" * 64, "git_diff_sha256": "2" * 64,
+        "git_untracked_files": ["untracked.py"],
+    })
+    model = RADIANTModel(8, 4)
+    with pytest.raises(RuntimeError, match="clean, identifiable git tree"):
+        training.train_radiant(
+            model, [], [], tmp_path, run_kind="real", owner_authorized=True,
+            data_hashes={"archive": "3" * 64}, split_manifest={"status": "locked"},
+        )

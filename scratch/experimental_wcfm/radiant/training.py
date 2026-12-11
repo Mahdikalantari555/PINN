@@ -62,9 +62,46 @@ def _batch_source_sha256(source):
     return h.hexdigest()
 
 
-def _git():
-    try:return subprocess.check_output(["git","rev-parse","HEAD"],text=True,stderr=subprocess.DEVNULL).strip()
-    except Exception:return "unknown"
+def _git_provenance():
+    """Bind run artifacts to the exact committed tree and any dirty/untracked content."""
+    try:
+        root = Path(subprocess.check_output(
+            ["git", "rev-parse", "--show-toplevel"], text=True, stderr=subprocess.DEVNULL
+        ).strip())
+        sha = subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL
+        ).strip()
+        status = subprocess.check_output(
+            ["git", "status", "--porcelain=v1", "--untracked-files=all"],
+            cwd=root, text=True, stderr=subprocess.DEVNULL
+        )
+        diff = subprocess.check_output(
+            ["git", "diff", "--binary", "HEAD"], cwd=root, stderr=subprocess.DEVNULL
+        )
+        untracked = subprocess.check_output(
+            ["git", "ls-files", "--others", "--exclude-standard"],
+            cwd=root, text=True, stderr=subprocess.DEVNULL
+        ).splitlines()
+        diff_hash = hashlib.sha256()
+        diff_hash.update(diff)
+        for relative in untracked:
+            path = root / relative
+            if path.is_file():
+                diff_hash.update(relative.encode("utf-8") + b"\\0")
+                diff_hash.update(path.read_bytes())
+        return {
+            "git_sha": sha,
+            "working_tree_dirty": bool(status.strip()),
+            "git_status_sha256": hashlib.sha256(status.encode("utf-8")).hexdigest(),
+            "git_diff_sha256": diff_hash.hexdigest(),
+            "git_untracked_files": untracked,
+        }
+    except Exception:
+        return {
+            "git_sha": "unknown", "working_tree_dirty": True,
+            "git_status_sha256": "unknown", "git_diff_sha256": "unknown",
+            "git_untracked_files": [],
+        }
 
 
 def _batch_loss(model,batch,config,seed,train=True):
@@ -94,6 +131,9 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
     if run_kind not in {"synthetic","real"}: raise ValueError("run_kind must be synthetic or real")
     if run_kind=="real" and (not owner_authorized or not data_hashes or not split_manifest):
         raise RuntimeError("real-data training requires owner authorization, input hashes and a locked split manifest")
+    git_provenance = _git_provenance()
+    if run_kind == "real" and (git_provenance["working_tree_dirty"] or git_provenance["git_sha"] == "unknown"):
+        raise RuntimeError("real-data training requires a clean, identifiable git tree; dirty/untracked code is not reproducible")
     torch.manual_seed(seed); np.random.seed(seed); torch.set_num_threads(cfg.num_threads)
     if model.parameter_count()>cfg.max_parameters: raise ValueError("RADIANT parameter budget exceeded")
     decoder = model.optical_decoder
@@ -150,8 +190,11 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
         if stale>=patience: break
     if best_state is not None: model.load_state_dict(best_state)
     (out/"training_log.json").write_text(json.dumps(logs,indent=2))
-    manifest={"model_version":cfg.model_version,"run_kind":run_kind,"git_sha":_git(),
-      "working_tree_dirty":bool(subprocess.check_output(["git","status","--porcelain"],text=True).strip()),
+    manifest={"model_version":cfg.model_version,"run_kind":run_kind,"git_sha":git_provenance["git_sha"],
+      "working_tree_dirty":git_provenance["working_tree_dirty"],
+      "git_status_sha256":git_provenance["git_status_sha256"],
+      "git_diff_sha256":git_provenance["git_diff_sha256"],
+      "git_untracked_files":git_provenance["git_untracked_files"],
       "source_sha256":_source_hashes(),"config":json.loads(cfg.canonical_json()),"config_sha256":cfg.sha256(),
       "seed":seed,"data_sha256":{**(data_hashes or {}),"train_batches":batch_hashes[0],"validation_batches":batch_hashes[1]},"split_manifest":split_manifest,
       "owner_authorized":bool(owner_authorized),"device":"cpu","torch":torch.__version__,

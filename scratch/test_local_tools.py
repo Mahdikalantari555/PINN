@@ -106,5 +106,6 @@ def test_figure_manifest_index(tmp_path):
 def test_shared_hls_nir_maps_s30_to_b8a():
     assert common.shared_source_band("L30", "nir08") == "nir08"
     assert common.shared_source_band("S30", "nir08") == "nir08a"
+    assert common.shared_source_band("S30", "lwir11") == "lwir11"
     with pytest.raises(ValueError):
         common.shared_source_band("S1", "nir08")

@@ -211,7 +211,7 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "schema_version": 1, "status": "verified",
         "artifacts": artifacts,
         "verification": "all listed files exist, are non-empty, and manifest-declared hashes match",
-    }, indent=2, sort_keys=True) + "\\n")
+    }, indent=2, sort_keys=True) + "\n")
     inventory_artifact = _verify_artifact(inventory_path, label="artifact inventory")
     summary = {
         "status": "completed_review_required",

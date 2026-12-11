@@ -121,9 +121,9 @@ Adopted owner preference: use **atomic, logically grouped commits** rather than 
 - Implemented under cpgnet/: sensor-aware masked encoder, interval GRU, prior/prequential innovation score, latent phenology descriptors, anomaly ranking, candidate RUE/APAR kernel, synthetic generator and architecture comparisons.
 - Current outputs are normalized latent proxies; do not call them measured biomass, crop stage, soil water, or diagnosed stress.
 - Candidate RUE/APAR kernel is not approved for real MPC training. APAR/fAPAR operator and temperature response remain unapproved; RUE/fAPAR/radiation/proxy scale are potentially confounded.
-- Local software verification: 19 tests pass; compileall passes; static audit replica on CPGNet source reports zero findings (exact repo CI audit pending); CPU synthetic smoke finite.
+- Local software verification: 23 tests pass; compileall passes; exact repository CI static audit reports zero findings across 8 CPGNet Python files; CPU synthetic smoke finite. CI run 48880229059 passed.
 - Five-seed synthetic results show only a modest, variable AUPRC advantage for hybrid cycle-free; no claim of superiority, real-field skill, or cross-crop transfer.
 - 2025 remains sealed. No MPC adapter or real archive run has been implemented.
 - Main open tasks live in todo.md; implementation evidence in Research/44_CPGNet_Implementation_Report.md; equations and defects in ARCHITECTURE.md.
 
-- Added array-level CPGNet adapter for QA-masked/harmonized HLS and S1 pixel chunks. It aligns irregular acquisitions, applies APAR/temperature interval forcing once per unique date, and emits masks/sensor IDs. It is not a Zarr/ROI/weather loader and does not derive APAR/fAPAR; actual MPC integration remains open.
+- Added array-level CPGNet adapter for QA-masked/harmonized HLS and S1 pixel chunks (23 tests and CI pass). It aligns irregular acquisitions, applies APAR/temperature interval forcing once per unique date, and emits masks/sensor IDs. It is not a Zarr/ROI/weather loader and does not derive APAR/fAPAR; actual MPC integration remains open.

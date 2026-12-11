@@ -19,7 +19,7 @@
 - [x] Add reusable atomic writers for CSV, compressed NPZ, JSON and Markdown outputs across the local pipeline.
 - [x] Verify per-field pixel and A2 artifacts against manifest SHA-256; verify non-empty stage outputs.
 - [x] Emit `artifact_inventory.json` with verified paths, sizes and hashes.
-- [x] Add RAM/free-disk estimates to preflight and convert weather-manifest `SystemExit` into a structured blocker.
+- [x] Add RAM/free-disk estimates to preflight, validate Zarr band/time/Fmask contracts, and convert weather-manifest `SystemExit` into a structured blocker.
 - [x] Document preflight command, output-directory policy and scientific acceptance boundary in `Research/43_A2_AGDD_DAE_Prototype.md`.
 
 ### Exact next-agent sequence
@@ -34,8 +34,8 @@
 9. [ ] Record real-run evidence and limitations in `done.md`, `Research/43_` and this file. Never commit private archive data or generated owner-local outputs.
 
 ### Latest CI checkpoint
-- Earlier baseline run [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 70 Stage-1/runner, 15 preflight; compile and CPU smoke passed.
-- New atomic-writer/artifact-inventory/resource-estimate code has been pushed. The first run [48742036930](https://github.com/Mahdikalantari555/PINN/actions/runs/48742036930) was cancelled during workflow concurrency/replacement, not reported as a test failure. A fresh run for the final branch head is required.
+- Baseline [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 70 Stage-1/runner, 15 preflight. The expanded hardening run [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274) also passed: 112 (+2 skipped), 25 (+1 skipped), 72 Stage-1/runner, 15 preflight; compile and CPU smoke passed.
+- After run 48742212274 passed, additional Zarr time-axis uniqueness and Fmask-grid regression tests were added, and the resource estimate was corrected to use the L30+S30 union-date upper bound. A fresh CI run for the latest branch head is required.
 - Actual MPC archive, Zarr, GeoJSON and weather manifests have NOT been tested by CI or this environment.
 
 ---

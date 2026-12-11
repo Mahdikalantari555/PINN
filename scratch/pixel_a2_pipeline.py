@@ -12,6 +12,27 @@ from wise_emergence import detect_greenups_matrix, detect_greenups_online_matrix
 from phenology_aligned_baseline import fit_aligned_baseline, score_aligned_baseline
 
 
+def _anchor_config(mode):
+    common={"max_window_days":45,"min_samples":4,"polynomial_degree":2,
+            "macd_fast_span":5,"macd_slow_span":10,"macd_divergence_ema_span":5,
+            "macd_threshold":0.01,"macd_divergence_threshold":0.0,
+            "greenup_rise_test_days":7,"momentum_threshold":0.01,
+            "minimum_event_separation_days":45}
+    if mode=="retrospective_wise":
+        return {**common,"detector":"retrospective_wise_style",
+            "smoother":"symmetric_local_polynomial_full_calendar_year",
+            "momentum_statistic":"mean_positive_macd_from_candidate_to_year_end",
+            "event_selection":"maximum_momentum_per_calendar_year",
+            "a2_score_start":"greenup_candidate_date"}
+    if mode=="online_trailing":
+        return {**common,"detector":"project_online_trailing_polynomial_macd",
+            "smoother":"past_only_trailing_local_polynomial",
+            "momentum_statistic":"maximum_positive_macd_until_confirmation",
+            "event_selection":"first_confirmed_event_per_calendar_year",
+            "a2_score_start":"confirmation_date"}
+    raise ValueError(f"unsupported anchor mode: {mode}")
+
+
 def _year_of(dates):
     return (dates.astype("datetime64[Y]").astype(int)+1970).astype(str)
 
@@ -270,6 +291,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
               "temporal_mode":("retrospective_full_calendar_year_wise_anchor; not online"
                                if anchor_mode=="retrospective_wise"
                                else "past_only_trailing_polynomial_anchor; scores begin at confirmation"),
+              "anchor_config":_anchor_config(anchor_mode),
               "claim_level":"synthetic-tested method pipeline; phenology-anchor transfer and archive outputs not validated"}
     (out/"pixel_a2_manifest.json").write_text(json.dumps(manifest,indent=2)+"\n")
     return manifest

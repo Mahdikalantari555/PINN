@@ -101,7 +101,7 @@ This file records cross-cutting architecture decisions and verified design bound
 
 ### Data flow
 
-1. Read-only HLS Zarr extractor (cpgnet/hls.py) converts audited L30/S30 groups to per-pixel semantic features with Fmask/ROI masks and same-day fusion. Array adapter (cpgnet/data.py) aligns HLS/S1 chunks and applies interval forcing once per unique date. Neither derives APAR/fAPAR; no path/ROI/weather/S1 file loader exists yet.\n2. Per-observation optical/SAR feature vector + sensor-stream ID + feature/observation masks.
+1. Read-only HLS Zarr extractor (cpgnet/hls.py) converts audited L30/S30 groups to per-pixel semantic features with Fmask/ROI masks and same-day fusion. Sentinel-1 adapter (cpgnet/s1.py) accepts linear Gamma-nought VV/VH with explicit scale/offset/NoData and quality mask; input must already align to HLS grid. Array adapter (cpgnet/data.py) aligns HLS/S1 chunks and applies interval forcing once per unique date. Neither derives APAR/fAPAR; no path/ROI/weather/S1 file loader exists yet.\n2. Per-observation optical/SAR feature vector + sensor-stream ID + feature/observation masks.
 3. Sensor embedding and masked observation encoder.
 4. Interval-aware GRU prior transition driven by elapsed days and interval forcing.
 5. Prequential observation distribution is emitted from the prior state **before** current-observation assimilation; the innovation contributes to the anomaly-ranking score.
@@ -136,7 +136,7 @@ Observation loss uses masked prequential Gaussian likelihood. Physics loss penal
 | CPG-02 | OPEN | Temperature-response function not selected or validated | Source, derive and test domain-specific response |
 | CPG-03 | OPEN | RUE, fAPAR, radiation and proxy scale are confounded | Identifiability analysis and independent calibration |
 | CPG-04 | OPEN | q and latent phenology descriptors are not semantically identified | Synthetic recovery + independent agronomic review |
-| CPG-05 | OPEN | HLS group extractor exists, but no path/ROI orchestration, Stage-1 weather loader or S1 RTC file reader | Complete read-only archive loader and validate against actual Zarr/RTC/weather inputs |
+| CPG-05 | OPEN | HLS/S1 array extractors exist, but no path/ROI orchestration, Stage-1 weather loader, or S1 RTC file reader/resampler | Complete read-only archive loader and validate against actual Zarr/RTC/weather inputs |
 | CPG-06 | OPEN | Predictive uncertainty not calibrated | Coverage/reliability tests on held-out synthetic mechanisms and real evidence |
 | CPG-07 | OPEN | No independent crop domains | Leave-one-crop-domain-out evaluation before generalization claims |
 | CPG-08 | OPEN | Independent physics-auditor review not performed | Auditor verdict before training/reporting |

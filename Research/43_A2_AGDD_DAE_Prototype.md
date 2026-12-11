@@ -37,13 +37,14 @@ The article's abstract and institutional metadata confirm these three arms and t
 - `scratch/phenology_aligned_baseline.py` fits one pixel's multi-year expected EVI2 curve on a common supported coordinate grid.
 - Each training year contributes one interpolated curve, so a year with denser acquisitions does not dominate the baseline.
 - The expected curve is the arithmetic multi-year mean; residuals are computed before spatial aggregation.
+- The primary anomaly score is the absolute residual standardized by the training-only between-year spread; the signed raw EVI2 residual is retained.
 - Training residuals are cross-fitted by leaving one training year out.
-- The OU timescale and stationary residual scale are fitted only from cross-fitted training residuals. OU innovation scoring is a **PINN-project extension**, not attributed to Zhao et al.; raw EVI2 residuals are retained and reported separately.
+- The OU timescale and stationary residual scale are fitted only from cross-fitted training residuals. OU innovation scoring is a **separate PINN-project extension**, not attributed to Zhao et al.; it is exported alongside, never instead of, the primary raw-residual score.
 - Evaluation years are disjoint from training years. No extrapolation beyond common training support is allowed.
 
 ### End-to-end runner
 
-- `scratch/pixel_a2_pipeline.py` runs A1-DOY, A2-DAE and A2-AGDD for each pixel and writes held-out score/residual arrays plus anchor diagnostics.
+- `scratch/pixel_a2_pipeline.py` runs A1-DOY, A2-DAE and A2-AGDD for each pixel and writes held-out raw-residual score arrays, separate OU-innovation score arrays, signed residuals and anchor diagnostics.
 - `scratch/local_tools/run_local_pipeline.py` now runs pixel extraction and the pixel-level benchmark after Stage-0/Stage-1 integrity checks.
 - A zero-fit run is reported as `blocked_no_eligible_agdd_pixels`; it is not converted into a pass.
 
@@ -63,7 +64,7 @@ The integrated local pipeline now writes:
 
 - `pixel_series/pixel_series_manifest.json`
 - `pixel_a2/pixel_a2_manifest.json`
-- `pixel_a2/field_<id>_a2_scores.npz`
+- `pixel_a2/field_<id>_a2_scores.npz` (primary `score_doy/dae/agdd`; separate `score_dae_ou/score_agdd_ou`; signed residual arrays)
 - `pixel_a2/field_<id>_a2_diagnostics.json` (all WISE candidates, selected anchors and coverage counts)
 
 The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. Pixel cubes, tensor inputs, score arrays and anchor diagnostics are SHA256-checked or recorded in manifests. They are not yet a validated map product.

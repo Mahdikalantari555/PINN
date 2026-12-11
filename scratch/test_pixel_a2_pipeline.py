@@ -31,6 +31,8 @@ def test_process_field_runs_pixelwise_doy_dae_agdd_arms(tmp_path, monkeypatch):
     monkeypatch.setattr(pipeline,"detect_greenups_matrix",fake_wise)
     result=pipeline.process_field(cube,arrays,184,test_year=2025)
     assert result["fit_counts"]=={"doy":1,"dae":1,"agdd":1}
+    assert result["anchor_counts"]=={str(y):1 for y in range(2020,2026)}
+    assert result["event_counts"]=={str(y):1 for y in range(2020,2026)}
     assert np.isfinite(result["score_agdd"]).any()
     heldout=np.flatnonzero(np.array([str(d)[:4]=="2025" for d in result["dates"]]))
     assert np.nanmedian(result["residual_agdd"][heldout[-5:]]) < np.nanmedian(result["residual_agdd"][heldout[:5]])

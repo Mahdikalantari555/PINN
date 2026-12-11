@@ -23,7 +23,7 @@ jobs:
         with:
           python-version: "3.11"
       - name: Install CPU dependencies
-        run: python -m pip install --upgrade pip torch numpy pytest
+        run: |\n          python -m pip install --upgrade pip\n          python -m pip install numpy pytest\n          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run CPGNet tests
         run: PYTHONPATH=. pytest -q tests/cpgnet
       - name: Run synthetic smoke benchmark

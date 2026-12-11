@@ -53,6 +53,7 @@ class CPGNet(nn.Module):
         self.phenology_head = (nn.Sequential(nn.Linear(hidden_size, 16), nn.GELU(), nn.Linear(16, 2))
                                if phenology_enabled else None)
         self.growth_head = nn.Linear(hidden_size, 1)
+        self.raw_state_update_gate = nn.Parameter(torch.tensor(0.0))
         self.physics = GrowthPhysics(physics_config) if physics_config is not None else None
 
     def forward(self, observations, forcing, dt_days, observation_mask=None, feature_mask=None,
@@ -100,41 +101,53 @@ class CPGNet(nn.Module):
             phys_valid = ap_ok & ft_ok
             phys = self.physics(ap, ft, dt.clamp_min(1e-6), sg) if self.physics_enabled else torch.zeros_like(ap)
             phys = torch.where(phys_valid, phys, torch.zeros_like(phys))
-            parts=[enc[:,k], torch.log1p(dt).unsqueeze(-1), phys.unsqueeze(-1), ap.unsqueeze(-1), ft.unsqueeze(-1)]
+            # Predict from past state + known forcings BEFORE assimilating observation t.
+            prior_parts=[torch.zeros_like(enc[:,k]),torch.log1p(dt).unsqueeze(-1),
+                         phys.unsqueeze(-1),ap.unsqueeze(-1),ft.unsqueeze(-1)]
             if self.cycle_conditioning:
-                parts.append(cycle_features[:,k])
-            candidate=self.transition(torch.cat(parts,dim=-1),h)
-            no_obs_parts=[torch.zeros_like(enc[:,k]),torch.log1p(dt).unsqueeze(-1),
-                          phys.unsqueeze(-1),ap.unsqueeze(-1),ft.unsqueeze(-1)]
-            if self.cycle_conditioning:
-                no_obs_parts.append(cycle_features[:,k])
-            no_obs=self.transition(torch.cat(no_obs_parts,dim=-1),h)
-            h=torch.where(observation_mask[:,k].unsqueeze(-1),candidate,no_obs)
-            raw=self.state_mean(h)
-            lv=self.state_logvar(h).clamp(-8,5)
-            om=self.obs_head(h); mean,log_scale=om.chunk(2,dim=-1)
-            learned_rate=self.growth_head(h).squeeze(-1)
+                prior_parts.append(cycle_features[:,k])
+            h_prior=self.transition(torch.cat(prior_parts,dim=-1),h)
+            prior_obs=self.obs_head(h_prior)
+            prior_mean,prior_log_scale=prior_obs.chunk(2,dim=-1)
+            prior_log_scale=prior_log_scale.clamp(-6,4)
+            learned_rate=self.growth_head(h_prior).squeeze(-1)
             proxy_phys=self.physics.config.proxy_scale*phys if self.physics_enabled else torch.zeros_like(phys)
             if previous_b is None:
-                b_state=torch.sigmoid(raw[:,0]); v_state=torch.zeros_like(b_state); p_res=torch.zeros_like(b_state)
+                b_prior=torch.sigmoid(self.state_mean(h_prior)[:,0])
+                v_state=torch.zeros_like(b_prior)
+                p_res=torch.zeros_like(b_prior)
             else:
                 dt_safe=dt.clamp_min(1e-6)
-                learned_increment=learned_rate*dt
-                total_increment=proxy_phys+learned_increment
-                b_state=(previous_b+total_increment).clamp(0,1)
-                v_state=total_increment/dt_safe
+                increment=proxy_phys+learned_rate*dt
+                b_prior=(previous_b+increment).clamp(0,1)
+                v_state=increment/dt_safe
                 physical_rate=proxy_phys/dt_safe
                 p_res=(torch.where(phys_valid,learned_rate/(1+physical_rate.abs()),torch.zeros_like(learned_rate))
                        if self.physics_enabled else torch.zeros_like(learned_rate))
+            # Observation update is separate from the causal predictive score.
+            h_post=self.transition(torch.cat([enc[:,k],torch.log1p(dt).unsqueeze(-1),
+                                              phys.unsqueeze(-1),ap.unsqueeze(-1),ft.unsqueeze(-1)] +
+                                             ([cycle_features[:,k]] if self.cycle_conditioning else []),dim=-1),h_prior)
+            observed=observation_mask[:,k].unsqueeze(-1)
+            h=torch.where(observed,h_post,h_prior)
+            raw=self.state_mean(h)
+            if previous_b is None:
+                b_obs=torch.sigmoid(raw[:,0])
+                b_state=torch.where(observation_mask[:,k],b_obs,b_prior)
+            else:
+                update=torch.sigmoid(self.raw_state_update_gate)
+                b_obs=torch.sigmoid(raw[:,0])
+                b_state=torch.where(observation_mask[:,k],(1-update)*b_prior+update*b_obs,b_prior)
             previous_b=b_state
+            lv=self.state_logvar(h).clamp(-8,5)
             state=torch.stack([b_state,v_state,torch.tanh(raw[:,2]),raw[:,3]],dim=-1)
-            residual=torch.where(valid[:,k],(observations[:,k]-mean).abs(),torch.zeros_like(mean))
+            residual=torch.where(valid[:,k],(observations[:,k]-prior_mean).abs(),torch.zeros_like(prior_mean))
             n_valid=valid[:,k].sum(-1).clamp_min(1)
             obs_score=residual.sum(-1)/n_valid
-            score=obs_score/torch.exp(log_scale).mean(-1).clamp_min(1e-4)+p_res.abs()
+            score=obs_score/torch.exp(prior_log_scale).mean(-1).clamp_min(1e-4)+p_res.abs()
             ph=self.phenology_head(h) if self.phenology_head is not None else torch.zeros((b,2),device=h.device,dtype=h.dtype)
-            states.append(state); uncertainties.append(torch.exp(.5*lv)); obs_means.append(mean)
-            obs_logs.append(log_scale.clamp(-6,4)); phen.append(ph); growth.append(v_state)
+            states.append(state); uncertainties.append(torch.exp(.5*lv)); obs_means.append(prior_mean)
+            obs_logs.append(prior_log_scale); phen.append(ph); growth.append(v_state)
             phys_growth.append(phys); obs_res.append(obs_score); phys_res.append(p_res); scores.append(score)
         stack=lambda xs:torch.stack(xs,dim=1)
         return CPGNetOutput(stack(obs_means),stack(obs_logs),stack(states),stack(uncertainties),

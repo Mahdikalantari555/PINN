@@ -23,13 +23,13 @@ The article's abstract and institutional metadata confirm these three arms and t
 - Fmask fill, cloud, cloud-adjacent, shadow, snow and water pixels are excluded.
 - Same-day L30/S30 observations are averaged only over valid per-pixel sensor observations.
 - Field geometry, erosion, audited grid, CRS and affine are reused from the existing local-tools contract.
-- Each field cube and manifest are hash-recorded. Reflectance scale is explicit (default 1.0, matching the existing field-series implementation); values outside the physical reflectance range are rejected rather than silently rescaled.
+- Each field cube and manifest are hash-recorded. The manifest also reports merged optical revisit-gap statistics and per-pixel valid-observation coverage. Reflectance scale is explicit (default 1.0, matching the existing field-series implementation); values outside the physical reflectance range are rejected rather than silently rescaled.
 
 ### Emergence/green-up candidate
 
 - `scratch/wise_emergence.py` provides scalar and vectorized WISE-style green-up detection.
-- The HLS WISE parameterization is based on Gao et al. (2021): local polynomial daily reconstruction with ±45-day window and at least four clear observations, MACD(5,10), MACD-divergence EMA(5), MACD threshold 0.01, divergence threshold 0, seven-day VI-rise check and momentum threshold 0.01.
-- The implementation is deliberately labelled WISE-style: its local weighted polynomial smoother is not yet a line-for-line reproduction of the published modified Savitzky–Golay implementation.
+- The HLS WISE parameterization is based on Gao et al. (2021): an adaptive local-polynomial approximation to the modified Savitzky–Golay gap filler, expanding the symmetric window until four clear observations are available (maximum ±45 days), with 3σ fitting-error rejection; then MACD(5,10), MACD-divergence EMA(5), MACD threshold 0.01, divergence threshold 0, seven-day VI-rise check and momentum threshold 0.01.
+- The implementation is deliberately labelled WISE-style, not an exact reproduction: the local polynomial smoother and the refinement of the divergence transition are transparent approximations of the published procedure. The adaptive window radius is computed from the fourth-nearest valid observation for CPU-efficient vectorized processing.
 - Output is a **remote-sensing green-up proxy**, never a verified field emergence date. The original HLS WISE study reports field-scale green-up about three days later than observed emergence on average (MAD about seven days, RMSE about nine days); these values are not assumed to transfer to KSC.
 
 ### Multi-year baseline and OU extension
@@ -64,13 +64,13 @@ The integrated local pipeline now writes:
 - `pixel_series/pixel_series_manifest.json`
 - `pixel_a2/pixel_a2_manifest.json`
 - `pixel_a2/field_<id>_a2_scores.npz`
-- `pixel_a2/field_<id>_a2_diagnostics.json`
+- `pixel_a2/field_<id>_a2_diagnostics.json` (all WISE candidates, selected anchors and coverage counts)
 
 The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. Pixel cubes, tensor inputs, score arrays and anchor diagnostics are SHA256-checked or recorded in manifests. They are not yet a validated map product.
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48722623292](https://github.com/Mahdikalantari555/PINN/actions/runs/48722623292), on commit `4f74de83dc9e367842d83703a4fd9232fef00911`:
+The implementation passed GitHub Actions run [48723608694](https://github.com/Mahdikalantari555/PINN/actions/runs/48723608694), on commit `199883e41441c7b476b63bc76c41353319aba1a6`:
 
 - Stage-1 and diagnostic contracts: 49 passed.
 - Synthetic PIML lab: 112 passed, 2 skipped.
@@ -78,7 +78,7 @@ The implementation passed GitHub Actions run [48722623292](https://github.com/Ma
 - All subsequent CPU smoke steps completed successfully.
 - New tests cover WISE scalar/vector parity, missing/cloud observations, flat-series rejection, per-pixel QA extraction, sensor/date merging, multi-year A1/A2 arms, OU held-out scoring, no-extrapolation, and local-runner integration.
 
-This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive.
+This verifies code contracts on synthetic fixtures only. It does **not** validate the WISE transfer, anchor coverage, reflectance/date quality or baseline performance on the actual MPC archive. The per-field diagnostics now report WISE event counts and selected-anchor coverage so these can be audited in the first real-archive run.
 
 ## 6. Acceptance criteria still open
 

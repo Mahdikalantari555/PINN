@@ -426,3 +426,8 @@ PYTHONPATH=scratch python -X utf8 -m local_tools.run_local_pipeline \\
 This runs the full read-only Stage-0 pixel audit (including all-time/all-band Zarr comparison), extracts field-level HLS time series with hashed provenance, builds Stage-1 tensors from the four existing verified weather batch manifests, and verifies output hashes and required tensor arrays. It does not fetch weather. Outputs are under the ignored `scratch/results/local_run/` directory.
 
 **Acceptance boundary:** mock orchestration tests and CPU CI validate the code path and contracts. Only the owner's real local run can confirm that the actual archive, Zarr, ROI and weather files satisfy them. This is input-pipeline verification, not a crop-stress model result or scientific validation.
+
+
+## 18. Stage-0 gate enforcement correction
+
+A code review found that the fail-closed validator existed but was not invoked by the one-command runner. This has been corrected: the runner now persists the raw Stage-0 report for diagnostics, then validates it before field extraction. It requires explicit read-only status, non-empty L30/S30/S1 scans, no within-scene band grid/CRS mismatch, complete S1 radiometry/orbit metadata, and complete all-time/all-band Zarr comparisons. An integration regression test confirms that extraction is not entered when Stage-0 fails. This is a software-contract correction; the actual MPC archive still has to pass locally.

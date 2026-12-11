@@ -136,7 +136,12 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
         transformed=(obs["S30"]["red"]>0)&(obs["S30"]["nir"]>0)&(obs["S30"]["red"]<2)&(obs["S30"]["nir"]<2)
         obs["S30"]["valid"]=transformed_valid&transformed
     else:
-        # Keep the more stable reference sensor only; never mix uncalibrated indices.
+        # Keep only L30 dates when S30 cannot be harmonized. Retaining S30-only
+        # empty dates would distort cadence and dilute the WISE momentum window.
+        l30_indices=np.array([l30_map[d] for d in sensor_records["L30"]["dates"]],dtype=int)
+        obs["L30"]={key:value[l30_indices] for key,value in obs["L30"].items()}
+        dates=sensor_records["L30"]["dates"].copy()
+        shape=(len(dates),len(rr))
         obs.pop("S30")
 
     ndvi_sum=np.zeros(shape,dtype=np.float64); evi2_sum=np.zeros(shape,dtype=np.float64)
@@ -155,11 +160,13 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
 
     valid_counts=np.sum(counts>0,axis=0)
     keep=valid_counts>=int(min_valid_observations)
-    gap_days=np.diff(dates.astype("datetime64[D]").astype(int))
+    observed_dates=dates[np.any(counts>0,axis=1)]
+    gap_days=np.diff(observed_dates.astype("datetime64[D]").astype(int))
     cadence={"median_revisit_days":float(np.median(gap_days)) if len(gap_days) else None,
              "p90_revisit_days":float(np.percentile(gap_days,90)) if len(gap_days) else None,
              "max_revisit_days":int(np.max(gap_days)) if len(gap_days) else None,
-             "fraction_gaps_over_45d":float(np.mean(gap_days>45)) if len(gap_days) else None}
+             "fraction_gaps_over_45d":float(np.mean(gap_days>45)) if len(gap_days) else None,
+             "n_dates_with_valid_pixels":int(len(observed_dates))}
     if int(keep.sum())<9:
         raise ValueError(f"only {int(keep.sum())} pixels have >= {min_valid_observations} valid observations")
     ndvi=np.divide(ndvi_sum,counts,out=np.full(shape,np.nan),where=counts>0).astype(np.float32)[:,keep]

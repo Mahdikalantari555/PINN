@@ -31,10 +31,11 @@ The article's abstract and institutional metadata confirm these three arms and t
 
 ### Emergence/green-up candidate
 
-- `scratch/wise_emergence.py` provides scalar and vectorized WISE-style green-up detection.
+- `scratch/wise_emergence.py` provides retrospective WISE-style detection plus a separate past-only `online_trailing` detector.
 - The HLS WISE parameterization is based on Gao et al. (2021): an adaptive local-polynomial approximation to the modified Savitzky–Golay gap filler, expanding the symmetric window until four clear observations are available (maximum ±45 days), with 3σ fitting-error rejection; then MACD(5,10), MACD-divergence EMA(5), MACD threshold 0.01, divergence threshold 0, seven-day VI-rise check and momentum threshold 0.01.
 - The implementation is deliberately labelled WISE-style, not an exact reproduction: the local polynomial smoother and the refinement of the divergence transition are transparent approximations of the published procedure. The adaptive window radius is computed from the fourth-nearest valid observation for CPU-efficient vectorized processing.
 - Output is a **remote-sensing green-up proxy**, never a verified field emergence date. The original HLS WISE study reports field-scale green-up about three days later than observed emergence on average (MAD about seven days, RMSE about nine days); these values are not assumed to transfer to KSC.
+- The optional `online_trailing` mode uses a trailing (past-only) polynomial smoother, MACD/EMA crossings, a 7-day VI-rise check and momentum available by confirmation time. It is a PINN-project extension, not published WISE. A2-DAE/AGDD scoring begins at confirmation while coordinates remain relative to the candidate green-up date.
 
 ### Multi-year baseline and OU extension
 
@@ -58,11 +59,12 @@ The article's abstract and institutional metadata confirm these three arms and t
 2. **Cadence:** the published WISE configuration used routine HLS observations at roughly 3–4-day revisit. The MPC subset may be substantially sparser. The implementation fails to produce an anchor when local support is insufficient, but archive-level cadence and anchor coverage still require measurement.
 3. **Emergence semantics:** WISE detects satellite green-up, not physiological emergence. The resulting DAE is therefore days after a green-up proxy unless independently calibrated.
 4. **Cycle model:** one strongest green-up per calendar year is currently retained. Multiple ratoon/planting cycles in one year require an explicit multi-cycle key and must not be silently merged.
-5. **Retrospective anchor:** WISE candidates are detected from the complete calendar-year NDVI series, and the momentum criterion uses the post-candidate season. OU innovations are sequential after the anchor, but the anchor itself is not online/causal. These scores are a retrospective phenology-aligned comparator, not an operational early-warning output. An online anchor detector using past-only smoothing and confirmation is a separate required development before early-warning claims.
-6. **AGDD:** the current Stage-1 daily AGDD uses the project base temperature (9 °C) and is cumulative from the archive start. The pixel pipeline rebases it at the green-up date. Crop-specific validity of that base temperature and the daily weather provenance still need audit.
-7. **Exact paper reproduction:** the available abstract and secondary metadata confirm the three alignment arms but do not fully specify every binning, interpolation and scaling decision. This implementation is transparent and reproducible, but should not be called an exact Zhao et al. reproduction.
-8. **SAR scope:** Sentinel-1 GRD/RTC is not yet used by these optical A1/A2 arms. It remains a separate future modality; no SAR fusion claim is made here.
-9. **No G2 promotion:** historical AC-20 scores, frozen thresholds, the G2 owner verdict and the G3 prohibition remain unchanged. The new benchmark requires a separately registered evaluation and owner review.
+5. **Retrospective anchor:** the default WISE candidates are detected from the complete calendar-year NDVI series, and the momentum criterion uses the post-candidate season. OU innovations are sequential after the anchor, but this default anchor itself is not online/causal.
+6. **Online anchor validation:** the optional `online_trailing` mode uses only past observations and scores A2 from confirmation onward. It has synthetic prefix-invariance tests, but its thresholds, cadence sensitivity and crop-domain transfer still require real KSC validation before operational early-warning claims.
+7. **AGDD:** the current Stage-1 daily AGDD uses the project base temperature (9 °C) and is cumulative from the archive start. The pixel pipeline rebases it at the green-up date. Crop-specific validity of that base temperature and the daily weather provenance still need audit.
+8. **Exact paper reproduction:** the available abstract and secondary metadata confirm the three alignment arms but do not fully specify every binning, interpolation and scaling decision. This implementation is transparent and reproducible, but should not be called an exact Zhao et al. reproduction.
+9. **SAR scope:** Sentinel-1 GRD/RTC is not yet used by these optical A1/A2 arms. It remains a separate future modality; no SAR fusion claim is made here.
+10. **No G2 promotion:** historical AC-20 scores, frozen thresholds, the G2 owner verdict and the G3 prohibition remain unchanged. The new benchmark requires a separately registered evaluation and owner review.
 
 ## 4. Local outputs
 
@@ -87,7 +89,8 @@ python scratch/local_tools/run_local_pipeline.py \
   --weather-dir /path/to/weather_stage1 \
   --out-dir scratch/results/local_run \
   --expected-fields 32 \
-  --a2-test-year 2025
+  --a2-test-year 2025 \
+  --a2-anchor-mode online_trailing  # optional; default is retrospective_wise
 ```
 
 The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_coverage`, `pixel_a2_archive_acceptance`, `pixel_a2_agdd_fits`, per-year anchor/event coverage, multi-event pixel counts, finite score coverage and the A2 manifest. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
@@ -107,7 +110,7 @@ This verifies code contracts on synthetic fixtures only. It does **not** validat
 ## 6. Acceptance criteria still open
 
 - Execute the integrated pipeline on the actual 996-scene MPC archive and inspect the pixel-cube, cadence, WISE-anchor and per-arm coverage reports.
-- Validate the WISE-style smoother and event thresholds on representative KSC pixel trajectories; document where it fails.
+- Validate retrospective WISE and online trailing-anchor detectors, their thresholds and prefix-causal behavior on representative KSC pixel trajectories; document where they fail.
 - Verify Stage-1 temperature units, 9 °C base-temperature suitability and AGDD coverage/rebasing.
 - Audit per-field S30-to-L30 calibration support, coefficients, RMSE and fallback frequency on the real archive, including seasonal residuals; the synthetic tests do not establish that each KSC field has enough overlap.
 - Confirm the one-cycle-per-calendar-year assumption or implement explicit multiple-cycle support.

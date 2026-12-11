@@ -35,18 +35,20 @@ def _local_poly_daily(dates, values, *, max_window_days=45, min_samples=4, degre
     out=np.full(len(target),np.nan)
     for k,t in enumerate(target):
         idx=np.flatnonzero(np.abs(day-t)<=max_window_days)
-        if len(idx)<min_samples: continue
-        deg=min(int(degree),len(idx)-1)
-        x=(day[idx]-t).astype(float)/max(1,max_window_days)
+        valid=np.isfinite(values[idx])
+        if valid.sum()<min_samples: continue
+        x=(day[idx][valid]-t).astype(float)/max(1,max_window_days)
+        y=values[idx][valid]
+        deg=min(int(degree),len(x)-1)
         w=np.maximum(1.0-np.abs(x)**3,1e-4)
-        coef=np.polyfit(x,values[idx],deg,w=np.sqrt(w))
-        residual=values[idx]-np.polyval(coef,x)
+        coef=np.polyfit(x,y,deg,w=np.sqrt(w))
+        residual=y-np.polyval(coef,x)
         med=np.median(residual)
         mad=1.4826*np.median(np.abs(residual-med))
         if mad>1e-8:
             keep=np.abs(residual-med)<=3.0*mad
             if keep.sum()>=min_samples:
-                coef=np.polyfit(x[keep],values[idx][keep],min(deg,int(keep.sum())-1),w=np.sqrt(w[keep]))
+                coef=np.polyfit(x[keep],y[keep],min(deg,int(keep.sum())-1),w=np.sqrt(w[keep]))
         out[k]=np.polyval(coef,0.0)
     return dates[0]+target.astype("timedelta64[D]"),out
 

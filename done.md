@@ -222,3 +222,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Add C1–C5 runtime physics-contract tests and prequential current-observation non-leakage tests; local suite now 19 passed.
 - [x] Add CPGNet component table, process equation/units, data flow and open defect register to ARCHITECTURE.md.
 - [x] Expand RUE/APAR registry with inspected FAO WaPOR, NASA MOD17 ATBD and independent RSE review evidence; explicitly retain unapproved status.
+
+- [x] GitHub Actions CPGNet CPU workflow passed (run 48879644353): 19 pytest tests, static physics audit across 7 files with 0 findings, synthetic smoke finite (loss 0.37462 to 0.29884, 6,239 parameters, 0.222 s).

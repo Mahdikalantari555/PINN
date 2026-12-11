@@ -133,6 +133,7 @@ def test_full_pixel_a2_runner_writes_hashed_outputs_and_manifest(tmp_path, monke
     manifest=pipeline.run(pixel_dir,tensor,out,test_year=2025)
     assert manifest["status"]=="finite_scores_present_review_required"
     assert manifest["archive_acceptance"].startswith("NOT_EVALUATED")
+    assert manifest["anchor_config"]["detector"]=="retrospective_wise_style"
     assert manifest["coverage"]["pixel_fraction"]==1.0
     item=manifest["fields"][0]
     assert item["fit_counts"]["agdd"]==1
@@ -250,3 +251,4 @@ def test_anchor_config_is_explicit_and_distinguishes_online_from_retrospective()
     assert online["event_selection"]=="first_confirmed_event_per_calendar_year"
     assert online["a2_score_start"]=="confirmation_date"
     assert online["smoother"]=="past_only_trailing_local_polynomial"
+    assert online["greenup_rise_rule"]=="mean(current_7d)>mean(previous_7d)"

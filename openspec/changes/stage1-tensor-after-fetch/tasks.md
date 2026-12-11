@@ -31,3 +31,6 @@ The weather directory must already contain the four verified batch manifests:
 
 
 - [x] 1.11 Wire the Stage-0 fail-closed validator into the actual orchestrator; reject missing product scans, S1 provenance gaps, incomplete per-scene band comparisons, and absent Zarr comparisons before extraction. Preserve the Stage-0 JSON report even when validation fails. Add an integration test proving downstream extraction does not start after a failed Stage-0 gate.
+
+- [x] 1.12 Enforce the audited HLS spatial contract before field-mask construction. Zarr exposes dimensions but no CRS/transform, so reject spatial-shape drift rather than silently applying the fixed EPSG:32639 affine to a changed grid. — `validate_zarr_grid`; regression test in `scratch/test_field_timeseries.py`.
+- [x] 1.13 Validate the Stage-1 tensor manifest SHA-256, field membership, per-field observation/daily axes, and channel lengths before D2–D8 diagnostics; preserve optional RENDVI; verify that the CSV and its run manifest are exactly the inputs hashed by Stage-1. — `scratch/d2_d8_harness.py::load_tensor`, `validate_observation_pair`; regression tests in `scratch/test_d2_d8_harness.py`. Frozen G2 thresholds and the owner verdict are unchanged.

@@ -78,3 +78,11 @@ def test_l30_fallback_drops_s30_only_dates_from_axis_and_cadence(monkeypatch):
     assert cube["dates"].tolist()==["2020-01-01","2020-01-11"]
     assert cube["metadata"]["cadence"]["median_revisit_days"]==10.0
     assert cube["metadata"]["cadence"]["n_dates_with_valid_pixels"]==2
+
+
+
+def test_robust_sensor_calibration_rejects_high_residual_transfer():
+    rng=np.random.default_rng(42)
+    source=np.linspace(.05,.8,1000)
+    target=source+rng.normal(0,.10,size=len(source))
+    assert pixel_series._robust_affine(source,target,min_pairs=500) is None

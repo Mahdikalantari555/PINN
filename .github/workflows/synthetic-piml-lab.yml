@@ -67,6 +67,8 @@ on:
       - "scratch/local_tools/field_timeseries.py"
       - "scratch/local_tools/common.py"
       - "scratch/local_tools/run_local_pipeline.py"
+      - "scratch/local_tools/preflight_local_pipeline.py"
+      - "scratch/local_tools/test_preflight_local_pipeline.py"
       - "scratch/fixtures/stage0_sample/**"
       - ".github/workflows/synthetic-piml-lab.yml"
   workflow_dispatch:

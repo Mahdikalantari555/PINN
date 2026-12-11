@@ -33,7 +33,7 @@ PYTHONPATH=. python -m cpgnet.compare --epochs 8 --seed 7
 
 The array-level adapter in cpgnet/data.py aligns already-prepared HLS and Sentinel-1 pixel chunks to an irregular event timeline, applies interval forcing once per date, and prevents same-day modality observations from double-counting process increments. It is not a Zarr reader or an MPC archive adapter. Sensor harmonization, QA decoding, APAR/fAPAR derivation, weather aggregation, SAR observation mapping, physical calibration and archive-specific splits are not yet integrated. Do not feed raw NDVI as APAR.
 
-## Array adapter\n\nUse extract_hls_pixel_chunk(zarr_root, roi_mask=...) to extract HLS chunks from the opened read-only Zarr root. Then use prepare_multisensor_chunk for QA-masked, harmonized per-sensor arrays with explicit date axes. HLS L30/S30 must already be collapsed per date. APAR and temperature response must be supplied by a separately approved pipeline; this adapter does not derive fAPAR, PAR or temperature response. It returns model tensors and masks for one pixel chunk.\n\n## Model variants
+## Array adapter\n\nUse extract_hls_pixel_chunk(zarr_root, roi_mask=...) and extract_s1_pixel_chunk(...) to extract HLS/S1 chunks from already opened/read and co-registered arrays. Then use prepare_multisensor_chunk for QA-masked, harmonized per-sensor arrays with explicit date axes. HLS L30/S30 must already be collapsed per date. APAR and temperature response must be supplied by a separately approved pipeline; this adapter does not derive fAPAR, PAR or temperature response. It returns model tensors and masks for one pixel chunk.\n\n## Model variants
 
 - Data-only cycle-free: physics_enabled=False, phenology_enabled=False.
 - Hybrid cycle-free: physics enabled, phenology head disabled.

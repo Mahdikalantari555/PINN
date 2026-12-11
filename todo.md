@@ -24,10 +24,10 @@
 
 ### Exact next-agent sequence
 1. [x] Latest-head CPU CI passed (run 48742539184); inspect failures — none — and retain the actual-archive gate.
-2. [x] GitHub CPU CI compiled changed modules and passed full fixtures, including atomic NPZ/CSV and artifact-inventory integration. [ ] Owner may optionally repeat in local `geo` environment.
-3. [ ] Inspect resource-estimate assumptions against actual ROI field areas and Zarr date counts; treat estimates as planning diagnostics, not guaranteed peak usage.
-4. [ ] Owner-only: run preflight against the actual MPC archive, Zarr, `Farms_subset.geojson`, and Stage-1 weather directory. Save the JSON report outside all input roots.
-5. [ ] Resolve every preflight blocker. Do not start the integrated runner if any contract check fails.
+2. [x] GitHub CPU CI compiled changed modules and passed full fixtures, including atomic NPZ/CSV and artifact-inventory integration. [x] Local `geo` repeat (2026-12-11): 120 Synthetic Lab, 26 Stage-0, 72 Stage-1/runner, 17 preflight, 17/17 CPU smoke.
+3. [x] Inspect resource-estimate assumptions against actual ROI field areas and Zarr date counts (2026-12-11): 24 MB peak-RAM vs 3.4 GB available, 342 MB output vs 374 GB free, no warnings; estimates remain planning diagnostics.
+4. [x] Run preflight against the actual MPC archive, Zarr, `Farms_subset.geojson`, and Stage-1 weather (2026-12-11, git `bef01b0`): **PASSED** (`scratch/results/preflight/preflight.json`); 32/32 fields, L30 315 / S30 317 / S1 364 scenes, all four weather manifests verified.
+5. [x] Resolve preflight blockers (2026-12-11): `bef01b0` zarr 3.x `Array` has no `__len__` (grid validator) and `af8fa4f` per-lead previous-runs leading edge treated as absent; both with regression tests.
 6. [ ] Run retrospective WISE in a fresh output directory; then run online trailing in a different fresh directory.
 7. [ ] Review Stage-0, cadence, L30/S30 calibration, WISE anchor/event coverage, AGDD units/coverage, multiple-cycle fields, finite held-out scores and artifact hashes.
 8. [ ] Keep scientific acceptance as NOT_EVALUATED until the registered review is complete. Do not tune thresholds from the held-out year.
@@ -36,7 +36,14 @@
 ### Latest CI checkpoint
 - Baseline [48740640435](https://github.com/Mahdikalantari555/PINN/actions/runs/48740640435) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 70 Stage-1/runner, 15 preflight. The expanded hardening run [48742212274](https://github.com/Mahdikalantari555/PINN/actions/runs/48742212274) also passed: 112 (+2 skipped), 25 (+1 skipped), 72 Stage-1/runner, 15 preflight; compile and CPU smoke passed.
 - Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and CPU smoke passed. Zarr time-axis uniqueness/Fmask-grid checks and the L30+S30 union-date RAM estimate are included.
-- Actual MPC archive, Zarr, GeoJSON and weather manifests have NOT been tested by CI or this environment.
+- Actual MPC archive, Zarr, GeoJSON and weather manifests were first exercised on the owner machine on 2026-12-11 (preflight PASSED, report above). CI still only covers fixtures.
+
+### Real-data execution log (2026-12-11, owner-authorized)
+- [x] Preflight on actual inputs: **PASSED** (`bef01b0`). Blocker 1 (zarr 3.1.6 `Array` has no `__len__`) fixed in `common.py` + regression test.
+- [x] Retrospective WISE attempt 1 (`445 s`): blocked in Stage-1 forecast builder — `temperature_2m_previous_day2` absent on the first boundary day. Root cause: longer leads have no valid time early (`Research/22_` §3). Fixed in `af8fa4f` (per-lead leading edge is `absent` NaN; gaps after the first valid day still abort) + regression tests. Failed-run artifacts retained under `scratch/results/local_run_wise_retrospective/`.
+- [x] Retrospective WISE run 2 (`local_run_wise_retrospective_v2`, 2026-12-11, git `af8fa4f`, 794 s wall): **execution SUCCESS**, `artifact_inventory.json` verified (106 artifacts), stderr empty. **Scientific status BLOCKED**: `pixel_a2_status=blocked_no_finite_agdd_scores`; 0/32 fields and 0/4198 pixels have finite held-out AGDD scores; `fit_counts` DOY 4198 / DAE 0 / AGDD 0; `skipped.no_test_year_anchor=4198`. Anchor counts by year: 2020=969, 2021=41, 2022=0, 2023=11, 2024=0, **2025=0**. Root cause: fixed `momentum_threshold=0.01` exceeds the observed MACD momentum in 2021–2025 (field 184 max: 2020=0.0161, 2021=0.0063, 2025=0.0070); MACD up-crossings exist in every year (e.g. 2025: 1213), so this is detector-threshold domain mismatch, not missing data. **Do not lower the threshold** (would tune on the held-out year); requires owner decision. Artifacts: `scratch/results/local_run_wise_retrospective_v2/{local_pipeline_summary.json,pixel_a2/pixel_a2_manifest.json,pixel_a2_review.md,artifact_inventory.json}`.
+- [ ] Online trailing (`local_run_online_trailing`) — running in background as a separate arm; not yet reported.
+- [ ] Owner decision required for the retrospective momentum-threshold domain mismatch; no threshold edits are authorized by G1.
 
 ---
 

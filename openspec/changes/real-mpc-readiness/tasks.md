@@ -1,7 +1,7 @@
 # Tasks
 
 ## P0 — Contract and preflight
-- [x] P0.1 Implement standalone preflight CLI for archive/Zarr/ROI/weather roots. (CI-verified on fixtures; real archive not run.)
+- [x] P0.1 Implement standalone preflight CLI for archive/Zarr/ROI/weather roots. (CI-verified on fixtures; real archive verified 2026-12-11 — PASSED, `scratch/results/preflight/preflight.json`.)
 - [x] P0.2 Validate L30/S30/S1 product directories and inventory scene counts/date ranges.
 - [x] P0.3 Implement GeoJSON parse, CRS, unique OGC_FID, expected field count and valid/non-empty geometry checks. (Real ROI schema still owner-verified.)
 - [x] P0.4 Validate Zarr read-only open, required L30/S30 arrays, band/time dimensions, strictly increasing unique time axes, Fmask grid match and audited EPSG:32639 grid contract.
@@ -29,10 +29,10 @@
 
 ## P3 — Release gate and owner handoff
 - [x] P3.1 Run clean-environment installation and full fixture/CI suite; latest-head CI 48742792755 passed.
-- [ ] P3.2 Run preflight on owner machine and resolve every blocker.
-- [ ] P3.3 Run retrospective WISE into a fresh output directory.
-- [ ] P3.4 Run online trailing as a separate experiment/output directory.
-- [ ] P3.5 Review all reports; block runs with no finite held-out AGDD score coverage or inadequate anchor/calibration coverage.
+- [x] P3.2 Run preflight on owner machine and resolve every blocker. (2026-12-11: preflight PASSED on actual archive/Zarr/ROI/weather; blockers fixed in `bef01b0` and `af8fa4f` with regression tests.)
+- [x] P3.3 Run retrospective WISE into a fresh output directory (2026-12-11, `local_run_wise_retrospective_v2`): exit 0, 794 s, 106 verified artifacts. Scientifically blocked: no 2025 anchors → 0/4198 finite AGDD scores; momentum threshold 0.01 exceeds 2021–2025 MACD amplitude. No threshold changed.
+- [ ] P3.4 Run online trailing as a separate experiment/output directory (`local_run_online_trailing`, in progress).
+- [ ] P3.5 Review all reports; block runs with no finite held-out AGDD score coverage or inadequate anchor/calibration coverage. Retrospective arm is explicitly BLOCKED, not passed; online arm pending.
 - [ ] P3.6 Update Research/43 and done.md with real-archive evidence, limitations and exact artifact paths.
 - [ ] P3.7 Update todo.md with the next agent's exact next action whenever work pauses.
 

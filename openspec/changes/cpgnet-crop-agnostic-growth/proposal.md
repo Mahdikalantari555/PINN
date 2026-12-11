@@ -166,7 +166,7 @@ Reconstruction loss or a small physics residual alone is not evidence of anomaly
 
 - Maintain the repository's current L2 claim ceiling and G0–G3 gates. This proposal does not authorize G2 promotion, G3 deployment, causal water/salinity attribution or replacement of existing approved paths.
 - Follow `skills/physics-research-first/SKILL.md` and `skills/physics-integrity-audit/SKILL.md`.
-- No physical equation, parameter, process kernel or physics loss may be implemented before its reviewed registry dossier exists.
+- Candidate process-kernel code may exist only as an explicitly labelled research/synthetic scaffold with a registry dossier; it must not be enabled for real-data training until independent scientific review, dimensional validation and archive-specific forcing approval are complete.
 - Do not tune on 2025 or use future observations for causal scores.
 - Keep model code, data contracts and research baselines modular; do not alter A1/A2, WISE, RADIANT or PISSM in this change.
 - Do not call the latent state biomass, crop stage, water status or stress cause unless independently calibrated/validated.

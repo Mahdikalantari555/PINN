@@ -105,3 +105,7 @@ This file records cross-cutting architecture decisions and verified design bound
 - D23 implementation addendum (2026-12-12): TokenBatch.platform_id now distinguishes L8/L9/S2A/B/C; RADIANTModel routes optical tokens through a platform-keyed ModuleDict and refuses missing, mismatched, or ungated decoders. R0 uses the canonical six-band HLS set, selecting S2 B8A (nir08a) rather than broad B08. R0 checkpoints are emitted only after a passing gate and carry platform, band-order, and SRF hash metadata. Real training requires all five platform decoders.
 
 - CPU parameter budget: default `max_parameters` is now 1,000,000 to accommodate the five independently gated 256×3 platform emulators plus the RADIANT core. A synthetic five-platform bank test verifies the model remains within this cap; no GPU is required.
+
+- M1 soil treatment: soil_brightness is a per-pixel bounded trait [0.5, 2.0] with a prior centered at 1.0 (scale 0.35), passed to the optical operator; real low-LAI identifiability remains unvalidated.
+- M2 reproducibility: run manifests hash git status, tracked diff and untracked file contents; real-data training refuses a dirty or unidentified git tree.
+- M5/M6: R0 JSON and five-sensor H1 sign-summary tooling preserve eligible/excluded counts and report hashes; C5 has explicit positive and negative overlap tests.

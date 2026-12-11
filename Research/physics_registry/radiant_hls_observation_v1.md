@@ -1,7 +1,7 @@
 # radiant_hls_observation_v1 — sensor SRF + HLS solar/view geometry
 
 - Status: **researched** (inputs retrieved and validated; D-ANGLE-1 applied with conditions 2026-12-11)
-- Owner / reviewer: implementing agent / independent `physics-auditor` verdict **outstanding**
+- Owner / reviewer: implementing agent / original independent `physics-auditor` verdict **NOT READY** (2026-12-11); independent re-review of the remediation branch is pending
 - Related model/task: RADIANT optical observation operator (`radiant.observations`, `radiant.model._optical_features`)
 - Last reviewed: 2026-12-11
 
@@ -222,7 +222,7 @@ normalization angle (only the MTL/NOAA cross-check above exists).
   `scratch/experimental_wcfm/radiant/tests/`.
 - Architecture record section: `ARCHITECTURE.md` (RADIANT components, D23).
 - Static/runtime audit result: run 2026-12-11 by the independent `physics-auditor` on `fc289bc` — 0 HIGH in touched files; soil fix and train-only standardization verified independently; verdict **NOT READY** overall (blockers H1 sign criterion, H2 sensor/SRF routing — see Claim boundary).
-- Independent auditor verdict (2026-12-11, commit `fc289bc`): **NOT READY**. The D-ANGLE-1 geometry convention was accepted conditionally; H1 magnitude-gated sign amendment is now implemented on branch `fix/radiant-h1-token-contract` but has not yet been rerun through R0 or independently audited. H2 platform/SRF routing and the remaining M1–M6 items remain open.
+- Independent auditor verdict (2026-12-11, commit `fc289bc`): **NOT READY**. The D-ANGLE-1 geometry convention was accepted conditionally. H1, H2 and M4 code-level repairs are implemented on branch `fix/radiant-h1-token-contract`; M1 soil-prior, M2 provenance, M3 documentation, M5 sign-reporting and M6 C5-test repairs are also implemented. Five-sensor R0 v3 and independent re-review remain pending.
 
 ## Claim boundary and unresolved questions
 
@@ -244,12 +244,12 @@ normalization angle (only the MTL/NOAA cross-check above exists).
     - R0 checkpoints are written only after a passing gate and include platform, selected band order, dimensions, and source SRF SHA-256. Real training requires all five passing platform checkpoints.
     - Same-day L30/S30 acquisitions remain separate sensor-specific tokens; duplicate same-platform/day scenes are rejected rather than averaged.
     Still blocked: five-sensor R0 v3 rerun with local SRF assets, real archive integration, and independent auditor re-review.
-  - **Locked deployment constants (auditor M1).** `model.py` fixes
-    `soil_brightness=1.0`, `ant=0`, `alpha=40`, `hspot=0.01` and
-    `psoil=0.5` for every pixel/time; at low LAI soil dominates reflectance,
-    so soil mismatch is absorbed by biased traits. Needs a per-pixel soil
-    trait with bounded prior or a documented sensitivity ablation before
-    any L2 real-data claim.
+  - **M1 soil prior remediation (2026-12-12).** Soil brightness is now an
+    18th per-pixel predicted trait, bounded to [0.5, 2.0], with a prior
+    centered at 1.0 (scale 0.35), and is passed into the optical emulator
+    instead of a fixed 1.0. psoil=0.5, ant=0, alpha=40 and hspot=0.01 remain
+    fixed. Synthetic bounds/gradient tests pass; real low-LAI sensitivity and
+    soil/trait identifiability still require the real archive.
   - VAA for the same tile flips between ≈275° and ≈106° across dates
     (across-swath orbit drift); this is genuine product content, not a retrieval
     error, and it is exactly why the NBAR treatment in D-ANGLE-1 matters.
@@ -266,11 +266,12 @@ normalization angle (only the MTL/NOAA cross-check above exists).
   R0 emulator gates run for all five sensors: v1 **BLOCKED** on unchanged
   thresholds; v2 **passes RMSE/correlation/relMAE**, BLOCKED solely on the
   unweighted sign criterion (see Falsification table).
-- 2026-12-12 — owner decisions recorded: magnitude-gated sign agreement
-  approved (spec amendment, to implement + re-gate); independent
-  `physics-auditor` verdict on `fc289bc`: **NOT READY** (H1 sign criterion,
-  H2 sensor/SRF routing, M1–M6 recorded above; D-ANGLE-1 approved with
-  conditions). Session closed with training still gate-blocked.
+- 2026-12-12 — owner decisions recorded and code-level remediation implemented:
+  magnitude-gated sign agreement, u2 re-fetch contract, five-platform optical
+  routing, B8A shared-NIR mapping, bounded soil-brightness prior, git-tree
+  provenance, explicit token groups/weather provenance, C5 overlap tests,
+  and non-authorized split/baseline artifacts. Original `fc289bc` audit remains
+  **NOT READY**; the remediation branch awaits R0 v3 and independent re-review.
 
 
 ## H1 amendment implementation (2026-12-12)
@@ -286,3 +287,13 @@ normalization angle (only the MTL/NOAA cross-check above exists).
 The canonical six-band token order is blue, green, red, nir08, swir16, swir22. HLS defines Landsat OLI B05 as the narrow NIR counterpart to Sentinel-2 MSI B8A; broad MSI B08 is a separate band and must not occupy the shared NIR slot. The archive's nir08a file is therefore selected for S30 and mapped into the canonical nir08 tensor channel. Sources: NASA HLS spectral bands (https://hls.gsfc.nasa.gov/spectral-bands/) and the HLS User Guide V2.0, Table 3 (https://lpdaac.usgs.gov/documents/1698/HLS_User_Guide_V2.pdf).
 
 This code-level mapping is fixture-tested but still needs confirmation against the owner's real MPC MTL/archive sample before real training.
+
+
+## Remaining auditor items (2026-12-12)
+
+- M2: run manifests now record git SHA, working-tree status hash, diff/untracked-content hash, and untracked paths. Real training refuses dirty or unidentified trees.
+- M3: architecture, physics registry, TODO and completion ledger have been reconciled with current code; this dossier records historical findings separately from current implementation status.
+- M4: code-level token/provenance repairs are complete: explicit farm/block IDs, weather manifest SHA and coverage, same-day cross-sensor preservation, duplicate same-platform/day rejection, fail-closed S30 SZA and exact grid checks.
+- M5: per-sensor R0 JSON persists H1 gradient correlation, relative MAE, sign agreement, eligible/excluded counts, excluded fraction and threshold. The five-sensor summary script validates the 1e-3 amendment and hashes each report. Real per-sensor outputs await R0 v3.
+- M6: C5 now has an adversarial test proving both disjoint acceptance and overlap rejection.
+- M1: bounded per-pixel soil brightness prior is implemented; real-data identifiability remains unverified.

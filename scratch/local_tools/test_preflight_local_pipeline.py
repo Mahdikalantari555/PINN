@@ -173,3 +173,115 @@ def test_run_preflight_blocks_weather_roi_field_mismatch(tmp_path, monkeypatch):
     )
     with pytest.raises(ValueError, match="WEATHER_ROI_FIELD_MISMATCH"):
         preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+
+
+
+class _Mask:
+    def __init__(self, values):
+        self.values = list(values)
+    def any(self):
+        return any(self.values)
+    def __invert__(self):
+        return _Mask([not value for value in self.values])
+
+
+class _Series:
+    def __init__(self, values):
+        self.values = list(values)
+    def isna(self):
+        return _Mask([value is None for value in self.values])
+    def duplicated(self):
+        seen = set()
+        duplicates = []
+        for value in self.values:
+            duplicates.append(value in seen)
+            seen.add(value)
+        return _Mask(duplicates)
+    def tolist(self):
+        return list(self.values)
+
+
+class _Geometry:
+    def __init__(self, *, valid=True):
+        self._valid = valid
+        self.geom_type = type("GeomTypes", (), {"unique": lambda self: ["Polygon"]})()
+    def isna(self):
+        return _Mask([False])
+    @property
+    def is_empty(self):
+        return _Mask([False])
+    @property
+    def is_valid(self):
+        return _Mask([self._valid])
+
+
+class _GeoFrame:
+    empty = False
+    crs = "EPSG:4326"
+    columns = ["OGC_FID", "geometry"]
+    def __init__(self, *, valid=True, ids=(184,), crs="EPSG:4326"):
+        self.geometry = _Geometry(valid=valid)
+        self["OGC_FID"] = _Series(ids)
+        self.crs = crs
+    def __setitem__(self, key, value):
+        setattr(self, key, value)
+    def __getitem__(self, key):
+        return getattr(self, key)
+
+
+def test_validate_roi_accepts_valid_geojson_contract(tmp_path, monkeypatch):
+    import types
+    roi_path = tmp_path / "farms.geojson"
+    roi_path.write_text("{}", encoding="utf-8")
+    frame = _GeoFrame()
+    monkeypatch.setitem(sys.modules, "geopandas", types.SimpleNamespace(read_file=lambda path: frame))
+    result = preflight._validate_roi(roi_path, expected_fields=1)
+    assert result["feature_count"] == 1
+    assert result["field_ids"] == [184]
+    assert result["crs"] == "EPSG:4326"
+
+
+def test_validate_roi_rejects_invalid_geometry(tmp_path, monkeypatch):
+    import types
+    roi_path = tmp_path / "farms.geojson"
+    roi_path.write_text("{}", encoding="utf-8")
+    frame = _GeoFrame(valid=False)
+    monkeypatch.setitem(sys.modules, "geopandas", types.SimpleNamespace(read_file=lambda path: frame))
+    with pytest.raises(ValueError, match="ROI_GEOMETRY_INVALID"):
+        preflight._validate_roi(roi_path, expected_fields=1)
+
+
+def test_run_preflight_blocks_missing_weather_manifest(tmp_path, monkeypatch):
+    from local_tools import stage1_tensor
+    real_verify = stage1_tensor.verify_fetch_manifests
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    (weather_dir / "archive_era5_batch_manifest.json").unlink()
+    monkeypatch.setattr(stage1_tensor, "verify_fetch_manifests", real_verify)
+    with pytest.raises(SystemExit, match="missing batch manifest"):
+        preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+
+
+def test_run_preflight_blocks_missing_zarr_array(tmp_path, monkeypatch):
+    from local_tools import common
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    zarr = common.open_zarr(zarr_path)
+    del zarr["L30"]["fmask"]
+    with pytest.raises(ValueError, match="ZARR_ARRAY_MISSING"):
+        preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+
+
+def test_run_preflight_blocks_zarr_grid_mismatch(tmp_path, monkeypatch):
+    from local_tools import common
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    monkeypatch.setattr(common, "validate_zarr_grid",
+                        lambda group: (_ for _ in ()).throw(ValueError("ZARR_GRID_MISMATCH: shape mismatch")))
+    with pytest.raises(ValueError, match="ZARR_GRID_MISMATCH"):
+        preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)
+
+
+def test_run_preflight_blocks_stage0_integrity_failure(tmp_path, monkeypatch):
+    from synthetic_piml_lab import stage0_pixel_audit
+    archive, zarr_path, roi_path, weather_dir = _mock_preflight_inputs(tmp_path, monkeypatch)
+    monkeypatch.setattr(stage0_pixel_audit, "audit", lambda *a, **k: {"read_only": False})
+    with pytest.raises(RuntimeError, match="not explicitly marked read-only"):
+        preflight.run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields=1)

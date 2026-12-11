@@ -8,3 +8,5 @@
 - [x] 4.6b AC-16 future-perturbation invariance ≤ 1e−6. — `ac16_invariance`.
 - [ ] 4.7 Generate `Research/21_G2_Feasibility_Report.md` from the **full 32-field run** (owner-executed command in `todo.md` Priority 2). Generator `scratch/report_g2.py` verified on smoke; artifact is produced by the full run, not by the agent.
 - [ ] 4.8 Owner G2 meeting; record verdict in `Research/20_`-style note (accept/reject/blocked) and ledgers. No G3 action.
+
+- [ ] 4.9 Implement the registered A2 comparator as a multi-year, training-fold-only AGDD/DAE-aligned empirical expected-growth surface with causal residual scoring and an explicit OU residual model. Do not relabel the legacy pre-onset magnitude z-score as A2; do not reuse the existing AC-20 scores as evidence for the registered comparison. Requires a newly registered benchmark before any verdict run.

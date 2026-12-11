@@ -51,3 +51,39 @@ def test_process_field_rejects_nonmonotonic_weather_axis(tmp_path,monkeypatch):
     import pytest
     with pytest.raises(ValueError,match="not monotonic"):
         pipeline.process_field(cube,arrays,184,test_year=2025)
+
+
+
+def test_a2_input_provenance_hashes_and_field_membership(tmp_path):
+    import hashlib
+    import json
+    import pytest
+    pixel_dir=tmp_path/"pixels"; pixel_dir.mkdir()
+    cube=pixel_dir/"field_184_pixels.npz"; cube.write_bytes(b"pixel-cube")
+    tensor=tmp_path/"tensor.npz"; tensor.write_bytes(b"stage1-tensor")
+    sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+    (pixel_dir/"pixel_series_manifest.json").write_text(json.dumps({
+        "read_only":True,"fields":[{"field":184,"file":cube.name,"sha256":sha(cube)}]}))
+    (tmp_path/"tensor_manifest.json").write_text(json.dumps({
+        "fields":[184],"output_sha256":sha(tensor)}))
+    provenance=pipeline.validate_inputs(pixel_dir,tensor)
+    assert provenance["pixel_cube_count"]==1
+    cube.write_bytes(b"tampered")
+    with pytest.raises(ValueError,match="SHA256 mismatch"):
+        pipeline.validate_inputs(pixel_dir,tensor)
+
+
+def test_a2_input_provenance_rejects_field_mismatch(tmp_path):
+    import hashlib
+    import json
+    import pytest
+    pixel_dir=tmp_path/"pixels"; pixel_dir.mkdir()
+    cube=pixel_dir/"field_184_pixels.npz"; cube.write_bytes(b"pixel-cube")
+    tensor=tmp_path/"tensor.npz"; tensor.write_bytes(b"stage1-tensor")
+    sha=lambda p: hashlib.sha256(p.read_bytes()).hexdigest()
+    (pixel_dir/"pixel_series_manifest.json").write_text(json.dumps({
+        "read_only":True,"fields":[{"field":184,"file":cube.name,"sha256":sha(cube)}]}))
+    (tmp_path/"tensor_manifest.json").write_text(json.dumps({
+        "fields":[185],"output_sha256":sha(tensor)}))
+    with pytest.raises(ValueError,match="field IDs"):
+        pipeline.validate_inputs(pixel_dir,tensor)

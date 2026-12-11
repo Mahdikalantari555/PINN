@@ -29,6 +29,12 @@ scratch/results/weather_stage1/
 scratch/results/gapfill/
 scratch/results/synthetic_experiments/
 
+# real-archive run outputs (regenerate locally; evidence paths recorded in done.md / Research/43_)
+scratch/results/preflight/
+scratch/results/local_run_wise_retrospective/
+scratch/results/local_run_wise_retrospective_v2/
+scratch/results/local_run_online_trailing/
+
 # model checkpoints and model-run outputs (regenerate locally)
 *.pt
 *.pth

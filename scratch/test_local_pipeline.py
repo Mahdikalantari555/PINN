@@ -80,3 +80,19 @@ def test_stage0_gate_rejects_missing_zarr_comparison():
                     "orbit_pass": {"ascending_rel1": 1}} if p == "S1" else {})}
             for p in ("L30", "S30", "S1")
         }})
+
+
+def test_runner_enforces_stage0_gate_before_extraction(tmp_path, monkeypatch):
+    import pytest
+    archive, zarr, roi, weather = [tmp_path / x for x in ("archive", "data.zarr", "farms.geojson", "weather")]
+    archive.mkdir(); zarr.mkdir(); weather.mkdir(); roi.write_text("{}")
+    from local_tools import field_timeseries, stage1_tensor
+    for name in stage1_tensor.PASSES:
+        (weather / f"{name}_batch_manifest.json").write_text("{}")
+    monkeypatch.setattr("synthetic_piml_lab.stage0_pixel_audit.audit",
+                        lambda a, z: {"read_only": True, "products": {}, "zarr_verbatim_check": {}})
+    monkeypatch.setattr(field_timeseries, "main",
+                        lambda argv: pytest.fail("field extraction ran despite invalid Stage-0 report"))
+    with pytest.raises(RuntimeError, match="did not audit any L30 scenes"):
+        runner.run_pipeline(archive, zarr, roi, weather, tmp_path / "out", expected_fields=1)
+    assert not (tmp_path / "out" / "stage0_pixel_audit.json").exists()

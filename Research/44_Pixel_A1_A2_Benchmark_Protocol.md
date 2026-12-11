@@ -45,6 +45,7 @@ A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived 
 - A2-DAE uses days after a WISE-style satellite green-up proxy.
 - A2-AGDD uses cumulative growing degree days rebased to the same green-up proxy.
 - The green-up proxy is not a verified crop-emergence date. Record candidate event date, confirmation date, momentum, annual event count and selected-anchor coverage.
+- The current WISE-style implementation processes the complete calendar-year series and uses post-candidate season momentum; it is retrospective, not an online anchor. Sequential OU scoring after this anchor does not make the anchor causal. Do not claim operational early warning or causal detection delay from this mode. A separate past-only anchor mode is required for those claims.
 - The current implementation retains the strongest candidate event per pixel/calendar year. This is a declared single-dominant-cycle assumption, not a universal crop rule. If multiple events are common, the benchmark is blocked until cycle identity is explicitly resolved.
 - AGDD uses the current Stage-1 base temperature (9 °C) and daily weather source. Its crop-specific suitability and weather completeness must be audited before interpretation.
 
@@ -54,7 +55,7 @@ A1/A2 operate on HLS EVI2. The current PISSM implementation uses a SAVI-derived 
 - Training years must be strictly disjoint from the held-out year. A pixel-season is eligible only when at least three distinct training years and sufficient common coordinate support remain.
 - Baseline curves, between-year spread, OU parameters and any alert thresholds are fitted using training years only.
 - OU residuals are cross-fitted by leaving one training year out before fitting the OU process.
-- Held-out observations are scored causally in date order. No future held-out observation may alter an earlier score.
+- OU innovations are scored sequentially in date order after the retrospective anchor. This is causal conditional on that anchor, not an online end-to-end detector; no early-warning claim is allowed until a past-only anchor mode is evaluated.
 - Do not extrapolate outside the common training support; unsupported observations remain NaN and are reported.
 - Secondary robustness split: spatial-block/leave-one-field-out. It must not mix pixels from the same held-out field into training if the claim is cross-field generalization.
 
@@ -104,5 +105,6 @@ Report per-pixel coverage and per-field summaries before any spatial aggregation
 7. Re-run with registered seeds and spatial blocks; publish all failures and coverage exclusions.
 8. Register frozen thresholds and the benchmark before any gate result is interpreted.
 9. Obtain owner review before changing G2 or permitting G3.
+10. Do not use the retrospective WISE-anchor output for operational early-warning claims; validate a separate past-only anchor mode first.
 
 No superiority claim is allowed from synthetic CI alone. Synthetic tests validate software contracts; they do not establish crop-domain validity or real-world stress detection. The first benchmark release must also show that A2-DAE/A2-AGDD reduce false alarms on a phase-shift-only negative control relative to A1-DOY.

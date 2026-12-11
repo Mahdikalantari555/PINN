@@ -7,6 +7,10 @@ import sys
 from pathlib import Path
 import numpy as np
 
+CALIBRATION_MIN_PAIRS = 500
+CALIBRATION_SLOPE_BOUNDS = (0.5, 1.5)
+CALIBRATION_MAX_RMSE = 0.05
+
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
                          evi2, field_mask, git_sha, load_roi, open_zarr, qa_invalid,
@@ -26,7 +30,7 @@ def _dates(values, sensor):
     return out
 
 
-def _robust_affine(source,target,*,min_pairs=500,max_iter=6):
+def _robust_affine(source,target,*,min_pairs=CALIBRATION_MIN_PAIRS,max_iter=6):
     """Fit target ~= slope*source + intercept using training-only Huber IRLS."""
     x=np.asarray(source,float).ravel(); y=np.asarray(target,float).ravel()
     valid=np.isfinite(x)&np.isfinite(y)
@@ -49,15 +53,18 @@ def _robust_affine(source,target,*,min_pairs=500,max_iter=6):
         beta=np.linalg.solve(lhs+np.eye(2)*1e-10,rhs)
     residual=y-X@beta
     rmse=float(np.sqrt(np.mean(residual**2)))
+    mae=float(np.mean(np.abs(residual)))
+    bias=float(np.mean(residual))
     slope,intercept=map(float,beta)
-    if not (0.5<=slope<=1.5) or not np.isfinite(rmse) or rmse>0.08:
+    if not (CALIBRATION_SLOPE_BOUNDS[0]<=slope<=CALIBRATION_SLOPE_BOUNDS[1]) or not np.isfinite(rmse) or rmse>CALIBRATION_MAX_RMSE:
         return None
-    return {"slope":slope,"intercept":intercept,"n_pairs":int(len(x)),"rmse":rmse}
+    return {"slope":slope,"intercept":intercept,"n_pairs":int(len(x)),
+            "rmse":rmse,"mae":mae,"bias":bias}
 
 
 def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observations=8,
                              grid_shape=None, reflectance_scale=1.0,
-                             calibration_end_date="2025-01-01",min_calibration_pairs=500):
+                             calibration_end_date="2025-01-01",min_calibration_pairs=CALIBRATION_MIN_PAIRS):
     """Extract pixel indices after training-period S30-to-L30 red/NIR harmonization.
 
     S30 is mapped to the L30 reflectance domain using same-day, same-pixel clear
@@ -183,6 +190,8 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
                 "sensor_harmonization":{"reference":"L30","calibration_cutoff":str(cutoff),
                     "s30_enabled":bool(s30_enabled),"fits":calibration,
                     "method":"same-day same-pixel Huber affine S30-to-L30 fit on training dates only",
+                    "min_pairs":int(min_calibration_pairs),"slope_bounds":list(CALIBRATION_SLOPE_BOUNDS),
+                    "max_rmse":CALIBRATION_MAX_RMSE,
                     "fallback":"exclude S30 when either band fit lacks support or fails plausibility"},
                 "erode_m":float(erode_m),"reflectance_scale":float(reflectance_scale),
                 "index_definition":"NDVI=(NIR-RED)/(NIR+RED); EVI2=2.5*(NIR-RED)/(NIR+2.4*RED+1)",

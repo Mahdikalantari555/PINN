@@ -80,7 +80,8 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
     validate_stage0_report(stage0)
     pixel_dir = out_dir / "pixel_series"
     pixel_manifest = pixel_series.build(zarr, roi, pixel_dir, fields=None,
-                                         erode_m=erode_m)
+                                         erode_m=erode_m,
+                                         calibration_end_date=f"{a2_test_year}-01-01")
     if not pixel_manifest.get("read_only") or len(pixel_manifest.get("fields", [])) != expected_fields:
         raise RuntimeError("pixel-level extraction manifest is incomplete or not read-only")
     ts_dir = out_dir / "timeseries"

@@ -23,7 +23,9 @@ The article's abstract and institutional metadata confirm these three arms and t
 
 - `scratch/local_tools/pixel_series.py` extracts per-pixel NDVI and EVI2 from the read-only L30/S30 Zarr.
 - Fmask fill, cloud, cloud-adjacent, shadow, snow and water pixels are excluded.
-- Same-day L30/S30 observations are averaged only over valid per-pixel sensor observations.
+- S30 red/NIR are mapped into the L30 reflectance domain using same-day, same-pixel clear pairs strictly before the held-out year. A robust Huber affine fit is estimated per field and band; pair count and RMSE are recorded.
+- If either band has fewer than 500 training pairs or the affine fit fails plausibility checks, S30 is excluded for that field. The date axis then reverts to L30 dates only, so empty S30-only dates cannot distort cadence or the WISE momentum window.
+- Same-day L30/S30 observations are averaged only after successful training-only harmonization and only over valid per-pixel observations.
 - Field geometry, erosion, audited grid, CRS and affine are reused from the existing local-tools contract.
 - Each field cube and manifest are hash-recorded. The manifest also reports merged optical revisit-gap statistics and per-pixel valid-observation coverage. Stage-0 confirms that Zarr values are already stored as DN × 1e-4 (physical reflectance); therefore the default reflectance scale is 1.0. Applying 1e-4 again would be incorrect. Values outside the physical reflectance range are rejected rather than silently rescaled.
 
@@ -58,7 +60,8 @@ The article's abstract and institutional metadata confirm these three arms and t
 4. **Cycle model:** one strongest green-up per calendar year is currently retained. Multiple ratoon/planting cycles in one year require an explicit multi-cycle key and must not be silently merged.
 5. **AGDD:** the current Stage-1 daily AGDD uses the project base temperature (9 °C) and is cumulative from the archive start. The pixel pipeline rebases it at the green-up date. Crop-specific validity of that base temperature and the daily weather provenance still need audit.
 6. **Exact paper reproduction:** the available abstract and secondary metadata confirm the three alignment arms but do not fully specify every binning, interpolation and scaling decision. This implementation is transparent and reproducible, but should not be called an exact Zhao et al. reproduction.
-7. **No G2 promotion:** historical AC-20 scores, frozen thresholds, the G2 owner verdict and the G3 prohibition remain unchanged. The new benchmark requires a separately registered evaluation and owner review.
+7. **SAR scope:** Sentinel-1 GRD/RTC is not yet used by these optical A1/A2 arms. It remains a separate future modality; no SAR fusion claim is made here.
+8. **No G2 promotion:** historical AC-20 scores, frozen thresholds, the G2 owner verdict and the G3 prohibition remain unchanged. The new benchmark requires a separately registered evaluation and owner review.
 
 ## 4. Local outputs
 
@@ -105,7 +108,7 @@ This verifies code contracts on synthetic fixtures only. It does **not** validat
 - Execute the integrated pipeline on the actual 996-scene MPC archive and inspect the pixel-cube, cadence, WISE-anchor and per-arm coverage reports.
 - Validate the WISE-style smoother and event thresholds on representative KSC pixel trajectories; document where it fails.
 - Verify Stage-1 temperature units, 9 °C base-temperature suitability and AGDD coverage/rebasing.
-- Audit per-field S30-to-L30 calibration support, coefficients, RMSE and fallback frequency on the real archive; the synthetic tests do not establish that each KSC field has enough overlap.
+- Audit per-field S30-to-L30 calibration support, coefficients, RMSE and fallback frequency on the real archive, including seasonal residuals; the synthetic tests do not establish that each KSC field has enough overlap.
 - Confirm the one-cycle-per-calendar-year assumption or implement explicit multiple-cycle support.
 - Register a new A1/A2-vs-M0 benchmark before comparing scores or changing any scientific verdict.
 

@@ -91,8 +91,10 @@ python scratch/local_tools/run_local_pipeline.py \
   --out-dir scratch/results/local_run \
   --expected-fields 32 \
   --a2-test-year 2025 \
-  --a2-anchor-mode online_trailing  # optional; default is retrospective_wise
+  --a2-anchor-mode retrospective_wise
 ```
+
+To test the separate past-only extension, repeat with `--a2-anchor-mode online_trailing` and a different `--out-dir` so the two anchor modes do not overwrite each other's artifacts.
 
 The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_coverage`, `pixel_a2_archive_acceptance`, `pixel_a2_agdd_fits`, per-year anchor/event coverage, multi-event pixel counts, finite score coverage, `pixel_a2_review.md` and the A2 manifest. The review report is diagnostic only and never promotes a run to pass. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
 

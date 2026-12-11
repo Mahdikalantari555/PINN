@@ -144,7 +144,9 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
     score_coverage={}
     for arm in ("doy","dae","agdd"):
         finite=np.isfinite(out[f"score_{arm}"])
-        score_coverage[arm]={"pixels":int(np.any(finite,axis=0).sum()),
+        score_pixels=int(np.any(finite,axis=0).sum())
+        score_coverage[arm]={"pixels":score_pixels,"total_pixels":int(n_pixels),
+                             "pixel_fraction":float(score_pixels/max(1,n_pixels)),
                              "pixel_dates":int(finite.sum()),
                              "heldout_dates":int(np.any(finite,axis=1).sum())}
     return {"pixel_rc":pixel_rc,"dates":dates,**out,
@@ -229,7 +231,14 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
                               "training_years":result["training_years"],"test_year":result["test_year"],
                               "anchor_semantics":"WISE-style green-up proxy; not verified emergence"})
     n_agdd_scored=sum(x["score_coverage"]["agdd"]["pixels"] for x in summaries)
-    manifest={"status":"success" if n_agdd_scored>0 else "blocked_no_finite_agdd_scores",
+    n_agdd_total=sum(x["score_coverage"]["agdd"]["total_pixels"] for x in summaries)
+    n_fields_scored=sum(x["score_coverage"]["agdd"]["pixels"]>0 for x in summaries)
+    manifest={"status":"finite_scores_present_review_required" if n_agdd_scored>0 else "blocked_no_finite_agdd_scores",
+              "coverage":{"fields_with_agdd_scores":int(n_fields_scored),"total_fields":len(summaries),
+                          "field_fraction":float(n_fields_scored/max(1,len(summaries))),
+                          "agdd_scored_pixels":int(n_agdd_scored),"total_pixels":int(n_agdd_total),
+                          "pixel_fraction":float(n_agdd_scored/max(1,n_agdd_total))},
+              "archive_acceptance":"NOT_EVALUATED: coverage and anchor quality thresholds require real-archive review",
               "test_year":int(test_year),"fields":summaries,"provenance":provenance,
               "alignments":{"doy":"multi-year DOY raw residual z-score (primary)",
                             "dae":"multi-year DAE raw residual z-score (primary); OU innovation (extension)",

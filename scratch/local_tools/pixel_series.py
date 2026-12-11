@@ -62,9 +62,9 @@ def extract_field_pixel_cube(z, geometry, *, erode_m=60.0, min_valid_observation
     for sensor,(data,fmask,sd,ri,ni) in sensor_records.items():
         for ti,day in enumerate(sd):
             di=date_index[day]
-            red=np.asarray(data[ti,ri,rr,cc],dtype=np.float32)*reflectance_scale
-            nir=np.asarray(data[ti,ni,rr,cc],dtype=np.float32)*reflectance_scale
-            qa=np.asarray(fmask[ti,rr,cc])
+            red=np.asarray(data[ti,ri,:,:],dtype=np.float32)[rr,cc]*reflectance_scale
+            nir=np.asarray(data[ti,ni,:,:],dtype=np.float32)[rr,cc]*reflectance_scale
+            qa=np.asarray(fmask[ti,:,:])[rr,cc]
             valid=(~qa_invalid(qa,include_water=True)&np.isfinite(red)&np.isfinite(nir)&
                    (red>0)&(nir>0)&(red<2)&(nir<2))
             if not valid.any(): continue

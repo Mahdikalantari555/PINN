@@ -234,3 +234,5 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Add HLS L30/S30 Zarr group extractor with QA/ROI masks, per-pixel spectral indices, same-day sensor fusion and strict scaled-reflectance input contract; CI run 48880666857 passed 26 tests and static audit found 0 findings across 9 files.
 
 - [x] Add Sentinel-1 RTC VV/VH linear Gamma-nought array adapter with explicit units/scale/offset/NoData, quality mask and dB/ratio features; same-grid integration test added.
+
+- [x] Final CPGNet HLS/S1 adapter CI: run 48881040364 passed 30 tests; static audit 0 findings across 10 Python files; CPU smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.294 s.

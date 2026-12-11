@@ -88,10 +88,12 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
     anchors={y:np.full(ndvi.shape[1],np.datetime64("NaT","D"),dtype="datetime64[D]") for y in years}
     anchor_meta={y:[None]*ndvi.shape[1] for y in years}
     event_counts={y:0 for y in years}; multi_event_pixels={y:0 for y in years}
+    candidate_events={y:[[] for _ in range(ndvi.shape[1])] for y in years}
     for year in years:
         idx=np.flatnonzero(_year_of(dates)==year)
         if len(idx)<4: continue
         result=detect_greenups_matrix(dates[idx],ndvi[idx,:])
+        candidate_events[year]=result["events_by_pixel"]
         event_counts[year]=int(sum(len(events) for events in result["events_by_pixel"]))
         multi_event_pixels[year]=int(sum(len(events)>1 for events in result["events_by_pixel"]))
         for px,events in enumerate(result["events_by_pixel"]):
@@ -149,7 +151,7 @@ def process_field(cube_path,tensor_arrays,field_id,*,test_year=2025,
             "fit_counts":fit_counts,"anchor_counts":anchor_counts,"event_counts":event_counts,
             "multi_event_pixels":multi_event_pixels,
             "score_coverage":score_coverage,"skipped":skipped,
-            "anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
+            "candidate_events":candidate_events,"anchors":{y:[None if np.isnat(a) else str(a) for a in anchors[y]] for y in years},
             "anchor_metadata":anchor_meta,"training_years":train,"test_year":test}
 
 
@@ -212,6 +214,7 @@ def run(pixel_dir,tensor_path,out_dir,*,test_year=2025,fields=None,min_observati
             diagnostic_path=out/f"field_{fid}_a2_diagnostics.json"
             diagnostic_path.write_text(json.dumps({
                 "anchors":result["anchors"],"anchor_metadata":result["anchor_metadata"],
+                "candidate_events":result["candidate_events"],
                 "fit_counts":result["fit_counts"],"anchor_counts":result["anchor_counts"],
                 "event_counts":result["event_counts"],"multi_event_pixels":result["multi_event_pixels"],
                 "score_coverage":result["score_coverage"],

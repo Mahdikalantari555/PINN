@@ -53,3 +53,28 @@ def test_main_rejects_nonpositive_expected_field_count(tmp_path, capsys):
     captured = capsys.readouterr()
     assert code == 2
     assert "EXPECTED_FIELDS_INVALID" in captured.err
+
+
+
+def test_report_destination_must_be_outside_input_roots(tmp_path):
+    source = tmp_path / "archive"
+    source.mkdir()
+    with pytest.raises(ValueError, match="REPORT_PATH_OVERLAPS_INPUT"):
+        preflight._validate_report_destination(source / "report.json", (source,))
+
+
+def test_blocked_preflight_writes_machine_readable_report(tmp_path, capsys):
+    report = tmp_path / "reports" / "preflight.json"
+    code = preflight.main([
+        "--archive", str(tmp_path / "archive"),
+        "--zarr", str(tmp_path / "zarr"),
+        "--roi", str(tmp_path / "farms.geojson"),
+        "--weather-dir", str(tmp_path / "weather"),
+        "--report", str(report),
+    ])
+    captured = capsys.readouterr()
+    assert code == 2
+    assert "preflight_blocked" in captured.err
+    payload = __import__("json").loads(report.read_text(encoding="utf-8"))
+    assert payload["status"] == "preflight_blocked"
+    assert payload["error"]["message"].startswith("INPUT_MISSING")

@@ -442,3 +442,14 @@ The Zarr's recorded attributes contain only `_ARRAY_DIMENSIONS`; they do not car
 **Verification:** GitHub Actions run [48719239265](https://github.com/Mahdikalantari555/PINN/actions/runs/48719239265), commit `6965e8c7008d9c9066570c1708f354248f27dbcf`, success. Synthetic PIML: 112 passed / 2 skipped; Stage-0: 25 passed / 1 skipped; Stage-1 + diagnostic contracts: 30 passed. Total: **167 passed, 3 skipped**.
 
 **Boundary:** this proves software contracts against synthetic/mock inputs only. It does not prove that the local MPC archive has the expected grid, that all 996 scenes pass Stage-0, or that PISSM-Full is scientifically valid. G2 remains NOT PASSED; the authorized research fallback remains DOY/AGDD + OU → A2, with L2 claim ceiling and G3 forbidden.
+
+
+## 20. A2 comparator audit (2026-12-11)
+
+The D7/D8 harness previously labelled its comparator "stage-aligned A2", but its actual formula
+was only a pre-onset magnitude z-score. The registered A2 in Research/06 §8/§15 is a multi-year
+AGDD/DAE-aligned empirical expected-growth baseline with pixel-level residuals; the harness
+contains no such fit and no OU residual model. Code and generated reports now label the existing
+comparator accurately and emit an explicit `NOT_IMPLEMENTED` status. This is a nomenclature and
+evidence-boundary correction; it does not change model scores, frozen thresholds, or the owner
+verdict. A protocol-compliant A2 implementation and new benchmark registration remain open.

@@ -13,6 +13,9 @@ no stress claim. ``s_prior`` is NaN until a soil-water balance is fitted.
 Known deviations from the OpenSpec design (owner decisions 2026-12-07, Research/22_):
 - previous-runs coverage starts at the **verified first non-null timestamp** (2025-10-01T00:00),
   not the declared 2024-03-01; earlier dates are `absent`, never true_forecast_risk.
+- previous-runs leading edges are **per lead**: a longer lead has no valid time before its
+  own first date (Research/22_ §3: day-1 is complete, day-7 shorter), so those cells stay
+  `absent` (NaN). Missing values after a lead's first valid day still abort.
 - causal humidity/VPD is **absent** (archive fetch has no humidity variable); only
   forecast VPD/RH exist, so no causal ``f_W`` is computed.
 """
@@ -172,7 +175,13 @@ def build_daily(rec):
 
 
 def build_forecast(rec):
-    """Daily means per valid date × lead from previous-runs hourly values."""
+    """Daily means per valid date × lead from previous-runs hourly values.
+
+    Longer leads have no valid hourly time early in the covered window (day-1 is
+    complete, day-7 shorter; Research/22_ §3). Those leading-edge cells are left
+    as NaN (genuinely absent), not filled. Once a lead has its first finite day,
+    any later gap aborts so a partial lead is never silently accepted.
+    """
     data = rec["previous_runs_ecmwf_ifs"]["payload"]["hourly"]
     times = np.array([str(t)[:10] for t in data["time"]], dtype="<U10")
     valid_dates = np.unique(times)
@@ -190,12 +199,16 @@ def build_forecast(rec):
                 sel = sel[np.isfinite(sel)]
                 if sel.size:
                     grid[i, j] = float(np.mean(sel))
-            missing = np.argwhere(~np.isfinite(grid[:, j]))
-            if missing.size:
-                first_day = str(valid_dates[int(missing[0, 0])])
+            finite = np.isfinite(grid[:, j])
+            if not finite.any():
+                raise SystemExit(f"[FATAL] forecast variable {key} has no finite value")
+            first = int(np.flatnonzero(finite)[0])
+            gaps = np.flatnonzero(~finite[first:])
+            if gaps.size:
+                first_day = str(valid_dates[first + int(gaps[0])])
                 raise SystemExit(
-                    f"[FATAL] forecast variable {key} has no finite value for "
-                    f"{first_day} (lead {lead})"
+                    f"[FATAL] forecast variable {key} has a gap after its first valid day "
+                    f"at {first_day} (lead {lead})"
                 )
         out[base.replace("2m", "").replace("_", "") or base] = grid
     return out

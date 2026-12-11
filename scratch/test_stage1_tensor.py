@@ -97,6 +97,36 @@ def test_forecast_builder_rejects_all_null_daily_lead():
         st.build_forecast(rec)
 
 
+def test_forecast_builder_allows_per_lead_leading_edge_absence():
+    dates = [f"2025-10-0{d}T00:00" for d in range(1, 8)]
+    hourly = {"time": dates}
+    for base in st.FC_BASE:
+        for lead in range(1, 8):
+            hourly[f"{base}_previous_day{lead}"] = [
+                20.0 + lead if i + 1 >= lead else None for i in range(7)
+            ]
+    rec = {"previous_runs_ecmwf_ifs": {"payload": {"hourly": hourly}}}
+    out = st.build_forecast(rec)
+    grid = out["temperature"]
+    for j in range(7):
+        assert np.isnan(grid[:j, j]).all()      # leading edge is absent, not filled
+        assert np.isfinite(grid[j:, j]).all()    # covered range is complete
+
+
+def test_forecast_builder_rejects_gap_after_first_valid_day():
+    dates = [f"2025-10-0{d}T00:00" for d in range(1, 8)]
+    hourly = {"time": dates}
+    for base in st.FC_BASE:
+        for lead in range(1, 8):
+            vals = [20.0 for _ in range(7)]
+            if lead == 2:
+                vals[1] = None  # gap after the first valid day (index 0)
+            hourly[f"{base}_previous_day{lead}"] = vals
+    rec = {"previous_runs_ecmwf_ifs": {"payload": {"hourly": hourly}}}
+    with pytest.raises(SystemExit, match="gap after its first valid day"):
+        st.build_forecast(rec)
+
+
 def test_observation_valid_fraction_is_bounded():
     row = {"date": "2020-01-05", "sensor": "L30", "SAVI": 0.4,
            "EVI2": 0.5, "NDMI": 0.2, "valid_frac": 1.2,

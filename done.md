@@ -218,3 +218,7 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Add CPU tests and synthetic comparison harness; local verification in the implementation container: 17 passed, compileall passed, CPU smoke benchmark finite.
 - [x] Record five-seed exploratory comparison and scientific limitations in `Research/44_CPGNet_Implementation_Report.md`.
 - **Not completed:** MPC archive adapter, real archive execution, physics-kernel approval, uncertainty/parameter recovery, cross-crop validation. No real-data or stress-accuracy claim is supported.
+
+- [x] Add C1–C5 runtime physics-contract tests and prequential current-observation non-leakage tests; local suite now 19 passed.
+- [x] Add CPGNet component table, process equation/units, data flow and open defect register to ARCHITECTURE.md.
+- [x] Expand RUE/APAR registry with inspected FAO WaPOR, NASA MOD17 ATBD and independent RSE review evidence; explicitly retain unapproved status.

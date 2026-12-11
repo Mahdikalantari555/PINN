@@ -117,6 +117,8 @@ def run_pipeline(archive, zarr, roi, weather_dir, out_dir, expected_fields=32, e
         "pixel_a2_manifest": str(a2_dir / "pixel_a2_manifest.json"),
         "pixel_a2_status": a2_status,
         "pixel_a2_agdd_fits": sum(x["fit_counts"]["agdd"] for x in a2_manifest["fields"]),
+        "pixel_a2_anchor_counts": {str(x["field"]): x.get("anchor_counts", {}) for x in a2_manifest["fields"]},
+        "pixel_a2_event_counts": {str(x["field"]): x.get("event_counts", {}) for x in a2_manifest["fields"]},
         "timeseries_csv": str(csv_path), "timeseries_sha256": provenance["csv_sha256"],
         "tensor": str(tensor_path), "tensor_sha256": manifest["output_sha256"],
         "tensor_manifest": str(tensor_dir / "tensor_manifest.json"),

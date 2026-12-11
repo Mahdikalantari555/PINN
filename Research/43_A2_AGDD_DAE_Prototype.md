@@ -23,7 +23,7 @@ The article's abstract and institutional metadata confirm these three arms and t
 - Fmask fill, cloud, cloud-adjacent, shadow, snow and water pixels are excluded.
 - Same-day L30/S30 observations are averaged only over valid per-pixel sensor observations.
 - Field geometry, erosion, audited grid, CRS and affine are reused from the existing local-tools contract.
-- Each field cube and manifest are hash-recorded. The manifest also reports merged optical revisit-gap statistics and per-pixel valid-observation coverage. Reflectance scale is explicit (default 1.0, matching the existing field-series implementation); values outside the physical reflectance range are rejected rather than silently rescaled.
+- Each field cube and manifest are hash-recorded. The manifest also reports merged optical revisit-gap statistics and per-pixel valid-observation coverage. Stage-0 confirms that Zarr values are already stored as DN × 1e-4 (physical reflectance); therefore the default reflectance scale is 1.0. Applying 1e-4 again would be incorrect. Values outside the physical reflectance range are rejected rather than silently rescaled.
 
 ### Emergence/green-up candidate
 

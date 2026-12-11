@@ -16,7 +16,7 @@
 - [ ] Expand event catalogue (cutting, harvest, dormancy, evergreen/weak seasonality) and test event-vs-anomaly separation.
 
 ## M3 — Model core
-- [x] Sensor-aware masked encoder and interval-aware GRU transition.\n- [x] Array-level HLS/S1 chunk adapter with same-day fusion semantics and single application of interval forcing.
+- [x] Sensor-aware masked encoder and interval-aware GRU transition.\n- [x] Read-only HLS L30/S30 Zarr group extractor with QA masks, ROI pixel chunk selection and same-day fusion.\n- [x] Array-level HLS/S1 chunk adapter with same-day fusion semantics and single application of interval forcing.
 - [x] Latent state proxies, phenology head and anomaly ranking output.
 - [x] Candidate differentiable process kernel with explicit units and no silent physical defaults.
 - [x] Data-only and cycle-free / cycle-aware / cycle-dependent comparator modes.
@@ -30,7 +30,7 @@
 - [ ] Compare against existing A1/A2 baselines under a shared split protocol.
 
 ## M5 — MPC archive adapter and evaluation
-- [ ] Implement read-only adapter for local HLS L30/S30, Sentinel-1 RTC, ROI and weather contracts.
+- [ ] Add path/ROI orchestration, Stage-1 weather manifest loader and Sentinel-1 RTC file reader; run the full read-only adapter on the owner's actual archive.
 - [ ] Verify units, quality masks, time alignment and missing modality handling on real archive.
 - [ ] Keep 2025 sealed; fit all preprocessing and thresholds on training/validation years only.
 - [ ] Run diagnostic evaluation after explicit G1 authorization.

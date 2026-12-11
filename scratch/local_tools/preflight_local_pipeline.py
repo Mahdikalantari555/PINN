@@ -1,0 +1,164 @@
+#!/usr/bin/env python
+"""Read-only preflight for the MPC local A1/A2 pipeline."""
+from __future__ import annotations
+
+import argparse
+import importlib.metadata
+import json
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+
+PRODUCTS = ("L30", "S30", "S1")
+WEATHER_PASSES = ("archive_era5", "archive_era5_land", "archive_ecmwf_ifs", "previous_runs_ecmwf_ifs")
+
+
+def _version(package):
+    try:
+        return importlib.metadata.version(package)
+    except importlib.metadata.PackageNotFoundError:
+        return None
+
+
+def _scene_inventory(root):
+    result = {}
+    for product in PRODUCTS:
+        folder = root / product
+        if not folder.is_dir():
+            raise ValueError(f"ARCHIVE_PRODUCT_MISSING: required directory not found: {folder}")
+        scenes = sorted(p for p in folder.iterdir() if p.is_dir())
+        dates = []
+        for scene in scenes:
+            token = scene.name[:10]
+            try:
+                datetime.strptime(token, "%Y-%m-%d")
+            except ValueError as exc:
+                raise ValueError(f"ARCHIVE_SCENE_DATE_INVALID: {scene.name}") from exc
+            dates.append(token)
+        result[product] = {
+            "scene_count": len(scenes), "date_min": min(dates) if dates else None,
+            "date_max": max(dates) if dates else None, "unique_dates": len(set(dates)),
+        }
+        if not scenes:
+            raise ValueError(f"ARCHIVE_PRODUCT_EMPTY: no scene directories under {folder}")
+    return result
+
+
+def _validate_roi(path, expected_fields):
+    import geopandas as gpd
+    roi = gpd.read_file(path)
+    if roi.empty:
+        raise ValueError("ROI_EMPTY: GeoJSON contains no features")
+    if roi.crs is None:
+        raise ValueError("ROI_CRS_MISSING: ROI has no declared CRS")
+    if "OGC_FID" not in roi.columns:
+        raise ValueError("ROI_FIELD_ID_MISSING: expected OGC_FID column")
+    ids = roi["OGC_FID"]
+    if ids.isna().any() or ids.duplicated().any():
+        raise ValueError("ROI_FIELD_ID_INVALID: OGC_FID contains null or duplicate IDs")
+    if len(roi) != expected_fields:
+        raise ValueError(f"ROI_FIELD_COUNT_MISMATCH: expected {expected_fields}, found {len(roi)}")
+    if roi.geometry.isna().any() or roi.geometry.is_empty.any() or (~roi.geometry.is_valid).any():
+        raise ValueError("ROI_GEOMETRY_INVALID: null, empty or invalid geometry found")
+    return {
+        "feature_count": int(len(roi)), "crs": str(roi.crs),
+        "field_ids": [int(v) for v in ids.tolist()],
+        "geometry_types": sorted({str(v) for v in roi.geometry.geom_type.unique()}),
+    }
+
+
+def run_preflight(archive, zarr_path, roi_path, weather_dir, expected_fields):
+    from local_tools.common import open_zarr, validate_zarr_grid, sha256_file, git_sha
+    from local_tools.stage1_tensor import verify_fetch_manifests
+    from local_tools.run_local_pipeline import validate_stage0_report
+    from synthetic_piml_lab.stage0_pixel_audit import audit
+
+    for label, path in (("archive", archive), ("zarr", zarr_path), ("ROI", roi_path), ("weather", weather_dir)):
+        if not path.exists():
+            raise FileNotFoundError(f"INPUT_MISSING: {label}: {path}")
+    if not archive.is_dir() or not zarr_path.is_dir() or not weather_dir.is_dir():
+        raise ValueError("INPUT_TYPE_INVALID: archive, Zarr and weather must be directories")
+    if not roi_path.is_file():
+        raise ValueError(f"ROI_FILE_MISSING: {roi_path}")
+
+    inventory = _scene_inventory(archive)
+    roi_info = _validate_roi(roi_path, expected_fields)
+    z = open_zarr(zarr_path)
+    grid_shape = validate_zarr_grid(z)
+    zarr_info = {}
+    for sensor in ("L30", "S30"):
+        group = z[sensor]
+        for key in ("data", "fmask", "time"):
+            if key not in group:
+                raise ValueError(f"ZARR_ARRAY_MISSING: {sensor}/{key}")
+        zarr_info[sensor] = {
+            "data_shape": list(group["data"].shape), "fmask_shape": list(group["fmask"].shape),
+            "time_count": int(len(group["time"])), "date_min": str(group["time"][0]),
+            "date_max": str(group["time"][-1]),
+        }
+
+    stage0 = audit(archive, zarr_path)
+    validate_stage0_report(stage0)
+    weather = verify_fetch_manifests(weather_dir, expected_fields=expected_fields)
+    if set(weather) != set(roi_info["field_ids"]):
+        raise ValueError("WEATHER_ROI_FIELD_MISMATCH: weather and ROI field IDs differ")
+
+    return {
+        "status": "preflight_passed", "read_only": True,
+        "created_utc": datetime.now(timezone.utc).isoformat(), "git_sha": git_sha(),
+        "python": sys.version,
+        "packages": {name: _version(name) for name in
+                     ("numpy", "zarr", "rasterio", "geopandas", "shapely", "pandas", "scipy")},
+        "inputs": {
+            "archive": str(archive.resolve()), "zarr": str(zarr_path.resolve()),
+            "roi": str(roi_path.resolve()), "roi_sha256": sha256_file(roi_path),
+            "weather_dir": str(weather_dir.resolve()),
+            "weather_manifest_sha256": {
+                name: sha256_file(weather_dir / f"{name}_batch_manifest.json") for name in WEATHER_PASSES
+            },
+        },
+        "expected_fields": expected_fields, "roi": roi_info, "archive": inventory,
+        "zarr": {"grid_shape": list(grid_shape), "sensors": zarr_info},
+        "stage0": {
+            "read_only": stage0.get("read_only"), "products": stage0.get("products", {}),
+            "zarr_verbatim_check": stage0.get("zarr_verbatim_check", {}),
+        },
+        "stage1_fields_verified": len(weather),
+        "warnings": [
+            "Preflight success is an input-contract result, not A2 scientific acceptance.",
+            "WISE/AGDD anchor and held-out score coverage are assessed only after the pipeline run.",
+        ],
+    }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--archive", required=True)
+    parser.add_argument("--zarr", required=True)
+    parser.add_argument("--roi", required=True)
+    parser.add_argument("--weather-dir", required=True)
+    parser.add_argument("--expected-fields", type=int, default=32)
+    parser.add_argument("--report", help="Optional JSON report path; source inputs remain read-only.")
+    args = parser.parse_args(argv)
+    try:
+        if args.expected_fields < 1:
+            raise ValueError("EXPECTED_FIELDS_INVALID: must be >= 1")
+        result = run_preflight(
+            Path(args.archive).expanduser().resolve(), Path(args.zarr).expanduser().resolve(),
+            Path(args.roi).expanduser().resolve(), Path(args.weather_dir).expanduser().resolve(),
+            args.expected_fields,
+        )
+        payload = json.dumps(result, indent=2, ensure_ascii=False, default=str)
+        if args.report:
+            report = Path(args.report).expanduser().resolve()
+            report.parent.mkdir(parents=True, exist_ok=True)
+            report.write_text(payload + "\n", encoding="utf-8")
+        print(payload)
+        return 0
+    except Exception as exc:
+        print(f"[PREFLIGHT_BLOCKED] {type(exc).__name__}: {exc}", file=sys.stderr)
+        return 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

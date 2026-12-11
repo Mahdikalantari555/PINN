@@ -75,5 +75,8 @@ def test_stage0_gate_rejects_missing_zarr_comparison():
     import pytest
     with pytest.raises(RuntimeError, match="lacks the requested Zarr/source comparison"):
         runner.validate_stage0_report({"products": {
-            p: {"n_scene_dirs": 1, "grid_contract": {}} for p in ("L30", "S30", "S1")
+            p: {"n_scene_dirs": 1, "grid_contract": {},
+                **({"radiometry_metadata": {"n_scenes_with_complete_measure_and_scale": 1},
+                    "orbit_pass": {"ascending_rel1": 1}} if p == "S1" else {})}
+            for p in ("L30", "S30", "S1")
         }})

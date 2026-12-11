@@ -217,3 +217,95 @@ def detect_greenups_matrix(dates, ndvi_matrix, **kwargs):
             last=green
         results.append(events)
     return {"events_by_pixel":results,"dates":day,"vi":vi,"macd":macd,"macd_div":div}
+
+
+
+def _local_poly_trailing_daily_matrix(dates, values, *, max_window_days=45,
+                                      min_samples=4, degree=2):
+    """Past-only local-polynomial reconstruction for online green-up detection."""
+    dates=np.asarray(dates,dtype="datetime64[D]")
+    y=np.asarray(values,float)
+    if dates.ndim!=1 or y.ndim!=2 or y.shape[0]!=len(dates):
+        raise ValueError("online WISE expects dates[n_obs] and values[n_obs,n_pixels]")
+    if len(dates)<min_samples or np.isnat(dates).any() or np.isinf(y).any():
+        raise ValueError("online WISE dates or observations are invalid")
+    if max_window_days<1 or min_samples<4:
+        raise ValueError("online WISE window must be positive and minimum samples at least four")
+    order=np.argsort(dates); dates=dates[order]; y=y[order]
+    day=(dates-dates[0]).astype(int)
+    if np.any(np.diff(day)<=0): raise ValueError("online WISE dates must be unique")
+    target=np.arange(day[0],day[-1]+1)
+    nobs,npx=y.shape
+    out=np.full((len(target),npx),np.nan)
+    finite=np.isfinite(y)
+    eye=np.eye(degree+1)
+    for k,t in enumerate(target):
+        lag=t-day
+        selected=finite&(lag[:,None]>=0)&(lag[:,None]<=max_window_days)
+        eligible=selected.sum(axis=0)>=min_samples
+        if not eligible.any(): continue
+        selected &= eligible[None,:]
+        x=np.broadcast_to(((day-t)/float(max_window_days))[:,None],(nobs,npx))
+        X=np.stack([x**power for power in range(degree+1)],axis=2)
+        def solve(mask,fit_pixels):
+            w=mask.astype(float)
+            A=np.einsum("mpi,mpj,mp->pij",X,X,w,optimize=True)
+            b=np.einsum("mpi,mp->pi",X,w*np.nan_to_num(y),optimize=True)
+            A+=1e-10*eye[None,:,:]
+            coef=np.full((npx,degree+1),np.nan)
+            coef[fit_pixels]=np.linalg.solve(A[fit_pixels],b[fit_pixels,:,None])[:,:,0]
+            return coef
+        coef=solve(selected,eligible)
+        residual=y-np.einsum("mpi,pi->mp",X,np.nan_to_num(coef),optimize=True)
+        residual[~selected]=np.nan
+        count=selected.sum(axis=0)
+        mean=np.nansum(residual,axis=0)/np.maximum(count,1)
+        centered=np.where(selected,residual-mean[None,:],0.0)
+        sd=np.sqrt(np.sum(centered**2,axis=0)/np.maximum(count-1,1))
+        keep=selected&((np.abs(residual-mean[None,:])<=3*np.maximum(sd[None,:],1e-8))|
+                       (sd[None,:]<=1e-8))
+        refit=keep.sum(axis=0)>=min_samples
+        if refit.any(): coef[refit]=solve(keep,refit)[refit]
+        out[k]=coef[:,0]
+    return dates[0]+target.astype("timedelta64[D]"),out
+
+
+def detect_greenups_online_matrix(dates, ndvi_matrix, *, max_window_days=45,
+                                  min_samples=4, macd_threshold=.01,
+                                  macd_div_threshold=0.0, momentum_threshold=.01,
+                                  min_event_separation_days=45):
+    """Past-only green-up candidates; a distinct online extension, not published WISE."""
+    day,vi=_local_poly_trailing_daily_matrix(dates,ndvi_matrix,
+        max_window_days=max_window_days,min_samples=min_samples)
+    macd=_ema_matrix(vi,5)-_ema_matrix(vi,10)
+    div=macd-_ema_matrix(macd,5)
+    results=[]
+    for p in range(vi.shape[1]):
+        m,d,v=macd[:,p],div[:,p],vi[:,p]
+        up=np.flatnonzero((m[1:]>macd_threshold)&(m[:-1]<=macd_threshold))+1
+        dc=np.flatnonzero((d[1:]>macd_div_threshold)&(d[:-1]<=macd_div_threshold))+1
+        events=[]; last=-10**9
+        for confirm in up:
+            if confirm-last<min_event_separation_days: continue
+            candidates=dc[(dc<confirm)&(dc>max(last,0))&
+                          ((confirm-dc)<=max_window_days)]
+            green=None
+            for crossing in candidates:
+                for candidate in range(int(crossing),int(confirm)):
+                    if candidate<7 or not np.isfinite(v[candidate-7:candidate+1]).all():
+                        continue
+                    if v[candidate]>v[candidate-7]:
+                        green=candidate; break
+                if green is not None: break
+            if green is None: continue
+            # Causal momentum uses only the candidate-to-confirmation interval.
+            momentum=float(np.max(np.maximum(m[green:confirm+1],0.0)))
+            if momentum<momentum_threshold: continue
+            events.append({"greenup_date":str(day[green]),"greenup_index":green,
+                "confirmation_date":str(day[confirm]),"momentum":momentum,
+                "anchor_semantics":"causal_trailing_polynomial_greenup_proxy_not_verified_emergence",
+                "anchor_mode":"online_trailing"})
+            last=green
+        results.append(events)
+    return {"events_by_pixel":results,"dates":day,"vi":vi,"macd":macd,
+            "macd_div":div,"status":"ok" if any(results) else "no_supported_greenup"}

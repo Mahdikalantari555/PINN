@@ -129,3 +129,5 @@ Adopted owner preference: use **atomic, logically grouped commits** rather than 
 - Added array-level CPGNet adapter for QA-masked/harmonized HLS and S1 pixel chunks (23 tests and CI pass). It aligns irregular acquisitions, applies APAR/temperature interval forcing once per unique date, and emits masks/sensor IDs. It is not a Zarr/ROI/weather loader and does not derive APAR/fAPAR; actual MPC integration remains open.
 
 - Added read-only HLS L30/S30 Zarr group extractor for per-pixel features, Fmask/ROI masking, same-day fusion and S30 red-edge handling. Actual archive has not been opened; path/ROI orchestration, weather loader and S1 RTC reader remain open.
+
+- Added Sentinel-1 RTC array adapter: VV/VH linear Gamma-nought only, explicit scale/offset/NoData, quality mask, derived dB and ratio features. Requires same-grid input; no local RTC file reader or resampling yet. Local suite is 30 tests; latest CI run pending.

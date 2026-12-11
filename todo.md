@@ -1,9 +1,35 @@
 # TODO — PINN Research Workspace (Future / Open Actions Only)
 
-**Updated:** 2026-12-10
+**Updated:** 2026-12-11
 
-**Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization PENDING). Claim ceiling L2.  
+**Scope:** Research-only (`G0` Spec & Pre-registration APPROVED 2026-12-06; `G1` diagnostic authorization GRANTED 2026-12-07; `G2` owner decision RECORDED 2026-12-08). Claim ceiling L2.  
 **Rule:** Completed tasks move immediately to `done.md` with date and artifact paths (`AGENTS.md`).
+
+## Real MPC A1/A2 Readiness — Active Agent Handoff (2026-12-11)
+
+**OpenSpec:** openspec/changes/real-mpc-readiness/  
+**Branch:** codex/real-data-readiness  
+**Claim boundary:** input/software readiness only; A2/Wise KSC transfer remains unvalidated; L2 ceiling unchanged.
+
+### Completed in this branch
+- [x] Created OpenSpec proposal, design and task ledger for real MPC readiness.
+- [x] Added initial read-only preflight CLI: scratch/local_tools/preflight_local_pipeline.py.
+- [x] Added initial fixture tests: scratch/local_tools/test_preflight_local_pipeline.py.
+- [x] Added test/compile steps and path filters to .github/workflows/synthetic-piml-lab.yml.
+
+### Next agent — continue in this exact order
+1. [ ] Inspect and fix preflight edge cases: verify OGC_FID contract against actual ROI schema; verify weather manifest paths/field IDs; ensure report output cannot be written inside source roots; add atomic report writing.
+2. [ ] Run py_compile and the five new pytest tests locally/CI; repair all failures before proceeding.
+3. [ ] Add preflight tests for valid/invalid ROI, valid/missing weather manifests, Zarr missing arrays/grid mismatch, Stage-0 fail-closed behavior using temporary fixtures/mocks.
+4. [ ] Extend the existing CPU workflow with all new tests; verify workflow YAML and PR path filters.
+5. [ ] Harden run_local_pipeline.py: forbid output path overlap with source roots; define safe rerun/overwrite semantics; atomic summary/manifest writes; ensure stale artifacts cannot survive a failed run and look current.
+6. [ ] Run existing full synthetic/Stage-0/Stage-1 suite and capture exact CI run URL + counts. Do not claim real-data readiness from fixture tests alone.
+7. [ ] Review and update Research/43_A2_AGDD_DAE_Prototype.md with preflight command, environment requirements and acceptance checklist.
+8. [ ] Owner-only: execute preflight on the real MPC archive; fix every blocker; then run retrospective WISE in a fresh output directory and online trailing in a separate directory. Do not fabricate these results or commit private data.
+9. [ ] Review anchor coverage, sensor calibration support, AGDD units/coverage, one-cycle-per-year assumption, finite held-out scores and archive acceptance. Keep scientific verdict NOT_EVALUATED until registered review.
+10. [ ] Update openspec/changes/real-mpc-readiness/tasks.md, todo.md and done.md with verified outcomes. If stopping, leave the exact next action here.
+
+**Known limitation:** the current preflight is an initial implementation, not yet validated. The repository has no access to the owner's local MPC files; a real archive run is an external owner-machine gate.
 
 ---
 

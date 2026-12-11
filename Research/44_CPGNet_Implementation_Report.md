@@ -18,7 +18,7 @@ Status: **model-core and synthetic harness implemented; physical kernel remains 
 
 ## Local verification in the implementation container
 
-- `PYTHONPATH=. pytest -q`: **19 passed**.
+- Local `PYTHONPATH=. pytest -q`: **19 passed**. GitHub Actions run 48879644353 also passed all 19 tests.
 - `python -m cpgnet.benchmark --epochs 3`: finite outputs; loss decreased from 0.3746 to 0.2988 in the recorded run; 6,239 parameters; approximately 0.25 seconds CPU.
 - Five-seed exploratory comparison, 8 epochs per model, seeds 3/7/17/29/41:
 
@@ -66,4 +66,4 @@ Software/synthetic status only. No MPC run, archive acceptance, G2/G3 promotion,
 - Local tests: 19 passed, including C1–C5 runtime-contract coverage.
 - Local static audit replica over cpgnet/*.py: 0 HIGH / 0 MEDIUM findings. The exact repository static audit is configured in GitHub Actions and its CI result remains pending.
 - Independent read-only physics-auditor verdict: **not performed in this environment**. Training remains blocked until this review is completed.
-- The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.
+- GitHub Actions run 48879644353 completed successfully: tests, static audit and synthetic smoke all passed; CI smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.222 s CPU.\n- The physics research-first dossier has been expanded using inspected FAO WaPOR, NASA MOD17 ATBD and Blatchford et al. (2019) sources. The candidate RUE/APAR kernel remains unapproved for MPC training.

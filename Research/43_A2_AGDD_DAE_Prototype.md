@@ -68,6 +68,23 @@ The integrated local pipeline now writes:
 
 The score arrays are pixel-indexed by the stored row/column coordinates and acquisition dates. Pixel cubes, tensor inputs, score arrays and anchor diagnostics are SHA256-checked or recorded in manifests. They are not yet a validated map product.
 
+### Integrated local command
+
+After the Stage-1 daily weather batch manifests have been prepared, the complete read-only runner is:
+
+```bash
+python scratch/local_tools/run_local_pipeline.py \
+  --archive /path/to/mpc_clear_farms_subset_2020_2025 \
+  --zarr /path/to/hls_zarr \
+  --roi /path/to/Farms_subset.geojson \
+  --weather-dir /path/to/weather_stage1 \
+  --out-dir scratch/results/local_run \
+  --expected-fields 32 \
+  --a2-test-year 2025
+```
+
+The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_agdd_fits`, per-year anchor/event coverage and the A2 manifest. A zero-fit run is explicitly blocked, not passed.
+
 ## 5. Synthetic verification
 
 The implementation passed GitHub Actions run [48723608694](https://github.com/Mahdikalantari555/PINN/actions/runs/48723608694), on commit `199883e41441c7b476b63bc76c41353319aba1a6`:

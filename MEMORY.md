@@ -99,3 +99,18 @@
 - Added a fail-closed true-forecast contract: future weather now requires explicit forecast-source metadata and per-day issue-time metadata; unknown-vintage/reanalysis forcing is rejected.
 - Commits: `289d0b6` (skills), `298c47c` (soil-water ordering), `b3d9210` (forecast-vintage guard).
 - Validation status: tests were added but not executed in the owner's geo environment; no GitHub Actions workflow is configured. Do not mark the repair OpenSpec tasks complete or run training until local tests, static physics audit, and independent physics-auditor review pass.
+
+## 2026-12-11 — Git commit and push policy
+
+Adopted owner preference: use **atomic, logically grouped commits** rather than committing every small edit or bundling unrelated work into one oversized commit.
+
+- Group implementation with the tests that validate it when they form one coherent unit.
+- Split independent capabilities, refactors, documentation, and fixes into separate focused commits.
+- Before each commit, inspect the complete diff, check for unrelated/user-owned changes, run relevant tests and checks, and fix regressions.
+- Use Conventional Commits (for example: `feat(physics): add phenology-aware constraints`, `fix(training): prevent temporal leakage`, `test(simulator): add synthetic drought scenarios`).
+- Push after a coherent development batch or milestone; do not push after every tiny edit.
+- Prefer the repository's `main` branch for routine work. Use a separate branch only for sensitive/high-risk work or when explicitly requested.
+- Never force-push, rewrite shared history, or discard user changes without explicit authorization.
+- At session end, report implemented scope, tests and outcomes, commit hashes/messages, push status, and remaining tasks/blockers.
+- Keep unfinished work in `todo.md`; record completed work in `done.md` with date and artifact path.
+

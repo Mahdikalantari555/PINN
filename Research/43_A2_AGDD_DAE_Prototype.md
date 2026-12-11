@@ -46,7 +46,7 @@ The article's abstract and institutional metadata confirm these three arms and t
 
 - `scratch/pixel_a2_pipeline.py` runs A1-DOY, A2-DAE and A2-AGDD for each pixel and writes held-out raw-residual score arrays, separate OU-innovation score arrays, signed residuals and anchor diagnostics.
 - `scratch/local_tools/run_local_pipeline.py` now runs pixel extraction and the pixel-level benchmark after Stage-0/Stage-1 integrity checks.
-- A zero-fit run is reported as `blocked_no_eligible_agdd_pixels`; it is not converted into a pass.
+- A run with no finite held-out AGDD scores is reported as `blocked_no_finite_agdd_scores`; a model fit alone is not treated as successful score coverage.
 
 ## 3. Known scientific and operational limitations
 
@@ -84,11 +84,11 @@ python scratch/local_tools/run_local_pipeline.py \
   --a2-test-year 2025
 ```
 
-The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_agdd_fits`, per-year anchor/event coverage and the A2 manifest. A zero-fit run is explicitly blocked, not passed.
+The runner stops on Stage-0/Stage-1 integrity failures. A successful pipeline exit does not imply a successful A2 benchmark: inspect `pixel_a2_status`, `pixel_a2_agdd_fits`, per-year anchor/event coverage and the A2 manifest. A run with no finite held-out AGDD score coverage is explicitly blocked, not passed. The runner reports fitted pixels, selected anchors, candidate events and finite scored-pixel/date coverage separately.
 
 ## 5. Synthetic verification
 
-The implementation passed GitHub Actions run [48724624167](https://github.com/Mahdikalantari555/PINN/actions/runs/48724624167), on commit `5198e2868cd06e1c294d69a56f6c59a143c7c7a2`:
+The implementation passed GitHub Actions run [48724803787](https://github.com/Mahdikalantari555/PINN/actions/runs/48724803787), on commit `13f0576a4c4018bfb962f1cbf1921f1570bbc123`:
 
 - Stage-1 and diagnostic contracts: 51 passed (including separate raw-residual/OU score checks and a phase-shift-only negative control where DAE/AGDD alignment reduces false alarms relative to DOY).
 - Synthetic PIML lab: 112 passed, 2 skipped.

@@ -82,6 +82,8 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     assert json.loads((out / "stage0_pixel_audit.json").read_text())["mock"] is True
     assert (out / "pixel_series" / "pixel_series_manifest.json").is_file()
     assert (out / "pixel_a2" / "pixel_a2_manifest.json").is_file()
+    assert (out / "pixel_a2_review.md").is_file()
+    assert "diagnostic only" in (out / "pixel_a2_review.md").read_text()
     assert (out / "timeseries" / "run_manifest.json").is_file()
     assert (out / "stage1_tensor" / "tensor.npz").is_file()
     assert json.loads((out / "local_pipeline_summary.json").read_text())["claim_level"].startswith("Stage-0/Stage-1")

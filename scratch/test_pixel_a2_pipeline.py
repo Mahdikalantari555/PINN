@@ -238,3 +238,15 @@ def test_cycle_records_never_absorb_next_calendar_year_observations():
     records=pipeline._records_for_pixel(dates,np.ones(4),evi,anchors,daily_dates,agdd,
                                         min_observations=2)
     assert records["dae"]["2025"]["dates"].max()==np.datetime64("2025-12-20")
+
+
+
+def test_anchor_config_is_explicit_and_distinguishes_online_from_retrospective():
+    retrospective=pipeline._anchor_config("retrospective_wise")
+    online=pipeline._anchor_config("online_trailing")
+    assert retrospective["max_window_days"]==45
+    assert retrospective["event_selection"]=="maximum_momentum_per_calendar_year"
+    assert retrospective["a2_score_start"]=="greenup_candidate_date"
+    assert online["event_selection"]=="first_confirmed_event_per_calendar_year"
+    assert online["a2_score_start"]=="confirmation_date"
+    assert online["smoother"]=="past_only_trailing_local_polynomial"

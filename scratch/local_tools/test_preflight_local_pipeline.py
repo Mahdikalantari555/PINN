@@ -150,7 +150,7 @@ def _mock_preflight_inputs(tmp_path, monkeypatch, weather_field=184):
     monkeypatch.setattr(common, "open_zarr", lambda path: zarr)
     monkeypatch.setattr(common, "validate_zarr_grid", lambda group: (100, 164))
     monkeypatch.setattr(preflight, "_validate_roi", lambda path, expected: {
-        "feature_count": 1, "crs": "EPSG:4326", "field_ids": [184], "geometry_types": ["Polygon"],
+        "feature_count": 1, "crs": "EPSG:4326", "field_ids": [184], "geometry_types": ["Polygon"], "field_area_m2": [250000.0],
     })
     monkeypatch.setattr(stage1_tensor, "verify_fetch_manifests", lambda *a, **k: {weather_field: {}})
     monkeypatch.setattr(stage0_pixel_audit, "audit", lambda *a, **k: _valid_stage0_report())
@@ -213,6 +213,9 @@ class _Geometry:
     @property
     def is_valid(self):
         return _Mask([self._valid])
+    @property
+    def area(self):
+        return _Series([250000.0])
 
 
 class _GeoFrame:
@@ -225,6 +228,9 @@ class _GeoFrame:
         self.crs = crs
     def __len__(self):
         return len(self.OGC_FID.values)
+    def to_crs(self, crs):
+        self.crs = crs
+        return self
     def __setitem__(self, key, value):
         setattr(self, key, value)
     def __getitem__(self, key):

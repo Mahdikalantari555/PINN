@@ -153,3 +153,22 @@ def test_atomic_write_text_replaces_file_without_leaving_temp_artifacts(tmp_path
     assert target.read_text(encoding="utf-8") == '{"status":"second"}\n'
     assert list(target.parent.glob("*.tmp")) == []
     assert list(target.parent.glob(".*.tmp")) == []
+
+
+
+def test_runner_refuses_nonempty_output_directory_to_prevent_stale_artifacts(tmp_path):
+    archive, zarr, roi, weather, out = [
+        tmp_path / name for name in ("archive", "zarr", "roi.geojson", "weather", "out")
+    ]
+    archive.mkdir()
+    zarr.mkdir()
+    roi.write_text("{}", encoding="utf-8")
+    weather.mkdir()
+    out.mkdir()
+    sentinel = out / "old-run.txt"
+    sentinel.write_text("stale", encoding="utf-8")
+    import pytest
+    with pytest.raises(FileExistsError, match="Use a fresh --out-dir"):
+        runner.run_pipeline(archive, zarr, roi, weather, out, expected_fields=1)
+    assert sentinel.read_text(encoding="utf-8") == "stale"
+    assert not (out / "stage0_pixel_audit.json").exists()

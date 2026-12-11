@@ -95,4 +95,4 @@ def test_runner_enforces_stage0_gate_before_extraction(tmp_path, monkeypatch):
                         lambda argv: pytest.fail("field extraction ran despite invalid Stage-0 report"))
     with pytest.raises(RuntimeError, match="did not audit any L30 scenes"):
         runner.run_pipeline(archive, zarr, roi, weather, tmp_path / "out", expected_fields=1)
-    assert not (tmp_path / "out" / "stage0_pixel_audit.json").exists()
+    assert (tmp_path / "out" / "stage0_pixel_audit.json").is_file()

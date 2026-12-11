@@ -6,7 +6,8 @@ def test_review_report_summarizes_calibration_coverage_and_flags():
         "cadence":{"median_revisit_days":7.0},
         "sensor_harmonization":{"s30_enabled":False,"fits":{
             "red":{"status":"insufficient_dates","n_pairs":100},
-            "nir":{"status":"insufficient_dates","n_pairs":100}}}}]}
+            "nir":{"status":"insufficient_dates","n_pairs":100}},
+            "seasonal_residuals_by_year":{"red":{"2024":{"n_pairs":80,"rmse":.07}}}}}]}
     a2={"status":"finite_scores_present_review_required","archive_acceptance":"NOT_EVALUATED",
         "test_year":2025,"temporal_mode":"past_only_trailing_polynomial_anchor",
         "coverage":{"fields_with_agdd_scores":1,"total_fields":1,
@@ -18,6 +19,7 @@ def test_review_report_summarizes_calibration_coverage_and_flags():
     assert "S30" in report and "insufficient_dates" in report
     assert "120 / 200" in report
     assert "multiple green-up events" in report
+    assert "seasonal residual RMSE exceeds 0.05" in report
     assert "No G2 verdict" in report
 
 

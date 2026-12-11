@@ -17,8 +17,20 @@ def test_mocked_local_pipeline_runs_all_stages_and_verifies_outputs(tmp_path, mo
     for name in stage1_tensor.PASSES:
         (weather / f"{name}_batch_manifest.json").write_text("{}")
 
+    valid_report = {
+        "read_only": True, "mock": True,
+        "products": {p: {"n_scene_dirs": 1, "grid_contract": {
+            "n_scene_band_grid_mismatches": 0, "n_scene_band_crs_mismatches": 0
+        }} for p in ("L30", "S30", "S1")},
+        "zarr_verbatim_check": {g: {
+            "n_time_slices": 1, "n_compared": 1, "n_missing_or_ambiguous_source": 0,
+            "checks": [{"date": "2020-01-01", "bands": [
+                {"band": "red", "status": "compared", "n_total_px": 4}
+            ]}]
+        } for g in ("L30", "S30")}
+    }
     monkeypatch.setattr("synthetic_piml_lab.stage0_pixel_audit.audit",
-                        lambda a, z: {"read_only": True, "mock": True})
+                        lambda a, z: valid_report)
 
     def fake_timeseries(argv):
         out_dir = Path(argv[argv.index("--out-dir") + 1])
@@ -55,3 +67,10 @@ def test_runner_fails_before_work_when_weather_manifests_missing(tmp_path):
     import pytest
     with pytest.raises(FileNotFoundError, match="Missing weather batch manifests"):
         runner.run_pipeline(archive, zarr, roi, weather, tmp_path / "out", expected_fields=1)
+
+def test_stage0_gate_rejects_missing_zarr_comparison():
+    import pytest
+    with pytest.raises(RuntimeError, match="lacks the requested Zarr/source comparison"):
+        runner.validate_stage0_report({"products": {
+            p: {"n_scene_dirs": 1, "grid_contract": {}} for p in ("L30", "S30", "S1")
+        }})

@@ -16,6 +16,8 @@ from pathlib import Path
 import numpy as np
 from pyproj import Transformer
 from scipy.spatial.distance import cdist
+from shapely.geometry import shape
+from shapely.ops import transform as transform_geometry
 
 ROI = Path("/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson")
 SEED = 2026
@@ -41,12 +43,26 @@ def main() -> int:
     raw = args.roi.read_bytes()
     doc = json.loads(raw)
     transformer = Transformer.from_crs("EPSG:4979", "EPSG:32639", always_xy=True)
-    fids, xy = [], []
+    fids, xy, polygons = [], [], {}
     for feature in doc["features"]:
-        ring = np.asarray(feature["geometry"]["coordinates"][0], dtype=float)
-        x, y = transformer.transform(float(ring[:, 0].mean()), float(ring[:, 1].mean()))
-        fids.append(int(feature["properties"]["OGC_FID"]))
-        xy.append([x, y])
+        properties = feature.get("properties") or {}
+        if "OGC_FID" not in properties or not feature.get("geometry"):
+            raise ValueError("Every feature must contain OGC_FID and polygon geometry")
+        fid = int(properties["OGC_FID"])
+        if fid in polygons:
+            raise ValueError(f"Duplicate OGC_FID: {fid}")
+        geom = shape(feature["geometry"])
+        if geom.geom_type not in {"Polygon", "MultiPolygon"}:
+            raise ValueError(f"Farm {fid}: expected Polygon/MultiPolygon")
+        if geom.is_empty or not geom.is_valid:
+            raise ValueError(f"Farm {fid}: invalid polygon geometry")
+        projected = transform_geometry(transformer.transform, geom)
+        if projected.is_empty or not projected.is_valid:
+            raise ValueError(f"Farm {fid}: invalid projected polygon geometry")
+        polygons[fid] = projected
+        centroid = projected.centroid
+        fids.append(fid)
+        xy.append([float(centroid.x), float(centroid.y)])
     fids = np.asarray(fids)
     xy = np.asarray(xy)
     groups = {name: sorted(BLOCK_ASSIGNMENT[block]) for name, block in PARTITIONS.items()}
@@ -54,12 +70,22 @@ def main() -> int:
     assigned = sorted(i for ids in groups.values() for i in ids)
     if assigned != all_ids:
         raise SystemExit("[proposal] block assignment does not cover the 32 farms exactly")
-    distances = {}
+    centroid_distances, polygon_distances, polygon_pairs = {}, {}, {}
     names = sorted(PARTITIONS)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
-            sub = cdist(xy[np.isin(fids, groups[a])], xy[np.isin(fids, groups[b])])
-            distances[f"{a}_to_{b}"] = round(float(sub.min()), 1)
+            ids_a, ids_b = groups[a], groups[b]
+            sub = cdist(xy[np.isin(fids, ids_a)], xy[np.isin(fids, ids_b)])
+            key = f"{a}_to_{b}"
+            centroid_distances[key] = round(float(sub.min()), 2)
+            candidates = [(float(polygons[fa].distance(polygons[fb])), fa, fb)
+                          for fa in ids_a for fb in ids_b]
+            distance, fa, fb = min(candidates)
+            polygon_distances[key] = round(distance, 2)
+            polygon_pairs[key] = [fa, fb]
+    embargo_m = 250.0
+    violations = {key: {"distance_m": value, "farm_ids": polygon_pairs[key]}
+                  for key, value in polygon_distances.items() if value + 1e-6 < embargo_m}
     nn = cdist(xy, xy)
     np.fill_diagonal(nn, np.inf)
     proposal = {
@@ -76,13 +102,17 @@ def main() -> int:
                      "y": round(float(np.ptp(xy[:, 1])), 1)},
         "nearest_neighbour_m": {"min": round(float(nn.min(axis=1).min()), 1),
                                 "median": round(float(np.median(nn.min(axis=1))), 1)},
-        "min_inter_block_centroid_distance_m": min(distances.values()),
-        "pairwise_min_distance_m": distances,
-        "embargo_m": 250,
-        "embargo_rationale": ("Just below the 262 m minimum inter-farm centroid distance; "
-                              "no two farms from different partitions are closer than the embargo. "
-                              "Limitation: ERA5-Land cells are ~9 km, so all 32 farms share forcing; "
-                              "this block design cannot remove weather-space leakage."),
+        "min_inter_block_centroid_distance_m": min(centroid_distances.values()),
+        "pairwise_min_centroid_distance_m": centroid_distances,
+        "min_interpartition_polygon_distance_m": min(polygon_distances.values()),
+        "pairwise_min_polygon_distance_m": polygon_distances,
+        "closest_cross_partition_polygon_pairs": polygon_pairs,
+        "embargo_m": embargo_m,
+        "embargo_compliant": not violations,
+        "embargo_violations": violations,
+        "embargo_rationale": ("Measured between complete projected farm polygons, not centroids. "
+                              "Compliance requires an empty embargo_violations map. "
+                              "ERA5-Land cells are ~9 km, so farms may share weather forcing."),
         "partitions": {name: {"block": PARTITIONS[name], "farm_ids": groups[name],
                               "years": PARTITION_YEARS[name]} for name in names},
         "attribute_columns_used": ["OGC_FID", "geometry"],
@@ -91,7 +121,9 @@ def main() -> int:
     }
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps(proposal, indent=2) + "\n", encoding="utf-8")
-    print(f"[proposal] {args.out} (min inter-block {proposal['min_inter_block_centroid_distance_m']} m)")
+    print(f"[proposal] {args.out} | min polygon separation "
+          f"{proposal['min_interpartition_polygon_distance_m']} m | "
+          f"250 m embargo compliant={proposal['embargo_compliant']}")
     return 0
 
 

@@ -1,0 +1,35 @@
+name: CPGNet CPU tests
+
+on:
+  push:
+    branches: ["main", "research/cpgnet-crop-agnostic-pinn"]
+    paths:
+      - "cpgnet/**"
+      - "tests/cpgnet/**"
+      - ".github/workflows/cpgnet.yml"
+  pull_request:
+    paths:
+      - "cpgnet/**"
+      - "tests/cpgnet/**"
+      - ".github/workflows/cpgnet.yml"
+
+jobs:
+  cpgnet-cpu:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install numpy pytest
+          python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+      - name: Run CPGNet tests
+        run: PYTHONPATH=. pytest -q tests/cpgnet
+      - name: Physics integrity static audit
+        run: python -X utf8 scratch/audit/physics_audit.py cpgnet/*.py --fail-on HIGH
+      - name: Run synthetic smoke benchmark
+        run: PYTHONPATH=. python -m cpgnet.benchmark --epochs 3

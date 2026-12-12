@@ -114,3 +114,22 @@ Adopted owner preference: use **atomic, logically grouped commits** rather than 
 - At session end, report implemented scope, tests and outcomes, commit hashes/messages, push status, and remaining tasks/blockers.
 - Keep unfinished work in `todo.md`; record completed work in `done.md` with date and artifact path.
 
+
+## 2026-12-12 — CPGNet research implementation
+
+- New track: CPGNet, hybrid physics-guided, crop-identity-free-by-design and cycle-independent temporal state model; separate from RADIANT and A1/A2/WISE/PISSM.
+- Implemented under cpgnet/: sensor-aware masked encoder, interval GRU, prior/prequential innovation score, latent phenology descriptors, anomaly ranking, candidate RUE/APAR kernel, synthetic generator and architecture comparisons.
+- Current outputs are normalized latent proxies; do not call them measured biomass, crop stage, soil water, or diagnosed stress.
+- Candidate RUE/APAR kernel is not approved for real MPC training. APAR/fAPAR operator and temperature response remain unapproved; RUE/fAPAR/radiation/proxy scale are potentially confounded.
+- Local software verification: 26 tests pass; compileall passes; exact repository CI static audit reports zero findings across 9 CPGNet Python files; CPU synthetic smoke finite. CI run 48880666857 passed.
+- Five-seed synthetic results show only a modest, variable AUPRC advantage for hybrid cycle-free; no claim of superiority, real-field skill, or cross-crop transfer.
+- 2025 remains sealed. No MPC adapter or real archive run has been implemented.
+- Main open tasks live in todo.md; implementation evidence in Research/44_CPGNet_Implementation_Report.md; equations and defects in ARCHITECTURE.md.
+
+- Added array-level CPGNet adapter for QA-masked/harmonized HLS and S1 pixel chunks (23 tests and CI pass). It aligns irregular acquisitions, applies APAR/temperature interval forcing once per unique date, and emits masks/sensor IDs. It is not a Zarr/ROI/weather loader and does not derive APAR/fAPAR; actual MPC integration remains open.
+
+- Added read-only HLS L30/S30 Zarr group extractor for per-pixel features, Fmask/ROI masking, same-day fusion and S30 red-edge handling. Actual archive has not been opened; path/ROI orchestration, weather loader and S1 RTC reader remain open.
+
+- Added Sentinel-1 RTC array adapter: VV/VH linear Gamma-nought only, explicit scale/offset/NoData, quality mask, derived dB and ratio features. Requires same-grid input; no local RTC file reader or resampling yet. Local suite is 30 tests; latest CI run pending.
+
+- Latest CI run 48881040364 passed 30 tests, static audit 0 findings across 10 CPGNet Python files, and CPU synthetic smoke. S1 adapter was included; actual S1 archive metadata/grid still unverified.

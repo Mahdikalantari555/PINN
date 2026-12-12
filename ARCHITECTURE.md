@@ -94,6 +94,60 @@ This file records cross-cutting architecture decisions and verified design bound
 - Synthetic CI: 103 passed / 2 skipped; NumPy and trainable CPU workflows passed. This is software verification, not validation against the real KSC archive.
 - Evidence and real-data acceptance gates: `Research/physics_registry/hls_observation_adapter.md`.
 
+
+## CPGNet — Crop-identity-free, cycle-independent research core
+
+**Status (2026-12-12):** model/synthetic software scaffold implemented; candidate process kernel is **not approved for MPC training**. No real-data execution or cross-crop validation has been performed. This is separate from RADIANT, A1/A2, WISE and PISSM.
+
+### Data flow
+
+1. Read-only HLS Zarr extractor (cpgnet/hls.py) converts audited L30/S30 groups to per-pixel semantic features with Fmask/ROI masks and same-day fusion. Sentinel-1 adapter (cpgnet/s1.py) accepts linear Gamma-nought VV/VH with explicit scale/offset/NoData and quality mask; input must already align to HLS grid. Array adapter (cpgnet/data.py) aligns HLS/S1 chunks and applies interval forcing once per unique date. Neither derives APAR/fAPAR; no path/ROI/weather/S1 file loader exists yet.
+
+2. Per-observation optical/SAR feature vector + sensor-stream ID + feature/observation masks.
+3. Sensor embedding and masked observation encoder.
+4. Interval-aware GRU prior transition driven by elapsed days and interval forcing.
+5. Prequential observation distribution is emitted from the prior state **before** current-observation assimilation; the innovation contributes to the anomaly-ranking score.
+6. Current observation updates the hidden state only when its observation mask is valid.
+7. State outputs: bounded normalized development proxy b in [0,1], interval rate proxy v, continuous learned descriptor phi, unresolved latent q. None is measured biomass, crop stage, or soil water.
+8. Phenology descriptors and anomaly ranking are emitted separately. External cycle features are accepted only in the explicit cycle-dependent benchmark arm.
+
+### Candidate process relation and units
+
+The candidate kernel consumes interval-integrated APAR, dimensionless temperature response fT in [0,1], elapsed time in days, and an optional dimensionless senescence/management gate:
+
+    delta_P = RUE * APAR * fT + residual_rate * delta_t - senescence_rate * delta_t * gate
+
+- APAR is an interval integral, not NDVI and not a direct HLS band.
+- RUE units/bounds, APAR unit, proxy unit, fixed proxy conversion and source note are mandatory PhysicsConfig fields; no production defaults are supplied.
+- residual_rate and senescence_rate are process-unit/day rates. proxy_scale converts the process increment into normalized latent-proxy increment.
+- The learned residual rate is added to the process increment and penalized through the normalized physics residual. This is a hybrid process prior, not a fully mechanistic biomass model.
+- Missing APAR or temperature forcing disables the process increment for that interval. No NaN-to-zero physical imputation is allowed.
+- The candidate kernel's RUE remains learnable within configured bounds; this does not prove identifiability. RUE, fAPAR, radiation scaling and proxy conversion can be confounded. The current kernel is synthetic-only pending calibration and review.
+
+### Objective
+
+    L = L_obs + lambda_phys*L_phys + lambda_dyn*L_dyn + lambda_phen*L_phen + lambda_reg*L_reg
+
+Observation loss uses masked prequential Gaussian likelihood. Physics loss penalizes normalized unresolved-process rate only where APAR and temperature forcing are valid. Dynamics and phenology terms regularize rate/descriptor variation but do not impose monotonic growth or one fixed cycle. Default lambda_phys=0.1; physics is also structurally integrated in the transition. Loss weights require sensitivity/ablation study before any scientific conclusion.
+
+### Defect Register — CPGNet
+
+| ID | Status | Defect / risk | Required closure |
+|---|---|---|---|
+| CPG-01 | OPEN | MPC APAR/fAPAR observation operator absent; NDVI cannot be treated as APAR | Derive and validate HLS fAPAR and PAR integration with units |
+| CPG-02 | OPEN | Temperature-response function not selected or validated | Source, derive and test domain-specific response |
+| CPG-03 | OPEN | RUE, fAPAR, radiation and proxy scale are confounded | Identifiability analysis and independent calibration |
+| CPG-04 | OPEN | q and latent phenology descriptors are not semantically identified | Synthetic recovery + independent agronomic review |
+| CPG-05 | OPEN | HLS/S1 array extractors exist, but no path/ROI orchestration, Stage-1 weather loader, or S1 RTC file reader/resampler | Complete read-only archive loader and validate against actual Zarr/RTC/weather inputs |
+| CPG-06 | OPEN | Predictive uncertainty not calibrated | Coverage/reliability tests on held-out synthetic mechanisms and real evidence |
+| CPG-07 | OPEN | No independent crop domains | Leave-one-crop-domain-out evaluation before generalization claims |
+| CPG-08 | OPEN | Independent physics-auditor review not performed | Auditor verdict before training/reporting |
+| CPG-09 | OPEN | Current candidate kernel uses one global learned RUE coefficient | Evaluate a bounded hierarchical/field-conditioned efficiency prior with identifiability tests; do not claim universal RUE |
+
+### Change log
+
+- 2026-12-12: Added CPGNet research core, synthetic harness, four comparator modes, prequential anomaly innovations, explicit physics configuration and candidate-kernel registry. See Research/44_CPGNet_Implementation_Report.md.
+
 ## RADIANT optical emulator (PROSAIL + SRF, R0 gate)
 
 - Dossier: `Research/physics_registry/radiant_hls_observation_v1.md`. Operator: PROSAIL (PROSPECT-5 + SAIL, `factor="SDR"`) integrated over per-sensor SRF (`scratch/radiant_aux/srf/`, pyspectral RSR mirror — primary ESA/USGS endpoints unreachable, recorded limitation); HLS L30/S30 are NBAR (D-ANGLE-1: token carries NBAR normalization geometry (tto=0, psi=0), observed VZA/VAA/SAA kept as metadata; auditor-approved with conditions).

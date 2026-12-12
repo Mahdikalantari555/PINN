@@ -291,6 +291,44 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Validate adapter output against sampled real-scene metadata and independent QA counts before any real-data model run.
 
 
+## CPGNet — New research track (2026-12-12)
+
+**OpenSpec:** `openspec/changes/cpgnet-crop-agnostic-growth/`  
+**Branch:** `research/cpgnet-crop-agnostic-pinn`  
+**PR:** [#11 — draft](https://github.com/Mahdikalantari555/PINN/pull/11)  
+**Status:** model core + synthetic harness implemented; candidate physics kernel not approved for MPC training; no real-data validation.
+
+### Remaining gates
+- [ ] Independent scientific review of the RUE/APAR dossier and dimensional assumptions.
+- [ ] Approve APAR/fAPAR observation operator and temperature response for MPC inputs.
+- [ ] Complete parameter/state identifiability and uncertainty calibration experiments.
+- [ ] Expand synthetic event catalogue and ablations; compare with A1/A2 under shared splits.
+- [ ] Implement read-only MPC tensor adapter; preserve 2025 as sealed temporal holdout.
+- [ ] Run archive tests only after physical forcing/data contracts are verified and G1 authorization is confirmed.
+- [ ] External crop-domain evaluation before any crop-generalization claim.
+
+- [x] CPGNet automated CPU CI passed (run 48879644353): 19 tests, exact repository static physics audit with 0 findings, synthetic smoke finite.
+- [ ] Invoke independent read-only physics-auditor review; automated CI does not replace scientific review.
+
+- [ ] Build and validate the actual read-only Zarr/ROI/weather loader on owner machine; current adapter accepts prepared arrays only and does not decode HLS QA, Sentinel-1 RTC or derive APAR/fAPAR.
+
+- [x] CPGNet array-level HLS/S1 adapter CI passed (run 48880229059): 23 tests; static audit 0 findings across 8 files; synthetic CPU smoke passed.
+- [ ] Independent read-only physics-auditor review remains mandatory before any training command or real-data metric.
+
+- [ ] Add path/ROI orchestration and verify the HLS extractor against actual archive metadata, QA and per-scene values.
+- [ ] Implement Stage-1 weather manifest loader and Sentinel-1 RTC file reader; no real MPC archive integration is complete.
+
+- [ ] Verify HLS extractor against the actual owner Zarr metadata/QA/scene values; no real archive was opened in this environment.
+- [ ] Implement and validate Stage-1 weather manifest alignment and Sentinel-1 RTC file ingestion.
+- [ ] Add owner-machine path/ROI orchestration, then run only after independent physics-auditor approval.
+
+- [ ] Verify actual local S1 RTC Zarr/COG metadata (dtype, scale, offset, NoData, projection and grid) and wire its reader/resampling to the HLS 30 m grid.
+- [ ] Implement Stage-1 weather manifest loader and validate interval coverage/units; APAR/fAPAR operator remains unapproved.
+
+- [x] CPGNet HLS/S1 array adapters passed GitHub Actions run 48881040364: 30 tests; static audit 0 findings across 10 files; CPU smoke finite.
+
+- [ ] Resolve the single-global-RUE assumption: evaluate a bounded hierarchical or field-conditioned effective-efficiency parameterization without crop-ID input; test identifiability before cross-crop claims. Published LUE is vegetation/crop dependent.
+
 ## RADIANT defect repair checkpoint (2026-12-12)
 
 - [x] H1 implementation: magnitude-gated sign agreement uses |reference derivative| >= 1e-3; exclusions and counts are reported. R0 v3 across five sensors and independent re-audit remain pending.

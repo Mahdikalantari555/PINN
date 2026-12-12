@@ -231,6 +231,34 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - Final latest-head CI [48742539184](https://github.com/Mahdikalantari555/PINN/actions/runs/48742539184) passed: 112 Synthetic Lab (+2 skipped), 25 Stage-0 (+1 skipped), 72 Stage-1/runner, 17 preflight; compile and all CPU smoke steps passed. Includes strict Zarr time-axis uniqueness and Fmask-grid regression tests.
 
 
+## 2026-12-12 — CPGNet model core and synthetic laboratory (software status only)
+
+- [x] Add sensor-aware masked encoder, interval-aware GRU state transition, latent proxy state, continuous phenology head and anomaly ranking output under `cpgnet/`.
+- [x] Add candidate differentiable RUE/APAR kernel with mandatory explicit units, parameter bounds, reference note and fixed proxy conversion scale. **Not approved for real MPC training.**
+- [x] Separate prior prediction from current-observation assimilation; anomaly innovation is computed prequentially before updating the hidden state.
+- [x] Add missing observation/forcing masks, sensor IDs, cycle-free / cycle-aware / cycle-dependent comparator modes and independent NumPy synthetic generator.
+- [x] Add CPU tests and synthetic comparison harness; local verification in the implementation container: 17 passed, compileall passed, CPU smoke benchmark finite.
+- [x] Record five-seed exploratory comparison and scientific limitations in `Research/44_CPGNet_Implementation_Report.md`.
+- **Not completed:** MPC archive adapter, real archive execution, physics-kernel approval, uncertainty/parameter recovery, cross-crop validation. No real-data or stress-accuracy claim is supported.
+
+- [x] Add C1–C5 runtime physics-contract tests and prequential current-observation non-leakage tests; local suite now 19 passed.
+- [x] Add CPGNet component table, process equation/units, data flow and open defect register to ARCHITECTURE.md.
+- [x] Expand RUE/APAR registry with inspected FAO WaPOR, NASA MOD17 ATBD and independent RSE review evidence; explicitly retain unapproved status.
+
+- [x] GitHub Actions CPGNet CPU workflow passed (run 48879644353): 19 pytest tests, static physics audit across 7 files with 0 findings, synthetic smoke finite (loss 0.37462 to 0.29884, 6,239 parameters, 0.222 s).
+
+- [x] Add array-level HLS/S1 sequence adapter with irregular-date alignment, same-day modality ordering, forcing applied once per date, missing-forcing masks and pixel-chunk support; 4 adapter tests included (23 total local tests).
+
+- [x] Final CPGNet CI after array-level HLS/S1 adapter: run 48880229059 passed 23 tests, static audit 0 findings across 8 Python files, and CPU synthetic smoke (6,239 params, finite outputs).
+
+- [x] Add read-only HLS L30/S30 Zarr group pixel extractor: QA masks, ROI pixel selection, common spectral indices, optional S30 red-edge, same-day fusion and strict scaled-reflectance contract. Synthetic fixture tests included; actual archive remains unverified.
+
+- [x] Add HLS L30/S30 Zarr group extractor with QA/ROI masks, per-pixel spectral indices, same-day sensor fusion and strict scaled-reflectance input contract; CI run 48880666857 passed 26 tests and static audit found 0 findings across 9 files.
+
+- [x] Add Sentinel-1 RTC VV/VH linear Gamma-nought array adapter with explicit units/scale/offset/NoData, quality mask and dB/ratio features; same-grid integration test added.
+
+- [x] Final CPGNet HLS/S1 adapter CI: run 48881040364 passed 30 tests; static audit 0 findings across 10 Python files; CPU smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.294 s.
+
 ## RADIANT repair checkpoint — 2026-12-12
 
 - Implemented H1 magnitude-gated gradient sign criterion (|reference derivative| >= 1e-3) with explicit eligible/excluded counts; other gate thresholds are unchanged.

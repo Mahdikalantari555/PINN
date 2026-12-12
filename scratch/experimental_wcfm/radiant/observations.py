@@ -297,6 +297,10 @@ def load_optical_decoder_bank(checkpoint_paths, *, map_location="cpu"):
         decoder = OpticalEmulator(n_bands=6, hidden=int(checkpoint["hidden"]),
                                   n_features=15, depth=int(checkpoint["depth"]))
         decoder.load_state_dict(checkpoint["state_dict"], strict=True)
+        # The R0 verdict belongs to these weights. A frozen decoder keeps that
+        # verdict valid for every model built on it; fitting the observation
+        # operator on real reflectance would silently retire the gate.
+        decoder.requires_grad_(False)
         decoder.radiant_gate_passed = True
         decoder.platform_id = expected_platform
         decoder.sensor_key = sensor_key

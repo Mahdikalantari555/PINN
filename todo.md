@@ -345,4 +345,5 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [ ] Finish the corrected 32-field weather pass: `archive_ecmwf_ifs` and `previous_runs_ecmwf_ifs` fetches (archive_era5 already complete), then fail-closed verification and tensor rebuild under `scratch/results/radiant_real_train/`. ET0 independent cross-check remains open (causal humidity absent in the archive payload; a 429 from the API prevented adding it this session).
 - [ ] Owner locks `RadiantSplit` from `Research/physics_registry/radiant_split_proposal_v1.json` (four farm blocks, 250 m embargo) with `owner_authorized=true` and recorded SHA-256.
 - [ ] Implement fail-closed real-training wiring (per-pixel TokenBatch loader + gate-passed five-platform decoder bank + matched calendar/persistence baselines) only after the above gates pass; then request a fresh independent `physics-auditor` `READY TO TRAIN`.
-- [ ] Keep the separate global HIGH at `scratch/train_residual.py:136` untouched; it is a stop item for that track, not RADIANT.
+- [ ] Keep the separate global HIGH at `scratch/train_residual.py:136` untouched; owner decision 2026-12-12: out of RADIANT scope, stop item for that track only.
+- [ ] Owner decided 2026-12-12 to keep `RadiantSplit` as a **proposal** (`owner_authorized=false`); do not lock without a new explicit owner decision.

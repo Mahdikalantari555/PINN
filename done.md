@@ -9,6 +9,13 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] **Post-merge local verification** on `main` at `2a1e059` (geo env): RADIANT 76 passed; CPGNet 36 passed; static physics audit reports 1 open HIGH — pre-existing `scratch/train_residual.py:136` (dead physics term), untouched and tracked in `todo.md`.
 - Not done after merge: real R0 v3 for the five sensors, 32-field weather/u2 re-fetch + ET0 cross-check, B8A alias confirmation on the actual archive, independent physics-auditor re-verdict, locked real-data split + matched baselines. No real training claim; L2 ceiling unchanged.
 
+## 2026-12-12 — Auditor hardening and owner scope decisions (be9e637)
+
+- [x] **Second independent `physics-auditor` review (`7e81f32`): NOT READY for execution**, but H3/H4 closed in substance. New HIGH **H5**: the NBAR residual label wrongly attributed emulator error to the c-factor/SAIL operator; MEDIUMs M6–M11 recorded (H3 malformed-field hardening, NBAR checkpoint provenance/disjointness, stale architecture SHA and CLI wording, hardcoded threshold claim).
+- [x] **H5/M6–M11 fixed** (`be9e637`): NBAR residual relabelled as `emulator-vs-PROSAIL-SAIL residual on the NBAR-normalized submanifold` with c-factor analysis deferred to a separate real-HLS study; summary requires real booleans, one RMSE per band, non-negative RMSE and recomputed excluded fraction; NBAR check requires a passing matching R0 report, SRF hash and checkpoint path parity, proves per-row disjointness from the R0 train draw, records the source SHA of the threshold code, uses `weights_only=True`, and carries a reasoned `# audit-ok: R8` waiver; stale architecture/CLI text corrected. 115 tests passed; scoped audit 0 open HIGH / 0 open MEDIUM / 1 reasoned waiver.
+- [x] **Owner scope decisions (2026-12-12):** (1) the pre-existing HIGH at `scratch/train_residual.py:136` stays **out of scope** for RADIANT and remains an explicit stop item on the separate residual track; (2) `RadiantSplit` stays a **proposal** (`owner_authorized=false`) — do not lock it yet. Real training therefore remains blocked by owner decision in addition to the data gates.
+- Not done: R0 v3, corrected weather verification, split lock, baselines, fresh RADIANT-scoped `READY TO TRAIN`, real training. No metric or scientific claim promoted.
+
 ## 2026-12-12 — Auditor H3/H4 closure, B8A confirmation, split proposal (7e81f32, 8f3e266)
 
 - [x] **B8A alias confirmed on the real MPC archive.** S30 scene directories contain both `nir08a.tif` and `nir08.tif`; `radiant/tokens.py::SOURCE_BANDS["S30"]["nir08"] == "nir08a"` is correct. MTL carries `platform` (`sentinel-2a/b/c`) but no band-name list, so the file inventory is the evidence.

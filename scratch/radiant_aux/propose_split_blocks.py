@@ -35,6 +35,40 @@ PARTITION_YEARS = {"train": [2020, 2021, 2022, 2023], "calibration": [2020, 2021
                    "validation": [2024], "test": [2025]}
 
 
+
+def load_projected_farms(doc: dict):
+    """Validate and project complete Polygon/MultiPolygon geometries to UTM 39N."""
+    transformer = Transformer.from_crs("EPSG:4979", "EPSG:32639", always_xy=True)
+    polygons, centroids = {}, {}
+    for feature in doc.get("features", []):
+        props = feature.get("properties") or {}
+        if "OGC_FID" not in props or not feature.get("geometry"):
+            raise ValueError("Every feature must contain OGC_FID and polygon geometry")
+        fid = int(props["OGC_FID"])
+        if fid in polygons:
+            raise ValueError(f"Duplicate OGC_FID: {fid}")
+        geom = shape(feature["geometry"])
+        if geom.geom_type not in {"Polygon", "MultiPolygon"}:
+            raise ValueError(f"Farm {fid}: expected Polygon/MultiPolygon")
+        if geom.is_empty or not geom.is_valid:
+            raise ValueError(f"Farm {fid}: invalid polygon geometry")
+        projected = transform_geometry(transformer.transform, geom)
+        if projected.is_empty or not projected.is_valid:
+            raise ValueError(f"Farm {fid}: invalid projected polygon geometry")
+        polygons[fid] = projected
+        centroids[fid] = (float(projected.centroid.x), float(projected.centroid.y))
+    if not polygons:
+        raise ValueError("GeoJSON contains no farm features")
+    return polygons, centroids
+
+
+def minimum_polygon_distance(polygons, ids_a, ids_b):
+    candidates = [(float(polygons[a].distance(polygons[b])), a, b)
+                  for a in ids_a for b in ids_b]
+    distance, a, b = min(candidates)
+    return distance, (a, b)
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--roi", type=Path, default=ROI)

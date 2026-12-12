@@ -10,6 +10,7 @@ on:
       - "scratch/local_tools/**"
       - "scratch/test_local_tools.py"
       - "scratch/test_stage1_tensor.py"
+      - "scratch/test_fao56_daily.py"
       - ".github/workflows/radiant-cpu-tests.yml"
   pull_request:
     paths:
@@ -19,6 +20,7 @@ on:
       - "scratch/local_tools/**"
       - "scratch/test_local_tools.py"
       - "scratch/test_stage1_tensor.py"
+      - "scratch/test_fao56_daily.py"
       - ".github/workflows/radiant-cpu-tests.yml"
   workflow_dispatch:
 
@@ -51,10 +53,14 @@ jobs:
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
       - name: Run RADIANT aux and Stage-1 contract tests
         run: PYTHONPATH=scratch/experimental_wcfm python -m pytest -q scratch/radiant_aux/tests scratch/test_local_tools.py scratch/test_stage1_tensor.py
+      - name: Run FAO-56 daily-term tests
+        run: python -m pytest -q scratch/test_fao56_daily.py
       - name: Compile RADIANT package
         run: python -m compileall -q scratch/experimental_wcfm/radiant
       - name: Compile R0 optical gate and sign-summary runners
         run: python -m py_compile scratch/radiant_aux/run_optical_gates.py scratch/radiant_aux/summarize_r0_signs.py scratch/radiant_aux/nbar_submanifold_check.py scratch/radiant_aux/propose_split_blocks.py
+      - name: Compile real-data runners, weather checks and FAO-56 terms
+        run: python -m py_compile scratch/radiant_aux/real_inputs.py scratch/radiant_aux/run_real_training.py scratch/radiant_aux/run_matched_baselines.py scratch/radiant_aux/verify_stage1_weather.py scratch/radiant_aux/et0_crosscheck.py scratch/radiant_aux/spatial_dependence_check.py scratch/radiant_aux/decoder_family_compare.py scratch/radiant_aux/identifiability_check.py scratch/radiant_aux/verify_evidence_hashes.py scratch/radiant_aux/lock_split_proposal.py scratch/local_tools/fao56_daily.py
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
       - name: Independent scalar-ledger audit

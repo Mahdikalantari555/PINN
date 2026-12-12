@@ -334,3 +334,13 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - **Independent physics-auditor review (2026-12-12, commit `1101853`): NOT READY.** 2 HIGH, 6 MEDIUM, 14 LOW. Report: `Research/physics_registry/radiant_auditor_review_2026-12-12.md`, committed unchanged. Blocking findings are open: RA-H1 the objective is NaN on every real chunk; RA-H2 band masking can strip every band of a token and the context is then refused; RA-M1 the run manifest lacks learning rate, patience, epoch limit, command line, input paths and peak memory (ARCHITECTURE RAD-20…RAD-22). Per owner instruction they were recorded, not fixed, in this change.
 - Review of the final diff before the pull request found and fixed three more defects: six tests read the owner-local SRF files and failed in a clean checkout (RAD-17); the resume checkpoint could pair a newer best value with older best weights (RAD-18); a scored checkpoint was not bound to the locked split (RAD-19). These commits (`ccd6a21`, `877392d`, `8403c11`) are outside the auditor's verdict.
 - **Not done, by design:** no real-data training, no baseline or model score on any held-out partition. Both require the owner's explicit lock of the split and, after the auditor's findings RA-H1, RA-H2 and RA-M1 are fixed, a fresh READY TO TRAIN verdict.
+
+
+## RADIANT auditor-blocker remediation (2026-12-12; PR #14)
+
+- Implemented RA-H1: sanitize masked optical and SAR targets before likelihood arithmetic; make `_masked_mean` safe for NaN sentinels at zero weight. Regression tests cover `radiant_objective` and `_batch_loss` with invalid-token NaNs.
+- Implemented RA-H2: band masking is per-token and never removes the final valid optical band. Regression test checks 100 deterministic seeds.
+- Implemented RA-M1: persist learning rate, patience, epoch limit, command line, resolved input paths, thread count and peak RSS in `run_manifest.json`.
+- GitHub Actions run 48968777303 passed: RADIANT 117 passed; aux/Stage-1 75 passed and 5 skipped (owner-local SRF assets); FAO-56 12 passed; compile, synthetic twin smoke and internal scalar-ledger audit passed.
+- Owner selected Variant B (32 farms, 1.0 m non-touching rule) based on separate physical farm boundaries and distinct growth timing. This is selection only: the proposal remains `owner_authorized=false`, `locked=false`; boundary-pair reflectance was not inspected.
+- No real-data training or baseline scoring was run. Fresh independent physics-auditor review and real-shaped all-chunk loss smoke remain mandatory.

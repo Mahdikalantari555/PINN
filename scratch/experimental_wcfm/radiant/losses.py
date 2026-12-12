@@ -41,11 +41,16 @@ def masked_training_view(batch:TokenBatch,seed:int,*,mode="block",fraction=.15):
     elif mode=="bands":
         bands=np.asarray(batch.reflectance_mask,bool); band_target=np.zeros_like(bands)
         for i in range(b):
-            candidates=np.argwhere(bands[i]&original[i,:,None])
-            if len(candidates)<2: continue
-            count=max(1,int(np.ceil(fraction*len(candidates))))
-            chosen=candidates[rng.choice(len(candidates),size=min(count,len(candidates)-1),replace=False)]
-            band_target[i,chosen[:,0],chosen[:,1]]=True
+            # Mask independently within each token and always retain at least
+            # one observed band. A global sample can otherwise remove all six
+            # bands from one token even while other tokens remain untouched.
+            for token in np.flatnonzero(original[i]):
+                valid_bands=np.flatnonzero(bands[i,token])
+                if len(valid_bands)<2:
+                    continue
+                count=min(max(1,int(np.ceil(fraction*len(valid_bands)))),len(valid_bands)-1)
+                chosen=rng.choice(valid_bands,size=count,replace=False)
+                band_target[i,token,chosen]=True
         new_band_mask=bands&~band_target
         context=replace(batch,reflectance_mask=new_band_mask)
         return context,band_target
@@ -66,8 +71,13 @@ def masked_training_view(batch:TokenBatch,seed:int,*,mode="block",fraction=.15):
 
 
 def _masked_mean(values,mask):
+    # Invalid observations are represented by NaN in the data contract.
+    # Multiplying NaN by a zero weight is still NaN, so sanitize excluded
+    # entries before arithmetic rather than relying on zero weights.
     weight=mask.to(values.dtype)
-    return (values*weight).sum()/weight.sum().clamp_min(1)
+    active=weight>0
+    safe_values=torch.where(active,values,torch.zeros_like(values))
+    return (safe_values*weight).sum()/weight.sum().clamp_min(1)
 
 
 def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,target_mask=None):
@@ -91,7 +101,11 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
         cloud=torch.full_like(output.optical_prediction,.78)
         obs_prediction=mix_contamination(output.optical_prediction,cloud,contam[...,0],contam[...,1],
                                           dust_amplitude=.05*contam[...,2])
-        nll=robust_student_t_nll(obs_prediction-y,torch.full_like(y,.03))
+        # Keep NaN sentinels out of the likelihood arithmetic. Masking only
+        # after subtraction is too late: NaN - prediction remains NaN.
+        safe_y=torch.where(mask,y,torch.zeros_like(y))
+        safe_prediction=torch.where(mask,obs_prediction,torch.zeros_like(obs_prediction))
+        nll=robust_student_t_nll(safe_prediction-safe_y,torch.full_like(y,.03))
         val=_masked_mean(nll,reliability.unsqueeze(-1)*mask)
         losses["observation"]=val if target_mask is None else output.states.sum()*0
         losses["masked_observation"]=val if target_mask is not None else output.states.sum()*0
@@ -100,7 +114,9 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
     if output.sar_prediction_linear is not None and batch.s1_vv_vh is not None:
         target=torch.as_tensor(batch.s1_vv_vh,dtype=output.states.dtype,device=device)
         sm=torch.as_tensor(batch.s1_mask,dtype=torch.bool,device=device).unsqueeze(-1).expand_as(target)
-        losses["sar"]=_masked_mean((torch.log(output.sar_prediction_linear.clamp_min(1e-8))-torch.log(target.clamp_min(1e-8))).abs(),sm)
+        safe_target=torch.where(sm,target,torch.ones_like(target))
+        safe_prediction=torch.where(sm,output.sar_prediction_linear,torch.ones_like(target))
+        losses["sar"]=_masked_mean((torch.log(safe_prediction.clamp_min(1e-8))-torch.log(safe_target.clamp_min(1e-8))).abs(),sm)
     else: losses["sar"]=output.states.sum()*0
     qa=torch.as_tensor(batch.qa,dtype=output.states.dtype,device=device)
     token_mask=torch.as_tensor(batch.token_mask,dtype=torch.bool,device=device)

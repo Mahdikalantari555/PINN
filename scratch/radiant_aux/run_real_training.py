@@ -222,7 +222,19 @@ def main(argv=None) -> int:
                            run_kind="real",
                            split_manifest={"path": str(args.proposal), "sha256": proposal_sha,
                                            "split_sha256": split.sha256()},
-                           owner_authorized=True, resume=args.resume)
+                           owner_authorized=True, resume=args.resume,
+                           input_paths={
+                               "proposal": str(args.proposal.resolve()),
+                               "archive": str(args.archive.resolve()),
+                               "angles": str(args.angles.resolve()),
+                               "farms": str(args.farms.resolve()),
+                               "weather_dir": str(args.weather_dir.resolve()),
+                               "weather_verification": str(args.weather_verification.resolve()),
+                               "et0_report": str(args.et0_report.resolve()),
+                               "decoder_dir": str(args.decoder_dir.resolve()),
+                               "srf_dir": str(args.srf_dir.resolve()),
+                               "auditor_verdict": str(args.auditor_verdict.resolve()),
+                           })
     smoke = reload_smoke(checkpoint_paths(args.decoder_dir), out / "checkpoints" / "best.pt",
                          next(iter(sources["validation"])), config)
     (out / "reload_smoke.json").write_text(json.dumps(smoke, indent=2) + "\n", encoding="utf-8")

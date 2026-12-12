@@ -1,0 +1,540 @@
+{
+  "schema_version": "radiant-evidence-hashes-v1",
+  "status": "PASS",
+  "generated_utc": "2026-12-12T09:50:34.819029+00:00",
+  "farms_file_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+  "n_checks": 40,
+  "n_failed": 0,
+  "failed": [],
+  "proposals": {
+    "radiant_split_proposal_v2.json": {
+      "sha256": "8d80c60aaadcbc06134b4da8c894ee5edabdce319e9f0f1e6c5af71b0810851c",
+      "embargo_m": 250.0,
+      "embargo_compliant": false,
+      "violating_pairs": 24,
+      "owner_authorized": false,
+      "locked": false,
+      "min_interpartition_polygon_distance_m": 8.92,
+      "buffer_farms": []
+    },
+    "radiant_split_proposal_v3.json": {
+      "sha256": "6648b2aa82cb013ee35b531e7ee8c5a9f251c6427d72d422ec810df7ef071f1c",
+      "embargo_m": 1.0,
+      "embargo_compliant": true,
+      "violating_pairs": 0,
+      "owner_authorized": false,
+      "locked": false,
+      "min_interpartition_polygon_distance_m": 8.92,
+      "buffer_farms": []
+    },
+    "radiant_split_proposal_alt_250m.json": {
+      "sha256": "84bb9092c35f4f117cb9d46c0ab2a24157b93eb9ae846de79b4920d947a947c8",
+      "embargo_m": 250.0,
+      "embargo_compliant": true,
+      "violating_pairs": 0,
+      "owner_authorized": false,
+      "locked": false,
+      "min_interpartition_polygon_distance_m": 279.95,
+      "buffer_farms": [
+        186,
+        190,
+        194,
+        229,
+        233,
+        237
+      ]
+    }
+  },
+  "r0_optical": {
+    "L8_OLI": {
+      "status": "R0_OPTICAL_GATES_PASSED",
+      "radiant_gate_passed": true,
+      "max_band_rmse": 0.004103812854737043,
+      "gradient_correlation": 0.9992446154410414,
+      "gradient_relative_mae": 0.009087810821275712,
+      "sign_agreement": 0.9720812182741116,
+      "sign_eligible_of_finite": [
+        1182,
+        2880
+      ],
+      "n_test": 100000,
+      "epochs": 93,
+      "git_sha": "201658f25a577b7ac15bcbc427100282d1f952be",
+      "report_sha256": "2b73068a96776718f0698222c812823261872194a1cd284700c105be3a76acdc",
+      "checkpoint_sha256": "c196ed47802c97ee27cc2665df4934acbd8e9a09f4c003ad31b4fb5891ac63a7",
+      "nested_rmse_gate_flags": {
+        "gradient_gate_passed": false,
+        "radiant_gate_passed": false
+      }
+    },
+    "L9_OLI": {
+      "status": "R0_OPTICAL_GATES_PASSED",
+      "radiant_gate_passed": true,
+      "max_band_rmse": 0.004105809610337019,
+      "gradient_correlation": 0.9992450179220123,
+      "gradient_relative_mae": 0.009081139022696964,
+      "sign_agreement": 0.9720812182741116,
+      "sign_eligible_of_finite": [
+        1182,
+        2880
+      ],
+      "n_test": 100000,
+      "epochs": 93,
+      "git_sha": "201658f25a577b7ac15bcbc427100282d1f952be",
+      "report_sha256": "71907b5a179bd6b1678710a8a1d25a056e75eb0250c7008647e2a95793ea60f1",
+      "checkpoint_sha256": "19128d09f5cd411d561aa89427c8f3ba9ce8cec983b208904ef3008f02cb9ce3",
+      "nested_rmse_gate_flags": {
+        "gradient_gate_passed": false,
+        "radiant_gate_passed": false
+      }
+    },
+    "S2A_MSI": {
+      "status": "R0_OPTICAL_GATES_PASSED",
+      "radiant_gate_passed": true,
+      "max_band_rmse": 0.004082208499312401,
+      "gradient_correlation": 0.999212011768278,
+      "gradient_relative_mae": 0.00928546060559533,
+      "sign_agreement": 0.9723618090452262,
+      "sign_eligible_of_finite": [
+        1194,
+        2880
+      ],
+      "n_test": 100000,
+      "epochs": 93,
+      "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198",
+      "report_sha256": "f7ac93f15406da17259a3bb685737d1d21131934d88cbe5564c808728f6bd2e3",
+      "checkpoint_sha256": "371604fb4f20db0f0b8d6f8731855850e740a1430409068f95b793f2e2f553e3",
+      "nested_rmse_gate_flags": {
+        "gradient_gate_passed": false,
+        "radiant_gate_passed": false
+      }
+    },
+    "S2B_MSI": {
+      "status": "R0_OPTICAL_GATES_PASSED",
+      "radiant_gate_passed": true,
+      "max_band_rmse": 0.004091684240847826,
+      "gradient_correlation": 0.9992430823890344,
+      "gradient_relative_mae": 0.009173623547280789,
+      "sign_agreement": 0.9715242881072027,
+      "sign_eligible_of_finite": [
+        1194,
+        2880
+      ],
+      "n_test": 100000,
+      "epochs": 93,
+      "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198",
+      "report_sha256": "96587723c356f7038e4babda70307b0af25595664a8eb7248bf79e59291d9469",
+      "checkpoint_sha256": "36fa7f277dd097f2b6be855be9c3224972116d95f3a8e4d425a454e3b1f8ddf4",
+      "nested_rmse_gate_flags": {
+        "gradient_gate_passed": false,
+        "radiant_gate_passed": false
+      }
+    },
+    "S2C_MSI": {
+      "status": "R0_OPTICAL_GATES_PASSED",
+      "radiant_gate_passed": true,
+      "max_band_rmse": 0.0047059147618710995,
+      "gradient_correlation": 0.9991779566429808,
+      "gradient_relative_mae": 0.00880514581270795,
+      "sign_agreement": 0.9713804713804713,
+      "sign_eligible_of_finite": [
+        1188,
+        2880
+      ],
+      "n_test": 100000,
+      "epochs": 71,
+      "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198",
+      "report_sha256": "4bb4a58eb56b9a5d5ca5d5c52dd2ecdb88deb316ebda11ac6b9ed1bbf1a1c75d",
+      "checkpoint_sha256": "518d5bf749dca3dde7ad70af3e730b700b080d730bd9fb4888f3a09b89b5f7f7",
+      "nested_rmse_gate_flags": {
+        "gradient_gate_passed": false,
+        "radiant_gate_passed": false
+      }
+    },
+    "sign_summary": {
+      "status": "ALL_FIVE_SENSOR_SIGN_GATES_PASSED",
+      "generated_utc": "2026-12-12T08:24:20.164929+00:00",
+      "sha256": "5cd2ed58e3afc62e4d1aac45b382a5a5692008117c2f7530e668a40f534133dc"
+    }
+  },
+  "nbar_submanifold": {
+    "status": "NBAR_SUBMANIFOLD_PASS",
+    "generated_utc": "2026-12-12T09:06:38.476426+00:00",
+    "eval_seed": 4242,
+    "overlapping_rows_with_r0_train": 0,
+    "sha256": "744b1fb2bdf1f8db6bc6691392e23f0dd3692bfd5d98afe95e096302cba73602",
+    "sensors": {
+      "L8_OLI": {
+        "submanifold_gate_passed": true,
+        "max_band_rmse": 0.004852415062487125,
+        "gradient_correlation": 0.9993193099999277,
+        "gradient_relative_mae": 0.00852313951757371,
+        "sign_agreement": 0.9511978704525288,
+        "sign_eligible_of_finite": [
+          1127,
+          2880
+        ]
+      },
+      "L9_OLI": {
+        "submanifold_gate_passed": true,
+        "max_band_rmse": 0.004852967336773872,
+        "gradient_correlation": 0.9993167250234735,
+        "gradient_relative_mae": 0.008528154379965158,
+        "sign_agreement": 0.9511978704525288,
+        "sign_eligible_of_finite": [
+          1127,
+          2880
+        ]
+      },
+      "S2A_MSI": {
+        "submanifold_gate_passed": true,
+        "max_band_rmse": 0.004893973004072905,
+        "gradient_correlation": 0.9993680341650988,
+        "gradient_relative_mae": 0.00845072721099717,
+        "sign_agreement": 0.9536307961504812,
+        "sign_eligible_of_finite": [
+          1143,
+          2880
+        ]
+      },
+      "S2B_MSI": {
+        "submanifold_gate_passed": true,
+        "max_band_rmse": 0.004887992981821299,
+        "gradient_correlation": 0.9993867622494854,
+        "gradient_relative_mae": 0.008443057511066315,
+        "sign_agreement": 0.9527972027972028,
+        "sign_eligible_of_finite": [
+          1144,
+          2880
+        ]
+      },
+      "S2C_MSI": {
+        "submanifold_gate_passed": true,
+        "max_band_rmse": 0.006193959154188633,
+        "gradient_correlation": 0.9993092354626685,
+        "gradient_relative_mae": 0.009410756209448005,
+        "sign_agreement": 0.9578207381370826,
+        "sign_eligible_of_finite": [
+          1138,
+          2880
+        ]
+      }
+    }
+  },
+  "weather_and_diagnostics": {
+    "stage1_weather_verification": {
+      "status": "PASS",
+      "sha256": "be4d569a8143bbc1284e5431da9bb1cbcc273706122fcc6ba6859da66165d75e",
+      "n_fields": 32,
+      "distinct_series_across_fields": {
+        "temperature_2m_mean": 3,
+        "precipitation_sum": 1,
+        "wind_speed_10m_mean": 1
+      },
+      "max_u2_all_fields_ms": 7.77121167099494
+    },
+    "et0_crosscheck": {
+      "status": "PASS",
+      "sha256": "cde9f8d2cf0d2ea857816ca713ec97fd4ce53ab00429260e03b75a1de9962a72",
+      "n_fields": 32,
+      "acceptance_rule": {
+        "max_abs_relative_bias": 0.1,
+        "min_daily_correlation": 0.9,
+        "max_rmse_fraction_of_mean": 0.2,
+        "yearly_relative_bias_range": [
+          -0.15,
+          0.15
+        ],
+        "source": "Research/physics_registry/stage1_fao56_et0_crosscheck_v1.md (fixed before the run)"
+      },
+      "primary_variant": "ea_from_dew_point",
+      "first_field_primary": {
+        "relative_bias": 0.008959467629129803,
+        "daily_correlation": 0.9980816514203443,
+        "rmse_fraction_of_mean": 0.046128688337039564,
+        "passed": true
+      }
+    },
+    "identifiability": {
+      "sha256": "aa4a0252c7f9c6b225409564cc99fb843d10194637c4dcd9d4a6fbb95a04312d",
+      "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198"
+    },
+    "decoder_families": {
+      "sha256": "dfc28142ada18ebf6f7421c5c4ca3635f7e8719b7c7d1357f03f98b9dae86f4c",
+      "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198"
+    }
+  },
+  "checks": [
+    {
+      "check": "proposal radiant_split_proposal_v2.json: geometry_sha256 == farms file",
+      "file": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+      "recorded": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "actual": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "ok": true
+    },
+    {
+      "check": "proposal radiant_split_proposal_v3.json: geometry_sha256 == farms file",
+      "file": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+      "recorded": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "actual": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "ok": true
+    },
+    {
+      "check": "proposal radiant_split_proposal_alt_250m.json: geometry_sha256 == farms file",
+      "file": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+      "recorded": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "actual": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+      "ok": true
+    },
+    {
+      "check": "L8_OLI: R0 report srf_sha256 == SRF file",
+      "file": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/srf/srf_l8_oli.npz",
+      "recorded": "db47d6611cb7b889ba45576ecaf59fb6b81084636ed6b995cebd633b58b88bdd",
+      "actual": "db47d6611cb7b889ba45576ecaf59fb6b81084636ed6b995cebd633b58b88bdd",
+      "ok": true
+    },
+    {
+      "check": "L8_OLI: R0 report cites its checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l8_oli.pt",
+      "ok": true
+    },
+    {
+      "check": "L9_OLI: R0 report srf_sha256 == SRF file",
+      "file": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/srf/srf_l9_oli.npz",
+      "recorded": "a3deedcd45d40c1c9c9b0b856789d2a9896563c36aee1117591b22f8ce302657",
+      "actual": "a3deedcd45d40c1c9c9b0b856789d2a9896563c36aee1117591b22f8ce302657",
+      "ok": true
+    },
+    {
+      "check": "L9_OLI: R0 report cites its checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l9_oli.pt",
+      "ok": true
+    },
+    {
+      "check": "S2A_MSI: R0 report srf_sha256 == SRF file",
+      "file": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/srf/srf_s2a_msi.npz",
+      "recorded": "1bd66d24d2b82b9f0f32e465f776560115bbb589ed3c8e6ac2d875cb89cf3628",
+      "actual": "1bd66d24d2b82b9f0f32e465f776560115bbb589ed3c8e6ac2d875cb89cf3628",
+      "ok": true
+    },
+    {
+      "check": "S2A_MSI: R0 report cites its checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2a_msi.pt",
+      "ok": true
+    },
+    {
+      "check": "S2B_MSI: R0 report srf_sha256 == SRF file",
+      "file": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/srf/srf_s2b_msi.npz",
+      "recorded": "78c7e329ea7cbb558b19fab815bac308ae305c6e90fdbeab5a12c288bfc4cd27",
+      "actual": "78c7e329ea7cbb558b19fab815bac308ae305c6e90fdbeab5a12c288bfc4cd27",
+      "ok": true
+    },
+    {
+      "check": "S2B_MSI: R0 report cites its checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2b_msi.pt",
+      "ok": true
+    },
+    {
+      "check": "S2C_MSI: R0 report srf_sha256 == SRF file",
+      "file": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/srf/srf_s2c_msi.npz",
+      "recorded": "91524e8586b3443baf11084ab5175d18227c53bb42aa895bc0c36d3460655e66",
+      "actual": "91524e8586b3443baf11084ab5175d18227c53bb42aa895bc0c36d3460655e66",
+      "ok": true
+    },
+    {
+      "check": "S2C_MSI: R0 report cites its checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2c_msi.pt",
+      "ok": true
+    },
+    {
+      "check": "L8_OLI: sign summary report_sha256 == R0 report",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l8_oli.json",
+      "recorded": "2b73068a96776718f0698222c812823261872194a1cd284700c105be3a76acdc",
+      "actual": "2b73068a96776718f0698222c812823261872194a1cd284700c105be3a76acdc",
+      "ok": true
+    },
+    {
+      "check": "L9_OLI: sign summary report_sha256 == R0 report",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l9_oli.json",
+      "recorded": "71907b5a179bd6b1678710a8a1d25a056e75eb0250c7008647e2a95793ea60f1",
+      "actual": "71907b5a179bd6b1678710a8a1d25a056e75eb0250c7008647e2a95793ea60f1",
+      "ok": true
+    },
+    {
+      "check": "S2A_MSI: sign summary report_sha256 == R0 report",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2a_msi.json",
+      "recorded": "f7ac93f15406da17259a3bb685737d1d21131934d88cbe5564c808728f6bd2e3",
+      "actual": "f7ac93f15406da17259a3bb685737d1d21131934d88cbe5564c808728f6bd2e3",
+      "ok": true
+    },
+    {
+      "check": "S2B_MSI: sign summary report_sha256 == R0 report",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2b_msi.json",
+      "recorded": "96587723c356f7038e4babda70307b0af25595664a8eb7248bf79e59291d9469",
+      "actual": "96587723c356f7038e4babda70307b0af25595664a8eb7248bf79e59291d9469",
+      "ok": true
+    },
+    {
+      "check": "S2C_MSI: sign summary report_sha256 == R0 report",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2c_msi.json",
+      "recorded": "4bb4a58eb56b9a5d5ca5d5c52dd2ecdb88deb316ebda11ac6b9ed1bbf1a1c75d",
+      "actual": "4bb4a58eb56b9a5d5ca5d5c52dd2ecdb88deb316ebda11ac6b9ed1bbf1a1c75d",
+      "ok": true
+    },
+    {
+      "check": "L8_OLI: NBAR check checkpoint_sha256 == checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l8_oli.pt",
+      "recorded": "c196ed47802c97ee27cc2665df4934acbd8e9a09f4c003ad31b4fb5891ac63a7",
+      "actual": "c196ed47802c97ee27cc2665df4934acbd8e9a09f4c003ad31b4fb5891ac63a7",
+      "ok": true
+    },
+    {
+      "check": "L9_OLI: NBAR check checkpoint_sha256 == checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l9_oli.pt",
+      "recorded": "19128d09f5cd411d561aa89427c8f3ba9ce8cec983b208904ef3008f02cb9ce3",
+      "actual": "19128d09f5cd411d561aa89427c8f3ba9ce8cec983b208904ef3008f02cb9ce3",
+      "ok": true
+    },
+    {
+      "check": "S2A_MSI: NBAR check checkpoint_sha256 == checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2a_msi.pt",
+      "recorded": "371604fb4f20db0f0b8d6f8731855850e740a1430409068f95b793f2e2f553e3",
+      "actual": "371604fb4f20db0f0b8d6f8731855850e740a1430409068f95b793f2e2f553e3",
+      "ok": true
+    },
+    {
+      "check": "S2B_MSI: NBAR check checkpoint_sha256 == checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2b_msi.pt",
+      "recorded": "36fa7f277dd097f2b6be855be9c3224972116d95f3a8e4d425a454e3b1f8ddf4",
+      "actual": "36fa7f277dd097f2b6be855be9c3224972116d95f3a8e4d425a454e3b1f8ddf4",
+      "ok": true
+    },
+    {
+      "check": "S2C_MSI: NBAR check checkpoint_sha256 == checkpoint",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2c_msi.pt",
+      "recorded": "518d5bf749dca3dde7ad70af3e730b700b080d730bd9fb4888f3a09b89b5f7f7",
+      "actual": "518d5bf749dca3dde7ad70af3e730b700b080d730bd9fb4888f3a09b89b5f7f7",
+      "ok": true
+    },
+    {
+      "check": "stage1_weather_verification: archive_era5 manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_era5_batch_manifest.json",
+      "recorded": "2cc9b4564b5c0fc656f6ab9b4658ccfcbbfacc24b5e5937ddf690a596ef34575",
+      "actual": "2cc9b4564b5c0fc656f6ab9b4658ccfcbbfacc24b5e5937ddf690a596ef34575",
+      "ok": true
+    },
+    {
+      "check": "stage1_weather_verification: archive_era5_land manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_era5_land_batch_manifest.json",
+      "recorded": "1bd623f3a7cf73772534d36ed7ba17d917cb18bd9a837d27ad0d6896d41254d8",
+      "actual": "1bd623f3a7cf73772534d36ed7ba17d917cb18bd9a837d27ad0d6896d41254d8",
+      "ok": true
+    },
+    {
+      "check": "stage1_weather_verification: archive_ecmwf_ifs manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_ecmwf_ifs_batch_manifest.json",
+      "recorded": "41637fe1e63af685ec22e96d2cfae4fe5777fc0c411253cf5cac5926b7627af5",
+      "actual": "41637fe1e63af685ec22e96d2cfae4fe5777fc0c411253cf5cac5926b7627af5",
+      "ok": true
+    },
+    {
+      "check": "stage1_weather_verification: previous_runs_ecmwf_ifs manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/previous_runs_ecmwf_ifs_batch_manifest.json",
+      "recorded": "f22e5cadad19fa63dfdd1e862a1b860d29dfd68a8ef6c5df3985821e9b3d2f78",
+      "actual": "f22e5cadad19fa63dfdd1e862a1b860d29dfd68a8ef6c5df3985821e9b3d2f78",
+      "ok": true
+    },
+    {
+      "check": "et0_crosscheck: archive_era5 manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_era5_batch_manifest.json",
+      "recorded": "2cc9b4564b5c0fc656f6ab9b4658ccfcbbfacc24b5e5937ddf690a596ef34575",
+      "actual": "2cc9b4564b5c0fc656f6ab9b4658ccfcbbfacc24b5e5937ddf690a596ef34575",
+      "ok": true
+    },
+    {
+      "check": "et0_crosscheck: archive_era5_land manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_era5_land_batch_manifest.json",
+      "recorded": "1bd623f3a7cf73772534d36ed7ba17d917cb18bd9a837d27ad0d6896d41254d8",
+      "actual": "1bd623f3a7cf73772534d36ed7ba17d917cb18bd9a837d27ad0d6896d41254d8",
+      "ok": true
+    },
+    {
+      "check": "et0_crosscheck: archive_ecmwf_ifs manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_ecmwf_ifs_batch_manifest.json",
+      "recorded": "41637fe1e63af685ec22e96d2cfae4fe5777fc0c411253cf5cac5926b7627af5",
+      "actual": "41637fe1e63af685ec22e96d2cfae4fe5777fc0c411253cf5cac5926b7627af5",
+      "ok": true
+    },
+    {
+      "check": "et0_crosscheck: previous_runs_ecmwf_ifs manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/previous_runs_ecmwf_ifs_batch_manifest.json",
+      "recorded": "f22e5cadad19fa63dfdd1e862a1b860d29dfd68a8ef6c5df3985821e9b3d2f78",
+      "actual": "f22e5cadad19fa63dfdd1e862a1b860d29dfd68a8ef6c5df3985821e9b3d2f78",
+      "ok": true
+    },
+    {
+      "check": "et0_crosscheck: archive_era5_humidity manifest unchanged since the check",
+      "file": "scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/archive_era5_humidity_batch_manifest.json",
+      "recorded": "394622ace5d2740776d7f4ae6d15140d9bb14370014caf3a99fe3a1007a9c3b8",
+      "actual": "394622ace5d2740776d7f4ae6d15140d9bb14370014caf3a99fe3a1007a9c3b8",
+      "ok": true
+    },
+    {
+      "check": "Stage-1 tensor output_sha256 == tensor.npz",
+      "file": "scratch/results/radiant_real_train/stage1_tensor/tensor.npz",
+      "recorded": "126c90e61cb9395e5995444f19c8138939aba2af248e9b08464cc8856045eba3",
+      "actual": "126c90e61cb9395e5995444f19c8138939aba2af248e9b08464cc8856045eba3",
+      "ok": true
+    },
+    {
+      "check": "Stage-1 tensor observations_sha256 == field_timeseries.csv",
+      "file": "scratch/results/radiant_real_train/timeseries/field_timeseries.csv",
+      "recorded": "61e3e2ef7a99e9b5c168e30e56976aa0009121b10baf7a92f69f8376fa86f41f",
+      "actual": "61e3e2ef7a99e9b5c168e30e56976aa0009121b10baf7a92f69f8376fa86f41f",
+      "ok": true
+    },
+    {
+      "check": "Stage-1 tensor run manifest of the observations",
+      "file": "scratch/results/radiant_real_train/timeseries/run_manifest.json",
+      "recorded": "205666469556e56997c3c27a7df6605e41f1ec9e33d7df044a9e6c5c18a525f0",
+      "actual": "205666469556e56997c3c27a7df6605e41f1ec9e33d7df044a9e6c5c18a525f0",
+      "ok": true
+    },
+    {
+      "check": "decoder families: L8_OLI checkpoint unchanged",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l8_oli.pt",
+      "recorded": "c196ed47802c97ee27cc2665df4934acbd8e9a09f4c003ad31b4fb5891ac63a7",
+      "actual": "c196ed47802c97ee27cc2665df4934acbd8e9a09f4c003ad31b4fb5891ac63a7",
+      "ok": true
+    },
+    {
+      "check": "decoder families: L9_OLI checkpoint unchanged",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_l9_oli.pt",
+      "recorded": "19128d09f5cd411d561aa89427c8f3ba9ce8cec983b208904ef3008f02cb9ce3",
+      "actual": "19128d09f5cd411d561aa89427c8f3ba9ce8cec983b208904ef3008f02cb9ce3",
+      "ok": true
+    },
+    {
+      "check": "decoder families: S2A_MSI checkpoint unchanged",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2a_msi.pt",
+      "recorded": "371604fb4f20db0f0b8d6f8731855850e740a1430409068f95b793f2e2f553e3",
+      "actual": "371604fb4f20db0f0b8d6f8731855850e740a1430409068f95b793f2e2f553e3",
+      "ok": true
+    },
+    {
+      "check": "decoder families: S2B_MSI checkpoint unchanged",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2b_msi.pt",
+      "recorded": "36fa7f277dd097f2b6be855be9c3224972116d95f3a8e4d425a454e3b1f8ddf4",
+      "actual": "36fa7f277dd097f2b6be855be9c3224972116d95f3a8e4d425a454e3b1f8ddf4",
+      "ok": true
+    },
+    {
+      "check": "decoder families: S2C_MSI checkpoint unchanged",
+      "file": "scratch/results/radiant_r0_optical/v3/r0_optical_s2c_msi.pt",
+      "recorded": "518d5bf749dca3dde7ad70af3e730b700b080d730bd9fb4888f3a09b89b5f7f7",
+      "actual": "518d5bf749dca3dde7ad70af3e730b700b080d730bd9fb4888f3a09b89b5f7f7",
+      "ok": true
+    }
+  ],
+  "claim": "recorded hashes still describe the files on disk; it says nothing about whether the artifacts are correct"
+}

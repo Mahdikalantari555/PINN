@@ -1,0 +1,172 @@
+{
+  "schema_version": "radiant-split-proposal-v2",
+  "variant": "owner-v1",
+  "status": "PROPOSAL_NOT_LOCKED",
+  "owner_authorized": false,
+  "locked": false,
+  "generated_utc": "2026-12-12T09:45:20.342386+00:00",
+  "geometry_source": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+  "geometry_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+  "crs_input": "EPSG:4979 (lon/lat); complete polygons projected to EPSG:32639. Embargo distances are polygon edge to edge; centroid distances are area centroids and are informational only",
+  "n_fields": 32,
+  "geometry_checks": {
+    "all_valid": true,
+    "farm_ids_unique": true,
+    "farms_assigned_exactly_once": true,
+    "geometry_types": [
+      "Polygon"
+    ],
+    "area_ha": {
+      "min": 23.19,
+      "median": 25.56,
+      "max": 26.69
+    }
+  },
+  "extent_m": {
+    "estate_polygon": {
+      "x": 4446.0,
+      "y": 2520.4
+    },
+    "area_centroid": {
+      "x": 4106.9,
+      "y": 1500.2
+    }
+  },
+  "nearest_neighbour_centroid_m": {
+    "min": 258.5,
+    "median": 265.7
+  },
+  "min_inter_block_centroid_distance_m": 265.67,
+  "pairwise_min_centroid_distance_m": {
+    "calibration_to_test": 265.67,
+    "calibration_to_train": 1875.99,
+    "calibration_to_validation": 1059.27,
+    "test_to_train": 268.08,
+    "test_to_validation": 270.37,
+    "train_to_validation": 1340.02
+  },
+  "embargo_m": 1.0,
+  "embargo_note": "Owner instruction 2026-12-12 (session message): lower the blocking embargo so the four-block split with all 32 farms is admissible, and document the reason. The previous 250 m came from centroid spacing (v1: just below the minimum inter-farm centroid distance), not from a spatial-autocorrelation analysis, and is unattainable between complete polygons: farm gaps are 7.8-24.6 m within rows and 49.9-66.1 m between rows, so 24 of 371 cross-partition farm pairs are closer than 250 m (minimum 8.92 m). 1.0 m encodes a non-touching rule: partitions are whole distinct farms that share no boundary. It does not remove spatial autocorrelation between neighbouring farms (four test/calibration block boundaries are row neighbours 8.9-16.6 m apart) and leaves the shared weather forcing unchanged (ERA5 at 0.25 deg: one precipitation and one 10 m wind series for all 32 farms). A post-hoc diagnostic on the train and calibration farms, 2020-2023 (radiant_split_dependence.json) found no distance-dependent AVERAGE correlation: adjacent pairs average r = -0.02 to -0.03, permutation p = 0.77-0.90. Pair values nevertheless range from -0.58 to +0.91 at every distance (farms 238 and 240, 277 m apart: NDVI r = 0.95), and 13 calibration-train pairs 1.6-3.8 km apart have |NDVI r| >= 0.45, so no distance embargo, of any size, establishes independence between partitions. The four cross-partition boundary pairs were not measured, because held-out farms were not read. Keeping 250 m requires dropping six farms as buffers (variant buffer-columns-250m). Lowering the embargo is not an authorization or a lock of this split.",
+  "embargo_check": {
+    "cross_partition_farm_pairs_checked": 371,
+    "violating_pair_count": 0,
+    "compliant": true
+  },
+  "min_interpartition_polygon_distance_m": 8.92,
+  "pairwise_min_polygon_distance_m": {
+    "calibration_to_test": 11.01,
+    "calibration_to_train": 1349.89,
+    "calibration_to_validation": 52.69,
+    "test_to_train": 8.92,
+    "test_to_validation": 16.59,
+    "train_to_validation": 1083.19
+  },
+  "closest_cross_partition_polygon_pairs": {
+    "calibration_to_test": [
+      188,
+      189
+    ],
+    "calibration_to_train": [
+      188,
+      237
+    ],
+    "calibration_to_validation": [
+      185,
+      228
+    ],
+    "test_to_train": [
+      236,
+      237
+    ],
+    "test_to_validation": [
+      232,
+      233
+    ],
+    "train_to_validation": [
+      232,
+      237
+    ]
+  },
+  "embargo_compliant": true,
+  "embargo_violations": {},
+  "embargo_rationale": "Measured between complete projected farm polygons, not centroids. Compliance requires an empty embargo_violations map.",
+  "weather_forcing_limitation": "Shared weather forcing. The causal pass is archive_era5 (Open-Meteo models=era5: ERA5 at 0.25 deg, about 25 km, coarser than the ERA5-Land cell named in the data contract), and across the 32 farm points it returns one precipitation series, one 10 m wind series and three temperature series. Every partition sees the same weather; spatial separation of farms does not create independent weather forcing.",
+  "partitions": {
+    "calibration": {
+      "block": 0,
+      "farm_ids": [
+        184,
+        185,
+        186,
+        187,
+        188
+      ],
+      "years": [
+        2020,
+        2021,
+        2022,
+        2023
+      ]
+    },
+    "test": {
+      "block": 3,
+      "farm_ids": [
+        189,
+        190,
+        191,
+        192,
+        193,
+        194,
+        233,
+        234,
+        235,
+        236
+      ],
+      "years": [
+        2025
+      ]
+    },
+    "train": {
+      "block": 1,
+      "farm_ids": [
+        195,
+        196,
+        197,
+        198,
+        199,
+        237,
+        238,
+        239,
+        240,
+        241,
+        242
+      ],
+      "years": [
+        2020,
+        2021,
+        2022,
+        2023
+      ]
+    },
+    "validation": {
+      "block": 2,
+      "farm_ids": [
+        227,
+        228,
+        229,
+        230,
+        231,
+        232
+      ],
+      "years": [
+        2024
+      ]
+    }
+  },
+  "buffer_farms": [],
+  "attribute_columns_used": [
+    "OGC_FID",
+    "geometry"
+  ],
+  "claim_boundary": "Design proposal only. No split is locked, no training or metric is authorized, L2 ceiling unchanged."
+}

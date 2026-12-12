@@ -297,3 +297,37 @@ This code-level mapping is fixture-tested but still needs confirmation against t
 - M5: per-sensor R0 JSON persists H1 gradient correlation, relative MAE, sign agreement, eligible/excluded counts, excluded fraction and threshold. The five-sensor summary script validates the 1e-3 amendment and hashes each report. Real per-sensor outputs await R0 v3.
 - M6: C5 now has an adversarial test proving both disjoint acceptance and overlap rejection.
 - M1: bounded per-pixel soil brightness prior is implemented; real-data identifiability remains unverified.
+
+
+## R0 v3 on five sensors and the NBAR submanifold check (2026-12-12)
+
+Run with `scratch/radiant_aux/run_r0_v3_all.sh` on the owner's workstation (geo env, one thread). Thresholds unchanged: per-band RMSE ≤ 0.01, correlation ≥ 0.95, relMAE ≤ 0.20, magnitude-gated sign agreement ≥ 0.95 at |reference gradient| ≥ 1e-3. Design: LHS draws of 30,000 / 5,000 / 100,000 with seeds 2026 / 2027 / 2028; 300 epochs with early stopping; 137,222 parameters per emulator.
+
+| Sensor | Band RMSE (max) | Correlation | relMAE | Sign agreement (eligible / finite) | Best epoch | NBAR: max band RMSE | NBAR: correlation / relMAE / sign (eligible / finite) |
+|---|---|---|---|---|---|---|---|
+| L8_OLI | 0.00410 | 0.9992 | 0.0091 | 0.9721 (1182 / 2880) | 93 | 0.00485 | 0.9993 / 0.0085 / 0.9512 (1127 / 2880) |
+| L9_OLI | 0.00411 | 0.9992 | 0.0091 | 0.9721 (1182 / 2880) | 93 | 0.00485 | 0.9993 / 0.0085 / 0.9512 (1127 / 2880) |
+| S2A_MSI | 0.00408 | 0.9992 | 0.0093 | 0.9724 (1194 / 2880) | 93 | 0.00489 | 0.9994 / 0.0085 / 0.9536 (1143 / 2880) |
+| S2B_MSI | 0.00409 | 0.9992 | 0.0092 | 0.9715 (1194 / 2880) | 93 | 0.00489 | 0.9994 / 0.0084 / 0.9528 (1144 / 2880) |
+| S2C_MSI | 0.00471 | 0.9992 | 0.0088 | 0.9714 (1188 / 2880) | 71 | 0.00619 | 0.9993 / 0.0094 / 0.9578 (1138 / 2880) |
+
+- **R0 v3: all five gates pass** (`sign_summary.json`: `ALL_FIVE_SENSOR_SIGN_GATES_PASSED`, criteria recomputed from the persisted numbers).
+- **NBAR submanifold (tto = 0, ψ = 0): all five pass** (`nbar_submanifold_check.py`, 100,000 fresh draws with seed 4242, 0 rows overlapping the R0 train draw). The residual is emulator error against PROSAIL-SAIL; no HLS c-factor enters the comparison.
+- **The sign margin on the NBAR submanifold is thin:** 0.951–0.958 against the 0.95 limit, where the full domain gives 0.971–0.972. The criterion is evaluated on about 40 % of the finite-difference entries (1,127–1,194 of 2,880); the rest are below the magnitude gate. S2C has the largest emulator error (0.0047 on the R0 test set, 0.0062 on the NBAR draw).
+- **Five passes are not five independent confirmations.** The runs share one design, one architecture and one training procedure, and differ only by SRF (`decoder_family_compare.py`, 6,000 common PROSAIL samples on the NBAR submanifold, `radiant_decoder_families_2026-12-12.json`):
+  - L8 and L9 decoders differ by at most 0.0004 on average (99th percentile 0.0006) and are interchangeable;
+  - S2A and S2B differ by up to 0.0015 on average (99th percentile 0.0023);
+  - S2A or S2B against S2C by up to 0.003 on average (99th percentile 0.011), and Landsat against Sentinel-2 by up to 0.0036 (99th percentile 0.014), against oracle differences of up to 0.025.
+  - The evidence is therefore two sensor families (OLI, MSI) plus per-SRF fits of three MSI variants.
+- **Provenance.** Each report's `srf_sha256` equals its SRF file and its checkpoint's recorded hash; the sign summary's report hashes and the NBAR check's checkpoint hashes were re-verified on 2026-12-12 (`radiant_evidence_hashes_2026-12-12.json`, 40 checks, 0 failures). Checkpoint SHA-256 prefixes: L8 `c196ed47802c`, L9 `19128d09f5cd`, S2A `371604fb4f20`, S2B `36fa7f27dd0`, S2C `518d5bf749dc`.
+- **Two git SHAs in one run.** L8 and L9 recorded `201658f`, S2A/B/C `5fcf5b0`: a parallel session committed an unrelated scratch file on the shared branch between the L9 and S2A runs. `git diff 201658f 5fcf5b0` is empty on the R0 code path, and that path had no uncommitted change, so all five results come from identical code.
+- **Stale nested flags.** In these reports `rmse_gate.gradient_gate_passed` and `rmse_gate.radiant_gate_passed` read `false`: that block is written before the gradient gate runs. The authoritative fields are the top-level `radiant_gate_passed` and `gradient_gate.passed`, and the sign summary recomputes every criterion. The producer now writes the authorized values into the nested block as well (ARCHITECTURE RAD-16).
+- Claim: the emulators approximate the PROSAIL-SAIL operator with the committed SRFs to within the registered tolerance, on the PROSAIL domain and on the NBAR submanifold. Not a field validation.
+
+## Token builder on the real archive (2026-12-12)
+
+- All 632 archived scenes (315 L30, 317 S30; platforms L8 191, L9 124, S2A 133, S2B 160, S2C 24 scenes) load. Valid fraction per scene 0.901–0.994.
+- **B8A confirmed on the real archive.** Every S30 scene directory holds both `nir08.tif` (broad B08) and `nir08a.tif` (narrow B8A); the builder reads `nir08a` into the canonical NIR slot (`tokens.SOURCE_BANDS`), which closes the open item of the previous section.
+- **Defect fixed (ARCHITECTURE RAD-13).** The reflectance range check rejected a whole scene when a few clear-flagged SWIR pixels were out of range: 7 of 632 scenes, 132 pixels of 19,250 each, 17 inside a farm, values up to 1.91. An out-of-range value now invalidates its own pixel only; a wrong scale factor is caught from the per-band median.
+- **Train-partition inventory** (`run_real_training.py --dry-run`, no model, no training step): 11 farms, 2,157 pixels (pixel centres inside the polygon after a one-pixel erosion, 175–206 per farm), 385 scenes of 2020–2023, 827,082 valid tokens. **99.6 % of all pixel × scene tokens are clear-valid** (98.9–99.9 % per farm); no pixel lacked a clear acquisition.
+- Consequence for the objective (ARCHITECTURE RAD-14): Fmask-flagged pixels are invalid tokens and never enter the contamination loss, so on this archive the contamination head trains one-class. Contamination probabilities are not a validated cloud detector on this data.

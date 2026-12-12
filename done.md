@@ -321,3 +321,14 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - M5: per-sensor R0 reports and five-sensor sign-summary script preserve the approved 1e-3 threshold and eligible/excluded counts; real report JSON pending R0 v3.
 - M6: C5 test covers both disjoint and overlapping group-key cases.
 - Real training remains blocked pending R0 v3, actual weather re-fetch, archive confirmation, real split lock and independent re-audit.
+
+
+## RADIANT training-readiness review — 2026-12-12
+
+- R0 v3 on five sensors at unchanged thresholds: all gates pass (max band RMSE 0.0041–0.0047, correlation 0.9992, relMAE ≤ 0.0093, magnitude-gated sign 0.971–0.972); `ALL_FIVE_SENSOR_SIGN_GATES_PASSED`. NBAR-submanifold check passes for all five with a thin sign margin (0.951–0.958). Evidence and caveats in `Research/physics_registry/radiant_hls_observation_v1.md`.
+- Corrected 32-field weather archive fetched and verified (u2 contract PASS); ET0 cross-checked against FAO-56 Eq. 6 on 32 of 32 fields under a rule fixed before the run (PASS); Stage-1 tensor rebuilt; earlier archive untouched (270 of 270 files identical).
+- Split embargo measured on complete polygons: 250 m fails on the owner's blocks (24 of 371 pairs, minimum 8.92 m); proposals for a 1.0 m non-touching rule (32 farms) and for 250 m with six buffer farms (26 farms). Still a proposal: `owner_authorized=false`, `locked=false`. Spatial dependence diagnostic shows dependence that is not organised by distance.
+- **Defects found and fixed:** masked-observation loss compared zeros with the observation since `c401061` and a hidden token's reflectance reached the contamination head (RAD-10, RAD-11); gate-passed decoders were trainable (RAD-12); whole scenes were rejected for sparse out-of-range SWIR pixels (RAD-13); stale nested flags in R0 reports (RAD-16). Model version `radiant-0.2-experimental`.
+- Real-training wiring (`radiant/real_data.py`, `run_real_training.py`), matched-baseline harness (`radiant/matched_eval.py`, `run_matched_baselines.py`), explicit owner lock step (`lock_split_proposal.py`), evidence hash check (`verify_evidence_hashes.py`: 40 of 40) and the identifiability and decoder-family diagnostics are implemented and tested.
+- Internal audits: static physics rules applied to every touched RADIANT file (no open finding), scalar-ledger audit PASS, 186 tests pass in the local mirror of the CI workflow (112 RADIANT package, 62 aux and Stage-1, 12 FAO-56).
+- **Not done, by design:** no real-data training, no baseline or model score on any held-out partition. Both require the owner's explicit lock of the split; the independent auditor verdict is recorded separately.

@@ -116,13 +116,13 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 
 ### 2026-12-12 session-close addendum (open items)
 
-- [ ] Implement magnitude-gated sign agreement in `finite_difference_gradient_correlation` (gate on |ref| ≥ 1e-3; report ungated sign + excluded fraction) + unit test; re-run R0 gates v3.
-- [x] H2 code-level repair: MTL platform IDs, five-platform decoder bank, strict gate checks, six-band SRF selection, and S2 B8A (nir08a) canonical NIR mapping. [ ] Five-sensor R0 v3 rerun and independent auditor re-review.
+- [x] Implement magnitude-gated sign agreement in `finite_difference_gradient_correlation` (gate on |ref| ≥ 1e-3; report ungated sign + excluded fraction) + unit test; re-run R0 gates v3. *(2026-12-12: R0 v3 passed for all five sensors at unchanged thresholds; NBAR submanifold check passed.)*
+- [x] H2 code-level repair: MTL platform IDs, five-platform decoder bank, strict gate checks, six-band SRF selection, and S2 B8A (nir08a) canonical NIR mapping. [x] Five-sensor R0 v3 rerun. [ ] Independent auditor re-review.
 - [x] M4 code-level repair: S30-no-SZA fail-closed, band/Fmask CRS-transform-grid checks, Fmask bits 1–4, explicit farm/block group_ids, cross-sensor same-day preservation with same-platform duplicate rejection, weather provenance coverage/hash validation, and dead _pad_sequences removal.
-- [x] u2 fetch/derivation code: Stage-1 now requests wind_speed_unit=ms + wind_speed_10m_mean and derives u2 using FAO-56 Eq. 47. [ ] Re-fetch all 32 fields, validate provenance/coverage, and cross-check ET0.
-- [x] Non-authorized RadiantSplit temporal/spatial draft and leakage-safe calendar/persistence baseline functions. [ ] Assign calibration/spatial blocks and run matched baselines on real data; owner_authorized=false remains.
-- [x] H1 sign-summary script and report schema committed in `scratch/radiant_aux/summarize_r0_signs.py`; actual five-sensor output JSON awaits R0 v3.
-- [ ] Re-run independent `physics-auditor` after all fixes; only then revisit real-training wiring.
+- [x] u2 fetch/derivation code: Stage-1 now requests wind_speed_unit=ms + wind_speed_10m_mean and derives u2 using FAO-56 Eq. 47. [x] Re-fetched all 32 fields into a new archive, verified the u2 contract (PASS), cross-checked ET0 against FAO-56 (PASS, 32/32), rebuilt the tensor (2026-12-12).
+- [x] Non-authorized RadiantSplit temporal/spatial draft and leakage-safe calendar/persistence baseline functions. [x] Calibration/spatial blocks measured on complete polygons (`radiant_split_proposal_v2.md`); matched-baseline harness implemented and tested. [ ] Run it on real data: requires the owner's lock; `owner_authorized=false` remains.
+- [x] H1 sign-summary script and report schema committed in `scratch/radiant_aux/summarize_r0_signs.py`; five-sensor output: `ALL_FIVE_SENSOR_SIGN_GATES_PASSED` (2026-12-12).
+- [ ] Re-run independent `physics-auditor` after all fixes. Real-training wiring is implemented and tested meanwhile (it refuses an unlocked split).
 
 ## Hard Guards
 
@@ -340,10 +340,30 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 ## RADIANT gate-to-training queue (2026-12-12, after `8f3e266`)
 
-- [ ] Run `scratch/radiant_aux/run_r0_v3_all.sh` on a clean tree (~60 min total; five sensors × 10–14 min): produce `scratch/results/radiant_r0_optical/v3/` reports, five gate-passed decoder checkpoints and `sign_summary.json`. Do not lower any threshold.
-- [ ] Run the NBAR-submanifold check on those checkpoints (`scratch/radiant_aux/nbar_submanifold_check.py`) and persist the report before unlocking the optical loss; residual label = c-factor-vs-SAIL operator approximation.
-- [ ] Finish the corrected 32-field weather pass: `archive_ecmwf_ifs` and `previous_runs_ecmwf_ifs` fetches (archive_era5 already complete), then fail-closed verification and tensor rebuild under `scratch/results/radiant_real_train/`. ET0 independent cross-check remains open (causal humidity absent in the archive payload; a 429 from the API prevented adding it this session).
-- [ ] Owner locks `RadiantSplit` from `Research/physics_registry/radiant_split_proposal_v1.json` (four farm blocks, 250 m embargo) with `owner_authorized=true` and recorded SHA-256.
-- [ ] Implement fail-closed real-training wiring (per-pixel TokenBatch loader + gate-passed five-platform decoder bank + matched calendar/persistence baselines) only after the above gates pass; then request a fresh independent `physics-auditor` `READY TO TRAIN`.
+- [x] Run `scratch/radiant_aux/run_r0_v3_all.sh`: five passing reports, five gate-passed checkpoints and `sign_summary.json` under `scratch/results/radiant_r0_optical/v3/` (2026-12-12; no threshold lowered). [ ] Optional: rerun on one clean commit so the reports carry a single git SHA (the run spanned `201658f` and `5fcf5b0` with an identical R0 code path).
+- [x] NBAR-submanifold check run on those checkpoints: `NBAR_SUBMANIFOLD_PASS` for all five; residual labelled as emulator error (2026-12-12).
+- [x] Corrected 32-field weather archive fetched, verified and used to rebuild the tensor; ET0 cross-check against FAO-56 passed on 32/32 fields (`Research/physics_registry/stage1_fao56_et0_crosscheck_v1.md`).
+- [ ] Owner locks `RadiantSplit`. The 250 m embargo of v1 is unattainable on complete polygons (24 of 371 pairs violate, minimum 8.92 m). Two admissible variants in `Research/physics_registry/radiant_split_proposal_v2.md`: B, the owner's four blocks with a 1.0 m non-touching rule (all 32 farms), and C, 250 m with six buffer farms (26 farms). Lock only through `scratch/radiant_aux/lock_split_proposal.py` with the owner's written statement.
+- [x] Fail-closed real-training wiring implemented and tested: `radiant/real_data.py`, `scratch/radiant_aux/run_real_training.py` (seven gates, progress log, resume, reload smoke; dry run on the real train partition: 11 farms, 2,157 pixels, 827,082 valid tokens) and the matched-baseline harness `radiant/matched_eval.py` + `run_matched_baselines.py`. [ ] Request a fresh independent `physics-auditor` `READY TO TRAIN`.
 - [ ] Keep the separate global HIGH at `scratch/train_residual.py:136` untouched; owner decision 2026-12-12: out of RADIANT scope, stop item for that track only.
 - [ ] Owner decided 2026-12-12 to keep `RadiantSplit` as a **proposal** (`owner_authorized=false`); do not lock without a new explicit owner decision.
+
+
+## RADIANT training-readiness state (2026-12-12, training-readiness session)
+
+Open, in order:
+
+- [ ] **Owner decision 1:** lock variant B (four blocks, 1.0 m non-touching rule, 32 farms) or variant C (250 m with six buffer farms, 26 farms). Record it with `lock_split_proposal.py` and the owner's own statement. Lowering the embargo on 2026-12-12 was an instruction to make the split admissible; it was not a lock.
+- [ ] **Owner decision 2:** may the correlations of the farm pairs that straddle partition boundaries be measured before locking? This reads held-out farm reflectance for the split design only (no model, no label). Default: not done.
+- [ ] Independent RADIANT-scoped `physics-auditor` verdict (`READY TO TRAIN` or not). The verdict file must be passed to `run_real_training.py --auditor-verdict`.
+- [ ] After the lock and on a clean committed tree: matched baselines on the validation partition (`run_matched_baselines.py --partition validation`), then real training (`run_real_training.py`), then the baselines and the model together on the test partition exactly once.
+- [ ] Owner's stated next step, testing on the whole 490-farm extent: needs a declared data-contract extension first. The present contract covers the 32-farm HLS subset only, and the 490-field archive is Landsat/METRIC-based.
+- [ ] Keep the separate HIGH at `scratch/train_residual.py:136` untouched; stop item for the residual-model track only.
+
+Limits that must travel with any real result:
+
+- Between-farm dependence in this estate is not organised by distance: 13 calibration–train pairs 1.6–3.8 km apart have |NDVI r| ≥ 0.45. A held-out result means other farms under the same weather, not independent farms.
+- All 32 farms share one wind and one precipitation series (ERA5, 0.25°).
+- 99.6 % of train-partition tokens are clear-valid, so the contamination head trains one-class on this archive.
+- Trait values are not recovered parameters: fits stop on the SLA bound (ARCHITECTURE RAD-15).
+- R0 evidence is two sensor families sharing one design; the sign margin on the NBAR submanifold is 0.951–0.958 against 0.95.

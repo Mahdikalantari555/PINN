@@ -64,6 +64,27 @@ This is an internal executable cross-check, **not an external independent human 
 - Verdict: ACCEPT / ACCEPT WITH CONDITIONS / REJECT
 - Signed date:
 
+## Status at the training-readiness review (2026-12-12)
+
+Implementing agent's own record; the external reviewer record above is still to be completed by a reviewer who did not implement this branch.
+
+| Gate | State | Evidence and limits |
+|---|---|---|
+| A — PROSAIL and SRF | **pass** for all five sensors | R0 v3 at unchanged thresholds, n_test 100,000; NBAR submanifold pass. Sign agreement on the NBAR submanifold 0.951–0.958 against 0.95: little margin. The five runs share one design and differ by SRF only (two sensor families). Details: `radiant_hls_observation_v1.md` |
+| B — parameter identifiability | **full rank, practically weak** | `identifiability_check.py`, `radiant_identifiability_2026-12-12.json`. fAPAR-only subproblem: rank 1 of 2, not identifiable. Coupled process fit: rank 3 of 3 in 6 of 6 runs (condition 64–761), but SLA stops on its upper bound in 6 of 6 and k_ext in 4 of 6, with an fAPAR misfit of 0.64–1.03 times the observed standard deviation. Trait values are not recovered parameters |
+| C — biomass, residue and water conservation | **pass** | `scratch/audit/radiant_independent_audit.py`: `PASS_INTERNAL_ADVERSARIAL_AUDIT`, largest deviation 2.44e-4 against 5e-4 |
+| D — independent audit | **outstanding** | Internal checks only so far: static physics rules applied to every touched RADIANT file (no open finding), 186 tests in the local mirror of the CI workflow (112 RADIANT package, 62 aux and Stage-1, 12 FAO-56), evidence hashes 40 of 40 |
+| Stage-1 weather and ET0 | **pass** | u2 contract verified, ET0 consistent with FAO-56 Eq. 6 on 32 of 32 fields (`stage1_wind_u2_v1.md`, `stage1_fao56_et0_crosscheck_v1.md`) |
+| Split | **not locked** | Polygon-measured proposals exist; `owner_authorized=false`, `locked=false`. Between-farm dependence is not organised by distance (`radiant_split_proposal_v2.md`) |
+| Training objective | **two defects found and fixed** | Since `c401061` the masked-observation term compared zeros with the observation, and a hidden token's reflectance reached the contamination head (ARCHITECTURE RAD-10, RAD-11). Model version `radiant-0.2-experimental` |
+| Real-data training and matched baselines | **wired, not run** | `run_real_training.py` and `run_matched_baselines.py` refuse an unlocked split. No real-data metric exists |
+
+Consequences for claims:
+
+- Twin results produced between `c401061` and this fix used a masked term that did not reconstruct hidden tokens. They do not describe the registered pretext and should not be quoted as such.
+- The optically decoded observation is an emulator of PROSAIL-SAIL. A residual between prediction and observation is not evidence that the physical operator is wrong.
+- Nothing in this section changes the claim policy below.
+
 ## Claim policy
 
 - CI PASS means the software contracts and regression tests pass.

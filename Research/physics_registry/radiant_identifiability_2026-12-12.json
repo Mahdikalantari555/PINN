@@ -1,0 +1,224 @@
+{
+  "schema_version": "radiant-identifiability-check-v1",
+  "generated_utc": "2026-12-12T09:26:28.215496+00:00",
+  "git_sha": "5fcf5b0d2bb0bb035b5b5487d55aaa74b7f18198",
+  "coupled_process_fit": {
+    "parameter_names": [
+      "epsilon",
+      "sla",
+      "k_ext"
+    ],
+    "bounds": {
+      "epsilon": [
+        0.5,
+        3.0
+      ],
+      "sla": [
+        5.0,
+        25.0
+      ],
+      "k_ext": [
+        0.25,
+        0.85
+      ]
+    },
+    "initial_state": "oracle first-day biomass and root-zone water from the twin",
+    "n_runs": 6,
+    "n_formally_identifiable_full_rank": 6,
+    "n_runs_with_a_parameter_at_a_bound": 6,
+    "parameters_at_bounds_counts": {
+      "epsilon": 0,
+      "sla": 6,
+      "k_ext": 4
+    },
+    "rmse_over_observed_fapar_std_range": [
+      0.639,
+      1.031
+    ],
+    "reading": "Full rank is a local structural statement. A fit whose SLA or k_ext stops on a bound is set by the bound, not by the data: the canopy responds to SLA*k_ext, so the two trade off. Individual trait values from RADIANT are therefore not recovered parameters.",
+    "status_counts": {
+      "FIT_COMPLETED": 6
+    },
+    "runs": [
+      {
+        "seed": 418,
+        "pixel": 0,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 12,
+        "rmse": 0.09712055066277332,
+        "rmse_over_observed_fapar_std": 0.6638360691691245,
+        "fitted_parameters": {
+          "epsilon": 1.1810182123790238,
+          "sla": 24.99999999999941,
+          "k_ext": 0.8499999999996131
+        },
+        "parameters_at_bounds": [
+          "sla",
+          "k_ext"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 1.3809573650360107,
+          "biomass_capacity_g_m2": 6482.7548828125
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 63.559085093103796,
+          "weak_parameters": []
+        }
+      },
+      {
+        "seed": 418,
+        "pixel": 1,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 13,
+        "rmse": 0.11129546746065612,
+        "rmse_over_observed_fapar_std": 1.0313193491808401,
+        "fitted_parameters": {
+          "epsilon": 0.8316444900922472,
+          "sla": 24.999999999999712,
+          "k_ext": 0.849999999999829
+        },
+        "parameters_at_bounds": [
+          "sla",
+          "k_ext"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 0.5714188814163208,
+          "biomass_capacity_g_m2": 6590.85986328125
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 185.801514286664,
+          "weak_parameters": []
+        }
+      },
+      {
+        "seed": 418,
+        "pixel": 2,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 13,
+        "rmse": 0.12016662908751581,
+        "rmse_over_observed_fapar_std": 0.9749057212297709,
+        "fitted_parameters": {
+          "epsilon": 0.6379130193851961,
+          "sla": 24.9999999999976,
+          "k_ext": 0.8499999999997597
+        },
+        "parameters_at_bounds": [
+          "sla",
+          "k_ext"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 0.6434873342514038,
+          "biomass_capacity_g_m2": 6456.1015625
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 760.849438425108,
+          "weak_parameters": []
+        }
+      },
+      {
+        "seed": 419,
+        "pixel": 0,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 15,
+        "rmse": 0.1194527410545495,
+        "rmse_over_observed_fapar_std": 0.8436175172263006,
+        "fitted_parameters": {
+          "epsilon": 1.0062787762706007,
+          "sla": 24.999999999974523,
+          "k_ext": 0.6963100028869305
+        },
+        "parameters_at_bounds": [
+          "sla"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 0.8222127556800842,
+          "biomass_capacity_g_m2": 6950.98779296875
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 262.2754448127714,
+          "weak_parameters": []
+        }
+      },
+      {
+        "seed": 419,
+        "pixel": 1,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 10,
+        "rmse": 0.16135884629174893,
+        "rmse_over_observed_fapar_std": 0.9414697302021752,
+        "fitted_parameters": {
+          "epsilon": 1.8191762828862466,
+          "sla": 24.999999999999996,
+          "k_ext": 0.8499999999999999
+        },
+        "parameters_at_bounds": [
+          "sla",
+          "k_ext"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 1.302022933959961,
+          "biomass_capacity_g_m2": 6997.61279296875
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 127.43622584118296,
+          "weak_parameters": []
+        }
+      },
+      {
+        "seed": 419,
+        "pixel": 2,
+        "status": "FIT_COMPLETED",
+        "success": true,
+        "nfev": 13,
+        "rmse": 0.11119710611755443,
+        "rmse_over_observed_fapar_std": 0.6387851203410071,
+        "fitted_parameters": {
+          "epsilon": 1.5116169609480423,
+          "sla": 24.999999999999694,
+          "k_ext": 0.6529210326234248
+        },
+        "parameters_at_bounds": [
+          "sla"
+        ],
+        "twin_truth": {
+          "rue_g_mj": 0.949196457862854,
+          "biomass_capacity_g_m2": 6854.138671875
+        },
+        "identifiability": {
+          "status": "IDENTIFIABLE",
+          "rank": 3,
+          "n_parameters": 3,
+          "condition_number": 65.13055251684499,
+          "weak_parameters": []
+        }
+      }
+    ]
+  },
+  "fapar_only_subproblem": {
+    "status": "NOT_IDENTIFIABLE",
+    "rank": 1,
+    "n_parameters": 2,
+    "condition_number": Infinity
+  },
+  "claim": "local structural identifiability of three process traits on a synthetic twin with oracle initial states (L1 in-model); not parameter recovery from HLS and not a field result. Full rank does not make the traits practically identifiable when fits stop on a bound."
+}

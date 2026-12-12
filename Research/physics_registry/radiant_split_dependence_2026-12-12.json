@@ -1,0 +1,3575 @@
+{
+  "schema_version": "radiant-spatial-dependence-v1",
+  "generated_utc": "2026-12-12T09:20:03.089061+00:00",
+  "roi": "/home/mahdi/RS/Thesis/Data/RoI/Farms_subset.geojson",
+  "roi_sha256": "6c6918e05dec681926befbe7876e6ab841b7032b41d9b852ab0bc74f7eecbb43",
+  "archive": "/home/mahdi/RS/Thesis/Data/mpc_clear_farms_subset_2020_2025",
+  "angles_dir": "/home/mahdi/RS/Thesis/PINN/scratch/radiant_aux/angles",
+  "years": [
+    2020,
+    2021,
+    2022,
+    2023
+  ],
+  "farms": [
+    184,
+    185,
+    186,
+    187,
+    188,
+    195,
+    196,
+    197,
+    198,
+    199,
+    237,
+    238,
+    239,
+    240,
+    241,
+    242
+  ],
+  "n_scenes_requested": 385,
+  "n_scenes_used": 385,
+  "date_range": [
+    "2020-01-05",
+    "2023-12-31"
+  ],
+  "scene_products": {
+    "L30": 181,
+    "S30": 204
+  },
+  "skipped_scenes": [],
+  "min_clear_pixels": 20,
+  "min_common_scenes": 30,
+  "distance_classes_m": [
+    [
+      0,
+      30
+    ],
+    [
+      30,
+      70
+    ],
+    [
+      70,
+      300
+    ],
+    [
+      300,
+      1000
+    ],
+    [
+      1000,
+      Infinity
+    ]
+  ],
+  "eroded_pixel_counts": {
+    "184": 192,
+    "185": 196,
+    "186": 193,
+    "187": 205,
+    "188": 201,
+    "195": 206,
+    "196": 200,
+    "197": 205,
+    "198": 203,
+    "199": 175,
+    "237": 205,
+    "238": 200,
+    "239": 192,
+    "240": 192,
+    "241": 200,
+    "242": 179
+  },
+  "observed_scene_fraction_per_farm": {
+    "184": 1.0,
+    "185": 1.0,
+    "186": 1.0,
+    "187": 1.0,
+    "188": 1.0,
+    "195": 1.0,
+    "196": 1.0,
+    "197": 1.0,
+    "198": 1.0,
+    "199": 1.0,
+    "237": 1.0,
+    "238": 1.0,
+    "239": 1.0,
+    "240": 1.0,
+    "241": 1.0,
+    "242": 1.0
+  },
+  "variables": {
+    "nir08": {
+      "by_distance_class": [
+        {
+          "class_m": [
+            0,
+            30
+          ],
+          "n_pairs": 13,
+          "mean_r": -0.027689307453821664,
+          "median_r": -0.07788320882370595,
+          "min_r": -0.39609709327477927,
+          "max_r": 0.6258555699470838
+        },
+        {
+          "class_m": [
+            30,
+            70
+          ],
+          "n_pairs": 14,
+          "mean_r": -0.09606187045875994,
+          "median_r": -0.033250458667937216,
+          "min_r": -0.5425762297963419,
+          "max_r": 0.23913277750602627
+        },
+        {
+          "class_m": [
+            70,
+            300
+          ],
+          "n_pairs": 17,
+          "mean_r": -0.11175130200421057,
+          "median_r": -0.1272378573086715,
+          "min_r": -0.5696928895219763,
+          "max_r": 0.7620661432121528
+        },
+        {
+          "class_m": [
+            300,
+            1000
+          ],
+          "n_pairs": 19,
+          "mean_r": -0.11899859819804577,
+          "median_r": -0.14788321027118498,
+          "min_r": -0.5543326224175639,
+          "max_r": 0.4331354847494339
+        },
+        {
+          "class_m": [
+            1000,
+            null
+          ],
+          "n_pairs": 57,
+          "mean_r": -0.030939909677271567,
+          "median_r": 0.001184159749623398,
+          "min_r": -0.5132648429358224,
+          "max_r": 0.750635495658302
+        }
+      ],
+      "permutation_test": {
+        "contrast_near_minus_far": 0.02526527435364346,
+        "near_class_m": [
+          0,
+          30
+        ],
+        "far_class_m": [
+          300,
+          Infinity
+        ],
+        "n_permutations": 10000,
+        "null_mean": -0.0011616188460054672,
+        "null_std": 0.08606883481102394,
+        "p_two_sided": 0.7714228577142286
+      },
+      "pair_correlations": [
+        {
+          "farm_ids": [
+            184,
+            185
+          ],
+          "distance_m": 14.01,
+          "common_scenes": 385,
+          "r": 0.3904
+        },
+        {
+          "farm_ids": [
+            184,
+            186
+          ],
+          "distance_m": 285.32,
+          "common_scenes": 385,
+          "r": -0.1726
+        },
+        {
+          "farm_ids": [
+            184,
+            187
+          ],
+          "distance_m": 547.45,
+          "common_scenes": 385,
+          "r": -0.2335
+        },
+        {
+          "farm_ids": [
+            184,
+            188
+          ],
+          "distance_m": 819.04,
+          "common_scenes": 385,
+          "r": -0.4829
+        },
+        {
+          "farm_ids": [
+            184,
+            195
+          ],
+          "distance_m": 2693.68,
+          "common_scenes": 385,
+          "r": -0.3816
+        },
+        {
+          "farm_ids": [
+            184,
+            196
+          ],
+          "distance_m": 2964.05,
+          "common_scenes": 385,
+          "r": -0.1674
+        },
+        {
+          "farm_ids": [
+            184,
+            197
+          ],
+          "distance_m": 3228.26,
+          "common_scenes": 385,
+          "r": -0.1124
+        },
+        {
+          "farm_ids": [
+            184,
+            198
+          ],
+          "distance_m": 3498.96,
+          "common_scenes": 385,
+          "r": -0.0242
+        },
+        {
+          "farm_ids": [
+            184,
+            199
+          ],
+          "distance_m": 3769.04,
+          "common_scenes": 385,
+          "r": 0.5036
+        },
+        {
+          "farm_ids": [
+            184,
+            237
+          ],
+          "distance_m": 2423.58,
+          "common_scenes": 385,
+          "r": 0.2395
+        },
+        {
+          "farm_ids": [
+            184,
+            238
+          ],
+          "distance_m": 2695.34,
+          "common_scenes": 385,
+          "r": 0.2896
+        },
+        {
+          "farm_ids": [
+            184,
+            239
+          ],
+          "distance_m": 2966.34,
+          "common_scenes": 385,
+          "r": -0.3116
+        },
+        {
+          "farm_ids": [
+            184,
+            240
+          ],
+          "distance_m": 3229.7,
+          "common_scenes": 385,
+          "r": 0.353
+        },
+        {
+          "farm_ids": [
+            184,
+            241
+          ],
+          "distance_m": 3498.54,
+          "common_scenes": 385,
+          "r": -0.3827
+        },
+        {
+          "farm_ids": [
+            184,
+            242
+          ],
+          "distance_m": 3774.33,
+          "common_scenes": 385,
+          "r": -0.4268
+        },
+        {
+          "farm_ids": [
+            185,
+            186
+          ],
+          "distance_m": 21.7,
+          "common_scenes": 385,
+          "r": -0.3961
+        },
+        {
+          "farm_ids": [
+            185,
+            187
+          ],
+          "distance_m": 283.83,
+          "common_scenes": 385,
+          "r": -0.4507
+        },
+        {
+          "farm_ids": [
+            185,
+            188
+          ],
+          "distance_m": 555.42,
+          "common_scenes": 385,
+          "r": -0.2353
+        },
+        {
+          "farm_ids": [
+            185,
+            195
+          ],
+          "distance_m": 2430.06,
+          "common_scenes": 385,
+          "r": -0.1458
+        },
+        {
+          "farm_ids": [
+            185,
+            196
+          ],
+          "distance_m": 2700.43,
+          "common_scenes": 385,
+          "r": 0.2537
+        },
+        {
+          "farm_ids": [
+            185,
+            197
+          ],
+          "distance_m": 2964.64,
+          "common_scenes": 385,
+          "r": 0.1236
+        },
+        {
+          "farm_ids": [
+            185,
+            198
+          ],
+          "distance_m": 3235.34,
+          "common_scenes": 385,
+          "r": -0.2685
+        },
+        {
+          "farm_ids": [
+            185,
+            199
+          ],
+          "distance_m": 3505.43,
+          "common_scenes": 385,
+          "r": 0.159
+        },
+        {
+          "farm_ids": [
+            185,
+            237
+          ],
+          "distance_m": 2160.7,
+          "common_scenes": 385,
+          "r": -0.2952
+        },
+        {
+          "farm_ids": [
+            185,
+            238
+          ],
+          "distance_m": 2432.44,
+          "common_scenes": 385,
+          "r": 0.1221
+        },
+        {
+          "farm_ids": [
+            185,
+            239
+          ],
+          "distance_m": 2703.44,
+          "common_scenes": 385,
+          "r": 0.1363
+        },
+        {
+          "farm_ids": [
+            185,
+            240
+          ],
+          "distance_m": 2966.79,
+          "common_scenes": 385,
+          "r": 0.0722
+        },
+        {
+          "farm_ids": [
+            185,
+            241
+          ],
+          "distance_m": 3235.61,
+          "common_scenes": 385,
+          "r": -0.5133
+        },
+        {
+          "farm_ids": [
+            185,
+            242
+          ],
+          "distance_m": 3511.4,
+          "common_scenes": 385,
+          "r": -0.2217
+        },
+        {
+          "farm_ids": [
+            186,
+            187
+          ],
+          "distance_m": 14.11,
+          "common_scenes": 385,
+          "r": 0.6259
+        },
+        {
+          "farm_ids": [
+            186,
+            188
+          ],
+          "distance_m": 285.7,
+          "common_scenes": 385,
+          "r": -0.0977
+        },
+        {
+          "farm_ids": [
+            186,
+            195
+          ],
+          "distance_m": 2160.35,
+          "common_scenes": 385,
+          "r": 0.1636
+        },
+        {
+          "farm_ids": [
+            186,
+            196
+          ],
+          "distance_m": 2430.72,
+          "common_scenes": 385,
+          "r": -0.1399
+        },
+        {
+          "farm_ids": [
+            186,
+            197
+          ],
+          "distance_m": 2694.92,
+          "common_scenes": 385,
+          "r": 0.0012
+        },
+        {
+          "farm_ids": [
+            186,
+            198
+          ],
+          "distance_m": 2965.62,
+          "common_scenes": 385,
+          "r": -0.0947
+        },
+        {
+          "farm_ids": [
+            186,
+            199
+          ],
+          "distance_m": 3235.71,
+          "common_scenes": 385,
+          "r": 0.0136
+        },
+        {
+          "farm_ids": [
+            186,
+            237
+          ],
+          "distance_m": 1891.0,
+          "common_scenes": 385,
+          "r": 0.0675
+        },
+        {
+          "farm_ids": [
+            186,
+            238
+          ],
+          "distance_m": 2162.72,
+          "common_scenes": 385,
+          "r": -0.3701
+        },
+        {
+          "farm_ids": [
+            186,
+            239
+          ],
+          "distance_m": 2433.71,
+          "common_scenes": 385,
+          "r": -0.2722
+        },
+        {
+          "farm_ids": [
+            186,
+            240
+          ],
+          "distance_m": 2697.04,
+          "common_scenes": 385,
+          "r": -0.3599
+        },
+        {
+          "farm_ids": [
+            186,
+            241
+          ],
+          "distance_m": 2965.86,
+          "common_scenes": 385,
+          "r": 0.3198
+        },
+        {
+          "farm_ids": [
+            186,
+            242
+          ],
+          "distance_m": 3241.64,
+          "common_scenes": 385,
+          "r": 0.0828
+        },
+        {
+          "farm_ids": [
+            187,
+            188
+          ],
+          "distance_m": 14.53,
+          "common_scenes": 385,
+          "r": -0.2471
+        },
+        {
+          "farm_ids": [
+            187,
+            195
+          ],
+          "distance_m": 1889.17,
+          "common_scenes": 385,
+          "r": 0.0414
+        },
+        {
+          "farm_ids": [
+            187,
+            196
+          ],
+          "distance_m": 2159.54,
+          "common_scenes": 385,
+          "r": 0.0265
+        },
+        {
+          "farm_ids": [
+            187,
+            197
+          ],
+          "distance_m": 2423.75,
+          "common_scenes": 385,
+          "r": 0.0673
+        },
+        {
+          "farm_ids": [
+            187,
+            198
+          ],
+          "distance_m": 2694.45,
+          "common_scenes": 385,
+          "r": 0.0679
+        },
+        {
+          "farm_ids": [
+            187,
+            199
+          ],
+          "distance_m": 2964.53,
+          "common_scenes": 385,
+          "r": -0.1947
+        },
+        {
+          "farm_ids": [
+            187,
+            237
+          ],
+          "distance_m": 1619.07,
+          "common_scenes": 385,
+          "r": 0.0069
+        },
+        {
+          "farm_ids": [
+            187,
+            238
+          ],
+          "distance_m": 1890.75,
+          "common_scenes": 385,
+          "r": -0.1072
+        },
+        {
+          "farm_ids": [
+            187,
+            239
+          ],
+          "distance_m": 2161.73,
+          "common_scenes": 385,
+          "r": -0.1543
+        },
+        {
+          "farm_ids": [
+            187,
+            240
+          ],
+          "distance_m": 2425.04,
+          "common_scenes": 385,
+          "r": -0.2024
+        },
+        {
+          "farm_ids": [
+            187,
+            241
+          ],
+          "distance_m": 2693.85,
+          "common_scenes": 385,
+          "r": 0.4217
+        },
+        {
+          "farm_ids": [
+            187,
+            242
+          ],
+          "distance_m": 2969.63,
+          "common_scenes": 385,
+          "r": -0.2013
+        },
+        {
+          "farm_ids": [
+            188,
+            195
+          ],
+          "distance_m": 1619.95,
+          "common_scenes": 385,
+          "r": 0.4392
+        },
+        {
+          "farm_ids": [
+            188,
+            196
+          ],
+          "distance_m": 1890.32,
+          "common_scenes": 385,
+          "r": -0.0792
+        },
+        {
+          "farm_ids": [
+            188,
+            197
+          ],
+          "distance_m": 2154.52,
+          "common_scenes": 385,
+          "r": -0.3842
+        },
+        {
+          "farm_ids": [
+            188,
+            198
+          ],
+          "distance_m": 2425.22,
+          "common_scenes": 385,
+          "r": 0.124
+        },
+        {
+          "farm_ids": [
+            188,
+            199
+          ],
+          "distance_m": 2695.31,
+          "common_scenes": 385,
+          "r": -0.3814
+        },
+        {
+          "farm_ids": [
+            188,
+            237
+          ],
+          "distance_m": 1349.89,
+          "common_scenes": 385,
+          "r": -0.0941
+        },
+        {
+          "farm_ids": [
+            188,
+            238
+          ],
+          "distance_m": 1621.52,
+          "common_scenes": 385,
+          "r": -0.4425
+        },
+        {
+          "farm_ids": [
+            188,
+            239
+          ],
+          "distance_m": 1892.47,
+          "common_scenes": 385,
+          "r": 0.2188
+        },
+        {
+          "farm_ids": [
+            188,
+            240
+          ],
+          "distance_m": 2155.77,
+          "common_scenes": 385,
+          "r": -0.4556
+        },
+        {
+          "farm_ids": [
+            188,
+            241
+          ],
+          "distance_m": 2424.55,
+          "common_scenes": 385,
+          "r": 0.0661
+        },
+        {
+          "farm_ids": [
+            188,
+            242
+          ],
+          "distance_m": 2700.33,
+          "common_scenes": 385,
+          "r": 0.7506
+        },
+        {
+          "farm_ids": [
+            195,
+            196
+          ],
+          "distance_m": 12.76,
+          "common_scenes": 385,
+          "r": -0.1704
+        },
+        {
+          "farm_ids": [
+            195,
+            197
+          ],
+          "distance_m": 276.97,
+          "common_scenes": 385,
+          "r": -0.1605
+        },
+        {
+          "farm_ids": [
+            195,
+            198
+          ],
+          "distance_m": 547.67,
+          "common_scenes": 385,
+          "r": -0.3609
+        },
+        {
+          "farm_ids": [
+            195,
+            199
+          ],
+          "distance_m": 817.55,
+          "common_scenes": 385,
+          "r": -0.3649
+        },
+        {
+          "farm_ids": [
+            195,
+            237
+          ],
+          "distance_m": 53.45,
+          "common_scenes": 385,
+          "r": -0.2445
+        },
+        {
+          "farm_ids": [
+            195,
+            238
+          ],
+          "distance_m": 51.5,
+          "common_scenes": 385,
+          "r": -0.5426
+        },
+        {
+          "farm_ids": [
+            195,
+            239
+          ],
+          "distance_m": 55.16,
+          "common_scenes": 385,
+          "r": 0.2391
+        },
+        {
+          "farm_ids": [
+            195,
+            240
+          ],
+          "distance_m": 282.11,
+          "common_scenes": 385,
+          "r": -0.4216
+        },
+        {
+          "farm_ids": [
+            195,
+            241
+          ],
+          "distance_m": 548.43,
+          "common_scenes": 385,
+          "r": 0.1394
+        },
+        {
+          "farm_ids": [
+            195,
+            242
+          ],
+          "distance_m": 823.56,
+          "common_scenes": 385,
+          "r": 0.4331
+        },
+        {
+          "farm_ids": [
+            196,
+            197
+          ],
+          "distance_m": 10.64,
+          "common_scenes": 385,
+          "r": 0.3308
+        },
+        {
+          "farm_ids": [
+            196,
+            198
+          ],
+          "distance_m": 281.35,
+          "common_scenes": 385,
+          "r": 0.1961
+        },
+        {
+          "farm_ids": [
+            196,
+            199
+          ],
+          "distance_m": 551.44,
+          "common_scenes": 385,
+          "r": -0.1479
+        },
+        {
+          "farm_ids": [
+            196,
+            237
+          ],
+          "distance_m": 286.62,
+          "common_scenes": 385,
+          "r": -0.3907
+        },
+        {
+          "farm_ids": [
+            196,
+            238
+          ],
+          "distance_m": 53.3,
+          "common_scenes": 385,
+          "r": -0.1239
+        },
+        {
+          "farm_ids": [
+            196,
+            239
+          ],
+          "distance_m": 53.23,
+          "common_scenes": 385,
+          "r": 0.1144
+        },
+        {
+          "farm_ids": [
+            196,
+            240
+          ],
+          "distance_m": 53.78,
+          "common_scenes": 385,
+          "r": -0.2753
+        },
+        {
+          "farm_ids": [
+            196,
+            241
+          ],
+          "distance_m": 285.53,
+          "common_scenes": 385,
+          "r": -0.0443
+        },
+        {
+          "farm_ids": [
+            196,
+            242
+          ],
+          "distance_m": 559.27,
+          "common_scenes": 385,
+          "r": -0.0963
+        },
+        {
+          "farm_ids": [
+            197,
+            198
+          ],
+          "distance_m": 12.54,
+          "common_scenes": 385,
+          "r": -0.2079
+        },
+        {
+          "farm_ids": [
+            197,
+            199
+          ],
+          "distance_m": 282.62,
+          "common_scenes": 385,
+          "r": 0.0414
+        },
+        {
+          "farm_ids": [
+            197,
+            237
+          ],
+          "distance_m": 547.75,
+          "common_scenes": 385,
+          "r": -0.4331
+        },
+        {
+          "farm_ids": [
+            197,
+            238
+          ],
+          "distance_m": 281.91,
+          "common_scenes": 385,
+          "r": 0.0979
+        },
+        {
+          "farm_ids": [
+            197,
+            239
+          ],
+          "distance_m": 54.6,
+          "common_scenes": 385,
+          "r": 0.0103
+        },
+        {
+          "farm_ids": [
+            197,
+            240
+          ],
+          "distance_m": 52.22,
+          "common_scenes": 385,
+          "r": 0.043
+        },
+        {
+          "farm_ids": [
+            197,
+            241
+          ],
+          "distance_m": 51.78,
+          "common_scenes": 385,
+          "r": -0.0254
+        },
+        {
+          "farm_ids": [
+            197,
+            242
+          ],
+          "distance_m": 291.86,
+          "common_scenes": 385,
+          "r": -0.3231
+        },
+        {
+          "farm_ids": [
+            198,
+            199
+          ],
+          "distance_m": 11.15,
+          "common_scenes": 385,
+          "r": -0.0167
+        },
+        {
+          "farm_ids": [
+            198,
+            237
+          ],
+          "distance_m": 818.45,
+          "common_scenes": 385,
+          "r": 0.0928
+        },
+        {
+          "farm_ids": [
+            198,
+            238
+          ],
+          "distance_m": 551.47,
+          "common_scenes": 385,
+          "r": 0.0103
+        },
+        {
+          "farm_ids": [
+            198,
+            239
+          ],
+          "distance_m": 290.05,
+          "common_scenes": 385,
+          "r": -0.1272
+        },
+        {
+          "farm_ids": [
+            198,
+            240
+          ],
+          "distance_m": 66.05,
+          "common_scenes": 385,
+          "r": -0.0318
+        },
+        {
+          "farm_ids": [
+            198,
+            241
+          ],
+          "distance_m": 61.17,
+          "common_scenes": 385,
+          "r": 0.1334
+        },
+        {
+          "farm_ids": [
+            198,
+            242
+          ],
+          "distance_m": 65.12,
+          "common_scenes": 385,
+          "r": -0.0347
+        },
+        {
+          "farm_ids": [
+            199,
+            237
+          ],
+          "distance_m": 1087.45,
+          "common_scenes": 385,
+          "r": 0.2833
+        },
+        {
+          "farm_ids": [
+            199,
+            238
+          ],
+          "distance_m": 819.91,
+          "common_scenes": 385,
+          "r": 0.1953
+        },
+        {
+          "farm_ids": [
+            199,
+            239
+          ],
+          "distance_m": 556.19,
+          "common_scenes": 385,
+          "r": -0.4307
+        },
+        {
+          "farm_ids": [
+            199,
+            240
+          ],
+          "distance_m": 296.08,
+          "common_scenes": 385,
+          "r": 0.1108
+        },
+        {
+          "farm_ids": [
+            199,
+            241
+          ],
+          "distance_m": 62.58,
+          "common_scenes": 385,
+          "r": -0.4331
+        },
+        {
+          "farm_ids": [
+            199,
+            242
+          ],
+          "distance_m": 61.75,
+          "common_scenes": 385,
+          "r": -0.1738
+        },
+        {
+          "farm_ids": [
+            237,
+            238
+          ],
+          "distance_m": 10.83,
+          "common_scenes": 385,
+          "r": 0.0449
+        },
+        {
+          "farm_ids": [
+            237,
+            239
+          ],
+          "distance_m": 281.86,
+          "common_scenes": 385,
+          "r": -0.258
+        },
+        {
+          "farm_ids": [
+            237,
+            240
+          ],
+          "distance_m": 545.27,
+          "common_scenes": 385,
+          "r": 0.1146
+        },
+        {
+          "farm_ids": [
+            237,
+            241
+          ],
+          "distance_m": 814.16,
+          "common_scenes": 385,
+          "r": 0.1256
+        },
+        {
+          "farm_ids": [
+            237,
+            242
+          ],
+          "distance_m": 1089.95,
+          "common_scenes": 385,
+          "r": 0.0066
+        },
+        {
+          "farm_ids": [
+            238,
+            239
+          ],
+          "distance_m": 13.78,
+          "common_scenes": 385,
+          "r": -0.3095
+        },
+        {
+          "farm_ids": [
+            238,
+            240
+          ],
+          "distance_m": 277.19,
+          "common_scenes": 385,
+          "r": 0.7621
+        },
+        {
+          "farm_ids": [
+            238,
+            241
+          ],
+          "distance_m": 546.09,
+          "common_scenes": 385,
+          "r": -0.177
+        },
+        {
+          "farm_ids": [
+            238,
+            242
+          ],
+          "distance_m": 821.72,
+          "common_scenes": 385,
+          "r": -0.5543
+        },
+        {
+          "farm_ids": [
+            239,
+            240
+          ],
+          "distance_m": 12.15,
+          "common_scenes": 385,
+          "r": -0.2566
+        },
+        {
+          "farm_ids": [
+            239,
+            241
+          ],
+          "distance_m": 281.04,
+          "common_scenes": 385,
+          "r": -0.0918
+        },
+        {
+          "farm_ids": [
+            239,
+            242
+          ],
+          "distance_m": 556.84,
+          "common_scenes": 385,
+          "r": 0.1446
+        },
+        {
+          "farm_ids": [
+            240,
+            241
+          ],
+          "distance_m": 17.84,
+          "common_scenes": 385,
+          "r": -0.0779
+        },
+        {
+          "farm_ids": [
+            240,
+            242
+          ],
+          "distance_m": 293.63,
+          "common_scenes": 385,
+          "r": -0.5697
+        },
+        {
+          "farm_ids": [
+            241,
+            242
+          ],
+          "distance_m": 17.49,
+          "common_scenes": 385,
+          "r": -0.0696
+        }
+      ]
+    },
+    "swir16": {
+      "by_distance_class": [
+        {
+          "class_m": [
+            0,
+            30
+          ],
+          "n_pairs": 13,
+          "mean_r": -0.03149084949554281,
+          "median_r": -0.19220513872820028,
+          "min_r": -0.4897780774840122,
+          "max_r": 0.7664598206664631
+        },
+        {
+          "class_m": [
+            30,
+            70
+          ],
+          "n_pairs": 14,
+          "mean_r": -0.16606705988885517,
+          "median_r": -0.21082409292928422,
+          "min_r": -0.44602174500707836,
+          "max_r": 0.20369717396690892
+        },
+        {
+          "class_m": [
+            70,
+            300
+          ],
+          "n_pairs": 17,
+          "mean_r": -0.07206897873833658,
+          "median_r": -0.18374637730950386,
+          "min_r": -0.5495373572856525,
+          "max_r": 0.9039875443157536
+        },
+        {
+          "class_m": [
+            300,
+            1000
+          ],
+          "n_pairs": 19,
+          "mean_r": -0.0911888205190014,
+          "median_r": -0.21098739481833806,
+          "min_r": -0.4377711710035089,
+          "max_r": 0.5788799616311372
+        },
+        {
+          "class_m": [
+            1000,
+            null
+          ],
+          "n_pairs": 57,
+          "mean_r": -0.03001780337669963,
+          "median_r": -0.13094224513885022,
+          "min_r": -0.50102627226042,
+          "max_r": 0.774954329005391
+        }
+      ],
+      "permutation_test": {
+        "contrast_near_minus_far": 0.013819708166732267,
+        "near_class_m": [
+          0,
+          30
+        ],
+        "far_class_m": [
+          300,
+          Infinity
+        ],
+        "n_permutations": 10000,
+        "null_mean": -0.0007768327689788063,
+        "null_std": 0.10880420265603255,
+        "p_two_sided": 0.9047095290470953
+      },
+      "pair_correlations": [
+        {
+          "farm_ids": [
+            184,
+            185
+          ],
+          "distance_m": 14.01,
+          "common_scenes": 385,
+          "r": 0.4009
+        },
+        {
+          "farm_ids": [
+            184,
+            186
+          ],
+          "distance_m": 285.32,
+          "common_scenes": 385,
+          "r": -0.3816
+        },
+        {
+          "farm_ids": [
+            184,
+            187
+          ],
+          "distance_m": 547.45,
+          "common_scenes": 385,
+          "r": -0.3647
+        },
+        {
+          "farm_ids": [
+            184,
+            188
+          ],
+          "distance_m": 819.04,
+          "common_scenes": 385,
+          "r": -0.4041
+        },
+        {
+          "farm_ids": [
+            184,
+            195
+          ],
+          "distance_m": 2693.68,
+          "common_scenes": 385,
+          "r": -0.4455
+        },
+        {
+          "farm_ids": [
+            184,
+            196
+          ],
+          "distance_m": 2964.05,
+          "common_scenes": 385,
+          "r": -0.3293
+        },
+        {
+          "farm_ids": [
+            184,
+            197
+          ],
+          "distance_m": 3228.26,
+          "common_scenes": 385,
+          "r": -0.3042
+        },
+        {
+          "farm_ids": [
+            184,
+            198
+          ],
+          "distance_m": 3498.96,
+          "common_scenes": 385,
+          "r": -0.1002
+        },
+        {
+          "farm_ids": [
+            184,
+            199
+          ],
+          "distance_m": 3769.04,
+          "common_scenes": 385,
+          "r": 0.775
+        },
+        {
+          "farm_ids": [
+            184,
+            237
+          ],
+          "distance_m": 2423.58,
+          "common_scenes": 385,
+          "r": -0.1309
+        },
+        {
+          "farm_ids": [
+            184,
+            238
+          ],
+          "distance_m": 2695.34,
+          "common_scenes": 385,
+          "r": 0.599
+        },
+        {
+          "farm_ids": [
+            184,
+            239
+          ],
+          "distance_m": 2966.34,
+          "common_scenes": 385,
+          "r": -0.2402
+        },
+        {
+          "farm_ids": [
+            184,
+            240
+          ],
+          "distance_m": 3229.7,
+          "common_scenes": 385,
+          "r": 0.5687
+        },
+        {
+          "farm_ids": [
+            184,
+            241
+          ],
+          "distance_m": 3498.54,
+          "common_scenes": 385,
+          "r": -0.4669
+        },
+        {
+          "farm_ids": [
+            184,
+            242
+          ],
+          "distance_m": 3774.33,
+          "common_scenes": 385,
+          "r": -0.3178
+        },
+        {
+          "farm_ids": [
+            185,
+            186
+          ],
+          "distance_m": 21.7,
+          "common_scenes": 385,
+          "r": -0.4898
+        },
+        {
+          "farm_ids": [
+            185,
+            187
+          ],
+          "distance_m": 283.83,
+          "common_scenes": 385,
+          "r": -0.5495
+        },
+        {
+          "farm_ids": [
+            185,
+            188
+          ],
+          "distance_m": 555.42,
+          "common_scenes": 385,
+          "r": -0.3647
+        },
+        {
+          "farm_ids": [
+            185,
+            195
+          ],
+          "distance_m": 2430.06,
+          "common_scenes": 385,
+          "r": -0.4384
+        },
+        {
+          "farm_ids": [
+            185,
+            196
+          ],
+          "distance_m": 2700.43,
+          "common_scenes": 385,
+          "r": 0.4481
+        },
+        {
+          "farm_ids": [
+            185,
+            197
+          ],
+          "distance_m": 2964.64,
+          "common_scenes": 385,
+          "r": 0.3546
+        },
+        {
+          "farm_ids": [
+            185,
+            198
+          ],
+          "distance_m": 3235.34,
+          "common_scenes": 385,
+          "r": -0.3254
+        },
+        {
+          "farm_ids": [
+            185,
+            199
+          ],
+          "distance_m": 3505.43,
+          "common_scenes": 385,
+          "r": 0.3329
+        },
+        {
+          "farm_ids": [
+            185,
+            237
+          ],
+          "distance_m": 2160.7,
+          "common_scenes": 385,
+          "r": -0.306
+        },
+        {
+          "farm_ids": [
+            185,
+            238
+          ],
+          "distance_m": 2432.44,
+          "common_scenes": 385,
+          "r": 0.2761
+        },
+        {
+          "farm_ids": [
+            185,
+            239
+          ],
+          "distance_m": 2703.44,
+          "common_scenes": 385,
+          "r": -0.2441
+        },
+        {
+          "farm_ids": [
+            185,
+            240
+          ],
+          "distance_m": 2966.79,
+          "common_scenes": 385,
+          "r": 0.2932
+        },
+        {
+          "farm_ids": [
+            185,
+            241
+          ],
+          "distance_m": 3235.61,
+          "common_scenes": 385,
+          "r": -0.501
+        },
+        {
+          "farm_ids": [
+            185,
+            242
+          ],
+          "distance_m": 3511.4,
+          "common_scenes": 385,
+          "r": -0.3776
+        },
+        {
+          "farm_ids": [
+            186,
+            187
+          ],
+          "distance_m": 14.11,
+          "common_scenes": 385,
+          "r": 0.7665
+        },
+        {
+          "farm_ids": [
+            186,
+            188
+          ],
+          "distance_m": 285.7,
+          "common_scenes": 385,
+          "r": -0.1448
+        },
+        {
+          "farm_ids": [
+            186,
+            195
+          ],
+          "distance_m": 2160.35,
+          "common_scenes": 385,
+          "r": 0.4358
+        },
+        {
+          "farm_ids": [
+            186,
+            196
+          ],
+          "distance_m": 2430.72,
+          "common_scenes": 385,
+          "r": -0.2745
+        },
+        {
+          "farm_ids": [
+            186,
+            197
+          ],
+          "distance_m": 2694.92,
+          "common_scenes": 385,
+          "r": 0.0024
+        },
+        {
+          "farm_ids": [
+            186,
+            198
+          ],
+          "distance_m": 2965.62,
+          "common_scenes": 385,
+          "r": 0.0632
+        },
+        {
+          "farm_ids": [
+            186,
+            199
+          ],
+          "distance_m": 3235.71,
+          "common_scenes": 385,
+          "r": -0.3495
+        },
+        {
+          "farm_ids": [
+            186,
+            237
+          ],
+          "distance_m": 1891.0,
+          "common_scenes": 385,
+          "r": -0.1326
+        },
+        {
+          "farm_ids": [
+            186,
+            238
+          ],
+          "distance_m": 2162.72,
+          "common_scenes": 385,
+          "r": -0.4908
+        },
+        {
+          "farm_ids": [
+            186,
+            239
+          ],
+          "distance_m": 2433.71,
+          "common_scenes": 385,
+          "r": -0.1325
+        },
+        {
+          "farm_ids": [
+            186,
+            240
+          ],
+          "distance_m": 2697.04,
+          "common_scenes": 385,
+          "r": -0.4519
+        },
+        {
+          "farm_ids": [
+            186,
+            241
+          ],
+          "distance_m": 2965.86,
+          "common_scenes": 385,
+          "r": 0.655
+        },
+        {
+          "farm_ids": [
+            186,
+            242
+          ],
+          "distance_m": 3241.64,
+          "common_scenes": 385,
+          "r": -0.0113
+        },
+        {
+          "farm_ids": [
+            187,
+            188
+          ],
+          "distance_m": 14.53,
+          "common_scenes": 385,
+          "r": -0.1922
+        },
+        {
+          "farm_ids": [
+            187,
+            195
+          ],
+          "distance_m": 1889.17,
+          "common_scenes": 385,
+          "r": 0.3912
+        },
+        {
+          "farm_ids": [
+            187,
+            196
+          ],
+          "distance_m": 2159.54,
+          "common_scenes": 385,
+          "r": -0.2808
+        },
+        {
+          "farm_ids": [
+            187,
+            197
+          ],
+          "distance_m": 2423.75,
+          "common_scenes": 385,
+          "r": 0.0156
+        },
+        {
+          "farm_ids": [
+            187,
+            198
+          ],
+          "distance_m": 2694.45,
+          "common_scenes": 385,
+          "r": 0.1001
+        },
+        {
+          "farm_ids": [
+            187,
+            199
+          ],
+          "distance_m": 2964.53,
+          "common_scenes": 385,
+          "r": -0.3865
+        },
+        {
+          "farm_ids": [
+            187,
+            237
+          ],
+          "distance_m": 1619.07,
+          "common_scenes": 385,
+          "r": -0.0215
+        },
+        {
+          "farm_ids": [
+            187,
+            238
+          ],
+          "distance_m": 1890.75,
+          "common_scenes": 385,
+          "r": -0.4388
+        },
+        {
+          "farm_ids": [
+            187,
+            239
+          ],
+          "distance_m": 2161.73,
+          "common_scenes": 385,
+          "r": -0.0793
+        },
+        {
+          "farm_ids": [
+            187,
+            240
+          ],
+          "distance_m": 2425.04,
+          "common_scenes": 385,
+          "r": -0.4286
+        },
+        {
+          "farm_ids": [
+            187,
+            241
+          ],
+          "distance_m": 2693.85,
+          "common_scenes": 385,
+          "r": 0.7024
+        },
+        {
+          "farm_ids": [
+            187,
+            242
+          ],
+          "distance_m": 2969.63,
+          "common_scenes": 385,
+          "r": -0.0936
+        },
+        {
+          "farm_ids": [
+            188,
+            195
+          ],
+          "distance_m": 1619.95,
+          "common_scenes": 385,
+          "r": 0.2472
+        },
+        {
+          "farm_ids": [
+            188,
+            196
+          ],
+          "distance_m": 1890.32,
+          "common_scenes": 385,
+          "r": -0.0239
+        },
+        {
+          "farm_ids": [
+            188,
+            197
+          ],
+          "distance_m": 2154.52,
+          "common_scenes": 385,
+          "r": -0.2293
+        },
+        {
+          "farm_ids": [
+            188,
+            198
+          ],
+          "distance_m": 2425.22,
+          "common_scenes": 385,
+          "r": 0.2094
+        },
+        {
+          "farm_ids": [
+            188,
+            199
+          ],
+          "distance_m": 2695.31,
+          "common_scenes": 385,
+          "r": -0.3642
+        },
+        {
+          "farm_ids": [
+            188,
+            237
+          ],
+          "distance_m": 1349.89,
+          "common_scenes": 385,
+          "r": 0.1892
+        },
+        {
+          "farm_ids": [
+            188,
+            238
+          ],
+          "distance_m": 1621.52,
+          "common_scenes": 385,
+          "r": -0.1864
+        },
+        {
+          "farm_ids": [
+            188,
+            239
+          ],
+          "distance_m": 1892.47,
+          "common_scenes": 385,
+          "r": 0.2579
+        },
+        {
+          "farm_ids": [
+            188,
+            240
+          ],
+          "distance_m": 2155.77,
+          "common_scenes": 385,
+          "r": -0.2524
+        },
+        {
+          "farm_ids": [
+            188,
+            241
+          ],
+          "distance_m": 2424.55,
+          "common_scenes": 385,
+          "r": -0.2277
+        },
+        {
+          "farm_ids": [
+            188,
+            242
+          ],
+          "distance_m": 2700.33,
+          "common_scenes": 385,
+          "r": 0.7361
+        },
+        {
+          "farm_ids": [
+            195,
+            196
+          ],
+          "distance_m": 12.76,
+          "common_scenes": 385,
+          "r": -0.2631
+        },
+        {
+          "farm_ids": [
+            195,
+            197
+          ],
+          "distance_m": 276.97,
+          "common_scenes": 385,
+          "r": -0.1837
+        },
+        {
+          "farm_ids": [
+            195,
+            198
+          ],
+          "distance_m": 547.67,
+          "common_scenes": 385,
+          "r": -0.2485
+        },
+        {
+          "farm_ids": [
+            195,
+            199
+          ],
+          "distance_m": 817.55,
+          "common_scenes": 385,
+          "r": -0.4378
+        },
+        {
+          "farm_ids": [
+            195,
+            237
+          ],
+          "distance_m": 53.45,
+          "common_scenes": 385,
+          "r": -0.1591
+        },
+        {
+          "farm_ids": [
+            195,
+            238
+          ],
+          "distance_m": 51.5,
+          "common_scenes": 385,
+          "r": -0.446
+        },
+        {
+          "farm_ids": [
+            195,
+            239
+          ],
+          "distance_m": 55.16,
+          "common_scenes": 385,
+          "r": -0.2931
+        },
+        {
+          "farm_ids": [
+            195,
+            240
+          ],
+          "distance_m": 282.11,
+          "common_scenes": 385,
+          "r": -0.445
+        },
+        {
+          "farm_ids": [
+            195,
+            241
+          ],
+          "distance_m": 548.43,
+          "common_scenes": 385,
+          "r": 0.5789
+        },
+        {
+          "farm_ids": [
+            195,
+            242
+          ],
+          "distance_m": 823.56,
+          "common_scenes": 385,
+          "r": 0.3262
+        },
+        {
+          "farm_ids": [
+            196,
+            197
+          ],
+          "distance_m": 10.64,
+          "common_scenes": 385,
+          "r": 0.6681
+        },
+        {
+          "farm_ids": [
+            196,
+            198
+          ],
+          "distance_m": 281.35,
+          "common_scenes": 385,
+          "r": -0.0645
+        },
+        {
+          "farm_ids": [
+            196,
+            199
+          ],
+          "distance_m": 551.44,
+          "common_scenes": 385,
+          "r": -0.3167
+        },
+        {
+          "farm_ids": [
+            196,
+            237
+          ],
+          "distance_m": 286.62,
+          "common_scenes": 385,
+          "r": 0.0424
+        },
+        {
+          "farm_ids": [
+            196,
+            238
+          ],
+          "distance_m": 53.3,
+          "common_scenes": 385,
+          "r": -0.2666
+        },
+        {
+          "farm_ids": [
+            196,
+            239
+          ],
+          "distance_m": 53.23,
+          "common_scenes": 385,
+          "r": 0.1722
+        },
+        {
+          "farm_ids": [
+            196,
+            240
+          ],
+          "distance_m": 53.78,
+          "common_scenes": 385,
+          "r": -0.2346
+        },
+        {
+          "farm_ids": [
+            196,
+            241
+          ],
+          "distance_m": 285.53,
+          "common_scenes": 385,
+          "r": -0.2349
+        },
+        {
+          "farm_ids": [
+            196,
+            242
+          ],
+          "distance_m": 559.27,
+          "common_scenes": 385,
+          "r": -0.1364
+        },
+        {
+          "farm_ids": [
+            197,
+            198
+          ],
+          "distance_m": 12.54,
+          "common_scenes": 385,
+          "r": -0.2043
+        },
+        {
+          "farm_ids": [
+            197,
+            199
+          ],
+          "distance_m": 282.62,
+          "common_scenes": 385,
+          "r": -0.3346
+        },
+        {
+          "farm_ids": [
+            197,
+            237
+          ],
+          "distance_m": 547.75,
+          "common_scenes": 385,
+          "r": -0.1545
+        },
+        {
+          "farm_ids": [
+            197,
+            238
+          ],
+          "distance_m": 281.91,
+          "common_scenes": 385,
+          "r": -0.3686
+        },
+        {
+          "farm_ids": [
+            197,
+            239
+          ],
+          "distance_m": 54.6,
+          "common_scenes": 385,
+          "r": 0.0387
+        },
+        {
+          "farm_ids": [
+            197,
+            240
+          ],
+          "distance_m": 52.22,
+          "common_scenes": 385,
+          "r": -0.2925
+        },
+        {
+          "farm_ids": [
+            197,
+            241
+          ],
+          "distance_m": 51.78,
+          "common_scenes": 385,
+          "r": -0.0478
+        },
+        {
+          "farm_ids": [
+            197,
+            242
+          ],
+          "distance_m": 291.86,
+          "common_scenes": 385,
+          "r": -0.2554
+        },
+        {
+          "farm_ids": [
+            198,
+            199
+          ],
+          "distance_m": 11.15,
+          "common_scenes": 385,
+          "r": 0.0122
+        },
+        {
+          "farm_ids": [
+            198,
+            237
+          ],
+          "distance_m": 818.45,
+          "common_scenes": 385,
+          "r": 0.2953
+        },
+        {
+          "farm_ids": [
+            198,
+            238
+          ],
+          "distance_m": 551.47,
+          "common_scenes": 385,
+          "r": -0.1222
+        },
+        {
+          "farm_ids": [
+            198,
+            239
+          ],
+          "distance_m": 290.05,
+          "common_scenes": 385,
+          "r": 0.3684
+        },
+        {
+          "farm_ids": [
+            198,
+            240
+          ],
+          "distance_m": 66.05,
+          "common_scenes": 385,
+          "r": -0.1871
+        },
+        {
+          "farm_ids": [
+            198,
+            241
+          ],
+          "distance_m": 61.17,
+          "common_scenes": 385,
+          "r": -0.1155
+        },
+        {
+          "farm_ids": [
+            198,
+            242
+          ],
+          "distance_m": 65.12,
+          "common_scenes": 385,
+          "r": 0.2037
+        },
+        {
+          "farm_ids": [
+            199,
+            237
+          ],
+          "distance_m": 1087.45,
+          "common_scenes": 385,
+          "r": -0.153
+        },
+        {
+          "farm_ids": [
+            199,
+            238
+          ],
+          "distance_m": 819.91,
+          "common_scenes": 385,
+          "r": 0.5306
+        },
+        {
+          "farm_ids": [
+            199,
+            239
+          ],
+          "distance_m": 556.19,
+          "common_scenes": 385,
+          "r": -0.2187
+        },
+        {
+          "farm_ids": [
+            199,
+            240
+          ],
+          "distance_m": 296.08,
+          "common_scenes": 385,
+          "r": 0.5138
+        },
+        {
+          "farm_ids": [
+            199,
+            241
+          ],
+          "distance_m": 62.58,
+          "common_scenes": 385,
+          "r": -0.4199
+        },
+        {
+          "farm_ids": [
+            199,
+            242
+          ],
+          "distance_m": 61.75,
+          "common_scenes": 385,
+          "r": -0.2774
+        },
+        {
+          "farm_ids": [
+            237,
+            238
+          ],
+          "distance_m": 10.83,
+          "common_scenes": 385,
+          "r": -0.1836
+        },
+        {
+          "farm_ids": [
+            237,
+            239
+          ],
+          "distance_m": 281.86,
+          "common_scenes": 385,
+          "r": 0.4646
+        },
+        {
+          "farm_ids": [
+            237,
+            240
+          ],
+          "distance_m": 545.27,
+          "common_scenes": 385,
+          "r": -0.211
+        },
+        {
+          "farm_ids": [
+            237,
+            241
+          ],
+          "distance_m": 814.16,
+          "common_scenes": 385,
+          "r": 0.0343
+        },
+        {
+          "farm_ids": [
+            237,
+            242
+          ],
+          "distance_m": 1089.95,
+          "common_scenes": 385,
+          "r": 0.1723
+        },
+        {
+          "farm_ids": [
+            238,
+            239
+          ],
+          "distance_m": 13.78,
+          "common_scenes": 385,
+          "r": -0.1977
+        },
+        {
+          "farm_ids": [
+            238,
+            240
+          ],
+          "distance_m": 277.19,
+          "common_scenes": 385,
+          "r": 0.904
+        },
+        {
+          "farm_ids": [
+            238,
+            241
+          ],
+          "distance_m": 546.09,
+          "common_scenes": 385,
+          "r": -0.3667
+        },
+        {
+          "farm_ids": [
+            238,
+            242
+          ],
+          "distance_m": 821.72,
+          "common_scenes": 385,
+          "r": -0.3824
+        },
+        {
+          "farm_ids": [
+            239,
+            240
+          ],
+          "distance_m": 12.15,
+          "common_scenes": 385,
+          "r": -0.2135
+        },
+        {
+          "farm_ids": [
+            239,
+            241
+          ],
+          "distance_m": 281.04,
+          "common_scenes": 385,
+          "r": -0.1522
+        },
+        {
+          "farm_ids": [
+            239,
+            242
+          ],
+          "distance_m": 556.84,
+          "common_scenes": 385,
+          "r": 0.2305
+        },
+        {
+          "farm_ids": [
+            240,
+            241
+          ],
+          "distance_m": 17.84,
+          "common_scenes": 385,
+          "r": -0.3511
+        },
+        {
+          "farm_ids": [
+            240,
+            242
+          ],
+          "distance_m": 293.63,
+          "common_scenes": 385,
+          "r": -0.4034
+        },
+        {
+          "farm_ids": [
+            241,
+            242
+          ],
+          "distance_m": 17.49,
+          "common_scenes": 385,
+          "r": -0.1618
+        }
+      ]
+    },
+    "ndvi": {
+      "by_distance_class": [
+        {
+          "class_m": [
+            0,
+            30
+          ],
+          "n_pairs": 13,
+          "mean_r": -0.022805667009893726,
+          "median_r": -0.19544251224141226,
+          "min_r": -0.5829659687872605,
+          "max_r": 0.9083956804772274
+        },
+        {
+          "class_m": [
+            30,
+            70
+          ],
+          "n_pairs": 14,
+          "mean_r": -0.15692582582054002,
+          "median_r": -0.17206420410635165,
+          "min_r": -0.508176534555197,
+          "max_r": 0.3355182918831945
+        },
+        {
+          "class_m": [
+            70,
+            300
+          ],
+          "n_pairs": 17,
+          "mean_r": -0.09002074068408202,
+          "median_r": -0.18820912547958857,
+          "min_r": -0.6365861402156631,
+          "max_r": 0.9470615084726363
+        },
+        {
+          "class_m": [
+            300,
+            1000
+          ],
+          "n_pairs": 19,
+          "mean_r": -0.12635778485640548,
+          "median_r": -0.2787915099189187,
+          "min_r": -0.506496135913358,
+          "max_r": 0.4969589093671177
+        },
+        {
+          "class_m": [
+            1000,
+            null
+          ],
+          "n_pairs": 57,
+          "mean_r": -0.020135306373374403,
+          "median_r": -0.0628602119668269,
+          "min_r": -0.6704441766389504,
+          "max_r": 0.8425373578202809
+        }
+      ],
+      "permutation_test": {
+        "contrast_near_minus_far": 0.023885258984238454,
+        "near_class_m": [
+          0,
+          30
+        ],
+        "far_class_m": [
+          300,
+          Infinity
+        ],
+        "n_permutations": 10000,
+        "null_mean": -0.0013723866815790499,
+        "null_std": 0.11858796080231013,
+        "p_two_sided": 0.8501149885011499
+      },
+      "pair_correlations": [
+        {
+          "farm_ids": [
+            184,
+            185
+          ],
+          "distance_m": 14.01,
+          "common_scenes": 385,
+          "r": 0.469
+        },
+        {
+          "farm_ids": [
+            184,
+            186
+          ],
+          "distance_m": 285.32,
+          "common_scenes": 385,
+          "r": -0.3371
+        },
+        {
+          "farm_ids": [
+            184,
+            187
+          ],
+          "distance_m": 547.45,
+          "common_scenes": 385,
+          "r": -0.3517
+        },
+        {
+          "farm_ids": [
+            184,
+            188
+          ],
+          "distance_m": 819.04,
+          "common_scenes": 385,
+          "r": -0.4531
+        },
+        {
+          "farm_ids": [
+            184,
+            195
+          ],
+          "distance_m": 2693.68,
+          "common_scenes": 385,
+          "r": -0.526
+        },
+        {
+          "farm_ids": [
+            184,
+            196
+          ],
+          "distance_m": 2964.05,
+          "common_scenes": 385,
+          "r": -0.3651
+        },
+        {
+          "farm_ids": [
+            184,
+            197
+          ],
+          "distance_m": 3228.26,
+          "common_scenes": 385,
+          "r": -0.3779
+        },
+        {
+          "farm_ids": [
+            184,
+            198
+          ],
+          "distance_m": 3498.96,
+          "common_scenes": 385,
+          "r": -0.0832
+        },
+        {
+          "farm_ids": [
+            184,
+            199
+          ],
+          "distance_m": 3769.04,
+          "common_scenes": 385,
+          "r": 0.8421
+        },
+        {
+          "farm_ids": [
+            184,
+            237
+          ],
+          "distance_m": 2423.58,
+          "common_scenes": 385,
+          "r": 0.1059
+        },
+        {
+          "farm_ids": [
+            184,
+            238
+          ],
+          "distance_m": 2695.34,
+          "common_scenes": 385,
+          "r": 0.5986
+        },
+        {
+          "farm_ids": [
+            184,
+            239
+          ],
+          "distance_m": 2966.34,
+          "common_scenes": 385,
+          "r": -0.349
+        },
+        {
+          "farm_ids": [
+            184,
+            240
+          ],
+          "distance_m": 3229.7,
+          "common_scenes": 385,
+          "r": 0.595
+        },
+        {
+          "farm_ids": [
+            184,
+            241
+          ],
+          "distance_m": 3498.54,
+          "common_scenes": 385,
+          "r": -0.4898
+        },
+        {
+          "farm_ids": [
+            184,
+            242
+          ],
+          "distance_m": 3774.33,
+          "common_scenes": 385,
+          "r": -0.3925
+        },
+        {
+          "farm_ids": [
+            185,
+            186
+          ],
+          "distance_m": 21.7,
+          "common_scenes": 385,
+          "r": -0.583
+        },
+        {
+          "farm_ids": [
+            185,
+            187
+          ],
+          "distance_m": 283.83,
+          "common_scenes": 385,
+          "r": -0.6366
+        },
+        {
+          "farm_ids": [
+            185,
+            188
+          ],
+          "distance_m": 555.42,
+          "common_scenes": 385,
+          "r": -0.426
+        },
+        {
+          "farm_ids": [
+            185,
+            195
+          ],
+          "distance_m": 2430.06,
+          "common_scenes": 385,
+          "r": -0.5032
+        },
+        {
+          "farm_ids": [
+            185,
+            196
+          ],
+          "distance_m": 2700.43,
+          "common_scenes": 385,
+          "r": 0.4447
+        },
+        {
+          "farm_ids": [
+            185,
+            197
+          ],
+          "distance_m": 2964.64,
+          "common_scenes": 385,
+          "r": 0.3996
+        },
+        {
+          "farm_ids": [
+            185,
+            198
+          ],
+          "distance_m": 3235.34,
+          "common_scenes": 385,
+          "r": -0.319
+        },
+        {
+          "farm_ids": [
+            185,
+            199
+          ],
+          "distance_m": 3505.43,
+          "common_scenes": 385,
+          "r": 0.4834
+        },
+        {
+          "farm_ids": [
+            185,
+            237
+          ],
+          "distance_m": 2160.7,
+          "common_scenes": 385,
+          "r": -0.3067
+        },
+        {
+          "farm_ids": [
+            185,
+            238
+          ],
+          "distance_m": 2432.44,
+          "common_scenes": 385,
+          "r": 0.3533
+        },
+        {
+          "farm_ids": [
+            185,
+            239
+          ],
+          "distance_m": 2703.44,
+          "common_scenes": 385,
+          "r": -0.0231
+        },
+        {
+          "farm_ids": [
+            185,
+            240
+          ],
+          "distance_m": 2966.79,
+          "common_scenes": 385,
+          "r": 0.3144
+        },
+        {
+          "farm_ids": [
+            185,
+            241
+          ],
+          "distance_m": 3235.61,
+          "common_scenes": 385,
+          "r": -0.6704
+        },
+        {
+          "farm_ids": [
+            185,
+            242
+          ],
+          "distance_m": 3511.4,
+          "common_scenes": 385,
+          "r": -0.365
+        },
+        {
+          "farm_ids": [
+            186,
+            187
+          ],
+          "distance_m": 14.11,
+          "common_scenes": 385,
+          "r": 0.9084
+        },
+        {
+          "farm_ids": [
+            186,
+            188
+          ],
+          "distance_m": 285.7,
+          "common_scenes": 385,
+          "r": -0.1747
+        },
+        {
+          "farm_ids": [
+            186,
+            195
+          ],
+          "distance_m": 2160.35,
+          "common_scenes": 385,
+          "r": 0.4256
+        },
+        {
+          "farm_ids": [
+            186,
+            196
+          ],
+          "distance_m": 2430.72,
+          "common_scenes": 385,
+          "r": -0.2131
+        },
+        {
+          "farm_ids": [
+            186,
+            197
+          ],
+          "distance_m": 2694.92,
+          "common_scenes": 385,
+          "r": 0.0876
+        },
+        {
+          "farm_ids": [
+            186,
+            198
+          ],
+          "distance_m": 2965.62,
+          "common_scenes": 385,
+          "r": 0.02
+        },
+        {
+          "farm_ids": [
+            186,
+            199
+          ],
+          "distance_m": 3235.71,
+          "common_scenes": 385,
+          "r": -0.3741
+        },
+        {
+          "farm_ids": [
+            186,
+            237
+          ],
+          "distance_m": 1891.0,
+          "common_scenes": 385,
+          "r": 0.0177
+        },
+        {
+          "farm_ids": [
+            186,
+            238
+          ],
+          "distance_m": 2162.72,
+          "common_scenes": 385,
+          "r": -0.5141
+        },
+        {
+          "farm_ids": [
+            186,
+            239
+          ],
+          "distance_m": 2433.71,
+          "common_scenes": 385,
+          "r": -0.3195
+        },
+        {
+          "farm_ids": [
+            186,
+            240
+          ],
+          "distance_m": 2697.04,
+          "common_scenes": 385,
+          "r": -0.4447
+        },
+        {
+          "farm_ids": [
+            186,
+            241
+          ],
+          "distance_m": 2965.86,
+          "common_scenes": 385,
+          "r": 0.7612
+        },
+        {
+          "farm_ids": [
+            186,
+            242
+          ],
+          "distance_m": 3241.64,
+          "common_scenes": 385,
+          "r": -0.0432
+        },
+        {
+          "farm_ids": [
+            187,
+            188
+          ],
+          "distance_m": 14.53,
+          "common_scenes": 385,
+          "r": -0.2325
+        },
+        {
+          "farm_ids": [
+            187,
+            195
+          ],
+          "distance_m": 1889.17,
+          "common_scenes": 385,
+          "r": 0.3401
+        },
+        {
+          "farm_ids": [
+            187,
+            196
+          ],
+          "distance_m": 2159.54,
+          "common_scenes": 385,
+          "r": -0.2344
+        },
+        {
+          "farm_ids": [
+            187,
+            197
+          ],
+          "distance_m": 2423.75,
+          "common_scenes": 385,
+          "r": 0.0773
+        },
+        {
+          "farm_ids": [
+            187,
+            198
+          ],
+          "distance_m": 2694.45,
+          "common_scenes": 385,
+          "r": 0.0393
+        },
+        {
+          "farm_ids": [
+            187,
+            199
+          ],
+          "distance_m": 2964.53,
+          "common_scenes": 385,
+          "r": -0.4456
+        },
+        {
+          "farm_ids": [
+            187,
+            237
+          ],
+          "distance_m": 1619.07,
+          "common_scenes": 385,
+          "r": 0.0859
+        },
+        {
+          "farm_ids": [
+            187,
+            238
+          ],
+          "distance_m": 1890.75,
+          "common_scenes": 385,
+          "r": -0.3914
+        },
+        {
+          "farm_ids": [
+            187,
+            239
+          ],
+          "distance_m": 2161.73,
+          "common_scenes": 385,
+          "r": -0.2093
+        },
+        {
+          "farm_ids": [
+            187,
+            240
+          ],
+          "distance_m": 2425.04,
+          "common_scenes": 385,
+          "r": -0.3615
+        },
+        {
+          "farm_ids": [
+            187,
+            241
+          ],
+          "distance_m": 2693.85,
+          "common_scenes": 385,
+          "r": 0.8425
+        },
+        {
+          "farm_ids": [
+            187,
+            242
+          ],
+          "distance_m": 2969.63,
+          "common_scenes": 385,
+          "r": -0.1363
+        },
+        {
+          "farm_ids": [
+            188,
+            195
+          ],
+          "distance_m": 1619.95,
+          "common_scenes": 385,
+          "r": 0.4556
+        },
+        {
+          "farm_ids": [
+            188,
+            196
+          ],
+          "distance_m": 1890.32,
+          "common_scenes": 385,
+          "r": -0.0629
+        },
+        {
+          "farm_ids": [
+            188,
+            197
+          ],
+          "distance_m": 2154.52,
+          "common_scenes": 385,
+          "r": -0.339
+        },
+        {
+          "farm_ids": [
+            188,
+            198
+          ],
+          "distance_m": 2425.22,
+          "common_scenes": 385,
+          "r": 0.175
+        },
+        {
+          "farm_ids": [
+            188,
+            199
+          ],
+          "distance_m": 2695.31,
+          "common_scenes": 385,
+          "r": -0.4162
+        },
+        {
+          "farm_ids": [
+            188,
+            237
+          ],
+          "distance_m": 1349.89,
+          "common_scenes": 385,
+          "r": 0.1231
+        },
+        {
+          "farm_ids": [
+            188,
+            238
+          ],
+          "distance_m": 1621.52,
+          "common_scenes": 385,
+          "r": -0.3089
+        },
+        {
+          "farm_ids": [
+            188,
+            239
+          ],
+          "distance_m": 1892.47,
+          "common_scenes": 385,
+          "r": 0.3606
+        },
+        {
+          "farm_ids": [
+            188,
+            240
+          ],
+          "distance_m": 2155.77,
+          "common_scenes": 385,
+          "r": -0.3036
+        },
+        {
+          "farm_ids": [
+            188,
+            241
+          ],
+          "distance_m": 2424.55,
+          "common_scenes": 385,
+          "r": -0.1477
+        },
+        {
+          "farm_ids": [
+            188,
+            242
+          ],
+          "distance_m": 2700.33,
+          "common_scenes": 385,
+          "r": 0.7671
+        },
+        {
+          "farm_ids": [
+            195,
+            196
+          ],
+          "distance_m": 12.76,
+          "common_scenes": 385,
+          "r": -0.2888
+        },
+        {
+          "farm_ids": [
+            195,
+            197
+          ],
+          "distance_m": 276.97,
+          "common_scenes": 385,
+          "r": -0.1882
+        },
+        {
+          "farm_ids": [
+            195,
+            198
+          ],
+          "distance_m": 547.67,
+          "common_scenes": 385,
+          "r": -0.36
+        },
+        {
+          "farm_ids": [
+            195,
+            199
+          ],
+          "distance_m": 817.55,
+          "common_scenes": 385,
+          "r": -0.4878
+        },
+        {
+          "farm_ids": [
+            195,
+            237
+          ],
+          "distance_m": 53.45,
+          "common_scenes": 385,
+          "r": -0.1004
+        },
+        {
+          "farm_ids": [
+            195,
+            238
+          ],
+          "distance_m": 51.5,
+          "common_scenes": 385,
+          "r": -0.4758
+        },
+        {
+          "farm_ids": [
+            195,
+            239
+          ],
+          "distance_m": 55.16,
+          "common_scenes": 385,
+          "r": -0.0878
+        },
+        {
+          "farm_ids": [
+            195,
+            240
+          ],
+          "distance_m": 282.11,
+          "common_scenes": 385,
+          "r": -0.4113
+        },
+        {
+          "farm_ids": [
+            195,
+            241
+          ],
+          "distance_m": 548.43,
+          "common_scenes": 385,
+          "r": 0.4628
+        },
+        {
+          "farm_ids": [
+            195,
+            242
+          ],
+          "distance_m": 823.56,
+          "common_scenes": 385,
+          "r": 0.4897
+        },
+        {
+          "farm_ids": [
+            196,
+            197
+          ],
+          "distance_m": 10.64,
+          "common_scenes": 385,
+          "r": 0.72
+        },
+        {
+          "farm_ids": [
+            196,
+            198
+          ],
+          "distance_m": 281.35,
+          "common_scenes": 385,
+          "r": 0.1109
+        },
+        {
+          "farm_ids": [
+            196,
+            199
+          ],
+          "distance_m": 551.44,
+          "common_scenes": 385,
+          "r": -0.2668
+        },
+        {
+          "farm_ids": [
+            196,
+            237
+          ],
+          "distance_m": 286.62,
+          "common_scenes": 385,
+          "r": 0.006
+        },
+        {
+          "farm_ids": [
+            196,
+            238
+          ],
+          "distance_m": 53.3,
+          "common_scenes": 385,
+          "r": -0.3203
+        },
+        {
+          "farm_ids": [
+            196,
+            239
+          ],
+          "distance_m": 53.23,
+          "common_scenes": 385,
+          "r": 0.3355
+        },
+        {
+          "farm_ids": [
+            196,
+            240
+          ],
+          "distance_m": 53.78,
+          "common_scenes": 385,
+          "r": -0.407
+        },
+        {
+          "farm_ids": [
+            196,
+            241
+          ],
+          "distance_m": 285.53,
+          "common_scenes": 385,
+          "r": -0.1914
+        },
+        {
+          "farm_ids": [
+            196,
+            242
+          ],
+          "distance_m": 559.27,
+          "common_scenes": 385,
+          "r": -0.0914
+        },
+        {
+          "farm_ids": [
+            197,
+            198
+          ],
+          "distance_m": 12.54,
+          "common_scenes": 385,
+          "r": -0.1697
+        },
+        {
+          "farm_ids": [
+            197,
+            199
+          ],
+          "distance_m": 282.62,
+          "common_scenes": 385,
+          "r": -0.3199
+        },
+        {
+          "farm_ids": [
+            197,
+            237
+          ],
+          "distance_m": 547.75,
+          "common_scenes": 385,
+          "r": -0.3495
+        },
+        {
+          "farm_ids": [
+            197,
+            238
+          ],
+          "distance_m": 281.91,
+          "common_scenes": 385,
+          "r": -0.272
+        },
+        {
+          "farm_ids": [
+            197,
+            239
+          ],
+          "distance_m": 54.6,
+          "common_scenes": 385,
+          "r": 0.0689
+        },
+        {
+          "farm_ids": [
+            197,
+            240
+          ],
+          "distance_m": 52.22,
+          "common_scenes": 385,
+          "r": -0.2437
+        },
+        {
+          "farm_ids": [
+            197,
+            241
+          ],
+          "distance_m": 51.78,
+          "common_scenes": 385,
+          "r": 0.0606
+        },
+        {
+          "farm_ids": [
+            197,
+            242
+          ],
+          "distance_m": 291.86,
+          "common_scenes": 385,
+          "r": -0.2539
+        },
+        {
+          "farm_ids": [
+            198,
+            199
+          ],
+          "distance_m": 11.15,
+          "common_scenes": 385,
+          "r": 0.0698
+        },
+        {
+          "farm_ids": [
+            198,
+            237
+          ],
+          "distance_m": 818.45,
+          "common_scenes": 385,
+          "r": 0.2632
+        },
+        {
+          "farm_ids": [
+            198,
+            238
+          ],
+          "distance_m": 551.47,
+          "common_scenes": 385,
+          "r": -0.2075
+        },
+        {
+          "farm_ids": [
+            198,
+            239
+          ],
+          "distance_m": 290.05,
+          "common_scenes": 385,
+          "r": 0.3553
+        },
+        {
+          "farm_ids": [
+            198,
+            240
+          ],
+          "distance_m": 66.05,
+          "common_scenes": 385,
+          "r": -0.2607
+        },
+        {
+          "farm_ids": [
+            198,
+            241
+          ],
+          "distance_m": 61.17,
+          "common_scenes": 385,
+          "r": -0.04
+        },
+        {
+          "farm_ids": [
+            198,
+            242
+          ],
+          "distance_m": 65.12,
+          "common_scenes": 385,
+          "r": 0.1273
+        },
+        {
+          "farm_ids": [
+            199,
+            237
+          ],
+          "distance_m": 1087.45,
+          "common_scenes": 385,
+          "r": 0.0147
+        },
+        {
+          "farm_ids": [
+            199,
+            238
+          ],
+          "distance_m": 819.91,
+          "common_scenes": 385,
+          "r": 0.497
+        },
+        {
+          "farm_ids": [
+            199,
+            239
+          ],
+          "distance_m": 556.19,
+          "common_scenes": 385,
+          "r": -0.3235
+        },
+        {
+          "farm_ids": [
+            199,
+            240
+          ],
+          "distance_m": 296.08,
+          "common_scenes": 385,
+          "r": 0.4747
+        },
+        {
+          "farm_ids": [
+            199,
+            241
+          ],
+          "distance_m": 62.58,
+          "common_scenes": 385,
+          "r": -0.5082
+        },
+        {
+          "farm_ids": [
+            199,
+            242
+          ],
+          "distance_m": 61.75,
+          "common_scenes": 385,
+          "r": -0.3453
+        },
+        {
+          "farm_ids": [
+            237,
+            238
+          ],
+          "distance_m": 10.83,
+          "common_scenes": 385,
+          "r": -0.1954
+        },
+        {
+          "farm_ids": [
+            237,
+            239
+          ],
+          "distance_m": 281.86,
+          "common_scenes": 385,
+          "r": 0.044
+        },
+        {
+          "farm_ids": [
+            237,
+            240
+          ],
+          "distance_m": 545.27,
+          "common_scenes": 385,
+          "r": -0.2788
+        },
+        {
+          "farm_ids": [
+            237,
+            241
+          ],
+          "distance_m": 814.16,
+          "common_scenes": 385,
+          "r": 0.0229
+        },
+        {
+          "farm_ids": [
+            237,
+            242
+          ],
+          "distance_m": 1089.95,
+          "common_scenes": 385,
+          "r": 0.1582
+        },
+        {
+          "farm_ids": [
+            238,
+            239
+          ],
+          "distance_m": 13.78,
+          "common_scenes": 385,
+          "r": -0.2764
+        },
+        {
+          "farm_ids": [
+            238,
+            240
+          ],
+          "distance_m": 277.19,
+          "common_scenes": 385,
+          "r": 0.9471
+        },
+        {
+          "farm_ids": [
+            238,
+            241
+          ],
+          "distance_m": 546.09,
+          "common_scenes": 385,
+          "r": -0.3245
+        },
+        {
+          "farm_ids": [
+            238,
+            242
+          ],
+          "distance_m": 821.72,
+          "common_scenes": 385,
+          "r": -0.5065
+        },
+        {
+          "farm_ids": [
+            239,
+            240
+          ],
+          "distance_m": 12.15,
+          "common_scenes": 385,
+          "r": -0.297
+        },
+        {
+          "farm_ids": [
+            239,
+            241
+          ],
+          "distance_m": 281.04,
+          "common_scenes": 385,
+          "r": -0.1855
+        },
+        {
+          "farm_ids": [
+            239,
+            242
+          ],
+          "distance_m": 556.84,
+          "common_scenes": 385,
+          "r": 0.2908
+        },
+        {
+          "farm_ids": [
+            240,
+            241
+          ],
+          "distance_m": 17.84,
+          "common_scenes": 385,
+          "r": -0.2853
+        },
+        {
+          "farm_ids": [
+            240,
+            242
+          ],
+          "distance_m": 293.63,
+          "common_scenes": 385,
+          "r": -0.4976
+        },
+        {
+          "farm_ids": [
+            241,
+            242
+          ],
+          "distance_m": 17.49,
+          "common_scenes": 385,
+          "r": -0.1356
+        }
+      ]
+    }
+  },
+  "seed": 0,
+  "claim": "post-hoc covariate diagnostic of between-farm dependence inside the estate; no model output, no label; it does not make partitions independent in weather"
+}

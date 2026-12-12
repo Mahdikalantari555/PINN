@@ -1,6 +1,6 @@
 # stage1_wind_u2_v1 — 2 m wind speed for the FAO-56 reference ET
 
-- Status: **implementation prepared** (fetch defaults and Stage-1 derivation corrected in branch; corrected payload re-fetch still pending)
+- Status: **implemented and verified on the corrected 32-field archive** (2026-12-12; fetch-contract verification PASS; independent auditor verdict outstanding)
 - Owner / reviewer: implementing agent / independent `physics-auditor` verdict **outstanding**
 - Related model/task: Stage-1 weather forcing; `TokenBatch.weather[:, :, 6]` (`u2`); FAO-56 ET0 and dual-Kc soil-water balance forcing. In RADIANT, `u2` is consumed as encoder/event context only: `rollout` receives the first six weather columns (Rs, Tmin, Tmax, Tmean, P, ET0) and there is **no** in-model FAO-56 ET0 recomputation. It is not a directly identified RADIANT water-stress parameter (auditor M4).
 - Last reviewed: 2026-12-12
@@ -161,3 +161,22 @@ mean in this archive) and must not be substituted.
 - The default daily wind variable is `wind_speed_10m_mean`, not the maximum.
 - `stage1_tensor.build_daily` retains the 10 m daily mean and derives `u2` using FAO-56 Eq. 47 (z=10 m, factor 0.7479).
 - Re-fetch of all 32 field centroids and provenance validation have **not** been run from this environment; the owner workstation still needs to regenerate the affected Stage-1 archive pass.
+
+
+## Corrected archive and verification (2026-12-12)
+
+The re-fetch and the verification were run on the owner's workstation (geo env). The earlier archive under `scratch/results/weather_stage1/` was not modified: all 270 files are byte-identical to a snapshot taken before the refresh.
+
+- New archive: `scratch/results/radiant_real_train/weather_stage1_u2_ms_v1/`. Re-fetched with `wind_speed_unit=ms` and the daily mean: `archive_era5`, `archive_ecmwf_ifs`, `previous_runs_ecmwf_ifs`. Carried over unchanged: `archive_era5_land` (temperature only). Added for the ET0 cross-check, not a model input: `archive_era5_humidity`.
+- Verification: `scratch/radiant_aux/verify_stage1_weather.py`, report `stage1_weather_verification.json`, status **PASS**, 32 fields, no problem listed:
+  - every wind column is a daily 10 m mean, unit label `m/s`, requested with `wind_speed_unit=ms`; no daily wind maximum remains in the causal passes;
+  - `u2` equals 0.7479 · `u10_mean` within 5.3e-4 m s⁻¹;
+  - daily grid complete, 2020-01-01 … 2025-12-31, 2,192 days; forecast boundary 2025-10-01;
+  - against the earlier archive all 32 fields have identical temperature, precipitation, ET0 and radiation series (maximum absolute difference 0.0); only wind changed.
+- Wind: 10 m daily mean 4.009 m s⁻¹, `u2` mean 2.998 m s⁻¹, maximum 7.771 m s⁻¹. The earlier contract (daily maximum in km h⁻¹, converted, then Eq. 47) gave a `u2` mean of 4.398 m s⁻¹, 1.47 times the corrected value.
+- Correction to earlier notes in this dossier and in the split proposal v1: the causal forcing is the `archive_era5` pass (`models=era5`, ERA5 at 0.25°, about 25 km), not ERA5-Land. Measured across the 32 farm points it returns **one precipitation series, one 10 m wind series and three temperature series**. ERA5-Land (0.1°) carries temperature only and is not consumed by `build_daily`.
+- Batch-manifest SHA-256: `archive_era5` 2cc9b4564b5c0fc6…, `archive_era5_land` 1bd623f3a7cf7377…, `archive_ecmwf_ifs` 41637fe1e63af685…, `previous_runs_ecmwf_ifs` f22e5cadad19fa63… (full values in the report; re-checked 2026-12-12).
+- The Stage-1 tensor was rebuilt from the corrected forcing (`radiant_real_train/stage1_tensor`, 32 fields, 993 arrays) and its input hashes verified.
+- `scratch/radiant_aux/refresh_u2_weather.sh` now performs the fetch, this verification, the ET0 cross-check and the tensor rebuild; it stops on the first failure.
+- Claim: the archive satisfies the `u2` contract (units, statistic, coverage, hashes). This is not a validation of reanalysis wind against station measurements.
+- Independent auditor verdict on this update: **outstanding.**

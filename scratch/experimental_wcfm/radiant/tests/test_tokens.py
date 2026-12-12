@@ -132,11 +132,38 @@ def test_missing_angle_asset_is_an_error(tmp_path):
 
 
 def test_out_of_range_reflectance_is_rejected(tmp_path):
+    """A wrong scale factor moves the bulk of every band; the scene is refused."""
+    for reflectance in (2.5, 0.0):
+        scene_dir = _write_scene(tmp_path, f"2020-01-05__39RTQ__HLS.L30.T39R{reflectance}",
+                                 item_id="HLS.L30.T39RTQ.2020005T072151.v2.0",
+                                 date="2020-01-05", reflectance=reflectance)
+        with pytest.raises(TokenBuildError, match="band median reflectance outside"):
+            load_scene(scene_dir, None)
+
+
+def test_sparse_out_of_range_pixel_is_masked_and_the_scene_kept(tmp_path):
+    """A clear-flagged SWIR spike (archived scenes reach 1.9) invalidates its own pixel only."""
     scene_dir = _write_scene(tmp_path, "2020-01-05__39RTQ__HLS.L30.T39R",
-                             item_id="HLS.L30.T39RTQ.2020005T072151.v2.0",
-                             date="2020-01-05", reflectance=2.5)
-    with pytest.raises(TokenBuildError, match="reflectance outside"):
-        load_scene(scene_dir, None)
+                             item_id="HLS.L30.T39RTQ.2020005T072151.v2.0", date="2020-01-05")
+    path = scene_dir / "swir22.tif"
+    with rasterio.open(path) as src:
+        spike = src.read(1)
+    spike[1, 2] = 1.9
+    with rasterio.open(path, "r+") as dst:
+        dst.write(spike, 1)
+    angles = tmp_path / "angles"
+    _write_angles(angles, scene_dir)
+    obs = load_scene(scene_dir, angles)
+    assert obs.valid.sum() == H * W - 1 and not obs.valid[1, 2]
+    clean_dir = _write_scene(tmp_path, "2020-01-08__39RTQ__HLS.L30.T39R",
+                             item_id="HLS.L30.T39RTQ.2020008T072151.v2.0", date="2020-01-08")
+    _write_angles(angles, clean_dir)
+    batch = build_token_batch([obs, load_scene(clean_dir, angles)], weather=WEATHER, weather_units=UNITS,
+                              start_date="2020-01-01", group_ids=GROUP_IDS,
+                              weather_provenance=WEATHER_PROVENANCE)
+    pixel = 1 * W + 2
+    assert batch.token_mask[:, 0].sum() == H * W - 1 and batch.token_mask[:, 1].all()
+    assert not batch.token_mask[pixel, 0] and np.isnan(batch.reflectance[pixel, 0]).all()
 
 
 def test_u2_unit_contract_is_enforced(tmp_path):
@@ -287,3 +314,34 @@ def test_product_and_platform_ids_must_agree(tmp_path):
     batch.platform_id[:] = 2
     with pytest.raises(ValueError, match="L30 token platform_id"):
         validate_token_batch(batch)
+
+
+def test_explicit_pixels_select_an_irregular_set_in_the_order_given(tmp_path):
+    """One farm is not a rectangle: `pixels` takes (row, col) pairs and keeps scene alignment."""
+    scene_dir = _write_scene(tmp_path, "2020-01-05__39RTQ__HLS.L30.T39R",
+                             item_id="HLS.L30.T39RQ.2020005T072151.v2.0", date="2020-01-05")
+    angles = tmp_path / "angles"
+    _write_angles(angles, scene_dir)
+    obs = load_scene(scene_dir, angles)
+    pairs = [(0, 1), (3, 4), (1, 2)]
+    batch = build_token_batch([obs], weather=WEATHER, weather_units=UNITS, start_date="2020-01-01",
+                              pixels=pairs, group_ids=["field_184"] * len(pairs),
+                              weather_provenance=WEATHER_PROVENANCE)
+    assert batch.reflectance.shape == (3, 1, len(HLS_BANDS)) and batch.token_mask.all()
+    assert list(batch.pixel_id) == ["r0c1", "r3c4", "r1c2"]
+    for index, (row, col) in enumerate(pairs):
+        assert np.allclose(batch.reflectance[index, 0], obs.reflectance[row, col])
+
+    def build(**overrides):
+        return build_token_batch([obs], weather=WEATHER, weather_units=UNITS, start_date="2020-01-01",
+                                 group_ids=["field_184"] * len(overrides.get("pixels", pairs)),
+                                 weather_provenance=WEATHER_PROVENANCE, **overrides)
+
+    with pytest.raises(TokenBuildError, match="not both"):
+        build(pixels=pairs, pixel_rows=[0])
+    with pytest.raises(TokenBuildError, match="duplicates"):
+        build(pixels=[(0, 1), (0, 1)])
+    with pytest.raises(TokenBuildError, match="outside the scene grid"):
+        build(pixels=[(H, 0)])
+    with pytest.raises(TokenBuildError, match="non-empty"):
+        build(pixels=[])

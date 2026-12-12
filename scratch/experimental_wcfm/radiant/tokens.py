@@ -55,8 +55,11 @@ SOURCE_BANDS = {
 }
 #: Admissible scaled surface reflectance. The lower bound is slightly negative
 #: because HLS NBAR legitimately goes a little below zero over dark targets
-#: (observed min -0.0023 on an S30 scene); the check exists to catch scale
-#: errors (raw DN or double-scaled values), not physical noise.
+#: (observed min -0.0023 on an S30 scene). A value outside this range is an
+#: unusable observation and is masked per pixel. The range is not used to
+#: reject a scene: clear-flagged SWIR values up to 1.91 occur on 7 of the 632
+#: archived scenes (1-53 pixels of 19,250 each, 17 pixels inside a farm). A
+#: wrong scale factor is caught separately, from the bulk of each band.
 REFLECTANCE_RANGE = (-0.2, 1.5)
 #: Exact weather contract required by ``validate_token_batch``.
 WEATHER_KEYS = ("Rs", "Tmin", "Tmax", "Tmean", "P", "ET0", "u2")
@@ -151,10 +154,16 @@ def load_scene(scene_dir: Path, angles_dir: Path | None = None) -> SceneObservat
     reflectance = np.stack(bands, axis=-1)
     lo, hi = REFLECTANCE_RANGE
     finite = np.isfinite(reflectance)
-    if np.any(reflectance[finite] < lo) or np.any(reflectance[finite] > hi):
+    # A wrong scale factor moves the bulk of a band, so the median of each
+    # band's finite values must be a plausible surface reflectance.
+    medians = [np.median(reflectance[..., k][finite[..., k]]) if finite[..., k].any() else np.nan
+               for k in range(reflectance.shape[-1])]
+    if any(not np.isfinite(m) or not 0 < m < 1 for m in medians):
         raise TokenBuildError(
-            f"{scene_dir.name}: scaled reflectance outside [{lo},{hi}] — "
-            "check the sr_scale applied upstream")
+            f"{scene_dir.name}: band median reflectance outside (0,1) "
+            f"{[round(float(m), 4) for m in medians]} — check the sr_scale applied upstream")
+    # Sparse out-of-range values are masked where they occur, never imputed.
+    in_range = (reflectance >= lo) & (reflectance <= hi)
 
     fmask_path = scene_dir / "fmask.tif"
     if not fmask_path.exists():
@@ -186,7 +195,7 @@ def load_scene(scene_dir: Path, angles_dir: Path | None = None) -> SceneObservat
     # Geometry is required for the optical operator; both L30 and S30 are NBAR.
     if not np.isfinite(sza).any():
         raise TokenBuildError(f"{scene_dir.name}: no finite SZA; geometry absent")
-    valid = clear & finite.all(axis=-1) & np.isfinite(sza)
+    valid = clear & finite.all(axis=-1) & in_range.all(axis=-1) & np.isfinite(sza)
     return SceneObservation(
         item_id=str(meta["item_id"]), date=str(meta["datetime"]),
         product=product, platform_id=PLATFORM_ID[platform_name],
@@ -221,12 +230,19 @@ def build_token_batch(
     group_ids: Sequence[str] | None = None,
     weather_provenance: Mapping[str, str] | None = None,
     day_index_offset: int = 0,
+    pixels: Sequence[tuple[int, int]] | None = None,
 ) -> TokenBatch:
     """Assemble and validate a TokenBatch from scene observations.
 
     One token per scene per pixel, in the order given by ``scenes``. Weather is
     ``[D,7]`` (shared by every pixel in the batch) or ``[B,D,7]``; it is never
     imputed and its units must match ``WEATHER_UNITS`` exactly.
+
+    Pixels are the rectangle ``pixel_rows`` x ``pixel_cols`` (or the whole
+    scene), or the explicit ``(row, col)`` pairs given as ``pixels`` for an
+    irregular set such as one farm. A pair without a single valid acquisition
+    still raises: the caller selects pixels that have one and records how many
+    were dropped.
     """
     if not scenes:
         raise TokenBuildError("no scenes supplied")
@@ -265,9 +281,26 @@ def build_token_batch(
         if scene.reflectance.shape[:2] != shape:
             raise TokenBuildError("all scenes must share one raster grid")
 
-    rows = np.arange(shape[0]) if pixel_rows is None else np.asarray(pixel_rows)
-    cols = np.arange(shape[1]) if pixel_cols is None else np.asarray(pixel_cols)
-    n_pix, n_obs = len(rows) * len(cols), len(scenes)
+    if pixels is not None:
+        if pixel_rows is not None or pixel_cols is not None:
+            raise TokenBuildError("pass either explicit pixels or pixel_rows/pixel_cols, not both")
+        pairs = np.asarray(pixels, dtype=int)
+        if pairs.ndim != 2 or pairs.shape[1] != 2 or pairs.shape[0] == 0:
+            raise TokenBuildError("pixels must be a non-empty [(row, col), ...] sequence")
+        if len({(int(r), int(c)) for r, c in pairs}) != len(pairs):
+            raise TokenBuildError("pixels contains duplicates")
+        if (pairs[:, 0] < 0).any() or (pairs[:, 0] >= shape[0]).any() \
+                or (pairs[:, 1] < 0).any() or (pairs[:, 1] >= shape[1]).any():
+            raise TokenBuildError("pixel outside the scene grid")
+        rows, cols = pairs[:, 0], pairs[:, 1]
+        n_pix, pick, pixel_xy = len(pairs), lambda a: a[rows, cols], list(zip(rows.tolist(), cols.tolist()))
+    else:
+        rows = np.arange(shape[0]) if pixel_rows is None else np.asarray(pixel_rows)
+        cols = np.arange(shape[1]) if pixel_cols is None else np.asarray(pixel_cols)
+        n_pix = len(rows) * len(cols)
+        pick = lambda a: a[rows][:, cols].reshape(n_pix, *a.shape[2:])  # noqa: E731
+        pixel_xy = [(int(r), int(c)) for r in rows for c in cols]
+    n_obs = len(scenes)
 
     w = np.asarray(weather, dtype="float32")
     if w.ndim == 2:
@@ -294,18 +327,18 @@ def build_token_batch(
     scene_ids = np.empty((n_pix, n_obs), dtype="<U64")
 
     for j, scene in enumerate(scenes):
-        sub = scene.reflectance[rows][:, cols].reshape(n_pix, len(HLS_BANDS))
-        val = scene.valid[rows][:, cols].reshape(n_pix)
+        sub = pick(scene.reflectance).reshape(n_pix, len(HLS_BANDS))
+        val = pick(scene.valid).reshape(n_pix)
         reflectance[:, j, :] = np.where(val[:, None], sub, np.nan)
         band_mask[:, j, :] = val[:, None] & np.isfinite(sub)
         token_mask[:, j] = val
-        bits = scene.fmask[rows][:, cols].reshape(n_pix)
+        bits = pick(scene.fmask).reshape(n_pix)
         for bit in range(8):
             qa[:, j, bit] = ((bits >> bit) & 1).astype("uint8")
-        sza_out[:, j] = scene.sun_zenith_deg[rows][:, cols].reshape(n_pix)
-        obs_vza[:, j] = scene.observed_view_zenith_deg[rows][:, cols].reshape(n_pix)
-        obs_vaa[:, j] = scene.observed_view_azimuth_deg[rows][:, cols].reshape(n_pix)
-        obs_saa[:, j] = scene.observed_sun_azimuth_deg[rows][:, cols].reshape(n_pix)
+        sza_out[:, j] = pick(scene.sun_zenith_deg).reshape(n_pix)
+        obs_vza[:, j] = pick(scene.observed_view_zenith_deg).reshape(n_pix)
+        obs_vaa[:, j] = pick(scene.observed_view_azimuth_deg).reshape(n_pix)
+        obs_saa[:, j] = pick(scene.observed_sun_azimuth_deg).reshape(n_pix)
         sensor[:, j] = SENSOR_ID[scene.product]
         platform[:, j] = scene.platform_id
         day[:, j] = day_index_offset + np.datetime64(scene.date).astype("datetime64[D]").astype(int)
@@ -334,7 +367,7 @@ def build_token_batch(
         weather=w,
         weather_mask=np.ones(w.shape, dtype=bool),
         weather_units=dict(weather_units),
-        pixel_id=np.asarray([f"r{r}c{c}" for r in rows for c in cols]),
+        pixel_id=np.asarray([f"r{r}c{c}" for r, c in pixel_xy]),
         scene_id=scene_ids,
         # NBAR normalization geometry (D-ANGLE-1): nadir view, no relative azimuth.
         sun_zenith_deg=np.where(token_mask, sza_out, np.nan),

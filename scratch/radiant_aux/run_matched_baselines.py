@@ -5,9 +5,11 @@ Same locked split, same per-farm chunks, same hidden tokens and the same metric
 function for every method (``radiant.matched_eval``). The calendar baseline
 reads the training partition only; persistence reads the context only.
 
-The proposal must be owner-authorized and locked. The test partition can be
-scored once per output directory: a claim file is written before any scoring
-and a later invocation on the same partition is refused.
+The proposal must be owner-authorized and locked. A scored checkpoint must
+come from a real-data run whose run manifest records the same proposal, so a
+model fitted under another split is not scored on this one. The test partition
+can be scored once per output directory: a claim file is written before any
+scoring and a later invocation on the same partition is refused.
 
   PYTHONPATH=scratch/experimental_wcfm:. python -X utf8 scratch/radiant_aux/run_matched_baselines.py \\
     --proposal <locked proposal.json> --partition validation --out-dir <dir> \\
@@ -56,6 +58,31 @@ def parse_args(argv=None):
     return p.parse_args(argv)
 
 
+def checkpoint_binding_problems(checkpoint, proposal_sha):
+    """A scored checkpoint must come from a real run on the same locked proposal.
+
+    The checkpoint itself carries weights only; the run manifest written next
+    to its run directory is what names the split it was fitted under.
+    """
+    manifest_path = Path(checkpoint).parent.parent / "run_manifest.json"
+    if not manifest_path.exists():
+        return [f"no run manifest beside the checkpoint ({manifest_path}); the split it was fitted under is unknown"]
+    try:
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        return [f"run manifest unreadable: {exc}"]
+    if not isinstance(manifest, dict):
+        return [f"run manifest {manifest_path} is not an object"]
+    recorded = (manifest.get("split_manifest") or {}).get("sha256")
+    problems = []
+    if manifest.get("run_kind") != "real":
+        problems.append(f"checkpoint comes from a {manifest.get('run_kind')!r} run, not a real-data run")
+    if recorded != proposal_sha:
+        problems.append("checkpoint was fitted under another split proposal (recorded sha256 "
+                        f"{recorded!r}, locked proposal {proposal_sha!r})")
+    return problems
+
+
 def main(argv=None) -> int:
     args = parse_args(argv)
     torch.set_num_threads(1)
@@ -81,6 +108,8 @@ def main(argv=None) -> int:
         reasons.append("farms file is missing or differs from the proposal geometry hash")
     if provenance["working_tree_dirty"] or provenance["git_sha"] == "unknown":
         reasons.append("git tree is dirty or unidentified; commit the code first")
+    if args.checkpoint:  # before the test claim is written, so a refusal does not use it up
+        reasons.extend(checkpoint_binding_problems(args.checkpoint, proposal_sha))
     if reasons:
         return blocked(reasons)
 

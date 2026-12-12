@@ -63,9 +63,12 @@ def weather_verification_problems(verification_report, et0_report, weather_dir):
     problems = []
     recorded = {}
     for name, report in (("Stage-1 weather verification", verification_report), ("ET0 cross-check", et0_report)):
-        if not isinstance(report, dict) or report.get("status") != "PASS":
-            problems.append(f"{name} did not pass (status={report.get('status') if isinstance(report, dict) else None!r})")
-        recorded.update((report or {}).get("batch_manifest_sha256", {}))
+        if not isinstance(report, dict):
+            problems.append(f"{name} report is not an object")
+            continue
+        if report.get("status") != "PASS":
+            problems.append(f"{name} did not pass (status={report.get('status')!r})")
+        recorded.update(report.get("batch_manifest_sha256") or {})
     for name in sorted(set(PASSES) | {HUMIDITY_PASS}):
         path = Path(weather_dir, f"{name}_batch_manifest.json")
         if name not in recorded or not path.exists() or sha256_file(path) != recorded[name]:

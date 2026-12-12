@@ -236,13 +236,17 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
             best=val_loss; stale=0; best_state={k:v.detach().cpu().clone() for k,v in model.state_dict().items()}
         else: stale+=1
         elapsed=prior_seconds+time.perf_counter()-start
+        # best.pt is written first. If the process stops between the two
+        # writes, last.pt still names the epoch whose best weights are on disk;
+        # the other order let a resumed run end on older weights under a newer
+        # best value.
+        if best_state is not None and stale==0:
+            torch.save({"state_dict":best_state,"config":json.loads(cfg.canonical_json()),"seed":seed,
+                        "epoch":epoch+1,"emulator_gate_passed":True},best_path)
         torch.save({"state_dict":{k:v.detach().cpu().clone() for k,v in model.state_dict().items()},
                     "optimizer":opt.state_dict(),"epoch":epoch+1,"best":best,"stale":stale,"logs":logs,
                     "elapsed_seconds":elapsed,"config_sha256":cfg.sha256(),"seed":seed,"run_kind":run_kind,
                     "data_sha256":data_sha256,"split_manifest":split_manifest},last_path)
-        if best_state is not None and stale==0:
-            torch.save({"state_dict":best_state,"config":json.loads(cfg.canonical_json()),"seed":seed,
-                        "epoch":epoch+1,"emulator_gate_passed":True},best_path)
         progress={"epoch":epoch+1,"epochs":int(epochs),"train_total":row["train"].get("total"),
                   "validation_total":val_loss,"best_validation_total":best,"elapsed_seconds":elapsed,
                   "eta_seconds":(int(epochs)-epoch-1)*elapsed/max(epoch+1-start_epoch,1),

@@ -102,7 +102,40 @@ def test_resume_refuses_another_seed_data_hash_or_split(tmp_path, change):
                                **{**kwargs, "seed": 18, **change})
 
 
-def test_resume_ignores_a_checkpoint_of_another_config(tmp_path):
+def test_crash_at_the_best_checkpoint_write_cannot_pair_a_new_best_with_old_weights(tmp_path, monkeypatch):
+    """The process may stop between the two checkpoint writes of an epoch.
+
+    Resuming from what is then on disk must end on the same weights as the
+    uninterrupted run, not on older weights under the newer best value.
+    """
+    whole, split = tmp_path / "whole", tmp_path / "split"
+    kwargs = dict(config=RadiantConfig(), epochs=4, patience=5, seed=18, run_kind="real", **_real_kwargs())
+    whole_model = _model(frozen=True)
+    whole_result = training.train_radiant(whole_model, _chunks(3), _chunks(9), whole, **kwargs)
+    validation = [row["validation_total"] for row in whole_result["log"]]
+    improvements = [i for i, value in enumerate(validation) if value == min(validation[:i + 1])]
+    assert improvements[-1] > 0                        # the last improvement is not in the opening epoch
+    real_save, writes = torch.save, []
+
+    def crash_before_the_last_improvement(obj, path, *args, **options):
+        if Path(path).name == "best.pt":
+            writes.append(path)
+            if len(writes) == len(improvements):
+                raise RuntimeError("simulated crash before best.pt")
+        real_save(obj, path, *args, **options)
+
+    monkeypatch.setattr(training.torch, "save", crash_before_the_last_improvement)
+    with pytest.raises(RuntimeError, match="simulated crash"):
+        training.train_radiant(_model(frozen=True), _chunks(3), _chunks(9), split, **kwargs)
+    monkeypatch.setattr(training.torch, "save", real_save)   # not undo(): the clean-tree patch must stay
+    split_model = _model(frozen=True)
+    resumed = training.train_radiant(split_model, _chunks(3), _chunks(9), split, resume=True, **kwargs)
+    assert resumed["best_validation_total"] == pytest.approx(whole_result["best_validation_total"], rel=1e-6)
+    for name, tensor in whole_model.state_dict().items():
+        assert torch.allclose(split_model.state_dict()[name], tensor, rtol=1e-5, atol=1e-7), name
+
+
+def test_resume_refuses_a_checkpoint_of_another_config(tmp_path):
     kwargs = _real_kwargs()
     training.train_radiant(_model(frozen=True), _chunks(3), _chunks(9), tmp_path, config=RadiantConfig(),
                            epochs=1, patience=5, seed=18, run_kind="real", **kwargs)

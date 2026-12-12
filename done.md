@@ -42,6 +42,17 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] **E1c within-sample interpolation check 2020–2025** (`scratch/gapfill_leyo.py`): *not* LOYO (neighbour search did not exclude held-out year); true LOYO yields 0 valid rows (scratch/results/gapfill/leyo_metrics.json). The 0.0253/0.0258 figures have no matching artifact and are **unverified/superseded**.
 - **Artifacts (git-ignored):** `scratch/results/gapfill/{metrics.json,e1_predictions_2025.csv,leyo_metrics.json,leyo_predictions.csv,state.json,dataset.csv}` + `fig_e1_scatter.png`, `fig_e1_gap_bins.png`, `fig_e1_field_timeseries.png`, `fig_e2_scatter.png`, `fig_e1b_thermal_vs_calendar.png`, `fig_leyo_gap_and_year.png`. Claim **[L1/L2 — prediction of a real observed index; NOT stress detection, NOT METRIC ET]**. No gate touched; no production edit; METRIC never used as input; S1 not yet read. Resumable state + 6-hour automation `aut_255c02fa1001fBsosbU3B44Ti5` continue E3 (S1, needs provenance), E4 (ETaDaily surrogate, circularity guard), E5 (physics-constrained learned model + ablation).
 
+## 2026-12-12 — E5 Physics-constrained GDD monotonic prior (scratch only, L2)
+
+- [x] **E5 GDD monotonic growth prior tested & rejected** (`scratch/gapfill_physics_prior.py`): geo env, seed 0, git HEAD `c6d9d49`. 32 fields, 3519 held-out 2025 pairs. Baselines: calendar MAE 0.01916, AGDD MAE 0.01913. With monotonic prior:
+  - **Isotonic regression on AGDD (pure prior): MAE 0.210, R² -0.62** — catastrophic failure
+  - **Ridge with soft monotonicity penalty: MAE 0.383, R² -3.54** — catastrophic failure
+  - **HGB with isotonic AGDD feature: MAE 0.02039 (vs cal 0.01916, Δ=-0.0012, CI [-0.00167, -0.00079], better_frac 0.48)** — significantly worse than calendar
+  - LOFO: isotonic AGDD MAE 0.202 ± 0.020 vs calendar 0.025 ± 0.008 (all 32 fields worse)
+  - By gap: ≤15d iso MAE 0.210 vs cal 0.0190; 16-30d iso MAE 0.236 vs cal 0.0259
+- **Conclusion**: The assumed monotonic NDVI growth w.r.t. AGDD is violated by senescence, harvest, and inter-field variability. The physics prior is misspecified for this crop/region. **Honest negative result recorded; no threshold lowered.**
+- Claim **[L2 relative]**. Artifacts: `e5_physics_prior_metrics.json`, `fig_e5_prior_by_gap.png`, `fig_e5_prior_paired_delta.png`, updated `state.json`. No open gap-fill experiments remain.
+
 ## 2026-12-10 — E3 S1 integration into E1/E2 baselines (scratch only, L2)
 
 - [x] **E3 S1 per-orbit features added to NDVI gap-fill** (`scratch/gapfill_s1_integration.py`): geo env, seed 0, git HEAD `89eebf0`, provenance declared in `scratch/s1_provenance.json` (Stage-2 S1 GRD VV/VH, 364 scenes 2020-2025, per-orbit, nearest ±6d, 99.7% match). 32 fields, 3519 held-out 2025 pairs. Baselines (no S1): calendar MAE 0.01916, AGDD MAE 0.01913. With S1: **Ridge MAE 0.02152 (worse)**, **HGB MAE 0.01465 (BETTER than calendar)**. Paired ΔMAE HGB vs calendar: +0.0045 (CI [0.0039, 0.0052], better_frac 0.584). By gap: ≤15d HGB MAE 0.0145 vs cal 0.0190 (Δ=+0.0046, CI excludes 0); 16-30d HGB MAE 0.0242 vs cal 0.0259 (Δ=+0.0017, CI includes 0). LOFO ridge+S1 MAE 0.0218 ± 0.0019 (worse than LOFO ridge without S1 at 0.0212 ± 0.0032). **First learned model to beat simple calendar interpolation baseline.** Claim **[L2 relative — accuracy vs simple baselines on held-out satellite observations]**. Artifacts: `e3_s1_integration_metrics.json`, `fig_e3_s1_by_gap.png`, `fig_e3_s1_paired_delta.png`, updated `state.json`.

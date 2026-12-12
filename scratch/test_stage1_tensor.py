@@ -36,8 +36,10 @@ def _fixture_weather(tmp_path, corrupt=False):
         d = wd / "field_184" / pname
         d.mkdir(parents=True)
         fp = d / "payload.json"
+        units = {k: ("m/s" if k.startswith("wind_speed_10m") else "unit")
+                 for k in vars_}
         payload = {"timezone": "UTC", section: dict(time=times, **vars_),
-                   f"{section}_units": {k: "unit" for k in vars_}}
+                   f"{section}_units": units}
         fp.write_text(json.dumps(payload))
         h = sha256_file(fp)
         if corrupt and pname == "archive_era5":
@@ -216,3 +218,32 @@ def test_build_daily_derives_fao56_u2_from_daily_mean():
     out = st.build_daily({"archive_era5": {"payload": payload}})
     assert out["wind10_mean_ms"][0] == pytest.approx(8.15)
     assert out["u2"][0] == pytest.approx(6.10, abs=0.01)
+
+
+def test_verify_rejects_kmh_wind_unit(tmp_path):
+    """Auditor H4: km/h must fail closed, never be treated as m s-1."""
+    from local_tools.common import sha256_file
+    wd = _fixture_weather(tmp_path / "kmh")
+    mp = wd / "archive_era5_batch_manifest.json"
+    manifest = json.loads(mp.read_text())
+    rec = manifest["records"][0]
+    fp = Path(rec["file"])
+    payload = json.loads(fp.read_text())
+    payload["daily_units"]["wind_speed_10m_mean"] = "km/h"
+    fp.write_text(json.dumps(payload))
+    rec["sha256"] = sha256_file(fp)
+    mp.write_text(json.dumps(manifest))
+    with pytest.raises(SystemExit, match="expected m s-1"):
+        st.verify_fetch_manifests(wd, {184}, expected_fields=1)
+
+
+def test_build_daily_rejects_out_of_range_u2():
+    payload = {"daily": {
+        "time": ["2024-06-01"],
+        "temperature_2m_max": [42.0], "temperature_2m_min": [25.0],
+        "temperature_2m_mean": [34.0], "precipitation_sum": [0.0],
+        "et0_fao_evapotranspiration": [7.0], "shortwave_radiation_sum": [25.0],
+        "wind_speed_10m_mean": [100.0],
+    }}
+    with pytest.raises(SystemExit, match="u2 outside"):
+        st.build_daily({"archive_era5": {"payload": payload}})

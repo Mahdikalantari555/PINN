@@ -92,8 +92,10 @@ def _train_gate_report(manifest,*,epochs,seed,physics_weight):
           "train_radiant refuses to train without them"])
     return {"status":"BLOCKED" if blockers else "READY","metrics_written":False,"metrics":None,
             "blockers":blockers,"gates":gates,"preflight":preflight,
-            "baselines":{"calendar_climatology":{"status":"blocked","reason":"not implemented in radiant package"},
-                         "persistence":{"status":"blocked","reason":"not implemented in radiant package"}},
+            "baselines":{"calendar_climatology":{"status":"implemented, not run in this harness",
+                                                   "reason":"requires locked split and same-harness real-data evaluation"},
+                         "persistence":{"status":"implemented, not run in this harness",
+                                        "reason":"requires locked split and same-harness real-data evaluation"}},
             "seed":int(seed),"epochs_requested":int(epochs),"physics_weight":physics_weight,
             "git_sha":_git_sha(),"working_tree_dirty":_tree_dirty(),"python":platform.python_version(),
             "claim_boundary":"no training performed; no metric; L1 synthetic ceiling unchanged"}

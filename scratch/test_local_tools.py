@@ -58,6 +58,7 @@ def test_weather_url_builders():
     assert "wind_speed_10m_mean" in weather_fetch.DEFAULT_ARCHIVE_DAILY
     archive = weather_fetch.build_archive_url(31.3, 48.7, "2020-01-01", "2025-12-31")
     assert "wind_speed_unit=ms" in archive
+    assert "wind_speed_unit=ms" in ok  # forecast wind follows the same m s-1 contract
 
 
 def test_weather_previous_runs_rejects_pre_march_2024():

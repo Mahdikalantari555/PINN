@@ -35,6 +35,9 @@ except ImportError:
     from common import atomic_savez_compressed, write_text, git_sha, sha256_file, utc_now, write_json
 
 PASSES = ("archive_era5", "archive_era5_land", "archive_ecmwf_ifs", "previous_runs_ecmwf_ifs")
+# Auditor H4: a unit label is not optional metadata for wind. FAO-56 Eq. 47
+# needs m s-1; accepting km/h silently would corrupt u2 and every ET term.
+MS_WIND_UNITS = frozenset({"m/s", "ms", "m s-1"})
 TB, TOPT, TCEIL = 9.0, 32.0, 45.0  # Keating cardinal temperatures (Research/14_)
 AGDD_CAP = TCEIL - TB
 SHARED_COLS = ("red", "nir08", "swir16", "SAVI", "EVI2", "NDMI", "valid_frac")
@@ -134,6 +137,17 @@ def verify_fetch_manifests(weather_dir, fields=None, expected_fields=32):
                 unit_label = units.get(var)
                 if not isinstance(unit_label, str) or not unit_label.strip():
                     raise SystemExit(f"[FATAL] {pname} field {fid}: missing/empty unit for {var}")
+                if var.startswith("wind_speed_10m"):
+                    if unit_label.strip().lower() not in MS_WIND_UNITS:
+                        raise SystemExit(
+                            f"[FATAL] {pname} field {fid}: {var} unit {unit_label!r}; "
+                            f"expected m s-1 (fail closed, no silent km/h conversion)"
+                        )
+            if pname == "archive_era5" and "wind_speed_10m_mean" not in sec:
+                raise SystemExit(
+                    f"[FATAL] {pname} field {fid}: missing wind_speed_10m_mean; "
+                    "a daily maximum or a km/h column is not the u2 forcing"
+                )
             by_field.setdefault(fid, {})[pname] = dict(r, file=str(fp), payload=payload)
     missing = [fid for fid, passes in by_field.items() if len(passes) != len(PASSES)]
     if fields is not None:
@@ -169,7 +183,10 @@ def build_daily(rec):
         if not np.isfinite(vals).all():
             raise SystemExit(f"[FATAL] non-finite causal driver {var}")
         out[key] = vals
-    out["u2"] = out["wind10_mean_ms"] * (4.87 / math.log(67.8 * 10.0 - 5.42))
+    u2 = out["wind10_mean_ms"] * (4.87 / math.log(67.8 * 10.0 - 5.42))
+    if not np.isfinite(u2).all() or np.any(u2 < 0) or np.any(u2 > 25.0):
+        raise SystemExit("[FATAL] u2 outside [0, 25] m s-1 — unit/statistic error, fail closed")
+    out["u2"] = u2
     out["ft"] = keating_ft(out["tmean"])
     out["agdd"] = np.cumsum(np.clip(out["tmean"] - TB, 0.0, AGDD_CAP))
     out["s_prior"] = np.full(len(times), np.nan)  # no soil-water balance yet

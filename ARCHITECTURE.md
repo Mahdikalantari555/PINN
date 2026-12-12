@@ -163,3 +163,22 @@ Observation loss uses masked prequential Gaussian likelihood. Physics loss penal
 - M1 soil treatment: soil_brightness is a per-pixel bounded trait [0.5, 2.0] with a prior centered at 1.0 (scale 0.35), passed to the optical operator; real low-LAI identifiability remains unvalidated.
 - M2 reproducibility: run manifests hash git status, tracked diff and untracked file contents; real-data training refuses a dirty or unidentified git tree.
 - M5/M6: R0 JSON and five-sensor H1 sign-summary tooling preserve eligible/excluded counts and report hashes; C5 has explicit positive and negative overlap tests.
+
+### Defect Register — RADIANT / Stage-1 (auditor re-review 2026-12-12, commit `c6d9d49`)
+
+| ID | Status | Defect | Fix / acceptance evidence |
+|---|---|---|---|
+| RAD-01 | FIXED (`c6d9d49`+ working tree) | H3 sign-summary trusted producer `passed`/`status` flags and could certify a failing R0 gate | `summarize_r0_signs.py` recomputes corr ≥ 0.95, gated sign ≥ 0.95, relMAE ≤ 0.20, RMSE ≤ 0.01 and flag/status consistency; adversarial tests added |
+| RAD-02 | FIXED (`c6d9d49`+ working tree) | H4 Stage-1 accepted any non-empty wind unit; km/h could be passed as m s⁻¹ | `stage1_tensor.verify_fetch_manifests` requires m s⁻¹ on every `wind_speed_10m*` column and requires `wind_speed_10m_mean`; `build_daily` range-checks u2 ∈ [0,25]; `weather_fetch` requests `wind_speed_unit=ms` for archive and previous-runs |
+| RAD-03 | OPEN | M5: no NBAR-submanifold (tto=0, ψ=0) R0 evaluation report; c-factor-vs-SAIL residual not yet labelled as operator approximation | Run the submanifold gate check on gate-passed decoders; persist report before unlocking the optical loss |
+| RAD-04 | OPEN | No five-sensor R0 v3 reports / gate-passed decoder checkpoints | `scratch/radiant_aux/run_r0_v3_all.sh`; outputs `scratch/results/radiant_r0_optical/v3/` |
+| RAD-05 | OPEN | Corrected 32-field Stage-1 payload not fully fetched/verified; ET0 cross-check outstanding | `scratch/radiant_aux/refresh_u2_weather.sh`; fail-closed verification + tensor rebuild |
+| RAD-06 | OPEN | `RadiantSplit` draft `owner_authorized=false`; no spatial block/embargo/calibration decision | Owner locks four disjoint farm blocks with geometry-derived proposal |
+| RAD-07 | OPEN | Real-training wiring and same-harness baselines not executed; independent auditor verdict was NOT READY | Implement fail-closed wiring, run baselines, request fresh `READY TO TRAIN` |
+
+### Stage-1 weather equations and units
+
+- FAO-56 Eq. 47 at 10 m: `u2 = u10_mean · 4.87/ln(67.8·10 − 5.42) = 0.7479 · u10_mean`, with `u10_mean` the **daily mean** in m s⁻¹ and `u2` in m s⁻¹. Dossier: `Research/physics_registry/stage1_wind_u2_v1.md`.
+- Daily causal drivers (from `archive_era5`): Rs [MJ m⁻² d⁻¹], Tmin/Tmax/Tmean [°C], P [mm d⁻¹], ET0 [mm d⁻¹], u2 [m s⁻¹]; one row per day, no filling.
+- Clock: daily; stage index = days since `start_date`. No forecast-vintage forcing enters RADIANT causal training.
+- Unit contract is fail-closed: a missing `wind_speed_10m_mean`, a non-m s⁻¹ unit label, or u2 outside [0,25] aborts the tensor build.

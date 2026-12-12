@@ -14,6 +14,9 @@ import pytest
 
 AUX = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(AUX))
+# The TokenBatch contract test imports radiant; add the same package root the
+# other RADIANT tests use so pytest works from the repository root (auditor M3).
+sys.path.insert(0, str(AUX.parent / "experimental_wcfm"))
 
 import fetch_hls_angles as angles  # noqa: E402
 import srf_from_pyspectral as srf  # noqa: E402
@@ -103,6 +106,21 @@ def test_sensor_maps_cover_every_archived_platform():
     # L30 sensors must not claim red-edge bands; only S30 carries them.
     for key in ("L8_OLI", "L9_OLI"):
         assert "rededge05" not in srf.BAND_KEYS[key]
+
+
+def test_nbar_submanifold_projection_zeros_view_and_relative_azimuth():
+    import importlib.util
+    script = AUX / "nbar_submanifold_check.py"
+    spec = importlib.util.spec_from_file_location("nbar_submanifold_check", script)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    x = np.tile(np.arange(15, dtype=np.float32), (4, 1))
+    out = module.project_to_nbar(x)
+    assert np.all(out[:, 10] == 0) and np.all(out[:, 11] == 0)
+    assert out[0, 9] == 9  # solar zenith remains the token's per-pixel SZA
+    assert x[0, 10] == 10  # input is not mutated
+    assert (module.RMSE_LIMIT, module.CORR_LIMIT, module.SIGN_LIMIT,
+            module.REL_MAE_LIMIT) == (0.01, 0.95, 0.95, 0.20)
 
 
 def test_angle_convention_matches_radiant_token_contract():

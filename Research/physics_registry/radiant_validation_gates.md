@@ -11,7 +11,7 @@ The optical pipeline is implemented in `radiant.optical_validation.run_optical_v
 2. The runner creates independent Latin-hypercube train, validation and test designs. The test split must contain at least 100,000 oracle samples.
 3. PROSAIL spectra are interpolated onto the SRF wavelength grid and integrated by wavelength-weighted trapezoidal integration; non-integer wavelength grids are supported.
 4. The emulator RMSE gate requires every band RMSE <= 0.01 on the untouched test split.
-5. The gradient gate requires correlation >= 0.95, sign agreement >= 0.95 and relative MAE <= 0.20 against central finite differences of the PROSAIL oracle.
+5. The gradient gate requires correlation >= 0.95, sign agreement >= 0.95 and relative MAE <= 0.20 against central finite differences of the PROSAIL oracle. Per the owner decision of 2026-12-12 the sign sub-criterion is evaluated only on eligible entries whose |reference derivative| >= 1e-3; the excluded count/fraction is persisted and reported. The 0.95 threshold itself is unchanged (it is not a threshold lowering).
 6. The optical loss remains locked unless both gates pass.
 
 **Not yet demonstrated:** no official sensor SRF files or 100k PROSAIL oracle run were available in this repository session. The CI test uses a deterministic fake oracle to test integration mechanics, not PROSAIL accuracy. Therefore Gate A remains **NOT PASSED** until a real report with official SRF provenance is committed.

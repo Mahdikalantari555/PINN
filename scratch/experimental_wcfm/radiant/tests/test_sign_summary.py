@@ -14,8 +14,13 @@ SPEC.loader.exec_module(MODULE)
 def _report(path, sensor="L8_OLI", threshold=1e-3, status="R0_OPTICAL_GATES_PASSED"):
     report = {
         "status": status,
+        "radiant_gate_passed": True,
         "band_names": ["blue", "green", "red", "nir08", "swir16", "swir22"],
         "reproducibility": {"sensor": sensor, "srf_sha256": "a" * 64},
+        "rmse_gate": {
+            "rmse_by_band": [0.001] * 6, "oracle_test_samples": 100000,
+            "passed_rmse_gate": True,
+        },
         "gradient_gate": {
             "gradient_correlation": 0.99, "gradient_relative_mae": 0.1,
             "sign_agreement": 0.97, "finite_entries": 100,
@@ -53,3 +58,30 @@ def test_five_sensor_summary_fails_closed_when_incomplete(tmp_path):
     summary = MODULE.build_summary(paths)
     assert summary["status"] == "BLOCKED"
     assert not summary["all_five_present"]
+
+
+def test_summary_rejects_fake_passed_flag_on_failing_numbers(tmp_path):
+    """Auditor H3: a producer flag must never certify failing R0 numbers."""
+    p = _report(tmp_path / "fake.json")
+    doc = json.loads(p.read_text())
+    doc["gradient_gate"]["gradient_correlation"] = 0.1
+    doc["gradient_gate"]["gradient_relative_mae"] = 0.99
+    doc["gradient_gate"]["sign_agreement"] = 0.01
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="disagrees with recomputed criteria"):
+        MODULE.summarize_report(p)
+
+
+def test_summary_rejects_fake_rmse_and_status_flags(tmp_path):
+    p = _report(tmp_path / "fake-rmse.json")
+    doc = json.loads(p.read_text())
+    doc["rmse_gate"]["rmse_by_band"] = [0.5] * 6
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="rmse passed flag"):
+        MODULE.summarize_report(p)
+    p = _report(tmp_path / "fake-status.json")
+    doc = json.loads(p.read_text())
+    doc["status"] = "R0_OPTICAL_GATES_BLOCKED"
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="status disagrees"):
+        MODULE.summarize_report(p)

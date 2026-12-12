@@ -2,7 +2,7 @@
 
 - Status: **implementation prepared** (fetch defaults and Stage-1 derivation corrected in branch; corrected payload re-fetch still pending)
 - Owner / reviewer: implementing agent / independent `physics-auditor` verdict **outstanding**
-- Related model/task: Stage-1 weather forcing; `TokenBatch.weather[:, :, 6]` (`u2`); FAO-56 ET0, dual-Kc soil-water balance, RADIANT water-stress term
+- Related model/task: Stage-1 weather forcing; `TokenBatch.weather[:, :, 6]` (`u2`); FAO-56 ET0 and dual-Kc soil-water balance forcing. In RADIANT, `u2` is consumed as encoder/event context only: `rollout` receives the first six weather columns (Rs, Tmin, Tmax, Tmean, P, ET0) and there is **no** in-model FAO-56 ET0 recomputation. It is not a directly identified RADIANT water-stress parameter (auditor M4).
 - Last reviewed: 2026-12-12
 
 ## Scientific question and system boundary

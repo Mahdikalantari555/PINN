@@ -32,6 +32,13 @@ REQUIRED_GRADIENT_FIELDS = (
 
 
 def summarize_report(path: Path) -> dict:
+    """Recompute every gate criterion from persisted numbers; never trust a flag.
+
+    Auditor H3 (2026-12-12): the producer's ``passed`` boolean and ``status``
+    string are evidence, not authority. A report whose numbers fail but whose
+    flags say "passed" must be rejected here, otherwise the summary can
+    certify a failed R0 gate.
+    """
     raw = path.read_bytes()
     report = json.loads(raw)
     gradient = report.get("gradient_gate")
@@ -48,6 +55,33 @@ def summarize_report(path: Path) -> dict:
     finite = int(gradient["finite_entries"])
     if eligible < 1 or excluded < 0 or finite != eligible + excluded:
         raise ValueError(f"{path}: inconsistent finite/eligible/excluded entry counts")
+
+    corr = _finite_or_none(gradient["gradient_correlation"])
+    rel_mae = _finite_or_none(gradient["gradient_relative_mae"])
+    sign = _finite_or_none(gradient["sign_agreement"])
+    gradient_pass = (corr is not None and rel_mae is not None and sign is not None
+                     and corr >= 0.95 and rel_mae <= 0.20 and sign >= 0.95)
+    if bool(gradient["passed"]) != gradient_pass:
+        raise ValueError(f"{path}: gradient passed flag disagrees with recomputed criteria")
+
+    rmse = report.get("rmse_gate")
+    if not isinstance(rmse, dict):
+        raise ValueError(f"{path}: missing rmse_gate report")
+    bands = [_finite_or_none(v) for v in rmse.get("rmse_by_band", [])]
+    if not bands or any(v is None or v > 0.01 for v in bands):
+        rmse_pass = False
+    else:
+        rmse_pass = int(rmse.get("oracle_test_samples", 0)) >= 100000
+    if bool(rmse.get("passed_rmse_gate")) != rmse_pass:
+        raise ValueError(f"{path}: rmse passed flag disagrees with recomputed RMSE criteria")
+    radiant_pass = rmse_pass and gradient_pass
+    if bool(report.get("radiant_gate_passed")) != radiant_pass:
+        raise ValueError(f"{path}: radiant gate flag disagrees with recomputed criteria")
+    expected_status = ("R0_OPTICAL_GATES_PASSED" if radiant_pass
+                       else "R0_OPTICAL_GATES_BLOCKED")
+    if report.get("status") != expected_status:
+        raise ValueError(f"{path}: status disagrees with recomputed criteria")
+
     repro = report.get("reproducibility", {})
     sensor = repro.get("sensor")
     if sensor not in EXPECTED_BANDS:
@@ -61,18 +95,21 @@ def summarize_report(path: Path) -> dict:
         raise ValueError(f"{path}: missing or invalid SRF SHA-256")
     return {
         "sensor": str(sensor),
-        "status": report.get("status", "UNKNOWN"),
+        "status": str(report["status"]),
         "band_names": report.get("band_names", []),
         "srf_sha256": srf_hash,
-        "gradient_correlation": _finite_or_none(gradient["gradient_correlation"]),
-        "gradient_relative_mae": _finite_or_none(gradient["gradient_relative_mae"]),
-        "sign_agreement": _finite_or_none(gradient["sign_agreement"]),
+        "gradient_correlation": corr,
+        "gradient_relative_mae": rel_mae,
+        "sign_agreement": sign,
         "sign_reference_magnitude_threshold": threshold,
         "finite_entries": finite,
         "sign_eligible_entries": eligible,
         "sign_excluded_entries": excluded,
         "sign_excluded_fraction": _finite_or_none(gradient["sign_excluded_fraction"]),
-        "gradient_gate_passed": bool(gradient["passed"]),
+        "rmse_gate_passed": rmse_pass,
+        "gradient_gate_passed": gradient_pass,
+        "radiant_gate_passed": radiant_pass,
+        "criteria_recomputed": True,
         "report_sha256": hashlib.sha256(raw).hexdigest(),
         "report_path": str(path),
     }
@@ -87,6 +124,7 @@ def build_summary(paths) -> dict:
     all_present = set(sensors) == expected
     all_passed = all_present and all(
         row["status"] == "R0_OPTICAL_GATES_PASSED" and row["gradient_gate_passed"]
+        and row["rmse_gate_passed"] and row["radiant_gate_passed"]
         for row in rows
     )
     return {

@@ -72,8 +72,12 @@ def build_previous_runs_url(lat, lon, start, end, base_vars=DEFAULT_PREVIOUS_BAS
         raise SystemExit(f"[FATAL] Previous Runs starts {PREVIOUS_RUNS_MIN_DATE}; requested {start}. "
                          "2020–2023 must stay causal_nowcast_early, not true_forecast_risk.")
     expanded = ",".join(f"{v}_previous_day{n}" for n in leads for v in base_vars.split(","))
+    # The forecast-wind columns feed the same m s-1 contract as the causal
+    # forcing. Request m/s explicitly rather than accepting the API's km/h
+    # default and converting silently downstream (auditor H4).
     params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
-              "hourly": expanded, "timezone": "UTC", "models": PREVIOUS_RUNS_MODEL}
+              "hourly": expanded, "timezone": "UTC", "models": PREVIOUS_RUNS_MODEL,
+              "wind_speed_unit": "ms"}
     return f"{url}?{urllib.parse.urlencode(params)}"
 
 

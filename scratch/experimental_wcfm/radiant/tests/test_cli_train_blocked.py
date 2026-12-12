@@ -48,8 +48,9 @@ def test_train_blocks_without_srf_and_writes_no_metrics(tmp_path):
     payload=_status(out)
     assert rc==2 and payload["status"]=="BLOCKED"
     assert payload["metrics_written"] is False and payload["metrics"] is None
-    assert payload["baselines"]["calendar_climatology"]["status"]=="blocked"
-    assert payload["baselines"]["persistence"]["status"]=="blocked"
+    assert payload["baselines"]["calendar_climatology"]["status"].startswith("implemented")
+    assert payload["baselines"]["persistence"]["status"].startswith("implemented")
+    assert "not run" in payload["baselines"]["calendar_climatology"]["status"]
     assert any("SRF" in b for b in payload["blockers"])
     assert not (out/"checkpoints").exists()
     assert not list(out.rglob("best.pt"))

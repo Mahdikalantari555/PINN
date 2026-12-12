@@ -6,11 +6,19 @@ on:
     paths:
       - "scratch/experimental_wcfm/radiant/**"
       - "scratch/audit/**"
+      - "scratch/radiant_aux/**"
+      - "scratch/local_tools/**"
+      - "scratch/test_local_tools.py"
+      - "scratch/test_stage1_tensor.py"
       - ".github/workflows/radiant-cpu-tests.yml"
   pull_request:
     paths:
       - "scratch/experimental_wcfm/radiant/**"
       - "scratch/audit/**"
+      - "scratch/radiant_aux/**"
+      - "scratch/local_tools/**"
+      - "scratch/test_local_tools.py"
+      - "scratch/test_stage1_tensor.py"
       - ".github/workflows/radiant-cpu-tests.yml"
   workflow_dispatch:
 
@@ -41,10 +49,12 @@ jobs:
           python -m pip install --disable-pip-version-check torch --index-url https://download.pytorch.org/whl/cpu
       - name: Run RADIANT tests
         run: python -m pytest -q scratch/experimental_wcfm/radiant/tests
+      - name: Run RADIANT aux and Stage-1 contract tests
+        run: PYTHONPATH=scratch/experimental_wcfm python -m pytest -q scratch/radiant_aux/tests scratch/test_local_tools.py scratch/test_stage1_tensor.py
       - name: Compile RADIANT package
         run: python -m compileall -q scratch/experimental_wcfm/radiant
       - name: Compile R0 optical gate and sign-summary runners
-        run: python -m py_compile scratch/radiant_aux/run_optical_gates.py scratch/radiant_aux/summarize_r0_signs.py
+        run: python -m py_compile scratch/radiant_aux/run_optical_gates.py scratch/radiant_aux/summarize_r0_signs.py scratch/radiant_aux/nbar_submanifold_check.py
       - name: RADIANT synthetic twin smoke
         run: PYTHONPATH=scratch/experimental_wcfm python -m radiant twin-smoke --pixels 4 --days 90 --seed 42
       - name: Independent scalar-ledger audit

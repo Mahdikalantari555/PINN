@@ -57,3 +57,4 @@ scratch/results/real_pinn/archive_prev/
 scratch/radiant_aux/srf/*.npz
 scratch/radiant_aux/angles/
 scratch/results/radiant_r0_optical/
+scratch/results/radiant_real_train/

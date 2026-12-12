@@ -9,6 +9,13 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] **Post-merge local verification** on `main` at `2a1e059` (geo env): RADIANT 76 passed; CPGNet 36 passed; static physics audit reports 1 open HIGH — pre-existing `scratch/train_residual.py:136` (dead physics term), untouched and tracked in `todo.md`.
 - Not done after merge: real R0 v3 for the five sensors, 32-field weather/u2 re-fetch + ET0 cross-check, B8A alias confirmation on the actual archive, independent physics-auditor re-verdict, locked real-data split + matched baselines. No real training claim; L2 ceiling unchanged.
 
+## 2026-12-12 — RADIANT CI and split-geometry hardening
+
+- [x] Explicitly install pandas (fixes the observed test-collection failure), plus pyproj and shapely for split geometry tooling.
+- [x] Split generator validates full Polygon/MultiPolygon geometry and reports cross-partition polygon distances, closest farm pairs and embargo violations. Proposal remains unlocked.
+- [ ] Regenerate and inspect the geometry proposal against the private owner GeoJSON; no real polygon-distance values are claimed until then.
+- [ ] Re-run CI and obtain a fresh independent RADIANT-scoped audit before real training.
+
 ## 2026-12-12 — Auditor hardening and owner scope decisions (be9e637)
 
 - [x] **Second independent `physics-auditor` review (`7e81f32`): NOT READY for execution**, but H3/H4 closed in substance. New HIGH **H5**: the NBAR residual label wrongly attributed emulator error to the c-factor/SAIL operator; MEDIUMs M6–M11 recorded (H3 malformed-field hardening, NBAR checkpoint provenance/disjointness, stale architecture SHA and CLI wording, hardcoded threshold claim).

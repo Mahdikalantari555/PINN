@@ -32,8 +32,7 @@ cloud gaps or weather.
 
 ## Embargo
 
-Proposed 250 m, just below the 262.6 m minimum inter-farm centroid distance,
-so no two farms from different partitions are closer than the embargo.
+Historical 250 m rationale used centroid distances only and is not proof of polygon-edge separation. The updated generator computes complete polygon-to-polygon distances and explicit violations. The embargo is compliant only if every cross-partition polygon distance is at least 250 m.
 
 **Limitation:** ERA5-Land cells are ~9 km, so all 32 farms share the same
 weather forcing. This block design removes spatial/field identity overlap but
@@ -41,10 +40,11 @@ cannot remove weather-space leakage. Honest L2 framing must state this.
 
 ## What is needed to lock
 
-1. Owner explicitly approves these four blocks, years and the 250 m embargo.
-2. Locked manifest written with `owner_authorized=true` and a recorded SHA-256.
-3. Calendar and persistence baselines run on the *same* split and harness.
-4. Fresh independent `physics-auditor` verdict after R0 v3, corrected u2 and
+1. Regenerate the proposal against the exact owner GeoJSON using the updated script; inspect all polygon-distance pairs and violations. The private GeoJSON is not in this repository, so no new real geometry values are claimed here.
+2. Owner explicitly approves these four blocks, years and the polygon-verified embargo.
+3. Locked manifest written with `owner_authorized=true` and a recorded SHA-256.
+4. Calendar and persistence baselines run on the *same* split and harness.
+5. Fresh independent `physics-auditor` verdict after R0 v3, corrected u2 and
    the locked split exist.
 
 Until then: no training, no metric, L1/L2 ceiling unchanged, no stress claim.

@@ -78,21 +78,31 @@ B=scratch/local_tools/weather_fetch_batch.py
   --pass-name previous_runs_ecmwf_ifs --start 2025-10-01 --end 2025-12-31 \
   --out-dir "$NEW" --timeout 300 --chunk-size 8
 
-# 4. Fail-closed integrity verification (hashes, coverage, units, forecast boundary).
-"$PY" -X utf8 - "$NEW" <<'PYEOF'
-import sys
-sys.path.insert(0, "scratch/local_tools")
-from stage1_tensor import verify_fetch_manifests, forecast_boundary, build_daily
-recs = verify_fetch_manifests(sys.argv[1])
-print(f"[verify] fields={len(recs)} forecast_boundary={forecast_boundary(recs)}")
-u2 = [float(build_daily(r)["u2"].max()) for r in recs.values()]
-print(f"[verify] max u2 across fields={max(u2):.3f} m/s (range check [0,25])")
-assert max(u2) < 25.0, "u2 range violation — unit error"
-PYEOF
+# 3b. Humidity of the same reanalysis for the FAO-56 ET0 cross-check (not a model input).
+"$PY" -X utf8 "$B" --centroids "$CENTROIDS" --mode archive \
+  --pass-name archive_era5_humidity --start 2020-01-01 --end 2025-12-31 \
+  --archive-models era5 \
+  --archive-daily relative_humidity_2m_max,relative_humidity_2m_min,relative_humidity_2m_mean,dew_point_2m_mean,dew_point_2m_min,dew_point_2m_max \
+  --out-dir "$NEW" --timeout 240 --chunk-size 8
 
-# 5. Rebuild the Stage-1 tensor from the corrected forcing.
+# 4. Fail-closed verification of the u2 contract: wind columns are daily 10 m
+#    means in m s^-1, u2 = 0.7479 * u10 (FAO-56 Eq. 47), grid complete, and
+#    every non-wind driver identical to the earlier archive. Exit 1 on failure.
+"$PY" -X utf8 scratch/radiant_aux/verify_stage1_weather.py --weather-dir "$NEW" \
+  --report scratch/results/radiant_real_train/stage1_weather_verification.json
+
+# 4b. The delivered ET0 must agree with FAO-56 Eq. 6 computed here from the
+#     same forcing under the rule fixed in
+#     Research/physics_registry/stage1_fao56_et0_crosscheck_v1.md. Exit 1 on failure.
+"$PY" -X utf8 scratch/radiant_aux/et0_crosscheck.py --weather-dir "$NEW" \
+  --report scratch/results/radiant_real_train/et0_crosscheck.json
+
+# 5. Rebuild the field time series with the current code (S30 NIR = B8A), then
+#    the Stage-1 tensor from the corrected forcing. The earlier CSV under
+#    local_run/timeseries is not modified.
+TS=scratch/results/radiant_real_train/timeseries
+"$PY" -X utf8 scratch/local_tools/field_timeseries.py --erode-m 60 --out-dir "$TS"
 "$PY" -X utf8 scratch/local_tools/stage1_tensor.py \
-  --csv scratch/results/local_run/timeseries/field_timeseries.csv \
-  --weather-dir "$NEW" --out-dir "$TENSOR_OUT"
+  --csv "$TS/field_timeseries.csv" --weather-dir "$NEW" --out-dir "$TENSOR_OUT"
 
 echo "[done] corrected weather: $NEW ; tensor: $TENSOR_OUT"

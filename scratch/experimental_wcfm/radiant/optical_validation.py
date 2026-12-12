@@ -28,6 +28,10 @@ def run_optical_validation(srf: SpectralResponse, *, n_train=30000, n_validation
     oracle_fn=lambda x: prosail_reference(x,srf)
     gradient_report=finite_difference_gradient_correlation(model,x_test,oracle_fn,n_samples=gradient_samples,seed=seed+3)
     unlocked=authorize_emulator_gates(model,rmse_report,gradient_report)
+    # The nested block was written before the gradient gate ran; its "not yet
+    # evaluated" placeholders must not read as a failed gate in a passed report.
+    rmse_report={**rmse_report,"gradient_gate_passed":bool(model.radiant_gradient_gate_passed),
+                 "radiant_gate_passed":bool(unlocked)}
     report={"status":"R0_OPTICAL_GATES_PASSED" if unlocked else "R0_OPTICAL_GATES_BLOCKED",
             "srf_source":srf.source,"band_names":list(srf.band_names),
             "wavelength_range_nm":[float(srf.wavelengths_nm[0]),float(srf.wavelengths_nm[-1])],

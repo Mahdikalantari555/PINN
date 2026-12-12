@@ -1,7 +1,7 @@
 """Memory-bounded CPU training, deterministic masking, checkpoint and manifest."""
 from __future__ import annotations
 from dataclasses import fields,replace
-import hashlib,json,os,platform,subprocess,time
+import hashlib,json,os,platform,subprocess,time,sys
 from pathlib import Path
 import numpy as np
 import torch
@@ -138,7 +138,7 @@ def _batch_loss(model,batch,config,seed,train=True):
 
 
 def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantConfig|None=None,
-                  epochs=30,patience=5,lr=1e-3,seed=42,data_hashes=None,run_kind="synthetic",
+                  epochs=30,patience=5,lr=1e-3,seed=42,data_hashes=None,input_paths=None,run_kind="synthetic",
                   split_manifest=None,owner_authorized=False,resume=False):
     """Fit from iterables of TokenBatch chunks; long/full run is owner-controlled.
 
@@ -261,6 +261,12 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
     if run_kind == "real" and not decoders_unchanged:
         raise RuntimeError("optical decoder weights changed during training; the R0 gate no longer describes them")
     (out/"training_log.json").write_text(json.dumps(logs,indent=2))
+    try:
+        import resource
+        peak_rss = int(resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)
+        peak_memory_bytes = peak_rss if sys.platform == "darwin" else peak_rss * 1024
+    except (ImportError, OSError, AttributeError):
+        peak_memory_bytes = None
     manifest={"model_version":cfg.model_version,"run_kind":run_kind,"git_sha":git_provenance["git_sha"],
       "working_tree_dirty":git_provenance["working_tree_dirty"],
       "git_status_sha256":git_provenance["git_status_sha256"],
@@ -268,6 +274,9 @@ def train_radiant(model,train_batches,val_batches,output_dir,*,config:RadiantCon
       "git_untracked_files":git_provenance["git_untracked_files"],
       "source_sha256":_source_hashes(),"config":json.loads(cfg.canonical_json()),"config_sha256":cfg.sha256(),
       "seed":seed,"data_sha256":data_sha256,"split_manifest":split_manifest,
+      "learning_rate":float(lr),"patience":int(patience),"epoch_limit":int(epochs),
+      "command_line":list(sys.argv),"input_paths":dict(input_paths or {}),
+      "thread_count":int(torch.get_num_threads()),"peak_memory_bytes":peak_memory_bytes,
       "owner_authorized":bool(owner_authorized),"device":"cpu","torch":torch.__version__,
       "numpy":np.__version__,"python":platform.python_version(),"parameter_count":model.parameter_count(),
       "optical_decoder_state_sha256":decoder_hashes,"optical_decoder_unchanged":bool(decoders_unchanged),

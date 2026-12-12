@@ -10,7 +10,7 @@ class RadiantConfig:
     seed: int = 42
     d_model: int = 64
     encoder_layers: int = 2
-    max_parameters: int = 250_000
+    max_parameters: int = 1_000_000  # accommodates five gated 256x3 sensor emulators plus the RADIANT core
     hidden_dim: int = 64
     daily_dt_days: float = 1.0
     fapar_k: float = 0.38

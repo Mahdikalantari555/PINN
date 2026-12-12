@@ -1,0 +1,74 @@
+{
+  "schema_version": "radiant-split-draft-0.1",
+  "status": "DRAFT_NOT_LOCKED",
+  "owner_authorized": false,
+  "created_utc": "2026-12-12",
+  "temporal_windows": {
+    "train": {
+      "years": [
+        2020,
+        2021,
+        2022,
+        2023
+      ]
+    },
+    "validation": {
+      "years": [
+        2024
+      ]
+    },
+    "test": {
+      "years": [
+        2025
+      ]
+    },
+    "calibration": {
+      "years": [],
+      "status": "UNRESOLVED",
+      "note": "Must be carved from a disjoint spatial/temporal subset without overlap with validation or test."
+    }
+  },
+  "spatial_protocol": {
+    "group_key": "farm_id",
+    "group_source": "MPC Farms_subset.geojson / archive farm metadata",
+    "strategy": "spatial-block holdout with farm-level grouping",
+    "block_size_m": null,
+    "embargo_m": null,
+    "status": "UNRESOLVED_PENDING_REAL_GEOMETRIES"
+  },
+  "observation_policy": {
+    "same_day_dual_sensor": "preserve sensor-specific observations until platform/SRF routing is resolved",
+    "cloud_policy": "apply validated HLS Fmask QA; no imputation",
+    "missing_weather": "fail closed; no interpolation or forward fill"
+  },
+  "baselines": [
+    {
+      "name": "calendar_climatology",
+      "status": "IMPLEMENTED_SYNTHETIC_TESTS_PENDING_REAL_EVAL"
+    },
+    {
+      "name": "persistence_last_valid",
+      "status": "IMPLEMENTED_SYNTHETIC_TESTS_PENDING_REAL_EVAL"
+    }
+  ],
+  "metrics": {
+    "primary": "AUPRC for anomaly detection",
+    "secondary": [
+      "AUROC",
+      "event_detection_delay",
+      "farm_cluster_bootstrap_CI"
+    ],
+    "regression_baseline_metrics": [
+      "MAE",
+      "RMSE"
+    ]
+  },
+  "lock_requirements": [
+    "real archive inventory and date-to-scene join validated",
+    "farm/group IDs and projected geometries supplied",
+    "spatial block size and embargo distance justified",
+    "calibration partition defined and disjoint",
+    "calendar and persistence baselines run in the same evaluation harness",
+    "owner approval recorded"
+  ]
+}

@@ -31,7 +31,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
+from typing import Mapping, Sequence
 
 import numpy as np
 
@@ -40,10 +40,19 @@ from .data import TokenBatch, validate_token_batch
 #: Internal band names, in the fixed order used by ``reflectance[..., k]``.
 HLS_BANDS = ("blue", "green", "red", "nir08", "swir16", "swir22")
 #: HLS Fmask bits that make an optical observation unusable.
-FMASK_BAD_BITS = (0, 1, 2, 3)  # fill, cloud, adjacent to cloud, cloud shadow
+FMASK_BAD_BITS = (1, 2, 3, 4)  # cloud, adjacent-to-cloud, cloud-shadow, snow/ice; bit 0 is reserved/cirrus
 FMASK_NODATA = 255
 #: Sensor ids expected by ``validate_token_batch``.
 SENSOR_ID = {"L30": 0, "S30": 1, "S1": 2}
+PLATFORM_ID = {"landsat-8": 0, "landsat-9": 1, "sentinel-2a": 2,
+               "sentinel-2b": 3, "sentinel-2c": 4}
+# Canonical six-band HLS order. HLS L30 B05 is spectrally paired with
+# Sentinel-2 B8A (narrow NIR), not B08 (broad NIR).
+SOURCE_BANDS = {
+    "L30": {name: name for name in HLS_BANDS},
+    "S30": {"blue": "blue", "green": "green", "red": "red",
+            "nir08": "nir08a", "swir16": "swir16", "swir22": "swir22"},
+}
 #: Admissible scaled surface reflectance. The lower bound is slightly negative
 #: because HLS NBAR legitimately goes a little below zero over dark targets
 #: (observed min -0.0023 on an S30 scene); the check exists to catch scale
@@ -66,6 +75,7 @@ class SceneObservation:
     item_id: str
     date: str
     product: str
+    platform_id: int
     reflectance: np.ndarray      # [H,W,6] float32, NaN where invalid
     fmask: np.ndarray            # [H,W] uint8 raw bits
     sun_zenith_deg: np.ndarray   # [H,W] float64, NaN where invalid
@@ -73,6 +83,16 @@ class SceneObservation:
     observed_view_azimuth_deg: np.ndarray
     observed_sun_azimuth_deg: np.ndarray
     valid: np.ndarray            # [H,W] bool: clear AND finite reflectance AND finite SZA
+    source_band_names: tuple[str, ...]
+
+
+def _grid_signature(path: Path) -> tuple:
+    """Return the exact raster grid contract used to reject silent resampling."""
+    import rasterio
+
+    with rasterio.open(path) as src:
+        return (src.crs.to_wkt() if src.crs else None, src.transform,
+                src.width, src.height)
 
 
 def _read_band(path: Path) -> np.ndarray:
@@ -88,7 +108,7 @@ def _read_band(path: Path) -> np.ndarray:
 
 
 def fmask_is_clear(fmask: np.ndarray) -> np.ndarray:
-    """True where no fill/cloud/adjacent/shadow bit is set."""
+    """True where cloud, adjacency, shadow or snow/ice bits are all unset."""
     raw = np.asarray(fmask).astype("uint8", copy=True)
     bad = raw == FMASK_NODATA
     for bit in FMASK_BAD_BITS:
@@ -104,12 +124,27 @@ def load_scene(scene_dir: Path, angles_dir: Path | None = None) -> SceneObservat
     if product not in ("L30", "S30"):
         raise TokenBuildError(f"{scene_dir.name}: unsupported product {product!r}")
 
+    platform_name = str(meta.get("platform", "")).strip().lower().replace("_", "-")
+    if platform_name not in PLATFORM_ID:
+        raise TokenBuildError(f"{scene_dir.name}: unsupported/missing platform {platform_name!r}")
+    if (product == "L30" and platform_name not in ("landsat-8", "landsat-9")) or (
+        product == "S30" and platform_name not in ("sentinel-2a", "sentinel-2b", "sentinel-2c")
+    ):
+        raise TokenBuildError(f"{scene_dir.name}: product/platform mismatch {product}/{platform_name}")
+
+    source_band_names = tuple(SOURCE_BANDS[product][name] for name in HLS_BANDS)
     bands = []
-    for name in HLS_BANDS:
+    band_paths = []
+    for name in source_band_names:
         path = scene_dir / f"{name}.tif"
         if not path.exists():
             raise TokenBuildError(f"{scene_dir.name}: missing band {name}.tif")
+        band_paths.append(path)
         bands.append(_read_band(path))
+    reference_grid = _grid_signature(band_paths[0])
+    for path in band_paths[1:]:
+        if _grid_signature(path) != reference_grid:
+            raise TokenBuildError(f"{scene_dir.name}: band CRS/transform/dimensions disagree at {path.name}")
     shapes = {b.shape for b in bands}
     if len(shapes) != 1:
         raise TokenBuildError(f"{scene_dir.name}: band grids disagree {shapes}")
@@ -126,6 +161,8 @@ def load_scene(scene_dir: Path, angles_dir: Path | None = None) -> SceneObservat
         raise TokenBuildError(f"{scene_dir.name}: missing fmask.tif")
     import rasterio
 
+    if _grid_signature(fmask_path) != reference_grid:
+        raise TokenBuildError(f"{scene_dir.name}: fmask CRS/transform/dimensions disagree with optical bands")
     with rasterio.open(fmask_path) as src:
         fmask = src.read(1).astype("uint8")
     clear = fmask_is_clear(fmask)
@@ -141,21 +178,22 @@ def load_scene(scene_dir: Path, angles_dir: Path | None = None) -> SceneObservat
         observed_vza = np.asarray(z["view_zenith_deg"], dtype="float64")
         observed_vaa = np.asarray(z["view_azimuth_deg"], dtype="float64")
         observed_saa = np.asarray(z["sun_azimuth_deg"], dtype="float64")
-        for arr, label in ((sza, "sun_zenith"), (observed_vza, "view_zenith")):
+        for arr, label in ((sza, "sun_zenith"), (observed_vza, "view_zenith"),
+                           (observed_vaa, "view_azimuth"), (observed_saa, "sun_azimuth")):
             if arr.shape != reflectance.shape[:2]:
                 raise TokenBuildError(f"{scene_dir.name}: {label} grid mismatch")
 
-    if product == "L30":
-        # Geometry is required for the optical operator; S30/L30 both are NBAR.
-        if not np.isfinite(sza).any():
-            raise TokenBuildError(f"{scene_dir.name}: no finite SZA; geometry absent")
+    # Geometry is required for the optical operator; both L30 and S30 are NBAR.
+    if not np.isfinite(sza).any():
+        raise TokenBuildError(f"{scene_dir.name}: no finite SZA; geometry absent")
     valid = clear & finite.all(axis=-1) & np.isfinite(sza)
     return SceneObservation(
         item_id=str(meta["item_id"]), date=str(meta["datetime"]),
-        product=product, reflectance=reflectance, fmask=fmask,
+        product=product, platform_id=PLATFORM_ID[platform_name],
+        reflectance=reflectance, fmask=fmask,
         sun_zenith_deg=sza, observed_view_zenith_deg=observed_vza,
         observed_view_azimuth_deg=observed_vaa, observed_sun_azimuth_deg=observed_saa,
-        valid=valid,
+        valid=valid, source_band_names=source_band_names,
     )
 
 
@@ -172,16 +210,6 @@ def discover_scenes(archive: Path, *, products: Sequence[str] = ("L30", "S30")) 
     return sorted(found, key=lambda p: (p.name[:10], str(p)))
 
 
-def _pad_sequences(values: Iterable[np.ndarray], n_max: int, fill: float) -> np.ndarray:
-    rows = list(values)
-    if not rows:
-        raise TokenBuildError("no sequences to stack")
-    out = np.full((len(rows), n_max) + rows[0].shape[1:], fill, dtype=rows[0].dtype)
-    for i, row in enumerate(rows):
-        out[i, : row.shape[0]] = row
-    return out
-
-
 def build_token_batch(
     scenes: Sequence[SceneObservation],
     *,
@@ -191,6 +219,7 @@ def build_token_batch(
     pixel_rows: Sequence[int] | None = None,
     pixel_cols: Sequence[int] | None = None,
     group_ids: Sequence[str] | None = None,
+    weather_provenance: Mapping[str, str] | None = None,
     day_index_offset: int = 0,
 ) -> TokenBatch:
     """Assemble and validate a TokenBatch from scene observations.
@@ -201,7 +230,37 @@ def build_token_batch(
     """
     if not scenes:
         raise TokenBuildError("no scenes supplied")
+    if group_ids is None:
+        raise TokenBuildError("explicit farm/block group_ids are required; pixel coordinates are not leakage groups")
+    required_provenance = {"source", "manifest_sha256", "fetched_utc", "coverage_start", "coverage_end"}
+    if not isinstance(weather_provenance, Mapping) or not required_provenance.issubset(weather_provenance):
+        raise TokenBuildError(f"weather_provenance must include {sorted(required_provenance)}")
+    digest = str(weather_provenance["manifest_sha256"])
+    if len(digest) != 64 or any(ch not in "0123456789abcdefABCDEF" for ch in digest):
+        raise TokenBuildError("weather_provenance manifest_sha256 must be a 64-character hex digest")
+    if not all(str(weather_provenance[key]).strip() for key in ("source", "fetched_utc")):
+        raise TokenBuildError("weather_provenance source and fetched_utc must be non-empty")
+    weather_shape = np.asarray(weather).shape
+    if len(weather_shape) not in (2, 3):
+        raise TokenBuildError("weather must be [D,7] or [B,D,7]")
+    try:
+        coverage_start = np.datetime64(str(weather_provenance["coverage_start"]), "D")
+        coverage_end = np.datetime64(str(weather_provenance["coverage_end"]), "D")
+        required_start = np.datetime64(start_date, "D")
+        required_end = required_start + np.timedelta64(weather_shape[-2] - 1, "D")
+    except (TypeError, ValueError) as exc:
+        raise TokenBuildError("weather_provenance coverage dates must be ISO dates") from exc
+    if np.isnat(coverage_start) or np.isnat(coverage_end) or coverage_start > coverage_end:
+        raise TokenBuildError("weather_provenance coverage interval is invalid")
+    if coverage_start > required_start or coverage_end < required_end:
+        raise TokenBuildError("weather_provenance does not cover the supplied daily weather grid")
     shape = scenes[0].reflectance.shape[:2]
+    seen_platform_days = set()
+    for scene in scenes:
+        key = (int(scene.platform_id), str(scene.date)[:10])
+        if key in seen_platform_days:
+            raise TokenBuildError(f"duplicate same-platform same-day scene {key}; deduplicate before tokenization")
+        seen_platform_days.add(key)
     for scene in scenes:
         if scene.reflectance.shape[:2] != shape:
             raise TokenBuildError("all scenes must share one raster grid")
@@ -230,6 +289,7 @@ def build_token_batch(
     obs_vaa = np.zeros((n_pix, n_obs), dtype="float32")
     obs_saa = np.zeros((n_pix, n_obs), dtype="float32")
     sensor = np.zeros((n_pix, n_obs), dtype="int16")
+    platform = np.zeros((n_pix, n_obs), dtype="int16")
     day = np.zeros((n_pix, n_obs), dtype="int32")
     scene_ids = np.empty((n_pix, n_obs), dtype="<U64")
 
@@ -247,6 +307,7 @@ def build_token_batch(
         obs_vaa[:, j] = scene.observed_view_azimuth_deg[rows][:, cols].reshape(n_pix)
         obs_saa[:, j] = scene.observed_sun_azimuth_deg[rows][:, cols].reshape(n_pix)
         sensor[:, j] = SENSOR_ID[scene.product]
+        platform[:, j] = scene.platform_id
         day[:, j] = day_index_offset + np.datetime64(scene.date).astype("datetime64[D]").astype(int)
 
     # day_index must be an index into the weather time axis, not an epoch day.
@@ -258,14 +319,14 @@ def build_token_batch(
     for j, scene in enumerate(scenes):
         scene_ids[:, j] = scene.item_id
 
-    groups = (list(group_ids) if group_ids is not None
-              else [f"r{r}c{c}" for r in rows for c in cols])
+    groups = list(group_ids)
     if len(groups) != n_pix:
         raise TokenBuildError("group_ids must have one entry per pixel")
 
     batch = TokenBatch(
         reflectance=reflectance,
         sensor_id=sensor,
+        platform_id=platform,
         day_index=day,
         qa=qa,
         reflectance_mask=band_mask,
@@ -293,6 +354,12 @@ def build_token_batch(
             "column_names": list(HLS_BANDS),
             "start_date": str(start_date),
             "product_mix": sorted({s.product for s in scenes}),
+            "platform_ids": sorted({int(s.platform_id) for s in scenes}),
+            "source_band_names_by_product": {
+                product: list(SOURCE_BANDS[product].values()) for product in sorted({s.product for s in scenes})
+            },
+            "same_day_sensor_policy": "preserve cross-platform observations separately; reject duplicate same-platform/day scenes",
+            "weather_provenance": dict(weather_provenance),
         },
     )
     return validate_token_batch(batch)

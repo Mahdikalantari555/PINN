@@ -8,7 +8,7 @@ edits a gate threshold.
 Usage:
     PYTHONPATH=scratch/experimental_wcfm:. /path/geo/bin/python -X utf8 \
         scratch/radiant_aux/run_optical_gates.py --sensor L8_OLI
-    (sensor in L8_OLI, L9_OLI, S2A_MSI, S2B_MSI)
+    (sensor in L8_OLI, L9_OLI, S2A_MSI, S2B_MSI, S2C_MSI)
 """
 from __future__ import annotations
 
@@ -29,6 +29,14 @@ OUT_DIR = Path("scratch/results/radiant_r0_optical")
 SENSORS = {"L8_OLI": "srf_l8_oli.npz", "L9_OLI": "srf_l9_oli.npz",
            "S2A_MSI": "srf_s2a_msi.npz", "S2B_MSI": "srf_s2b_msi.npz",
            "S2C_MSI": "srf_s2c_msi.npz"}
+PLATFORM_IDS = {"L8_OLI": 0, "L9_OLI": 1, "S2A_MSI": 2, "S2B_MSI": 3, "S2C_MSI": 4}
+SHARED_SRF_BANDS = {
+    "L8_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "L9_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "S2A_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2B_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2C_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+}
 
 
 def sha256_file(path: Path) -> str:
@@ -58,6 +66,7 @@ def main(argv=None) -> int:
     parser.add_argument("--seed", type=int, default=2026)
     args = parser.parse_args(argv)
 
+    import torch
     from radiant.observations import SpectralResponse
     from radiant.optical_validation import run_optical_validation
 
@@ -65,8 +74,12 @@ def main(argv=None) -> int:
     if not srf_path.exists():
         print(f"[r0] missing SRF {srf_path}", file=sys.stderr)
         return 2
-    srf = SpectralResponse.from_npz(srf_path)
+    full_srf = SpectralResponse.from_npz(srf_path)
+    srf = full_srf.select_bands(SHARED_SRF_BANDS[args.sensor])
     args.out_dir.mkdir(parents=True, exist_ok=True)
+    checkpoint_path = args.out_dir / f"r0_optical_{args.sensor.lower()}.pt"
+    if checkpoint_path.exists():
+        checkpoint_path.unlink()  # never leave a stale passing decoder after a failed rerun
     report_path = args.out_dir / f"r0_optical_{args.sensor.lower()}.json"
 
     started = datetime.now(timezone.utc)
@@ -82,6 +95,9 @@ def main(argv=None) -> int:
 
     report["reproducibility"] = {
         "sensor": args.sensor,
+        "platform_id": PLATFORM_IDS[args.sensor],
+        "srf_full_band_names": list(full_srf.band_names),
+        "srf_selected_band_names": list(srf.band_names),
         "srf_path": str(srf_path),
         "srf_sha256": sha256_file(srf_path),
         "git_sha": git_sha(),
@@ -97,8 +113,22 @@ def main(argv=None) -> int:
                              "--sensor", args.sensor]),
     }
     report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if report["status"] == "R0_OPTICAL_GATES_PASSED":
+        torch.save({
+            "state_dict": model.state_dict(), "sensor_key": args.sensor,
+            "platform_id": PLATFORM_IDS[args.sensor], "band_names": list(srf.band_names),
+            "n_bands": model.n_bands, "n_features": model.n_features,
+            "hidden": 256, "depth": 3, "gate_passed": True,
+            "srf_sha256": sha256_file(srf_path),
+        }, checkpoint_path)
     print(f"[r0] {args.sensor} status={report['status']} "
           f"wall={wall/60:.1f} min -> {report_path}", flush=True)
+    report.setdefault("reproducibility", {})["decoder_checkpoint"] = (
+        str(checkpoint_path) if checkpoint_path.exists() else None
+    )
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    if checkpoint_path.exists():
+        print(f"[r0] gated decoder checkpoint -> {checkpoint_path}", flush=True)
     print(json.dumps({"rmse_gate": report.get("rmse_gate"),
                       "gradient_gate": report.get("gradient_gate")}, indent=2)[:2000],
           flush=True)

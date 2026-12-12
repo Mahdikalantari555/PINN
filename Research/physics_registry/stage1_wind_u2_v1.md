@@ -1,9 +1,9 @@
 # stage1_wind_u2_v1 — 2 m wind speed for the FAO-56 reference ET
 
-- Status: **researched** (contract defined; the current Stage-1 payload violates it — see Defect)
+- Status: **implementation prepared** (fetch defaults and Stage-1 derivation corrected in branch; corrected payload re-fetch still pending)
 - Owner / reviewer: implementing agent / independent `physics-auditor` verdict **outstanding**
 - Related model/task: Stage-1 weather forcing; `TokenBatch.weather[:, :, 6]` (`u2`); FAO-56 ET0, dual-Kc soil-water balance, RADIANT water-stress term
-- Last reviewed: 2026-12-11
+- Last reviewed: 2026-12-12
 
 ## Scientific question and system boundary
 
@@ -54,10 +54,9 @@ mean in this archive) and must not be substituted.
   calculation procedure to adjust wind speed to the standard height of 2 m is
   presented in Chapter 3". Confirms `u2` is the required variable.
 - Data availability: ERA5/ERA5-Land provide wind at **10 m** only (u10/v10);
-  there is no ERA5 2 m wind product. The Stage-1 fetch (Open-Meteo archive API)
-  therefore can only return 10 m wind, and must be converted, not reinterpreted.
+  there is no ERA5 2 m wind product. The Stage-1 fetch (Open-Meteo archive API) therefore requests the daily 10 m mean in m s⁻¹ and converts it to u2, rather than substituting a daily maximum.
 - Statistic availability (verified by a live request to the same API,
-  2024-06-01…03, lat 31.0083 lon 48.2984): `daily=wind_speed_10m_max,
+  2024-06-01…03, lat 31.0083 lon 48.2984): `daily=wind_speed_10m_mean,
   wind_speed_10m_min,wind_speed_10m_mean&wind_speed_unit=ms` returns all three,
   e.g. 2024-06-01 max 10.10, min 5.62, mean 8.15 m s⁻¹; hourly
   `wind_speed_10m` is also available in m s⁻¹.
@@ -137,10 +136,9 @@ mean in this archive) and must not be substituted.
 ## Implementation mapping
 
 - Code paths: `scratch/local_tools/stage1_tensor.py`
-  (`FC_BASE`, `DAILY_MAP["wind_speed_10m_max"] -> "wind"`),
+  (`weather_fetch.build_archive_url`, `DAILY_MAP["wind_speed_10m_mean"] -> "wind10_mean_ms"`, derived `u2`),
   `radiant/data.py` (`weather_units["u2"] == "m s-1"`).
-- Test paths: none yet for this conversion; `validate_token_batch` currently
-  fails closed on a unit string mismatch, which is why the defect is visible.
+- Test paths: `scratch/test_local_tools.py` (unit-aware URL and Fmask bit semantics), `scratch/test_stage1_tensor.py` (FAO-56 u2 derivation). CI workflow added at `.github/workflows/stage1-contract-tests.yml`; workflow run passed: 24 tests and local-tools compileall.
 - Architecture record section: `ARCHITECTURE.md` Stage-1 weather component.
 - Static/runtime audit result: not applicable (no model equation).
 - Independent auditor verdict: **outstanding.**
@@ -148,16 +146,18 @@ mean in this archive) and must not be substituted.
 ## Claim boundary and unresolved questions
 
 - Claims supported: `u2` must be a daily mean at 2 m in m s⁻¹, derived from 10 m
-  wind with FAO-56 Eq. 47 (factor 0.7479); the current Stage-1 mapping violates
-  both the statistic and the unit.
+  wind with FAO-56 Eq. 47 (factor 0.7479); the fetch and derivation code now encode
+  this contract. The replacement archive payload has not yet been verified.
 - Claims not supported: that ERA5 2 m wind exists; that a daily maximum is an
   acceptable substitute; any ET0/ET value until the payload is corrected.
 - Open blockers:
-  1. The Stage-1 payloads contain only daily aggregates
-     (`wind_speed_10m_max`, km h⁻¹) — **no hourly wind is stored**, so the fix
-     requires a re-fetch with `wind_speed_unit=ms` and
-     `daily=wind_speed_10m_mean` (or hourly). This is a Stage-1 input change and
-     needs the recorded owner scope before it is run.
-  2. `radiant/data.py` enforces `u2: "m s-1"` and a complete weather grid, so the
-     current payload cannot satisfy the token contract — the RADIANT training
-     blocker is real, not a formality.
+  1. The currently archived Stage-1 payloads still contain the old daily maximum in km h⁻¹. Owner authorization to re-fetch has been granted. The corrected batch fetch requests `wind_speed_unit=ms` and `daily=wind_speed_10m_mean`; regenerating the 32-location archive and verifying all hashes/coverage remain pending on the owner workstation.
+  2. Until the replacement payload is fetched and validated, the existing archive cannot satisfy `radiant/data.py`'s `u2: "m s-1"` complete-weather contract. RADIANT training remains blocked.
+
+
+## Implementation update (2026-12-12)
+
+- `weather_fetch.build_archive_url` now explicitly requests `wind_speed_unit=ms`.
+- The default daily wind variable is `wind_speed_10m_mean`, not the maximum.
+- `stage1_tensor.build_daily` retains the 10 m daily mean and derives `u2` using FAO-56 Eq. 47 (z=10 m, factor 0.7479).
+- Re-fetch of all 32 field centroids and provenance validation have **not** been run from this environment; the owner workstation still needs to regenerate the affected Stage-1 archive pass.

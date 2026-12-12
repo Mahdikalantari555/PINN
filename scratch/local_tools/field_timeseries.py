@@ -14,12 +14,12 @@ import numpy as np
 try:
     from .common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
                          atomic_write_csv, evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
-                         qa_invalid, rendvi, savi, utc_now, write_json)
+                         qa_invalid, rendvi, savi, shared_source_band, utc_now, write_json)
 except ImportError:
     sys.path.insert(0, str(Path(__file__).resolve().parent))
     from common import (DEFAULT_OUT, DEFAULT_ROI, DEFAULT_ZARR, L30_BANDS, S30_BANDS,
                         atomic_write_csv, evi2, field_mask, git_sha, load_roi, l30_bt_k, ndmi, open_zarr, sha256_file, validate_zarr_grid,
-                        qa_invalid, rendvi, savi, utc_now, write_json)
+                        qa_invalid, rendvi, savi, shared_source_band, utc_now, write_json)
 
 
 def field_series(z, roi_row, bands, sensor_idx, erode_m=60.0, grid_shape=None):
@@ -32,7 +32,7 @@ def field_series(z, roi_row, bands, sensor_idx, erode_m=60.0, grid_shape=None):
     import pandas as pd
     times = pd.to_datetime(z[sensor_idx]["time"][:])
     need = ["red", "nir08", "swir16"] + (["lwir11"] if sensor_idx == "L30" else ["rededge06"])
-    bidx = {b: bands.index(b) for b in need}
+    bidx = {b: bands.index(shared_source_band(sensor_idx, b)) for b in need}
     rows = []
     for i, t in enumerate(times):
         inv = qa_invalid(fm_arr[i], include_water=True)

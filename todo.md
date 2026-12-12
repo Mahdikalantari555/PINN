@@ -117,11 +117,11 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 ### 2026-12-12 session-close addendum (open items)
 
 - [ ] Implement magnitude-gated sign agreement in `finite_difference_gradient_correlation` (gate on |ref| ≥ 1e-3; report ungated sign + excluded fraction) + unit test; re-run R0 gates v3.
-- [ ] Resolve auditor H2: platform id in token (MTL `platform`), per-platform decoder bank, S2 shared-6-band SRF reconciliation (6-band tokens vs 10-band S2 emulators).
-- [ ] Resolve auditor M4 token fixes: S30-no-SZA fail-closed, band CRS/transform comparison, FMASK bit handling (bit 0 reserved/cirrus, mask bit 4 snow/ice), explicit `group_ids`, dual-sensor same-day collapse, weather provenance, dead `_pad_sequences` removal.
-- [ ] u2 re-fetch (owner decision 2026-12-12): Stage-1 wind with `wind_speed_unit=ms` + `wind_speed_10m_mean`, provenance recorded, derive u2 = 0.7479 × 10 m daily mean; FAO-56 ET0 cross-check.
-- [ ] Locked `RadiantSplit` manifest draft (defaults train 2020–2023, val 2024, test 2025, `owner_authorized=false`) + same-harness baselines (calendar MAE 0.0191635 recorded in `done.md`).
-- [ ] Commit sign-analysis script + output JSON in `scratch/radiant_aux/` (auditor M5).
+- [x] H2 code-level repair: MTL platform IDs, five-platform decoder bank, strict gate checks, six-band SRF selection, and S2 B8A (nir08a) canonical NIR mapping. [ ] Five-sensor R0 v3 rerun and independent auditor re-review.
+- [x] M4 code-level repair: S30-no-SZA fail-closed, band/Fmask CRS-transform-grid checks, Fmask bits 1–4, explicit farm/block group_ids, cross-sensor same-day preservation with same-platform duplicate rejection, weather provenance coverage/hash validation, and dead _pad_sequences removal.
+- [x] u2 fetch/derivation code: Stage-1 now requests wind_speed_unit=ms + wind_speed_10m_mean and derives u2 using FAO-56 Eq. 47. [ ] Re-fetch all 32 fields, validate provenance/coverage, and cross-check ET0.
+- [x] Non-authorized RadiantSplit temporal/spatial draft and leakage-safe calendar/persistence baseline functions. [ ] Assign calibration/spatial blocks and run matched baselines on real data; owner_authorized=false remains.
+- [x] H1 sign-summary script and report schema committed in `scratch/radiant_aux/summarize_r0_signs.py`; actual five-sensor output JSON awaits R0 v3.
 - [ ] Re-run independent `physics-auditor` after all fixes; only then revisit real-training wiring.
 
 ## Hard Guards
@@ -289,3 +289,13 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] Add synthetic contract tests for band mapping, scaling, fill handling, QA, thermal separation and fail-closed behavior.
 - [ ] Stage-0 read-only inspection of real KSC Zarr array aliases, scene identifiers, dtype, scale/offset and fill metadata.
 - [ ] Validate adapter output against sampled real-scene metadata and independent QA counts before any real-data model run.
+
+
+## RADIANT defect repair checkpoint (2026-12-12)
+
+- [x] H1 implementation: magnitude-gated sign agreement uses |reference derivative| >= 1e-3; exclusions and counts are reported. R0 v3 across five sensors and independent re-audit remain pending.
+- [x] M4: S30 SZA, raster grids, Fmask, explicit group IDs, same-day policy, weather provenance, and dead helper all addressed.
+- [x] Stage-1 u2 implementation: request daily wind_speed_10m_mean with wind_speed_unit=ms and derive u2 from FAO-56 Eq. 47. The 32-field re-fetch, provenance checks, and ET0 cross-check remain pending.
+- [x] M1–M3/M5–M6 code-level repairs: bounded per-pixel soil-brightness prior; dirty-tree/diff provenance and real-run clean-tree guard; docs reconciled; H1 sign-report aggregation committed; C5 positive/negative overlap test added. [ ] Real soil-identifiability assessment and five-sensor R0 sign outputs.
+- [x] RadiantSplit: non-authorized temporal/spatial draft written (`radiant_split_draft_v1.json/.md`); `owner_authorized=false`.
+- [x] Calendar-climatology and last-valid persistence baseline functions implemented with leakage-safe date handling and synthetic tests. Matched real-data evaluation and calibration/spatial locking remain pending.

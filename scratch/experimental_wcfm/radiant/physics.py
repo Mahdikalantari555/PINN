@@ -40,6 +40,7 @@ def decode_traits(raw):
         "cm":_bounded(raw[...,14],0.003,0.03),
         "leaf_n":_bounded(raw[...,15],1.0,2.0),
         "lidfa":_bounded(raw[...,16],20.0,70.0),
+        "soil_brightness":_bounded(raw[...,17],0.5,2.0),
     }
 
 

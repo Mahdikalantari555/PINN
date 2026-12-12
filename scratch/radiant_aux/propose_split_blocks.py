@@ -73,7 +73,10 @@ def main() -> int:
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--roi", type=Path, default=ROI)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--embargo-m", type=float, default=250.0)
     args = p.parse_args()
+    if args.embargo_m < 0:
+        p.error("--embargo-m must be non-negative")
     raw = args.roi.read_bytes()
     doc = json.loads(raw)
     transformer = Transformer.from_crs("EPSG:4979", "EPSG:32639", always_xy=True)
@@ -117,7 +120,7 @@ def main() -> int:
             distance, fa, fb = min(candidates)
             polygon_distances[key] = round(distance, 2)
             polygon_pairs[key] = [fa, fb]
-    embargo_m = 250.0
+    embargo_m = float(args.embargo_m)
     violations = {key: {"distance_m": value, "farm_ids": polygon_pairs[key]}
                   for key, value in polygon_distances.items() if value + 1e-6 < embargo_m}
     nn = cdist(xy, xy)

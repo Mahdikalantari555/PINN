@@ -91,7 +91,8 @@ def test_train_still_blocked_when_documented_gates_supplied(tmp_path):
     payload=_status(out)
     assert rc==2 and payload["status"]=="BLOCKED"
     assert payload["seed"]==7 and payload["epochs_requested"]==3
-    assert any("not implemented" in b for b in payload["blockers"])
+    # The manifest check still trains nothing; real training has its own fail-closed runner.
+    assert any("run_real_training.py" in b for b in payload["blockers"])
     assert payload["metrics"] is None and not list(out.rglob("best.pt"))
 
 

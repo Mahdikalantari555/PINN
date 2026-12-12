@@ -83,19 +83,23 @@ def _train_gate_report(manifest,*,epochs,seed,physics_weight):
          f"lambda={physics_weight!r}")
     gate("epochs",[f"epochs must be >=1 for a training run, got {epochs}"] if int(epochs)<1 else [],
          f"epochs={epochs}")
-    # shortcut: this wiring blocker is unconditional until a follow-up change wires the
-    # per-pixel TokenBatch builder and a gate-passed optical decoder; remove only with
-    # the R0 emulator report and the u2 provenance dossier recorded.
+    # This manifest check trains nothing. Real training goes through
+    # scratch/radiant_aux/run_real_training.py, which builds per-farm TokenBatches
+    # and refuses unless the split is locked, the weather and ET0 checks pass,
+    # the five R0 decoders are frozen, an auditor verdict says READY TO TRAIN
+    # and the git tree is clean.
     gate("real_training_wiring",
-         ["real training wiring not implemented: per-pixel TokenBatch builder "
-          "(reflectance/QA/geometry/u2 provenance) and R0 gate-passed optical decoder are absent; "
-          "train_radiant refuses to train without them"])
+         ["real training is not run from this manifest: use "
+          "scratch/radiant_aux/run_real_training.py with a locked split proposal "
+          "(train_radiant refuses to train without per-farm TokenBatches and gate-passed decoders)"])
     return {"status":"BLOCKED" if blockers else "READY","metrics_written":False,"metrics":None,
             "blockers":blockers,"gates":gates,"preflight":preflight,
             "baselines":{"calendar_climatology":{"status":"implemented, not run in this harness",
-                                                   "reason":"requires locked split and same-harness real-data evaluation"},
+                                                   "reason":"run with scratch/radiant_aux/run_matched_baselines.py "
+                                                            "on the locked split (radiant.matched_eval)"},
                          "persistence":{"status":"implemented, not run in this harness",
-                                        "reason":"requires locked split and same-harness real-data evaluation"}},
+                                        "reason":"run with scratch/radiant_aux/run_matched_baselines.py "
+                                                 "on the locked split (radiant.matched_eval)"}},
             "seed":int(seed),"epochs_requested":int(epochs),"physics_weight":physics_weight,
             "git_sha":_git_sha(),"working_tree_dirty":_tree_dirty(),"python":platform.python_version(),
             "claim_boundary":"no training performed; no metric; L1 synthetic ceiling unchanged"}

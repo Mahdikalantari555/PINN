@@ -164,12 +164,16 @@ Observation loss uses masked prequential Gaussian likelihood. Physics loss penal
 - M2 reproducibility: run manifests hash git status, tracked diff and untracked file contents; real-data training refuses a dirty or unidentified git tree.
 - M5/M6: R0 JSON and five-sensor H1 sign-summary tooling preserve eligible/excluded counts and report hashes; C5 has explicit positive and negative overlap tests.
 
-### Defect Register — RADIANT / Stage-1 (auditor re-review 2026-12-12, commit `c6d9d49`)
+### Defect Register — RADIANT / Stage-1 (auditor re-reviews 2026-12-12)
+
+Audited commits: `c6d9d49` (H3/H4 raised), `7e81f32` (H3/H4 fixes, H5 raised), and subsequent hardening commits recorded in `done.md`.
 
 | ID | Status | Defect | Fix / acceptance evidence |
 |---|---|---|---|
-| RAD-01 | FIXED (`c6d9d49`+ working tree) | H3 sign-summary trusted producer `passed`/`status` flags and could certify a failing R0 gate | `summarize_r0_signs.py` recomputes corr ≥ 0.95, gated sign ≥ 0.95, relMAE ≤ 0.20, RMSE ≤ 0.01 and flag/status consistency; adversarial tests added |
-| RAD-02 | FIXED (`c6d9d49`+ working tree) | H4 Stage-1 accepted any non-empty wind unit; km/h could be passed as m s⁻¹ | `stage1_tensor.verify_fetch_manifests` requires m s⁻¹ on every `wind_speed_10m*` column and requires `wind_speed_10m_mean`; `build_daily` range-checks u2 ∈ [0,25]; `weather_fetch` requests `wind_speed_unit=ms` for archive and previous-runs |
+| RAD-01 | FIXED (`7e81f32`, hardened after auditor M6) | H3 sign-summary trusted producer `passed`/`status` flags and could certify a failing R0 gate | `summarize_r0_signs.py` recomputes corr ≥ 0.95, gated sign ≥ 0.95, relMAE ≤ 0.20, RMSE ≤ 0.01, recomputes excluded fraction and requires real booleans, band count and non-negative RMSE; adversarial tests added |
+| RAD-02 | FIXED (`7e81f32`) | H4 Stage-1 accepted any non-empty wind unit; km/h could be passed as m s⁻¹ | `stage1_tensor.verify_fetch_manifests` requires m s⁻¹ on every `wind_speed_10m*` column and requires `wind_speed_10m_mean`; `build_daily` range-checks u2 ∈ [0,25]; `weather_fetch` requests `wind_speed_unit=ms` for archive and previous-runs |
+| RAD-08 | FIXED (hardening commit) | H5 NBAR residual was labelled as a BRDF-operator error although no HLS/c-factor enters the comparison | Label is now `emulator-vs-PROSAIL-SAIL residual on the NBAR-normalized submanifold`; c-factor analysis is a separate future study |
+| RAD-09 | FIXED (hardening commit) | M7/M8/M11 NBAR script trusted checkpoint flags, had no disjointness proof and asserted unchanged thresholds as a literal | NBAR check requires a passing matching R0 report and SRF hash, proves row-disjointness from the R0 train draw, and records the source SHA of the threshold code |
 | RAD-03 | OPEN | M5: no NBAR-submanifold (tto=0, ψ=0) R0 evaluation report; c-factor-vs-SAIL residual not yet labelled as operator approximation | Run the submanifold gate check on gate-passed decoders; persist report before unlocking the optical loss |
 | RAD-04 | OPEN | No five-sensor R0 v3 reports / gate-passed decoder checkpoints | `scratch/radiant_aux/run_r0_v3_all.sh`; outputs `scratch/results/radiant_r0_optical/v3/` |
 | RAD-05 | OPEN | Corrected 32-field Stage-1 payload not fully fetched/verified; ET0 cross-check outstanding | `scratch/radiant_aux/refresh_u2_weather.sh`; fail-closed verification + tensor rebuild |

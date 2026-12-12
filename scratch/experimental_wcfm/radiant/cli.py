@@ -70,7 +70,7 @@ def _train_gate_report(manifest,*,epochs,seed,physics_weight):
     gate("weather_units_u2_contract",
          [] if tuple(wu.get(k) for k in _WEATHER_KEYS)==_REQUIRED_WEATHER_UNITS else
          ["weather_units contract mismatch: u2 must be 'm s-1' with the exact adapter tuple; "
-          "Stage-1 tensor wind is wind_speed_10m_max in km/h, not u2"])
+          "check the Stage-1 tensor manifest and the declared weather provenance"])
     gate("sar_incidence",
          ["SAR requested but per-scene/per-pixel incidence angle is absent (s1_features.csv has no "
           "incidence column); extract from MTL with per-orbit provenance before enabling sar_enabled"]

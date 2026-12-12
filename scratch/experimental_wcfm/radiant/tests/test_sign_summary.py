@@ -85,3 +85,37 @@ def test_summary_rejects_fake_rmse_and_status_flags(tmp_path):
     p.write_text(json.dumps(doc))
     with pytest.raises(ValueError, match="status disagrees"):
         MODULE.summarize_report(p)
+
+
+def test_summary_hardens_malformed_fields(tmp_path):
+    """Auditor M6: string flags, negative RMSE, wrong band count, bad fraction."""
+    p = _report(tmp_path / "string-flag.json")
+    doc = json.loads(p.read_text())
+    doc["gradient_gate"]["passed"] = "false"
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="must be a real bool"):
+        MODULE.summarize_report(p)
+
+    p = _report(tmp_path / "negative-rmse.json")
+    doc = json.loads(p.read_text())
+    doc["rmse_gate"]["rmse_by_band"] = [-0.1] * 6
+    doc["rmse_gate"]["passed_rmse_gate"] = False
+    doc["radiant_gate_passed"] = False
+    doc["status"] = "R0_OPTICAL_GATES_BLOCKED"
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="must be non-negative"):
+        MODULE.summarize_report(p)
+
+    p = _report(tmp_path / "band-count.json")
+    doc = json.loads(p.read_text())
+    doc["rmse_gate"]["rmse_by_band"] = [0.001]
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="one value per sensor band"):
+        MODULE.summarize_report(p)
+
+    p = _report(tmp_path / "bad-fraction.json")
+    doc = json.loads(p.read_text())
+    doc["gradient_gate"]["sign_excluded_fraction"] = 9.9
+    p.write_text(json.dumps(doc))
+    with pytest.raises(ValueError, match="sign_excluded_fraction"):
+        MODULE.summarize_report(p)

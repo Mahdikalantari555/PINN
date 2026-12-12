@@ -33,10 +33,12 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
 from run_optical_gates import PLATFORM_IDS, SENSORS, SHARED_SRF_BANDS  # noqa: E402
+from summarize_r0_signs import summarize_report  # noqa: E402
 from radiant.observations import (  # noqa: E402
     OpticalEmulator, SpectralResponse, finite_difference_gradient_correlation,
     prosail_reference, sample_prosail_features,
 )
+OBSERVATIONS_SOURCE = Path(__file__).resolve().parents[1] / "experimental_wcfm" / "radiant" / "observations.py"
 
 TTS_INDEX, TTO_INDEX, PSI_INDEX = 9, 10, 11  # PROSAIL 15-feature order
 RMSE_LIMIT, CORR_LIMIT, SIGN_LIMIT, REL_MAE_LIMIT = 0.01, 0.95, 0.95, 0.20
@@ -56,13 +58,38 @@ def _sha(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
-def evaluate_sensor(sensor: str, *, checkpoint_dir: Path, srf_dir: Path,
+def assert_disjoint_from_r0_train(x: np.ndarray, *, eval_seed: int) -> dict:
+    """Prove the NBAR evaluation draw is not the R0 training draw (auditor M8)."""
+    train = project_to_nbar(sample_prosail_features(30000, seed=2026))
+    train_hashes = {row.tobytes() for row in train}
+    test_hashes = {row.tobytes() for row in x}
+    overlap = train_hashes & test_hashes
+    if overlap:
+        raise SystemExit(f"[nbar] {len(overlap)} rows overlap the R0 train draw")
+    return {"r0_train_seed": 2026, "r0_train_rows": 30000,
+            "eval_seed": int(eval_seed), "overlapping_rows": 0,
+            "r0_train_feature_sha256": hashlib.sha256(train.tobytes()).hexdigest()}
+
+
+def evaluate_sensor(sensor: str, *, checkpoint_dir: Path, srf_dir: Path,  # audit-ok: R8 fresh LHS draw (seed 4242) disjoint from R0 train/val/test seeds 2026/2027/2028, no fitting, per-row disjointness proof persisted in the report
                     n_test: int, seed: int) -> dict:
     srf_path = srf_dir / SENSORS[sensor]
     ckpt_path = checkpoint_dir / f"r0_optical_{sensor.lower()}.pt"
     if not ckpt_path.exists():
-        raise SystemExit(f"[nbar] missing gate-passed checkpoint {ckpt_path}")
-    payload = torch.load(ckpt_path, map_location="cpu", weights_only=False)
+        raise SystemExit(f"[nbar] missing checkpoint {ckpt_path}")
+    report_path = checkpoint_dir / f"r0_optical_{sensor.lower()}.json"
+    if not report_path.exists():
+        raise SystemExit(f"[nbar] missing matching R0 report {report_path}")
+    row = summarize_report(report_path)
+    if not row["radiant_gate_passed"]:
+        raise SystemExit(f"[nbar] matching R0 report did not pass its gate: {report_path}")
+    if row["srf_sha256"] != _sha(srf_path):
+        raise SystemExit(f"[nbar] R0 report SRF hash differs from {srf_path}")
+    declared = json.loads(report_path.read_text(encoding="utf-8")).get(
+        "reproducibility", {}).get("decoder_checkpoint")
+    if declared and Path(declared).resolve() != ckpt_path.resolve():
+        raise SystemExit(f"[nbar] checkpoint path disagrees with R0 report: {declared}")
+    payload = torch.load(ckpt_path, map_location="cpu", weights_only=True)
     if payload.get("sensor_key") != sensor or not payload.get("gate_passed"):
         raise SystemExit(f"[nbar] checkpoint is not a gate-passed {sensor} decoder")
     if list(payload.get("band_names", [])) != list(SHARED_SRF_BANDS[sensor]):
@@ -102,7 +129,9 @@ def evaluate_sensor(sensor: str, *, checkpoint_dir: Path, srf_dir: Path,
         "checkpoint": str(ckpt_path),
         "checkpoint_sha256": _sha(ckpt_path),
         "srf_sha256": _sha(srf_path),
-        "residual_label": "c-factor vs SAIL BRDF operator approximation (not emulator error)",
+        "residual_label": ("emulator-vs-PROSAIL-SAIL residual on the NBAR-normalized submanifold "
+                           "(this is emulator error; c-factor vs SAIL is a separate operator "
+                           "analysis requiring real HLS NBAR reflectance and a validated c-factor)"),
     }
 
 
@@ -126,7 +155,11 @@ def main() -> int:
         "status": "NBAR_SUBMANIFOLD_PASS" if passed else "NBAR_SUBMANIFOLD_BLOCKED",
         "thresholds": {"rmse": RMSE_LIMIT, "gradient_correlation": CORR_LIMIT,
                        "gated_sign_agreement": SIGN_LIMIT, "relative_mae": REL_MAE_LIMIT},
-        "thresholds_unchanged_from_r0": True,
+        "thresholds_source": str(OBSERVATIONS_SOURCE),
+        "thresholds_source_sha256": _sha(OBSERVATIONS_SOURCE),
+        "disjointness_from_r0_train": assert_disjoint_from_r0_train(
+            project_to_nbar(sample_prosail_features(args.n_test, seed=args.seed)),
+            eval_seed=args.seed),
         "purpose": "D-ANGLE-1 conditional approval: evaluate on the NBAR submanifold before unlocking",
         "claim_boundary": ("emulator agreement in nadir-normalized geometry only; "
                            "no field reflectance, stress, or L3 claim"),

@@ -55,6 +55,21 @@ def summarize_report(path: Path) -> dict:
     finite = int(gradient["finite_entries"])
     if eligible < 1 or excluded < 0 or finite != eligible + excluded:
         raise ValueError(f"{path}: inconsistent finite/eligible/excluded entry counts")
+    excluded_fraction = _finite_or_none(gradient["sign_excluded_fraction"])
+    if excluded_fraction is None or not math.isclose(
+        excluded_fraction, excluded / finite, rel_tol=0.0, abs_tol=1e-9
+    ):
+        raise ValueError(f"{path}: sign_excluded_fraction disagrees with counted entries")
+    for flag in ("passed",):
+        if not isinstance(gradient[flag], bool):
+            raise ValueError(f"{path}: gradient_gate.{flag} must be a real bool, not {gradient[flag]!r}")
+
+    repro = report.get("reproducibility", {})
+    sensor = repro.get("sensor")
+    if sensor not in EXPECTED_BANDS:
+        raise ValueError(f"{path}: unknown reproducibility.sensor {sensor!r}")
+    if report.get("band_names") != EXPECTED_BANDS[sensor]:
+        raise ValueError(f"{path}: sensor shared-band order does not match canonical HLS order")
 
     corr = _finite_or_none(gradient["gradient_correlation"])
     rel_mae = _finite_or_none(gradient["gradient_relative_mae"])
@@ -68,26 +83,31 @@ def summarize_report(path: Path) -> dict:
     if not isinstance(rmse, dict):
         raise ValueError(f"{path}: missing rmse_gate report")
     bands = [_finite_or_none(v) for v in rmse.get("rmse_by_band", [])]
-    if not bands or any(v is None or v > 0.01 for v in bands):
+    if len(bands) != len(EXPECTED_BANDS[sensor]):
+        raise ValueError(f"{path}: rmse_by_band must contain one value per sensor band")
+    if any(v is None for v in bands):
+        raise ValueError(f"{path}: non-finite rmse_by_band value")
+    if any(v < 0 for v in bands):
+        raise ValueError(f"{path}: rmse_by_band must be non-negative")
+    if any(v > 0.01 for v in bands):
         rmse_pass = False
     else:
         rmse_pass = int(rmse.get("oracle_test_samples", 0)) >= 100000
-    if bool(rmse.get("passed_rmse_gate")) != rmse_pass:
+    for flag in ("passed_rmse_gate",):
+        if not isinstance(rmse.get(flag), bool):
+            raise ValueError(f"{path}: rmse_gate.{flag} must be a real bool")
+    if rmse["passed_rmse_gate"] != rmse_pass:
         raise ValueError(f"{path}: rmse passed flag disagrees with recomputed RMSE criteria")
     radiant_pass = rmse_pass and gradient_pass
-    if bool(report.get("radiant_gate_passed")) != radiant_pass:
+    if not isinstance(report.get("radiant_gate_passed"), bool):
+        raise ValueError(f"{path}: radiant_gate_passed must be a real bool")
+    if report["radiant_gate_passed"] != radiant_pass:
         raise ValueError(f"{path}: radiant gate flag disagrees with recomputed criteria")
     expected_status = ("R0_OPTICAL_GATES_PASSED" if radiant_pass
                        else "R0_OPTICAL_GATES_BLOCKED")
     if report.get("status") != expected_status:
         raise ValueError(f"{path}: status disagrees with recomputed criteria")
 
-    repro = report.get("reproducibility", {})
-    sensor = repro.get("sensor")
-    if sensor not in EXPECTED_BANDS:
-        raise ValueError(f"{path}: unknown reproducibility.sensor {sensor!r}")
-    if report.get("band_names") != EXPECTED_BANDS[sensor]:
-        raise ValueError(f"{path}: sensor shared-band order does not match canonical HLS order")
     srf_hash = repro.get("srf_sha256")
     if not isinstance(srf_hash, str) or len(srf_hash) != 64 or any(
         ch not in "0123456789abcdefABCDEF" for ch in srf_hash
@@ -105,7 +125,7 @@ def summarize_report(path: Path) -> dict:
         "finite_entries": finite,
         "sign_eligible_entries": eligible,
         "sign_excluded_entries": excluded,
-        "sign_excluded_fraction": _finite_or_none(gradient["sign_excluded_fraction"]),
+        "sign_excluded_fraction": excluded_fraction,
         "rmse_gate_passed": rmse_pass,
         "gradient_gate_passed": gradient_pass,
         "radiant_gate_passed": radiant_pass,

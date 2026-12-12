@@ -337,3 +337,12 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] M1–M3/M5–M6 code-level repairs: bounded per-pixel soil-brightness prior; dirty-tree/diff provenance and real-run clean-tree guard; docs reconciled; H1 sign-report aggregation committed; C5 positive/negative overlap test added. [ ] Real soil-identifiability assessment and five-sensor R0 sign outputs.
 - [x] RadiantSplit: non-authorized temporal/spatial draft written (`radiant_split_draft_v1.json/.md`); `owner_authorized=false`.
 - [x] Calendar-climatology and last-valid persistence baseline functions implemented with leakage-safe date handling and synthetic tests. Matched real-data evaluation and calibration/spatial locking remain pending.
+
+## RADIANT gate-to-training queue (2026-12-12, after `8f3e266`)
+
+- [ ] Run `scratch/radiant_aux/run_r0_v3_all.sh` on a clean tree (~60 min total; five sensors × 10–14 min): produce `scratch/results/radiant_r0_optical/v3/` reports, five gate-passed decoder checkpoints and `sign_summary.json`. Do not lower any threshold.
+- [ ] Run the NBAR-submanifold check on those checkpoints (`scratch/radiant_aux/nbar_submanifold_check.py`) and persist the report before unlocking the optical loss; residual label = c-factor-vs-SAIL operator approximation.
+- [ ] Finish the corrected 32-field weather pass: `archive_ecmwf_ifs` and `previous_runs_ecmwf_ifs` fetches (archive_era5 already complete), then fail-closed verification and tensor rebuild under `scratch/results/radiant_real_train/`. ET0 independent cross-check remains open (causal humidity absent in the archive payload; a 429 from the API prevented adding it this session).
+- [ ] Owner locks `RadiantSplit` from `Research/physics_registry/radiant_split_proposal_v1.json` (four farm blocks, 250 m embargo) with `owner_authorized=true` and recorded SHA-256.
+- [ ] Implement fail-closed real-training wiring (per-pixel TokenBatch loader + gate-passed five-platform decoder bank + matched calendar/persistence baselines) only after the above gates pass; then request a fresh independent `physics-auditor` `READY TO TRAIN`.
+- [ ] Keep the separate global HIGH at `scratch/train_residual.py:136` untouched; it is a stop item for that track, not RADIANT.

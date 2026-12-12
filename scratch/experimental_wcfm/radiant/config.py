@@ -39,7 +39,7 @@ class RadiantConfig:
     train_years: tuple[int,...] = (2020,2021,2022,2023)
     validation_years: tuple[int,...] = (2024,)
     test_years: tuple[int,...] = (2025,)
-    model_version: str = "radiant-0.1-experimental"
+    model_version: str = "radiant-0.2-experimental"  # 0.2: hidden tokens decoded, hidden reflectance kept out of the encoder
 
     def validate(self):
         if self.d_model < 8 or self.encoder_layers < 1 or self.max_parameters < 1:

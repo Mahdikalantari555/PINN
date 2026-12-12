@@ -46,7 +46,10 @@ class TimeAwareEncoder(nn.Module):
         wm=torch.as_tensor(batch.weather_mask,dtype=torch.bool,device=x.device)
         # QA can include missing bits, so invalid values are represented with a mask-like zero plus valid flag.
         qa_valid=torch.isfinite(qa); qa=torch.nan_to_num(qa,nan=0.,posinf=0.,neginf=0.)
-        safe_x=torch.nan_to_num(x,nan=0.,posinf=0.,neginf=0.)*bmask.to(x.dtype)
+        # A token hidden for masked reconstruction must not feed its own
+        # reflectance back in: values and band flags are kept for visible tokens only.
+        seen=bmask&mask.unsqueeze(-1)
+        safe_x=torch.nan_to_num(x,nan=0.,posinf=0.,neginf=0.)*seen.to(x.dtype)
         safe_w=torch.nan_to_num(weather,nan=0.,posinf=0.,neginf=0.)
         gather=day.long().clamp(0,weather.shape[1]-1).unsqueeze(-1).expand(-1,-1,weather.shape[-1])
         w_at=torch.gather(safe_w,1,gather); wm_at=torch.gather(wm,1,gather)
@@ -57,7 +60,7 @@ class TimeAwareEncoder(nn.Module):
         rel=(day-elapsed).clamp_min(0)
         tenc=torch.stack((torch.log1p(rel),torch.sin(rel/16),torch.cos(rel/16),
                           torch.sin(rel/64),torch.cos(rel/64)),dim=-1)
-        inp=torch.cat((safe_x,bmask.to(x.dtype),qa,qa_valid.to(x.dtype),self.sensor(sid.clamp(0,2)),
+        inp=torch.cat((safe_x,seen.to(x.dtype),qa,qa_valid.to(x.dtype),self.sensor(sid.clamp(0,2)),
                        w_at,wm_at.to(x.dtype),tenc),dim=-1)
         h=self.input(inp); h=self.encoder(h,src_key_padding_mask=~mask); h=self.norm(h)
         weights=mask.to(h.dtype).unsqueeze(-1)
@@ -111,7 +114,14 @@ class RADIANTModel(nn.Module):
         platform = torch.as_tensor(batch.platform_id, dtype=torch.long, device=features.device)
         token_mask = torch.as_tensor(batch.token_mask, dtype=torch.bool, device=features.device)
         sensor = torch.as_tensor(batch.sensor_id, dtype=torch.long, device=features.device)
-        optical_mask = token_mask & (sensor != 2)  # S1 has no optical decoder.
+        # Decode every token that has a target: visible ones, and ones hidden
+        # for masked reconstruction (token_mask False, reflectance_mask True).
+        # Without the second group the masked-observation loss would compare
+        # zeros with the observation it is meant to reconstruct.
+        band_mask = getattr(batch, "reflectance_mask", None)
+        has_target = token_mask if band_mask is None else token_mask | torch.as_tensor(
+            band_mask, dtype=torch.bool, device=features.device).any(dim=-1)
+        optical_mask = has_target & (sensor != 2)  # S1 has no optical decoder.
         output = features.new_zeros((*features.shape[:2], self._n_bands))
         active_ids = torch.unique(platform[optical_mask]).tolist() if optical_mask.any() else []
         if not active_ids:

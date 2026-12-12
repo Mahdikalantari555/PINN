@@ -353,12 +353,13 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 
 Open, in order:
 
-- [ ] **Owner decision 1:** lock variant B (four blocks, 1.0 m non-touching rule, 32 farms) or variant C (250 m with six buffer farms, 26 farms). Record it with `lock_split_proposal.py` and the owner's own statement. Lowering the embargo on 2026-12-12 was an instruction to make the split admissible; it was not a lock.
-- [ ] **Owner decision 2:** may the correlations of the farm pairs that straddle partition boundaries be measured before locking? This reads held-out farm reflectance for the split design only (no model, no label). Default: not done.
-- [ ] **Auditor findings of the independent review of 2026-12-12: `NOT READY` on `1101853`** (`Research/physics_registry/radiant_auditor_review_2026-12-12.md`). Recorded, not fixed, on owner instruction. Before any real run:
-  - [ ] RA-H1: the objective is NaN on every real chunk (`radiant/losses.py`, `_masked_mean`). Mask before differencing; test `radiant_objective` and `_batch_loss` on a `build_token_batch` batch with invalid tokens.
-  - [ ] RA-H2: band masking can strip every band of a token and the context is then refused. Keep at least one valid band per token; regression test over modes and seeds at real size.
-  - [ ] RA-M1: record learning rate, patience, epoch limit, command line, input paths, thread count and peak memory in `run_manifest.json`.
+- [x] **Owner selection (2026-12-12): Variant B** — retain all 32 farms with the 1.0 m non-touching rule. Owner rationale: each farm has its own physical boundary/wall and its own growth timing; farm sequences are treated as distinct groups. This records selection only: `owner_authorized=false`, `locked=false`; no lock has been written.
+- [ ] **Boundary-pair analysis:** not run. Owner's physical-boundary and different-growth-timing rationale is recorded; no held-out boundary-pair reflectance has been read. Keep this analysis off unless separately requested.
+- [x] **RA-H1 implementation:** NaN-safe masked likelihood and weighted reduction; regression tests cover `radiant_objective` and `_batch_loss` with invalid-token NaNs.
+- [x] **RA-H2 implementation:** per-token band masking preserves at least one valid band; regression coverage across 100 seeds.
+- [x] **RA-M1 implementation:** run manifest records optimizer settings, epoch limit, command line, resolved input paths, thread count and peak RSS.
+- [ ] **Fresh independent physics-auditor review:** the historical verdict remains `NOT READY` on `1101853`; the fixes above are on the PR branch and must be reviewed on its final merged candidate before any real run.
+- [ ] **Real-shaped loss-only smoke:** evaluate every train and validation chunk in all four masking modes; synthetic regression tests are not a substitute.
   - [ ] RA-L12: a loss-only smoke over real-shaped chunks (the dry run never calls the model or the loss), and an expected wall time on the hand-over command.
   - [ ] A fresh auditor verdict on the corrected commit, passed to `run_real_training.py --auditor-verdict`.
 - [ ] Before any reported comparison (auditor): RA-M2 the loss fits a contamination-mixed operator, not the frozen decoder alone (correct the wording, log contamination statistics); RA-M3 bind the verdict to the reviewed commit SHA; RA-M4 add a temporal interpolation baseline; RA-M5 one test claim per proposal and partition whatever the output directory; RA-M6 recompute the embargo from the farms file at lock and train time.

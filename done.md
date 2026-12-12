@@ -2,6 +2,13 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-12 — Remote PR closure: #12 (RADIANT repair) and #11 (CPGNet core)
+
+- [x] **PR #12 merged** (`022ef96`, `fix/radiant-h1-token-contract`): H1 magnitude-gated gradient sign agreement (`min_reference_magnitude=1e-3`, eligible/excluded counts reported; thresholds unchanged), H2 platform-aware decoder routing + six-band SRF/B8A selection, M4 token/QA/grid/group/weather-provenance fixes, Stage-1 u2 code path, non-authorized split draft, calendar/persistence baselines, sign-summary tooling. PR checks `cpu-tests`, `contracts`, `synthetic-lab` SUCCESS.
+- [x] **PR #11 merged** (`2a1e059`, `research/cpgnet-crop-agnostic-pinn`): CPGNet model core, synthetic harness, HLS/S1 array adapters, physics dossier, C1–C5 tests. Was `CONFLICTING`; conflicts in `ARCHITECTURE.md`, `done.md`, `todo.md` resolved by keeping both CPGNet and RADIANT sections (and fixing two literal `\n` artifacts in the merged architecture text). PR check `cpgnet-cpu` SUCCESS on the merge commit.
+- [x] **Post-merge local verification** on `main` at `2a1e059` (geo env): RADIANT 76 passed; CPGNet 36 passed; static physics audit reports 1 open HIGH — pre-existing `scratch/train_residual.py:136` (dead physics term), untouched and tracked in `todo.md`.
+- Not done after merge: real R0 v3 for the five sensors, 32-field weather/u2 re-fetch + ET0 cross-check, B8A alias confirmation on the actual archive, independent physics-auditor re-verdict, locked real-data split + matched baselines. No real training claim; L2 ceiling unchanged.
+
 ## 2026-12-12 — Session close: RADIANT prerequisite audit, owner decisions, doc pass (fc289bc)
 
 - [x] **Independent `physics-auditor` verdict on `fc289bc`: NOT READY.** Touched-file static audit: 0 HIGH (1 MEDIUM: absolute default archive path at `fetch_hls_angles.py:46`; pre-existing global HIGH at `scratch/train_residual.py:136` untouched). Verified: PROSAIL soil-parameterization fix correct (rsoil brightness × dry/wet mix; `[0,1]` oracle check never relaxed); train-only input standardization (no val/test leakage); sign-criterion analysis sound (FD near-zero noise 35%, `ant` gradient identically zero, ceiling ≈0.933). New HIGHs: **H1** R0 sign criterion fails as implemented (0.751–0.785 vs 0.95); **H2** sensor/SRF routing unsound (single decoder for all sensors; token lacks platform id; S2 emulators 10 bands vs 6-band tokens). MEDIUMs: M1 locked deployment constants (soil brightness, psoil, alpha, hspot, ant), M2 evidence `git_sha` mismatch (dirty-tree runs), M3 doc/code contradictions, M4 token fail-open asymmetries/unchecked provenance, M5 sign-analysis numbers untracked, M6 tautological C5 contract test.

@@ -57,3 +57,18 @@ def test_main_writes_a_new_file_once_and_never_overwrites(tmp_path, capsys):
     assert json.loads(source.read_text(encoding="utf-8"))["locked"] is False      # the proposal is untouched
     assert main(argv) == 2 and "never overwritten" in capsys.readouterr().out
     assert main(argv[:-2] + ["--authorization-statement", " ", "--authorized-by", "owner"]) == 2
+
+
+@pytest.mark.parametrize("text,expected", [
+    ("**Verdict: READY TO TRAIN**", True),
+    ("- Verdict: READY TO TRAIN (RADIANT scope)", True),
+    ("verdict: ready to train", True),
+    ("Verdict: NOT READY TO TRAIN", False),
+    ("READY TO TRAIN is what I cannot give: verdict: NOT READY", False),
+    ("The words READY TO TRAIN appear here, but there is no verdict line", False),
+    ("Verdict: READY TO TRAIN\nVerdict: NOT READY TO TRAIN", False),
+])
+def test_auditor_gate_reads_the_verdict_line_not_a_substring(text, expected):
+    from run_real_training import verdict_is_ready
+    assert verdict_is_ready(text) is expected
+

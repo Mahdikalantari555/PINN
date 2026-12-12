@@ -24,6 +24,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import sys
 import time
 from pathlib import Path
@@ -54,6 +55,14 @@ SRF_DIR = Path("scratch/radiant_aux/srf")
 VERIFICATION = Path("scratch/results/radiant_real_train/stage1_weather_verification.json")
 ET0_REPORT = Path("scratch/results/radiant_real_train/et0_crosscheck.json")
 READY = "READY TO TRAIN"
+
+
+def verdict_is_ready(text):
+    """The reviewer's verdict line must say READY TO TRAIN; NOT READY is not a pass."""
+    lines = [re.sub(r"[*_`]", "", line).strip() for line in text.splitlines()]
+    verdicts = [line for line in lines if re.match(r"-?\s*(verdict|rag)\s*[:：]", line, re.I)]
+    return bool(verdicts) and all("READY TO TRAIN" in line.upper() and "NOT" not in line.upper()
+                                  for line in verdicts)
 
 
 def parse_args(argv=None):
@@ -167,8 +176,8 @@ def main(argv=None) -> int:
         gate("r0_decoders", [f"R0 decoder bank unusable: {gate_error}"])
     verdict = args.auditor_verdict.read_text(encoding="utf-8") if args.auditor_verdict and args.auditor_verdict.exists() else None
     gate("independent_auditor_ready_to_train",
-         [] if verdict is not None and READY in verdict else
-         [f"no independent auditor verdict containing {READY!r} (pass --auditor-verdict)"])
+         [] if verdict is not None and verdict_is_ready(verdict) else
+         [f"no independent auditor verdict whose verdict line says {READY!r} (pass --auditor-verdict)"])
     provenance = _git_provenance()
     gate("clean_git_tree", [] if not provenance["working_tree_dirty"] and provenance["git_sha"] != "unknown"
          else ["git tree is dirty or unidentified; commit the code first"], provenance["git_sha"])

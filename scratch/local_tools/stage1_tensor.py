@@ -21,6 +21,7 @@ Known deviations from the OpenSpec design (owner decisions 2026-12-07, Research/
 """
 import argparse
 import json
+import math
 import os
 import sys
 from pathlib import Path
@@ -44,7 +45,7 @@ FC_BASE = ("temperature_2m", "relative_humidity_2m", "vapour_pressure_deficit",
 DAILY_MAP = {"temperature_2m_max": "tmax", "temperature_2m_min": "tmin",
              "temperature_2m_mean": "tmean", "precipitation_sum": "precip",
              "et0_fao_evapotranspiration": "et0", "shortwave_radiation_sum": "rad",
-             "wind_speed_10m_max": "wind"}
+             "wind_speed_10m_mean": "wind10_mean_ms"}
 
 
 def keating_ft(t):
@@ -168,6 +169,7 @@ def build_daily(rec):
         if not np.isfinite(vals).all():
             raise SystemExit(f"[FATAL] non-finite causal driver {var}")
         out[key] = vals
+    out["u2"] = out["wind10_mean_ms"] * (4.87 / math.log(67.8 * 10.0 - 5.42))
     out["ft"] = keating_ft(out["tmean"])
     out["agdd"] = np.cumsum(np.clip(out["tmean"] - TB, 0.0, AGDD_CAP))
     out["s_prior"] = np.full(len(times), np.nan)  # no soil-water balance yet

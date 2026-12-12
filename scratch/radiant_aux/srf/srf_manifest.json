@@ -1,0 +1,371 @@
+{
+  "archive": "/tmp/opencode/pyspectral_rsr.tgz",
+  "archive_sha256": "610b80fa4fd96e52e9c80c1822a4818a8047a6f505295d49002b346c0e94f9df",
+  "claim": "secondary mirror of published sensor SRF; primary ESA/USGS file not retrieved",
+  "sensors": {
+    "L8_OLI": {
+      "status": "written",
+      "path": "scratch/radiant_aux/srf/srf_l8_oli.npz",
+      "sha256": "db47d6611cb7b889ba45576ecaf59fb6b81084636ed6b995cebd633b58b88bdd",
+      "hls_bands": [
+        "blue",
+        "green",
+        "red",
+        "nir08",
+        "swir16",
+        "swir22"
+      ],
+      "wavelength_range_nm": [
+        437.0,
+        2356.0
+      ],
+      "centre_validation": {
+        "B2": {
+          "computed_nm": 482.6,
+          "published_nm": 482,
+          "delta_nm": 0.6,
+          "within_tolerance": true
+        },
+        "B3": {
+          "computed_nm": 561.3,
+          "published_nm": 561,
+          "delta_nm": 0.3,
+          "within_tolerance": true
+        },
+        "B4": {
+          "computed_nm": 654.6,
+          "published_nm": 655,
+          "delta_nm": -0.4,
+          "within_tolerance": true
+        },
+        "B5": {
+          "computed_nm": 864.6,
+          "published_nm": 865,
+          "delta_nm": -0.4,
+          "within_tolerance": true
+        },
+        "B6": {
+          "computed_nm": 1609.1,
+          "published_nm": 1609,
+          "delta_nm": 0.1,
+          "within_tolerance": true
+        },
+        "B7": {
+          "computed_nm": 2201.2,
+          "published_nm": 2201,
+          "delta_nm": 0.2,
+          "within_tolerance": true
+        }
+      },
+      "member_sha256": "0cbc69b9f3dff2f64a8497fb89c8933edbf744a3e2691d768498fbabe845e3c9"
+    },
+    "L9_OLI": {
+      "status": "written",
+      "path": "scratch/radiant_aux/srf/srf_l9_oli.npz",
+      "sha256": "a3deedcd45d40c1c9c9b0b856789d2a9896563c36aee1117591b22f8ce302657",
+      "hls_bands": [
+        "blue",
+        "green",
+        "red",
+        "nir08",
+        "swir16",
+        "swir22"
+      ],
+      "wavelength_range_nm": [
+        444.0,
+        2352.0
+      ],
+      "centre_validation": {
+        "B2": {
+          "computed_nm": 482.3,
+          "published_nm": 482,
+          "delta_nm": 0.3,
+          "within_tolerance": true
+        },
+        "B3": {
+          "computed_nm": 560.9,
+          "published_nm": 561,
+          "delta_nm": -0.1,
+          "within_tolerance": true
+        },
+        "B4": {
+          "computed_nm": 654.3,
+          "published_nm": 655,
+          "delta_nm": -0.7,
+          "within_tolerance": true
+        },
+        "B5": {
+          "computed_nm": 864.6,
+          "published_nm": 865,
+          "delta_nm": -0.4,
+          "within_tolerance": true
+        },
+        "B7": {
+          "computed_nm": 1608.3,
+          "published_nm": 1609,
+          "delta_nm": -0.7,
+          "within_tolerance": true
+        },
+        "B8": {
+          "computed_nm": 2201.0,
+          "published_nm": 2201,
+          "delta_nm": -0.0,
+          "within_tolerance": true
+        }
+      },
+      "member_sha256": "9eccb38a216c66e5880e7464358e74594e16df3b56b708f75f6cb2fe62b67a09"
+    },
+    "S2A_MSI": {
+      "status": "written",
+      "path": "scratch/radiant_aux/srf/srf_s2a_msi.npz",
+      "sha256": "1bd66d24d2b82b9f0f32e465f776560115bbb589ed3c8e6ac2d875cb89cf3628",
+      "hls_bands": [
+        "blue",
+        "green",
+        "red",
+        "nir08",
+        "nir08a",
+        "rededge05",
+        "rededge06",
+        "rededge07",
+        "swir16",
+        "swir22"
+      ],
+      "wavelength_range_nm": [
+        453.0,
+        2323.0
+      ],
+      "centre_validation": {
+        "B02": {
+          "computed_nm": 492.7,
+          "published_nm": 496,
+          "delta_nm": -3.3,
+          "within_tolerance": true
+        },
+        "B03": {
+          "computed_nm": 559.8,
+          "published_nm": 560,
+          "delta_nm": -0.2,
+          "within_tolerance": true
+        },
+        "B04": {
+          "computed_nm": 664.6,
+          "published_nm": 665,
+          "delta_nm": -0.4,
+          "within_tolerance": true
+        },
+        "B05": {
+          "computed_nm": 704.1,
+          "published_nm": 704,
+          "delta_nm": 0.1,
+          "within_tolerance": true
+        },
+        "B06": {
+          "computed_nm": 740.5,
+          "published_nm": 740,
+          "delta_nm": 0.5,
+          "within_tolerance": true
+        },
+        "B07": {
+          "computed_nm": 782.8,
+          "published_nm": 781,
+          "delta_nm": 1.8,
+          "within_tolerance": true
+        },
+        "B08": {
+          "computed_nm": 832.8,
+          "published_nm": 833,
+          "delta_nm": -0.2,
+          "within_tolerance": true
+        },
+        "B8A": {
+          "computed_nm": 864.7,
+          "published_nm": 864,
+          "delta_nm": 0.7,
+          "within_tolerance": true
+        },
+        "B11": {
+          "computed_nm": 1613.7,
+          "published_nm": 1611,
+          "delta_nm": 2.7,
+          "within_tolerance": true
+        },
+        "B12": {
+          "computed_nm": 2202.4,
+          "published_nm": 2185,
+          "delta_nm": 17.4,
+          "within_tolerance": true
+        }
+      },
+      "member_sha256": "474fe20900f84be1de6700626a7d756851dd7f48a8b942f8733791ce3a08a227"
+    },
+    "S2B_MSI": {
+      "status": "written",
+      "path": "scratch/radiant_aux/srf/srf_s2b_msi.npz",
+      "sha256": "78c7e329ea7cbb558b19fab815bac308ae305c6e90fdbeab5a12c288bfc4cd27",
+      "hls_bands": [
+        "blue",
+        "green",
+        "red",
+        "nir08",
+        "nir08a",
+        "rededge05",
+        "rededge06",
+        "rededge07",
+        "swir16",
+        "swir22"
+      ],
+      "wavelength_range_nm": [
+        453.0,
+        2306.0
+      ],
+      "centre_validation": {
+        "B02": {
+          "computed_nm": 492.3,
+          "published_nm": 496,
+          "delta_nm": -3.7,
+          "within_tolerance": true
+        },
+        "B03": {
+          "computed_nm": 558.9,
+          "published_nm": 559,
+          "delta_nm": -0.1,
+          "within_tolerance": true
+        },
+        "B04": {
+          "computed_nm": 664.9,
+          "published_nm": 665,
+          "delta_nm": -0.1,
+          "within_tolerance": true
+        },
+        "B05": {
+          "computed_nm": 703.8,
+          "published_nm": 703,
+          "delta_nm": 0.8,
+          "within_tolerance": true
+        },
+        "B06": {
+          "computed_nm": 739.1,
+          "published_nm": 739,
+          "delta_nm": 0.1,
+          "within_tolerance": true
+        },
+        "B07": {
+          "computed_nm": 779.7,
+          "published_nm": 780,
+          "delta_nm": -0.3,
+          "within_tolerance": true
+        },
+        "B08": {
+          "computed_nm": 832.9,
+          "published_nm": 833,
+          "delta_nm": -0.1,
+          "within_tolerance": true
+        },
+        "B8A": {
+          "computed_nm": 864.0,
+          "published_nm": 864,
+          "delta_nm": -0.0,
+          "within_tolerance": true
+        },
+        "B11": {
+          "computed_nm": 1610.4,
+          "published_nm": 1611,
+          "delta_nm": -0.6,
+          "within_tolerance": true
+        },
+        "B12": {
+          "computed_nm": 2185.7,
+          "published_nm": 2184,
+          "delta_nm": 1.7,
+          "within_tolerance": true
+        }
+      },
+      "member_sha256": "9e107a0265c6686c2d261597449ab9272c47420fa018c1b288079b51165515b1"
+    },
+    "S2C_MSI": {
+      "status": "written",
+      "path": "scratch/radiant_aux/srf/srf_s2c_msi.npz",
+      "sha256": "91524e8586b3443baf11084ab5175d18227c53bb42aa895bc0c36d3460655e66",
+      "hls_bands": [
+        "blue",
+        "green",
+        "red",
+        "nir08",
+        "nir08a",
+        "rededge05",
+        "rededge06",
+        "rededge07",
+        "swir16",
+        "swir22"
+      ],
+      "wavelength_range_nm": [
+        433.0,
+        2314.0
+      ],
+      "centre_validation": {
+        "B02": {
+          "computed_nm": 489.0,
+          "published_nm": 492,
+          "delta_nm": -3.0,
+          "within_tolerance": true
+        },
+        "B03": {
+          "computed_nm": 560.6,
+          "published_nm": 560,
+          "delta_nm": 0.6,
+          "within_tolerance": true
+        },
+        "B04": {
+          "computed_nm": 666.5,
+          "published_nm": 665,
+          "delta_nm": 1.5,
+          "within_tolerance": true
+        },
+        "B05": {
+          "computed_nm": 707.1,
+          "published_nm": 704,
+          "delta_nm": 3.1,
+          "within_tolerance": true
+        },
+        "B06": {
+          "computed_nm": 741.1,
+          "published_nm": 740,
+          "delta_nm": 1.1,
+          "within_tolerance": true
+        },
+        "B07": {
+          "computed_nm": 784.7,
+          "published_nm": 783,
+          "delta_nm": 1.7,
+          "within_tolerance": true
+        },
+        "B08": {
+          "computed_nm": 834.6,
+          "published_nm": 833,
+          "delta_nm": 1.6,
+          "within_tolerance": true
+        },
+        "B8A": {
+          "computed_nm": 865.6,
+          "published_nm": 865,
+          "delta_nm": 0.6,
+          "within_tolerance": true
+        },
+        "B11": {
+          "computed_nm": 1612.0,
+          "published_nm": 1611,
+          "delta_nm": 1.0,
+          "within_tolerance": true
+        },
+        "B12": {
+          "computed_nm": 2191.3,
+          "published_nm": 2186,
+          "delta_nm": 5.3,
+          "within_tolerance": true
+        }
+      },
+      "member_sha256": "cf30772e661e08643e1a2dccb2fbf07fa22f8853e5b4da81227198a92027f6d1"
+    }
+  }
+}

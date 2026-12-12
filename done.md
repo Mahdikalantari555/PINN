@@ -2,6 +2,24 @@
 
 Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds future/open tasks only).
 
+## 2026-12-12 — Session close: RADIANT prerequisite audit, owner decisions, doc pass (fc289bc)
+
+- [x] **Independent `physics-auditor` verdict on `fc289bc`: NOT READY.** Touched-file static audit: 0 HIGH (1 MEDIUM: absolute default archive path at `fetch_hls_angles.py:46`; pre-existing global HIGH at `scratch/train_residual.py:136` untouched). Verified: PROSAIL soil-parameterization fix correct (rsoil brightness × dry/wet mix; `[0,1]` oracle check never relaxed); train-only input standardization (no val/test leakage); sign-criterion analysis sound (FD near-zero noise 35%, `ant` gradient identically zero, ceiling ≈0.933). New HIGHs: **H1** R0 sign criterion fails as implemented (0.751–0.785 vs 0.95); **H2** sensor/SRF routing unsound (single decoder for all sensors; token lacks platform id; S2 emulators 10 bands vs 6-band tokens). MEDIUMs: M1 locked deployment constants (soil brightness, psoil, alpha, hspot, ant), M2 evidence `git_sha` mismatch (dirty-tree runs), M3 doc/code contradictions, M4 token fail-open asymmetries/unchecked provenance, M5 sign-analysis numbers untracked, M6 tautological C5 contract test.
+- [x] **Owner decisions (2026-12-12, via owner Q&A):** (1) R0 sign-agreement criterion → **magnitude-gated sign**: count only entries with |ref| ≥ 1e-3 (spec amendment; thresholds unchanged); (2) **u2 re-fetch authorized**: Stage-1 wind with `wind_speed_unit=ms` + `wind_speed_10m_mean`, provenance recorded, old payloads untouched; (3) locked `RadiantSplit` draft authorized with defaults (train 2020–2023, val 2024, test 2025), `owner_authorized=false` until owner locks.
+- [x] **Documentation pass completed:** `ARCHITECTURE.md` D23 and RADIANT section updated to match applied state (token builder + D-ANGLE-1 applied, NBAR convention recorded); dossier `Research/physics_registry/radiant_hls_observation_v1.md` D-ANGLE-1 "applied" text fixed, stale audit-result line updated, H2 + locked-soil (M1) blockers and change-log entry added.
+- Commit `fc289bc` (R0 prerequisites: SRF assets, HLS geometry, token builder, emulator fix); 58 tests pass (39 radiant + 10 tokens + 9 aux). Work after this ledger entry remains open (sign gate implementation + re-gate, H2 routing, M4 token fixes, u2 re-fetch, locked split + baselines, sign-analysis script commit, auditor re-verdict).
+
+## 2026-12-11 — RADIANT real-training prerequisites: SRF, geometry, token builder, R0 gate (owner-authorized)
+
+- [x] **SRF assets built** (`scratch/radiant_aux/srf_from_pyspectral.py` → `scratch/radiant_aux/srf/srf_{l8_oli,l9_oli,s2a_msi,s2b_msi,s2c_msi}.npz`, gitignored; provenance in tracked `srf_manifest.json`): pyspectral RSR deposit (Zenodo 19373017, sha256 `610b80fa…94f9df`) — **secondary mirror**; primary ESA/USGS endpoints 403/404 from this workstation (recorded limitation). Band-centre parity ≤0.7 nm (L8/L9), 3.7–17.4 nm (MSI; S2A B12 definitional). L9 wavelength-order numbering handled explicitly; mis-mapped band rejected by test.
+- [x] **PROSAIL soil-parameterization defect fixed** (`radiant/observations.py`, `model.py`): scalar passed as `rsoil0` (soil *spectrum*) → flat grey soil, NIR > 1. Now standard `rsoil` brightness × dry/wet mix (`psoil`=0.5). 22 500 draws × 5 sensors: zero values outside [0,1] (0.0066–0.7756). The `[0,1]` gate check was never relaxed. Dossier: `Research/physics_registry/radiant_hls_observation_v1.md`.
+- [x] **Emulator harness improved to reach existing thresholds** (`radiant/observations.py`): input-standardization buffers (fit on train split only), hidden 256×3, AdamW 2e-3 + cosine. Tests: 58 passed (39 radiant + 10 tokens + 9 aux). Physics static audit: no HIGH in touched files (pre-existing HIGH at `scratch/train_residual.py:136` unchanged).
+- [x] **R0 optical gates executed, all 5 sensors, 100k test splits** (`scratch/radiant_aux/run_optical_gates.py`): v1 **BLOCKED** (max band RMSE ~0.055, grad corr 0.73–0.76); v2 **passes RMSE** (max 0.0041 L8/L9, ≤0.0020 MSI; limit 0.01), **gradient correlation** (0.999+; limit 0.95) and **relMAE** (≤0.0091; limit 0.20), **BLOCKED solely on unweighted sign agreement** 0.751–0.785 vs 0.95 — unreachable as implemented (35% of FD entries |ref|<1e-4 are noise; `ant` PROSPECT-5 gradient identically zero caps agreement ≈0.933). **No threshold changed.** Reports (gitignored): `scratch/results/radiant_r0_optical/{r0_optical_*.json,v2/r0_optical_*.json}`. Owner/spec decision needed on the sign criterion; optical loss stays locked. Claim **[L1/L2 emulator-vs-oracle only]**.
+- [x] **HLS angle assets fetched**: 632/632 scenes (L30 315 + S30 317), 0 failed, `scratch/radiant_aux/angles/` (gitignored; `angles_manifest.json` inside). Cross-checks: SAA vs MTL Δ0.02°; SZA/SAA vs NOAA ≤0.41°. `fetch_hls_angles.py` now idempotent with `--resume`.
+- [x] **Per-pixel `TokenBatch` builder** (`radiant/tokens.py` + 10 tests): 6 shared NBAR bands + `fmask` QA + geometry + caller weather; fail-closed (no imputation, unit contract enforced). **D-ANGLE-1 applied in builder**: token carries NBAR normalization geometry (VZA=0, rel-az=0, SZA from layer); observed angles preserved in metadata. Real-scene integration: 3 scenes → valid TokenBatch, 19 140/19 250 clear px/scene. **D-ANGLE-1 auditor verdict (2026-12-11, independent audit of `fc289bc`): convention approved with conditions** (NBAR treatment tto=0, psi=0 with observed angles preserved in metadata; conditions: NBAR-submanifold gate evaluation before unlocking, SZA approximation <0.5° recorded, c-factor-vs-SAIL residual labelled as operator approximation).
+- [x] **`u2` dossier written** (`Research/physics_registry/stage1_wind_u2_v1.md`): current Stage-1 wind is `wind_speed_10m_max` km/h — wrong statistic AND unit vs FAO-56 `u2` (daily mean m/s at 2 m = 0.7479 × 10 m mean). Fix needs a Stage-1 re-fetch (owner scope); RADIANT weather blocker is real.
+- Not done / still blocked: five-sensor R0 v3 rerun with the new six-band SRF mapping, actual 32-field u2 re-fetch and provenance/ET0 cross-check, real low-LAI soil-identifiability validation, actual five-sensor sign-summary outputs, independent physics-auditor READY TO TRAIN verdict, and locked real-data RadiantSplit calibration/spatial protocol. **RADIANT real training remains blocked by its own gates.**
+
 ## 2026-12-11 — Real MPC archive: preflight + retrospective WISE execution (G1, owner-authorized)
 
 - [x] **Preflight on actual inputs PASSED** (`bef01b0`): `scratch/results/preflight/preflight.json`; MPC L30 315 / S30 317 / S1 364 scenes, Zarr L30 `[315,7,100,164]` + S30 `[317,10,100,164]`, ROI 32 unique `OGC_FID`, four Stage-1 weather manifests and 32/32 field hashes verified, RAM/disk estimate warnings empty. Fixed blocker: zarr 3.1.6 `Array` has no `__len__` (`common.py:50`) — regression test added.
@@ -20,6 +38,10 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 ## 2026-12-10 — E3 S1 integration into E1/E2 baselines (scratch only, L2)
 
 - [x] **E3 S1 per-orbit features added to NDVI gap-fill** (`scratch/gapfill_s1_integration.py`): geo env, seed 0, git HEAD `89eebf0`, provenance declared in `scratch/s1_provenance.json` (Stage-2 S1 GRD VV/VH, 364 scenes 2020-2025, per-orbit, nearest ±6d, 99.7% match). 32 fields, 3519 held-out 2025 pairs. Baselines (no S1): calendar MAE 0.01916, AGDD MAE 0.01913. With S1: **Ridge MAE 0.02152 (worse)**, **HGB MAE 0.01465 (BETTER than calendar)**. Paired ΔMAE HGB vs calendar: +0.0045 (CI [0.0039, 0.0052], better_frac 0.584). By gap: ≤15d HGB MAE 0.0145 vs cal 0.0190 (Δ=+0.0046, CI excludes 0); 16-30d HGB MAE 0.0242 vs cal 0.0259 (Δ=+0.0017, CI includes 0). LOFO ridge+S1 MAE 0.0218 ± 0.0019 (worse than LOFO ridge without S1 at 0.0212 ± 0.0032). **First learned model to beat simple calendar interpolation baseline.** Claim **[L2 relative — accuracy vs simple baselines on held-out satellite observations]**. Artifacts: `e3_s1_integration_metrics.json`, `fig_e3_s1_by_gap.png`, `fig_e3_s1_paired_delta.png`, updated `state.json`.
+
+## 2026-12-08 — E4 Physics-Informed ET Emulator (PINN) on METRIC ETaDaily (scratch only, L2)
+
+- [x] **E4 ETaDaily PINN emulator trained & evaluated** (`scratch/pinn_eta.py`): geo env, seed 0, git HEAD `7847dd7`. Target = METRIC ETaDaily (declared TARGET ONLY in `scratch/etric_target_provenance.json`; never an input; inputs exclude thermal/LST/CWSI/TVDI and all METRIC products). Process prior: `ETa = ET0 * Kc(SAVI) + offset`, Kc clipped [0.1, 1.3] fitted on train folds; gated MLP residual (|r| ≤ 10 mm/day matching ridge capacity); loss penalises ETa < 0 and ETa > 12 mm/day (p99 of METRIC product). 32 fields, 2020–2025, leave-year-out 2025 holdout (n=1984), 12-field LOFO, paired bootstrap CIs, ridge reference on same features. **Results (2025 holdout):** PINN MAE 1.26, R² 0.833 **beats ridge** MAE 1.39, R² 0.805 and **beats Kc prior** MAE 2.03, R² 0.51. Paired ΔMAE vs Kc prior: 0.76 (CI [0.68, 0.85], better_frac 0.68). LOFO: PINN beats prior on all 12 fields (mean MAE 1.31 vs 1.92). S1 ablation: no measurable gain (S1_gain_MAE = −0.021). Claim **[L2 relative — emulation of a model-derived product; NOT ground-truth ET or stress detection]**. Artifacts: `eta_pinn_metrics.json`, `eta_pinn_predictions_2025.csv`, `fig_eta_pinn_scatter.png`, `fig_eta_pinn_baselines.png`. Provenance: git SHA `7847dd7`, `eta_sha256` `7edb78de...`, `s1_sha256` `4cd6ab...`. Tests: 8/8 passed.
 
 ## 2026-12-08 — Fresh full D2–D8 re-run after FAO-56 / calibration changes (G1, owner-authorized)
 
@@ -236,3 +258,25 @@ Completed tasks moved out of `todo.md` per `AGENTS.md` rule (`todo.md` holds fut
 - [x] Add Sentinel-1 RTC VV/VH linear Gamma-nought array adapter with explicit units/scale/offset/NoData, quality mask and dB/ratio features; same-grid integration test added.
 
 - [x] Final CPGNet HLS/S1 adapter CI: run 48881040364 passed 30 tests; static audit 0 findings across 10 Python files; CPU smoke loss 0.37462 -> 0.29884, 6,239 parameters, 0.294 s.
+
+## RADIANT repair checkpoint — 2026-12-12
+
+- Implemented H1 magnitude-gated gradient sign criterion (|reference derivative| >= 1e-3) with explicit eligible/excluded counts; other gate thresholds are unchanged.
+- Corrected HLS Fmask semantics and fail-closed checks for S30 SZA, raster CRS/transform/dimensions, explicit group IDs, weather provenance, and same-day duplicate handling.
+- Corrected S30 shared NIR from broad B08 to narrow B8A (nir08a) in tokenization and field time-series extraction.
+- Added per-platform MTL IDs, five-platform decoder routing, shared-six-band SRF selection, gated checkpoint export/loader, and real-training guard requiring all five passing platform decoders.
+- Corrected Stage-1 wind request to daily 10 m mean in m/s and FAO-56 u2 derivation.
+- Added non-authorized RadiantSplit draft and leakage-safe calendar/persistence baselines.
+- CI on the preceding implementation tree: RADIANT 76 tests passed, package and R0/sign-summary runner compile passed, synthetic twin smoke passed, independent scalar-ledger audit passed; Stage-1 contract tests passed (24 tests).
+- Still pending: real SRF R0 v3 rerun, actual 32-field weather re-fetch, real MPC archive confirmation, low-LAI soil-identifiability validation, actual five-sensor sign-summary outputs, independent physics re-audit, and locked real-data split.
+
+
+## Current code-level audit closure — 2026-12-12
+
+- H1/H2/M4 code repairs implemented and covered by tests.
+- M1: bounded per-pixel soil brightness [0.5, 2.0] with prior (mean 1.0, scale 0.35); real identifiability still pending.
+- M2: git SHA, status hash, diff/untracked-content hash recorded; real runs reject dirty trees.
+- M3: architecture, physics registry, TODO and completion ledger reconciled; original audit is clearly marked historical NOT READY.
+- M5: per-sensor R0 reports and five-sensor sign-summary script preserve the approved 1e-3 threshold and eligible/excluded counts; real report JSON pending R0 v3.
+- M6: C5 test covers both disjoint and overlapping group-key cases.
+- Real training remains blocked pending R0 v3, actual weather re-fetch, archive confirmation, real split lock and independent re-audit.

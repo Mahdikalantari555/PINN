@@ -21,7 +21,7 @@ def _fixture_weather(tmp_path, corrupt=False):
                           "precipitation_sum": [0.0, 1.0],
                           "et0_fao_evapotranspiration": [2.0, 2.1],
                           "shortwave_radiation_sum": [10.0, 11.0],
-                          "wind_speed_10m_max": [12.0, 13.0]}),
+                          "wind_speed_10m_mean": [8.15, 8.25]}),
         "archive_era5_land": ("daily", ["2020-01-01", "2020-01-02"],
                               {"temperature_2m_max": [17.0, 18.0]}),
         "archive_ecmwf_ifs": ("daily", ["2020-01-01", "2020-01-02"],
@@ -203,3 +203,16 @@ def test_build_writes_tensor_and_structural_labels(tmp_path):
     assert np.all(np.isnan(d["f184_s_prior"]))  # never filled
     assert np.all(np.isfinite(d["f184_agdd"]))
     assert (out / "tensor_manifest.json").exists() and (out / "tensor_qa.md").exists()
+
+
+def test_build_daily_derives_fao56_u2_from_daily_mean():
+    payload = {"daily": {
+        "time": ["2024-06-01"],
+        "temperature_2m_max": [42.0], "temperature_2m_min": [25.0],
+        "temperature_2m_mean": [34.0], "precipitation_sum": [0.0],
+        "et0_fao_evapotranspiration": [7.0], "shortwave_radiation_sum": [25.0],
+        "wind_speed_10m_mean": [8.15],
+    }}
+    out = st.build_daily({"archive_era5": {"payload": payload}})
+    assert out["wind10_mean_ms"][0] == pytest.approx(8.15)
+    assert out["u2"][0] == pytest.approx(6.10, abs=0.01)

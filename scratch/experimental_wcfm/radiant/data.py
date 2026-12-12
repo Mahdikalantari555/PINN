@@ -22,6 +22,7 @@ class TokenBatch:
     weather: Any                 # [B,D,7]: Rs,Tmin,Tmax,Tmean,P,ET0,u2
     weather_mask: Any            # [B,D,7] bool
     weather_units: Mapping[str,str]
+    platform_id: Any | None = None  # [B,N], 0=L8,1=L9,2=S2A,3=S2B,4=S2C
     pixel_id: Any | None = None
     scene_id: Any | None = None
     s1_vv_vh: Any | None = None
@@ -45,6 +46,15 @@ def validate_token_batch(batch: TokenBatch, *, require_s1=False, require_inciden
     if x.ndim!=3 or sid.shape!=x.shape[:2] or day.shape!=x.shape[:2] or mask.shape!=x.shape[:2]:
         raise ValueError("token arrays must have compatible [batch, acquisition, feature] shapes")
     if qa.ndim!=3 or qa.shape[:2]!=x.shape[:2]: raise ValueError("QA must have shape [B,N,Q]")
+    if batch.platform_id is not None:
+        pid=arr(batch.platform_id)
+        if pid.shape!=x.shape[:2]: raise ValueError("platform_id must have shape [B,N]")
+        optical_tokens=mask & (sid!=2)
+        if np.any(optical_tokens & ((pid<0)|(pid>4))): raise ValueError("unknown optical platform_id")
+        if np.any(mask & (sid == 0) & ~np.isin(pid, (0, 1))):
+            raise ValueError("L30 token platform_id must identify Landsat-8 or Landsat-9")
+        if np.any(mask & (sid == 1) & ~np.isin(pid, (2, 3, 4))):
+            raise ValueError("S30 token platform_id must identify Sentinel-2A/B/C")
     if not np.all(mask.any(axis=1)): raise ValueError("each pixel sequence needs at least one valid acquisition")
     if bmask.shape!=x.shape: raise ValueError("reflectance mask must match reflectance shape")
     if w.ndim!=3 or w.shape[0]!=x.shape[0] or w.shape[2]!=7:

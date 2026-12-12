@@ -19,6 +19,19 @@ class SpectralResponse:
         if not np.isfinite(r).all() or np.any(r<0) or np.any(r.sum(axis=1)<=0): raise ValueError("invalid SRF response")
         if not self.source: raise ValueError("SRF source/provenance required")
         object.__setattr__(self,"wavelengths_nm",wl); object.__setattr__(self,"response",r/r.sum(axis=1,keepdims=True))
+    def select_bands(self, band_names):
+        """Return a strict ordered subset; missing/duplicate bands are errors."""
+        names = tuple(str(name) for name in band_names)
+        if not names or len(set(names)) != len(names):
+            raise ValueError("selected SRF bands must be non-empty and unique")
+        lookup = {name: i for i, name in enumerate(self.band_names)}
+        missing = [name for name in names if name not in lookup]
+        if missing:
+            raise ValueError(f"SRF is missing required shared HLS band(s): {missing}")
+        indices = [lookup[name] for name in names]
+        return SpectralResponse(self.wavelengths_nm, names, self.response[indices],
+                                f"{self.source}; selected={','.join(names)}")
+
     @classmethod
     def from_npz(cls,path):
         z=np.load(path,allow_pickle=False)
@@ -42,8 +55,19 @@ class SpectralResponse:
         return cls(np.asarray(wavelengths,dtype=float),bands,response,source)
 
 
+SOIL_MOISTURE_MIX=0.5  # psoil: dry/wet soil spectrum blend held at mid-mix
+
+
 def prosail_reference(features,srf:SpectralResponse):
-    """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable."""
+    """CPU PROSAIL oracle integrated with supplied sensor SRFs; not differentiable.
+
+    The last feature column is the PROSAIL soil **brightness factor** ``rsoil``,
+    not a reflectance. PROSAIL's ``rsoil0`` argument expects the full 2101-sample
+    soil spectrum; passing a scalar there (the previous behaviour) produced a flat
+    grey soil of that reflectance at every wavelength, which is not a soil and
+    drove NIR reflectance above 1. The soil spectrum is now the standard
+    brightness x dry/wet mixture, with ``psoil`` fixed at ``SOIL_MOISTURE_MIX``.
+    """
     try: import prosail
     except ImportError as exc: raise RuntimeError("install optional prosail package to use reference oracle") from exc
     x=np.asarray(features,dtype=float)
@@ -51,9 +75,11 @@ def prosail_reference(features,srf:SpectralResponse):
     if srf.wavelengths_nm[0]<400 or srf.wavelengths_nm[-1]>2500: raise ValueError("SRF outside PROSAIL 400-2500 nm grid")
     spec=[]
     for row in x:
-        n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,rsoil0=row
+        n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,ant,alpha,soil_brightness=row
+        if soil_brightness<=0: raise ValueError("soil brightness factor must be positive")
         y=prosail.run_prosail(n,cab,car,cbrown,cw,cm,lai,lidfa,hspot,tts,tto,psi,
-            ant=ant,alpha=alpha,prospect_version="5",factor="SDR",rsoil0=rsoil0)
+            ant=ant,alpha=alpha,prospect_version="5",factor="SDR",
+            rsoil=float(soil_brightness),psoil=SOIL_MOISTURE_MIX)
         sampled=np.interp(srf.wavelengths_nm,np.arange(400.,2501.),y)
         integrate=getattr(np,"trapezoid",None)
         if integrate is None: integrate=np.trapz
@@ -64,21 +90,45 @@ def prosail_reference(features,srf:SpectralResponse):
 
 
 class OpticalEmulator(nn.Module):
-    """Compact differentiable approximation to PROSAIL+SRF reflectance."""
-    def __init__(self,n_bands,hidden=96,n_features=15):
+    """Compact differentiable approximation to PROSAIL+SRF reflectance.
+
+    Inputs are standardized with per-feature buffers (identity until
+    ``train_optical_emulator`` fits them on the training split): the PROSAIL
+    design domain spans ~4 orders of magnitude across columns (``cw`` ~0.002-0.05
+    vs ``cab`` 5-80), and without standardization an MLP cannot fit the NIR/SWIR
+    response to the R0 gate tolerance. Standardization is part of the emulator,
+    so callers keep feeding raw PROSAIL features.
+    """
+    def __init__(self,n_bands,hidden=256,n_features=15,depth=3):
         super().__init__(); self.n_bands=int(n_bands); self.n_features=int(n_features)
-        self.net=nn.Sequential(nn.Linear(n_features,hidden),nn.SiLU(),nn.Linear(hidden,hidden),
-                               nn.SiLU(),nn.Linear(hidden,n_bands),nn.Sigmoid())
+        self.register_buffer("input_mean",torch.zeros(int(n_features)))
+        self.register_buffer("input_std",torch.ones(int(n_features)))
+        layers=[nn.Linear(n_features,int(hidden)),nn.SiLU()]
+        for _ in range(int(depth)-1):
+            layers+=[nn.Linear(int(hidden),int(hidden)),nn.SiLU()]
+        layers+=[nn.Linear(int(hidden),n_bands),nn.Sigmoid()]
+        self.net=nn.Sequential(*layers)
         self.radiant_gate_passed=False; self.radiant_rmse_gate_passed=False
     def forward(self,features):
         if features.shape[-1]!=self.n_features: raise ValueError("optical emulator feature dimension mismatch")
-        return self.net(features)
+        return self.net((features-self.input_mean)/self.input_std)
 
 
 def sample_prosail_features(n,seed=0):
-    """Bounded emulator-design draws; not locally calibrated physiological priors."""
+    """Bounded emulator-design draws; not locally calibrated physiological priors.
+
+    The last column is the PROSAIL soil **brightness factor** ``rsoil``
+    (dimensionless, 1.0 = the standard PROSAIL soil spectrum), bounded to the
+    range used in PROSAIL retrievals. It is not a reflectance: PROSAIL builds the
+    soil spectrum as ``rsoil * (psoil*rsoil1 + (1-psoil)*rsoil2)`` and this module
+    fixes ``psoil`` at 0.5 (see ``SOIL_MOISTURE_MIX``). With this
+    parameterization the integrated reflectance stays below 1 across the design
+    domain (max 0.687 over 6 000 random draws spanning every bound); the previous
+    scalar-``rsoil0`` form behaved as a flat grey soil and produced NIR > 1.
+    See Research/physics_registry/radiant_hls_observation_v1.md.
+    """
     rng=np.random.default_rng(seed); ranges=np.array([[1.,2.],[5,80],[2,20],[0,1],[.002,.05],[.003,.03],
-        [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.2,1.]],float)
+        [0,8],[20,70],[.01,.5],[0,70],[0,15],[0,180],[0,20],[30,60],[.5,2.]],float)
     n=int(n)
     if n<1: raise ValueError("n must be positive")
     # Independent Latin-hypercube strata reduce blind spots in the 15-D
@@ -109,7 +159,12 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
     tr_keys=row_keys(xtr); val_keys=row_keys(xv); test_keys=row_keys(xt)
     if tr_keys & val_keys or tr_keys & test_keys or val_keys & test_keys:
         raise ValueError("train, validation, and test feature rows must be disjoint")
-    model=OpticalEmulator(ytr.shape[1]); opt=torch.optim.AdamW(model.parameters(),lr=1e-3,weight_decay=1e-5)
+    model=OpticalEmulator(ytr.shape[1])
+    # Fit input standardization on the training split only (never on val/test).
+    with torch.no_grad():
+        model.input_mean.copy_(xtr.mean(dim=0)); model.input_std.copy_(xtr.std(dim=0).clamp_min(1e-6))
+    opt=torch.optim.AdamW(model.parameters(),lr=2e-3,weight_decay=1e-5)
+    sched=torch.optim.lr_scheduler.CosineAnnealingLR(opt,T_max=max(int(epochs),1))
     best=float("inf"); state=None; best_ep=0; stale=0; rng=np.random.default_rng(seed)
     for epoch in range(int(epochs)):
         model.train(); order=rng.permutation(len(xtr))
@@ -117,6 +172,7 @@ def train_optical_emulator(x_train,y_train,x_val,y_val,x_test,y_test,*,epochs=10
             ix=order[start:start+batch_size]; pred=model(xtr[ix])
             loss=torch.nn.functional.huber_loss(pred,ytr[ix],delta=.02)
             opt.zero_grad(); loss.backward(); opt.step()
+        sched.step()
         model.eval()
         with torch.no_grad(): mae=float(torch.mean(torch.abs(model(xv)-yv)))
         if mae<best:
@@ -143,8 +199,20 @@ def authorize_emulator_gates(model,rmse_report,gradient_report):
     return model.radiant_gate_passed
 
 
-def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step=1e-3,seed=0):
-    """Compare emulator autograd vs central finite-difference PROSAIL derivatives."""
+def finite_difference_gradient_correlation(
+    model, x, oracle_fn, *, n_samples=16, step=1e-3, seed=0,
+    min_reference_magnitude=1e-3,
+):
+    """Compare emulator gradients with central-FD PROSAIL gradients.
+
+    Correlation and relative MAE use every finite, numerically nonzero entry.
+    Sign agreement is evaluated only where the reference derivative magnitude
+    reaches the owner-approved 1e-3 threshold, preventing finite-difference
+    noise and structurally-zero PROSPECT parameters from dominating the sign
+    statistic. Exclusions are reported explicitly; no gate threshold is relaxed.
+    """
+    if not np.isfinite(min_reference_magnitude) or min_reference_magnitude <= 0:
+        raise ValueError("min_reference_magnitude must be finite and positive")
     rng=np.random.default_rng(seed); xa=np.asarray(x,dtype=np.float32)
     if xa.ndim!=2 or xa.shape[1]!=15 or len(xa)<2: raise ValueError("gradient fixture must be [N>=2,15]")
     base=xa[rng.choice(len(xa),size=min(n_samples,len(xa)),replace=False)]
@@ -155,15 +223,26 @@ def finite_difference_gradient_correlation(model,x,oracle_fn,*,n_samples=16,step
     for j in range(xa.shape[1]):
         xp=base.copy(); xm=base.copy(); xp[:,j]+=step; xm[:,j]-=step
         grad_ref[:,j,:]=(np.asarray(oracle_fn(xp))-np.asarray(oracle_fn(xm)))/(2*step)
-    a=grad_model.ravel(); b=grad_ref.ravel(); valid=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
-    corr=float(np.corrcoef(a[valid],b[valid])[0,1]) if valid.sum()>2 and np.std(a[valid])>0 and np.std(b[valid])>0 else float("nan")
-    mae=float(np.mean(np.abs(a[valid]-b[valid]))) if valid.any() else float("inf")
-    ref_rms=float(np.sqrt(np.mean(b[valid]**2))) if valid.any() else 0.0
+    a=grad_model.ravel(); b=grad_ref.ravel()
+    finite=np.isfinite(a)&np.isfinite(b)&((np.abs(a)+np.abs(b))>1e-10)
+    corr=float(np.corrcoef(a[finite],b[finite])[0,1]) if finite.sum()>2 and np.std(a[finite])>0 and np.std(b[finite])>0 else float("nan")
+    mae=float(np.mean(np.abs(a[finite]-b[finite]))) if finite.any() else float("inf")
+    ref_rms=float(np.sqrt(np.mean(b[finite]**2))) if finite.any() else 0.0
     relative_mae=mae/max(ref_rms,1e-12)
-    sign_agreement=float(np.mean(np.sign(a[valid])==np.sign(b[valid]))) if valid.any() else 0.0
-    passed=bool(np.isfinite(corr) and corr>=.95 and sign_agreement>=.95 and relative_mae<=.20)
-    return {"gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
-            "sign_agreement":sign_agreement,"finite_entries":int(valid.sum()),"passed":passed}
+    sign_eligible=finite&(np.abs(b)>=float(min_reference_magnitude))
+    sign_agreement=float(np.mean(np.sign(a[sign_eligible])==np.sign(b[sign_eligible]))) if sign_eligible.any() else 0.0
+    excluded=int(finite.sum()-sign_eligible.sum())
+    passed=bool(np.isfinite(corr) and corr>=.95 and sign_eligible.any()
+                 and sign_agreement>=.95 and relative_mae<=.20)
+    return {
+        "gradient_correlation":corr,"gradient_mae":mae,"gradient_relative_mae":relative_mae,
+        "sign_agreement":sign_agreement,"finite_entries":int(finite.sum()),
+        "sign_eligible_entries":int(sign_eligible.sum()),
+        "sign_excluded_entries":excluded,
+        "sign_excluded_fraction":float(excluded/finite.sum()) if finite.any() else 1.0,
+        "sign_reference_magnitude_threshold":float(min_reference_magnitude),
+        "passed":passed,
+    }
 
 
 def robust_student_t_nll(residual,scale,df=4.0):
@@ -179,3 +258,48 @@ def mix_contamination(clean,cloud_spectrum,cloud_prob,shadow_prob,dust_amplitude
     dust=0 if dust_amplitude is None else dust_amplitude.unsqueeze(-1)
     clear=(1-s)*clean+s*(.2*clean)
     return ((1-c)*clear+c*cloud_spectrum+dust).clamp(0,1)
+
+
+PLATFORM_DECODER_KEYS = {
+    0: "L8_OLI", 1: "L9_OLI", 2: "S2A_MSI", 3: "S2B_MSI", 4: "S2C_MSI",
+}
+PLATFORM_SRF_BANDS = {
+    "L8_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "L9_OLI": ("blue", "green", "red", "nir08", "swir16", "swir22"),
+    "S2A_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2B_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+    "S2C_MSI": ("blue", "green", "red", "nir08a", "swir16", "swir22"),
+}
+
+
+def load_optical_decoder_bank(checkpoint_paths, *, map_location="cpu"):
+    """Load only gate-passed, six-band, platform-matched R0 checkpoints."""
+    bank = nn.ModuleDict()
+    for sensor_key, checkpoint_path in checkpoint_paths.items():
+        if sensor_key not in PLATFORM_SRF_BANDS:
+            raise ValueError(f"unknown optical sensor key {sensor_key!r}")
+        checkpoint = torch.load(checkpoint_path, map_location=map_location, weights_only=True)
+        expected_platform = next(pid for pid, key in PLATFORM_DECODER_KEYS.items()
+                                 if key == sensor_key)
+        if checkpoint.get("gate_passed") is not True:
+            raise RuntimeError(f"{sensor_key}: checkpoint has no passing R0 gate")
+        if checkpoint.get("sensor_key") != sensor_key or checkpoint.get("platform_id") != expected_platform:
+            raise ValueError(f"{sensor_key}: checkpoint platform identity mismatch")
+        if tuple(checkpoint.get("band_names", ())) != PLATFORM_SRF_BANDS[sensor_key]:
+            raise ValueError(f"{sensor_key}: checkpoint shared-band order mismatch")
+        if checkpoint.get("n_bands") != 6 or checkpoint.get("n_features") != 15:
+            raise ValueError(f"{sensor_key}: checkpoint dimensions are incompatible")
+        srf_hash = checkpoint.get("srf_sha256")
+        if not isinstance(srf_hash, str) or len(srf_hash) != 64 or any(
+            ch not in "0123456789abcdefABCDEF" for ch in srf_hash
+        ):
+            raise ValueError(f"{sensor_key}: checkpoint lacks a valid SRF SHA-256 provenance hash")
+        decoder = OpticalEmulator(n_bands=6, hidden=int(checkpoint["hidden"]),
+                                  n_features=15, depth=int(checkpoint["depth"]))
+        decoder.load_state_dict(checkpoint["state_dict"], strict=True)
+        decoder.radiant_gate_passed = True
+        decoder.platform_id = expected_platform
+        decoder.sensor_key = sensor_key
+        decoder.radiant_band_names = tuple(checkpoint["band_names"])
+        bank[sensor_key] = decoder
+    return bank

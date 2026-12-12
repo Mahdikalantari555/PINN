@@ -106,13 +106,23 @@ All five §A audits completed 2026-12-07 (read-only). Moved to `done.md`; artifa
 - [ ] Resolve global physics-integrity stop: existing HIGH R3 at `scratch/train_residual.py:136`; do not alter unrelated code without scope.
 - [ ] Obtain independent physics-auditor review before any model training/acceptance; targeted RADIANT audit is clean but not independent.
 - [ ] Owner approve scope, spatial groups, embargo, cloud-scene policy, cloud degradation / kill thresholds, SRF artifacts and Stage-1/2 provenance before R0–R5. *(2026-12-10 partial: `Research/41_` records fail-closed scope + group+year-disjoint split only; embargo/cloud policy, thresholds, SRF files, `u2` dossier and MTL incidence remain open — real training stays blocked.)*
-- [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass.
+- [ ] Run R0 oracle/SRF/tokenizer gates: ≥100k disjoint PROSAIL test observations, per-band RMSE ≤0.01 and finite-difference gradient correlation ≥0.95; keep optical loss locked until both pass. *(2026-12-11: executed for all five sensors. v1 BLOCKED on RMSE+gradient; v2 (standardized inputs, hidden 256×3, 300 epochs) PASSES per-band RMSE (max 0.0041), gradient correlation (0.999+) and relMAE (≤0.0091) on unchanged thresholds, but stays BLOCKED solely on the unweighted ≥0.95 sign-agreement sub-criterion (0.751–0.785) — unreachable as implemented: 35% of FD entries are near-zero noise and `ant` has identically zero PROSPECT-5 gradient (ceiling ≈0.933). Owner decision 2026-12-12: sign criterion magnitude-gated (count only |ref| ≥ 1e-3); implement + re-gate (v3) pending. SRF assets, 632/632 angle assets, per-pixel `TokenBatch` builder and soil-parameterization fix done — `Research/physics_registry/radiant_hls_observation_v1.md`, reports `scratch/results/radiant_r0_optical/{,v2/}`.)*
 - [ ] Complete R1 water conservation/monotonicity/long-horizon stability/identifiability and R2 signed-event/contamination recovery metrics on disjoint approved twin seeds.
 - [ ] Complete R3 causal invariance, 64-pixel bounded CPU smoke, objective logs/ablation matrix; ask owner to authorize any longer run.
 - [ ] Complete/decide R4 WCM and thermal ablations; thermal remains disabled unless corrected LST+weather contract is approved.
 - [ ] Mount approved, hash-verified real inputs and preregister train/validation/calibration/locked-test spatial-temporal split; compare calendar interpolation and persistence in same harness; demonstrate measurable paired improvement on genuine holdout or reject model. No synthetic result substitutes.
 - [ ] R6 conformal calibration/FDR only after R0–R5 and owner authorization; field claims still require Stage-3 independent labels.
 - [ ] Commit the RADIANT package only after integrity review and scope/gate status are resolved; preserve `81462d8` as the separate prior-work commit.
+
+### 2026-12-12 session-close addendum (open items)
+
+- [ ] Implement magnitude-gated sign agreement in `finite_difference_gradient_correlation` (gate on |ref| ≥ 1e-3; report ungated sign + excluded fraction) + unit test; re-run R0 gates v3.
+- [x] H2 code-level repair: MTL platform IDs, five-platform decoder bank, strict gate checks, six-band SRF selection, and S2 B8A (nir08a) canonical NIR mapping. [ ] Five-sensor R0 v3 rerun and independent auditor re-review.
+- [x] M4 code-level repair: S30-no-SZA fail-closed, band/Fmask CRS-transform-grid checks, Fmask bits 1–4, explicit farm/block group_ids, cross-sensor same-day preservation with same-platform duplicate rejection, weather provenance coverage/hash validation, and dead _pad_sequences removal.
+- [x] u2 fetch/derivation code: Stage-1 now requests wind_speed_unit=ms + wind_speed_10m_mean and derives u2 using FAO-56 Eq. 47. [ ] Re-fetch all 32 fields, validate provenance/coverage, and cross-check ET0.
+- [x] Non-authorized RadiantSplit temporal/spatial draft and leakage-safe calendar/persistence baseline functions. [ ] Assign calibration/spatial blocks and run matched baselines on real data; owner_authorized=false remains.
+- [x] H1 sign-summary script and report schema committed in `scratch/radiant_aux/summarize_r0_signs.py`; actual five-sensor output JSON awaits R0 v3.
+- [ ] Re-run independent `physics-auditor` after all fixes; only then revisit real-training wiring.
 
 ## Hard Guards
 
@@ -318,3 +328,12 @@ On two calibration seeds and two frozen validation seeds, crop-aware calibration
 - [x] CPGNet HLS/S1 array adapters passed GitHub Actions run 48881040364: 30 tests; static audit 0 findings across 10 files; CPU smoke finite.
 
 - [ ] Resolve the single-global-RUE assumption: evaluate a bounded hierarchical or field-conditioned effective-efficiency parameterization without crop-ID input; test identifiability before cross-crop claims. Published LUE is vegetation/crop dependent.
+
+## RADIANT defect repair checkpoint (2026-12-12)
+
+- [x] H1 implementation: magnitude-gated sign agreement uses |reference derivative| >= 1e-3; exclusions and counts are reported. R0 v3 across five sensors and independent re-audit remain pending.
+- [x] M4: S30 SZA, raster grids, Fmask, explicit group IDs, same-day policy, weather provenance, and dead helper all addressed.
+- [x] Stage-1 u2 implementation: request daily wind_speed_10m_mean with wind_speed_unit=ms and derive u2 from FAO-56 Eq. 47. The 32-field re-fetch, provenance checks, and ET0 cross-check remain pending.
+- [x] M1–M3/M5–M6 code-level repairs: bounded per-pixel soil-brightness prior; dirty-tree/diff provenance and real-run clean-tree guard; docs reconciled; H1 sign-report aggregation committed; C5 positive/negative overlap test added. [ ] Real soil-identifiability assessment and five-sensor R0 sign outputs.
+- [x] RadiantSplit: non-authorized temporal/spatial draft written (`radiant_split_draft_v1.json/.md`); `owner_authorized=false`.
+- [x] Calendar-climatology and last-valid persistence baseline functions implemented with leakage-safe date handling and synthetic tests. Matched real-data evaluation and calibration/spatial locking remain pending.

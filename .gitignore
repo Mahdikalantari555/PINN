@@ -52,3 +52,8 @@ scratch/results/real_pinn/archive_prev/
 
 # fast-anything local tool state
 .fast/
+
+# RADIANT auxiliary derived assets (regenerate with scratch/radiant_aux/*.py)
+scratch/radiant_aux/srf/*.npz
+scratch/radiant_aux/angles/
+scratch/results/radiant_r0_optical/

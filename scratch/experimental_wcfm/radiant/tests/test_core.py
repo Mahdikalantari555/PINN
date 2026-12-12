@@ -87,7 +87,7 @@ def test_training_masks_exclude_future_weather_leakage_and_loss_is_not_forecast(
 
 
 def test_process_step_finite_bounded_under_extreme_forcing():
-    raw=torch.zeros(2,17)
+    raw=torch.zeros(2,18)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(2,4),traits)
     weather=torch.tensor([[0.,-20.,50.,40.,200.,0.],[25.,-5.,60.,35.,0.,10000.]])
@@ -100,7 +100,7 @@ def test_process_step_finite_bounded_under_extreme_forcing():
 
 
 def test_rollout_residual_fn_receives_evolving_physical_state():
-    raw=torch.zeros(1,17)
+    raw=torch.zeros(1,18)
     traits=decode_traits(raw)
     initial=initial_state(torch.zeros(1,4),traits)
     weather=torch.tensor([[[0.,10.,25.,18.,0.,0.]]*3])
@@ -118,7 +118,7 @@ def test_rollout_residual_fn_receives_evolving_physical_state():
 
 
 def test_senescence_transfers_biomass_into_dead_pool():
-    raw=torch.zeros(2,17)
+    raw=torch.zeros(2,18)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(2,4),traits)
     weather=torch.tensor([[18.,12.,28.,20.,2.,3.],[18.,12.,28.,20.,2.,3.]])
@@ -130,7 +130,7 @@ def test_senescence_transfers_biomass_into_dead_pool():
 
 
 def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss():
-    raw=torch.zeros(2,17)
+    raw=torch.zeros(2,18)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(2,4),traits)
     weather=torch.tensor([[18.,12.,28.,20.,2.,3.],[18.,12.,28.,20.,2.,3.]])
@@ -159,7 +159,7 @@ def test_event_jumps_preserve_canopy_removal_mass_and_avoid_fake_planting_loss()
 
 
 def test_irrigation_is_a_water_flux_and_residual_cannot_change_conserved_stocks():
-    raw=torch.zeros(1,17)
+    raw=torch.zeros(1,18)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(1,4),traits)
     weather=torch.tensor([[18.,12.,28.,20.,0.,0.]])
@@ -292,7 +292,7 @@ def test_independent_twin_rue_and_capacity_recovery_from_fapar():
 def test_candidate_process_six_year_numerical_stability_and_water_closure():
     from radiant.physics import decode_traits,initial_state,rollout
     twin=generate_twin(2,6*365,1201)
-    raw_traits=torch.zeros(2,17)
+    raw_traits=torch.zeros(2,18)
     traits=decode_traits(raw_traits)
     initial=initial_state(torch.zeros(2,4),traits)
     weather=torch.as_tensor(twin.batch.weather[:,:,:6],dtype=torch.float32)
@@ -313,7 +313,7 @@ def test_candidate_process_six_year_numerical_stability_and_water_closure():
 
 
 def test_full_biomass_residue_ledger_closes_through_stock_caps_and_harvest():
-    raw=torch.zeros(3,17)
+    raw=torch.zeros(3,18)
     traits=decode_traits(raw)
     state=initial_state(torch.zeros(3,4),traits)
     state[:,0]=torch.tensor([6000.,500.,200.])
@@ -377,7 +377,7 @@ def test_independent_scalar_auditor_recomputes_all_mass_ledgers():
     import sys
     sys.path.insert(0,str(Path(__file__).resolve().parents[4]/"scratch"/"audit"))
     from radiant_independent_audit import audit_process_step
-    traits=decode_traits(torch.zeros(3,17))
+    traits=decode_traits(torch.zeros(3,18))
     initial=initial_state(torch.zeros(3,4),traits)
     initial[:,0]=torch.tensor([6000.,500.,200.])
     initial[:,6]=torch.tensor([3000.,100.,2800.])

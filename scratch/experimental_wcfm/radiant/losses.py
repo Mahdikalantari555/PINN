@@ -123,7 +123,8 @@ def radiant_objective(output:RadiantOutput,batch:TokenBatch,*,weights=None,targe
     prior_spec={"epsilon":(1.75,.7),"topt":(30.,4.),"twidth":(11.,4.),"sla":(15.,5.),
         "k_sen":(.004,.003),"theta_fc":(.30,.07),"theta_wp":(.12,.05),"z_root_m":(1.0,.4),
         "k_ext":(.50,.15),"soil_vv":(.16,.08),"soil_vh":(.08,.05),"sla_chl":(45.,15.),
-        "car":(10.,5.),"cbrown":(.3,.25),"cm":(.015,.008),"leaf_n":(1.5,.3),"lidfa":(50.,15.)}
+        "car":(10.,5.),"cbrown":(.3,.25),"cm":(.015,.008),"leaf_n":(1.5,.3),"lidfa":(50.,15.),
+        "soil_brightness":(1.0,.35)}
     trait_terms=[torch.mean(((value-mu)/sd)**2) for name,value in output.traits.items()
                  for mu,sd in [prior_spec[name]]]
     losses["prior"]=torch.stack(trait_terms).mean() if trait_terms else output.states.sum()*0

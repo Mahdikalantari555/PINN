@@ -14,9 +14,12 @@ from local_tools import common, pissm_fit, weather_fetch, weather_fetch_batch  #
 def test_qa_invalid_bits():
     fm = np.array([[0, 255, 2, 4, 8, 16, 32, 1]], dtype=np.uint8)
     inv = common.qa_invalid(fm, include_water=True)
+    # Bits 1-3 cloud/adjacency/shadow, bit 4 snow/ice, bit 5 water.
+    # Bit 0 is reserved/cirrus and is not interpreted as fill.
     assert inv.tolist() == [[False, True, True, True, True, True, True, False]]
     inv_no_water = common.qa_invalid(fm, include_water=False)
-    assert bool(inv_no_water[0, 5]) is False
+    assert bool(inv_no_water[0, 5]) is True   # snow/ice is always invalid
+    assert bool(inv_no_water[0, 6]) is False  # water is optional
 
 
 def test_l30_bt_k_conversion():
@@ -52,7 +55,9 @@ def test_weather_url_builders():
     ok = weather_fetch.build_previous_runs_url(31.3, 48.7, "2024-03-01", "2024-03-31")
     assert "previous_day7" in ok and "ecmwf_ifs" in ok and "ecmwf_ifs_hres" not in ok
     assert "wind_speed_10m_previous_day1" in ok and "windspeed_10m" not in ok
-    assert "wind_speed_10m_max" in weather_fetch.DEFAULT_ARCHIVE_DAILY
+    assert "wind_speed_10m_mean" in weather_fetch.DEFAULT_ARCHIVE_DAILY
+    archive = weather_fetch.build_archive_url(31.3, 48.7, "2020-01-01", "2025-12-31")
+    assert "wind_speed_unit=ms" in archive
 
 
 def test_weather_previous_runs_rejects_pre_march_2024():
@@ -96,3 +101,11 @@ def test_figure_manifest_index(tmp_path):
     assert (tmp_path / "gallery.html").exists()
     manifest = json.loads((tmp_path / "manifest.json").read_text())
     assert len(manifest["items"]) == 2
+
+
+def test_shared_hls_nir_maps_s30_to_b8a():
+    assert common.shared_source_band("L30", "nir08") == "nir08"
+    assert common.shared_source_band("S30", "nir08") == "nir08a"
+    assert common.shared_source_band("S30", "lwir11") == "lwir11"
+    with pytest.raises(ValueError):
+        common.shared_source_band("S1", "nir08")

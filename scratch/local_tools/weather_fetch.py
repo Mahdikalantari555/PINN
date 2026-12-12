@@ -36,7 +36,7 @@ PREVIOUS_RUNS_MODEL = "ecmwf_ifs"
 
 DEFAULT_ARCHIVE_DAILY = ("temperature_2m_max,temperature_2m_min,temperature_2m_mean,"
                          "precipitation_sum,et0_fao_evapotranspiration,"
-                         "shortwave_radiation_sum,wind_speed_10m_max")
+                         "shortwave_radiation_sum,wind_speed_10m_mean")
 DEFAULT_PREVIOUS_BASE = ("temperature_2m,relative_humidity_2m,vapour_pressure_deficit,"
                          "et0_fao_evapotranspiration,shortwave_radiation,precipitation,wind_speed_10m")
 
@@ -60,7 +60,7 @@ def _http_json(url, timeout=60):
 def build_archive_url(lat, lon, start, end, daily_vars=DEFAULT_ARCHIVE_DAILY,
                       models=None, url=ARCHIVE_URL):
     params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
-              "daily": daily_vars, "timezone": "UTC"}
+              "daily": daily_vars, "timezone": "UTC", "wind_speed_unit": "ms"}
     if models:
         params["models"] = models
     return f"{url}?{urllib.parse.urlencode(params)}"

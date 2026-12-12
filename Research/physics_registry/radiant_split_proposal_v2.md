@@ -40,6 +40,9 @@ The remaining 347 pairs are compliant; train against validation and train agains
 
 ## Variant B — owner's four blocks with a lowered embargo: passes at 1.0 m
 
+**Owner selection recorded 2026-12-12:** Variant B is selected for the 32-farm experiment. The owner's rationale is that each farm has its own physical boundary/wall and its growth timing differs; the experimental grouping is therefore farm-level, not pixel-level. This statement is an owner-supplied operational assumption, not a measured proof of statistical independence. Shared weather forcing remains common across farms. Selection does **not** authorize or lock the split: `owner_authorized=false`, `locked=false`. No boundary-pair reflectance analysis was performed.
+
+
 The owner instructed on 2026-12-12 to lower the blocking embargo so the four-block split with all 32 farms becomes admissible, and to document the reason. The proposal records a 1.0 m embargo, which is a **non-touching rule**: partitions are whole distinct farms that share no boundary. It passes with 0 of 371 pairs violating.
 
 What it guarantees: no farm is split between partitions, and no two partitions touch. What it does not guarantee is stated in the proposal's `embargo_note`:
